@@ -78,25 +78,25 @@ export const CreatorProfile: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-950 pb-24 text-neutral-100">
+    <div className="min-h-screen bg-transparent pb-24 text-neutral-100">
       {/* Profile Header Canvas */}
-      <div className="relative border-b border-neutral-850 bg-gradient-to-b from-neutral-900 to-neutral-950 pt-10 pb-8">
+      <div className="relative border-b border-neutral-850 bg-gradient-to-b from-neutral-900/90 to-transparent pt-10 pb-8">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
-            {/* Identity cluster */}
-            <div className="flex flex-col sm:flex-row items-start gap-6">
-              <div className="relative">
+            {/* Identity cluster with prominent large profile photo */}
+            <div className="flex flex-col sm:flex-row items-start gap-7">
+              <div className="relative shrink-0">
                 <img
                   src={creator.avatar}
                   alt={creator.name}
-                  className="h-28 w-28 sm:h-32 sm:w-32 rounded-2xl object-cover border-2 border-neutral-700 shadow-2xl"
+                  className="h-36 w-36 sm:h-44 sm:w-44 rounded-3xl object-cover border-4 border-neutral-700/90 shadow-2xl"
                 />
                 {creator.tier === 'prime' && (
                   <div
-                    className="absolute -bottom-2 -right-2 flex items-center gap-1 rounded-full bg-cyan-500 px-2 py-0.5 text-[10px] font-bold text-black shadow-lg"
+                    className="absolute -bottom-2.5 -right-1 flex items-center gap-1 rounded-full bg-cyan-500 px-2.5 py-1 text-[11px] font-extrabold text-black shadow-xl"
                     title="Prime Artist Tier"
                   >
-                    <Sparkles className="h-3 w-3" />
+                    <Sparkles className="h-3.5 w-3.5" />
                     PRIME
                   </div>
                 )}
@@ -504,20 +504,20 @@ export const CreatorProfile: React.FC = () => {
                     key={post.id}
                     className="rounded-2xl border border-neutral-850 bg-neutral-900/80 p-5 space-y-4"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3.5">
                       <img
                         src={creator.avatar}
                         alt={creator.name}
-                        className="h-10 w-10 rounded-xl object-cover"
+                        className="h-14 w-14 rounded-2xl object-cover border-2 border-neutral-700 shadow-md shrink-0"
                       />
                       <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-white text-xs">{creator.artistName}</span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-display font-bold text-white text-sm">{creator.artistName}</span>
                           {creator.verificationStatus === 'verified' && (
                             <span className="text-cyan-400 text-xs">🔵</span>
                           )}
                         </div>
-                        <span className="text-[11px] text-neutral-500">
+                        <span className="text-[11px] text-neutral-400">
                           {new Date(post.createdAt).toLocaleDateString()}
                         </span>
                       </div>

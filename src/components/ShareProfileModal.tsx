@@ -66,25 +66,25 @@ export const ShareProfileModal: React.FC = () => {
 
         {/* Visual Share Card Preview */}
         <div className="p-5 rounded-2xl border border-neutral-800 bg-neutral-950 space-y-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <img
               src={creator.avatar}
               alt={creator.name}
-              className="h-14 w-14 rounded-xl object-cover border border-neutral-700"
+              className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl object-cover border-2 border-neutral-700/80 shadow-xl shrink-0"
             />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h3 className="font-display font-bold text-white text-base truncate">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h3 className="font-display font-bold text-white text-lg">
                   {creator.artistName}
                 </h3>
                 {creator.verificationStatus === 'verified' && (
                   <span className="text-cyan-400 text-xs">🔵</span>
                 )}
               </div>
-              <p className="text-xs text-neutral-400 truncate">
+              <p className="text-xs font-medium text-neutral-300 mt-0.5">
                 {creator.primaryCategory} · {creator.locality}
               </p>
-              <div className="text-[10px] text-cyan-300 font-mono mt-0.5">
+              <div className="text-[11px] text-cyan-300 font-mono mt-1">
                 artistocean.com/@{creator.artistName.toLowerCase().replace(/\s+/g, '')}
               </div>
             </div>

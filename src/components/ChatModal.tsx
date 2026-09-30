@@ -109,17 +109,17 @@ export const ChatModal: React.FC = () => {
             {/* Admin Channel */}
             <button
               onClick={() => setActiveConversationId('admin')}
-              className={`w-full flex items-start gap-3 p-3 rounded-xl text-left transition-colors ${
+              className={`w-full flex items-start gap-3.5 p-3 rounded-2xl text-left transition-colors ${
                 isChattingWithAdmin
                   ? 'bg-neutral-800/90 border border-neutral-700'
                   : 'hover:bg-neutral-900 border border-transparent'
               }`}
             >
-              <div className="relative">
-                <div className="h-10 w-10 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="h-5 w-5" />
+              <div className="relative shrink-0">
+                <div className="h-14 w-14 rounded-2xl bg-amber-500/10 border-2 border-amber-500/40 text-amber-400 flex items-center justify-center shadow-md">
+                  <ShieldCheck className="h-7 w-7" />
                 </div>
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 border-2 border-neutral-950" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 border-2 border-neutral-950" />
               </div>
 
               <div className="min-w-0 flex-1">
@@ -151,31 +151,31 @@ export const ChatModal: React.FC = () => {
                   <button
                     key={creator.id}
                     onClick={() => setActiveConversationId(creator.id)}
-                    className={`w-full flex items-start gap-3 p-2.5 rounded-xl text-left transition-colors ${
+                    className={`w-full flex items-start gap-3.5 p-2.5 rounded-2xl text-left transition-colors ${
                       isSelected
                         ? 'bg-neutral-800/90 border border-neutral-700'
                         : 'hover:bg-neutral-900 border border-transparent'
                     }`}
                   >
-                    <div className="relative">
+                    <div className="relative shrink-0">
                       <img
                         src={creator.avatar}
                         alt={creator.name}
-                        className="h-10 w-10 rounded-xl object-cover border border-neutral-800"
+                        className="h-14 w-14 rounded-2xl object-cover border-2 border-neutral-700/80 shadow-md"
                       />
-                      <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 border-2 border-neutral-950" />
+                      <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 border-2 border-neutral-950" />
                     </div>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-white text-xs truncate flex items-center gap-1">
+                        <span className="font-display font-bold text-white text-xs truncate flex items-center gap-1">
                           {creator.artistName}
                           {creator.verificationStatus === 'verified' && (
                             <span className="text-cyan-400 text-[10px]">🔵</span>
                           )}
                         </span>
                       </div>
-                      <p className="text-[11px] text-neutral-400 truncate mt-0.5">
+                      <p className="text-[11px] text-neutral-300 truncate mt-0.5">
                         {creator.primaryCategory} · {creator.locality}
                       </p>
                     </div>
@@ -192,18 +192,18 @@ export const ChatModal: React.FC = () => {
                 </span>
                 <button
                   onClick={() => setActiveConversationId(activeCreator.id)}
-                  className="w-full flex items-start gap-3 p-2.5 rounded-xl text-left bg-neutral-800/90 border border-neutral-700 mt-1"
+                  className="w-full flex items-start gap-3.5 p-2.5 rounded-2xl text-left bg-neutral-800/90 border border-neutral-700 mt-1"
                 >
                   <img
                     src={activeCreator.avatar}
                     alt={activeCreator.name}
-                    className="h-10 w-10 rounded-xl object-cover"
+                    className="h-14 w-14 rounded-2xl object-cover border-2 border-neutral-700/80 shadow-md shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <span className="font-semibold text-white text-xs truncate">
+                    <span className="font-display font-bold text-white text-xs truncate">
                       {activeCreator.artistName}
                     </span>
-                    <p className="text-[11px] text-neutral-400 truncate mt-0.5">
+                    <p className="text-[11px] text-neutral-300 truncate mt-0.5">
                       {activeCreator.primaryCategory} · {activeCreator.locality}
                     </p>
                   </div>
@@ -217,10 +217,10 @@ export const ChatModal: React.FC = () => {
         <div className="flex-1 flex flex-col bg-neutral-900">
           {/* Thread Header */}
           <div className="p-4 border-b border-neutral-800 bg-neutral-900/90 flex items-center justify-between">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3.5">
               {isChattingWithAdmin ? (
-                <div className="h-10 w-10 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center">
-                  <ShieldCheck className="h-5 w-5" />
+                <div className="h-14 w-14 rounded-2xl bg-amber-500/10 border-2 border-amber-500/40 text-amber-400 flex items-center justify-center shrink-0 shadow-md">
+                  <ShieldCheck className="h-7 w-7" />
                 </div>
               ) : (
                 <img
@@ -229,7 +229,7 @@ export const ChatModal: React.FC = () => {
                     'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=100&q=80'
                   }
                   alt="Avatar"
-                  className="h-10 w-10 rounded-xl object-cover border border-neutral-700"
+                  className="h-14 w-14 rounded-2xl object-cover border-2 border-neutral-700/80 shadow-md shrink-0"
                 />
               )}
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { CreatorCard } from './CreatorCard';
 import {
   Heart,
   MessageSquare,
@@ -12,6 +13,7 @@ import {
   UserCheck,
   Compass,
   ArrowRight,
+  MessageCircle,
 } from 'lucide-react';
 
 export const HomeFeed: React.FC = () => {
@@ -33,9 +35,12 @@ export const HomeFeed: React.FC = () => {
     networks,
     circles,
     navigateToCircle,
+    openChatWithCreator,
   } = useApp();
 
-  const [filterMode, setFilterMode] = useState<'following' | 'all'>('following');
+  const [filterMode, setFilterMode] = useState<'following' | 'all'>(() => {
+    return currentUser ? 'following' : 'all';
+  });
   const [commentInput, setCommentInput] = useState<{ [key: string]: string }>({});
 
   // Filter posts based on selected tab
@@ -69,7 +74,7 @@ export const HomeFeed: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 py-8">
+    <div className="min-h-screen bg-transparent text-neutral-100 py-8">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Main Feed Column (8 cols) */}
@@ -110,49 +115,87 @@ export const HomeFeed: React.FC = () => {
               </div>
             </div>
 
-            {/* Quick Post Box */}
-            <div className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4">
-              <div className="flex items-center gap-3">
-                <img
-                  src={
-                    activeProfile?.avatar ||
-                    'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=100&q=80'
-                  }
-                  alt="Avatar"
-                  className="h-9 w-9 rounded-xl object-cover border border-neutral-700"
-                />
+            {/* Quick Post Box (logged in) or Welcome Banner (logged out) */}
+            {currentUser ? (
+              <div className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4">
+                <div className="flex items-center gap-3.5">
+                  <img
+                    src={
+                      activeProfile?.avatar ||
+                      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=100&q=80'
+                    }
+                    alt="Avatar"
+                    className="h-12 w-12 rounded-xl object-cover border-2 border-neutral-700 shadow-md shrink-0"
+                  />
+                  <button
+                    onClick={() => setActiveModal('create-post')}
+                    className="flex-1 text-left rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-3 text-xs text-neutral-400 hover:border-neutral-700 hover:text-neutral-300 transition-colors"
+                  >
+                    Share what you're working on in your studio today...
+                  </button>
+                  <button
+                    onClick={() => setActiveModal('create-creation')}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 px-3.5 py-2.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20"
+                  >
+                    <PlusCircle className="h-3.5 w-3.5" />
+                    <span>Work</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-cyan-900/40 bg-gradient-to-r from-[#0c182c] via-[#091322] to-[#060c18] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+                    <span className="text-xs font-semibold text-cyan-400 uppercase tracking-wider">
+                      Public Guest View · Artistocean
+                    </span>
+                  </div>
+                  <h2 className="font-display text-lg font-bold text-white mt-1">
+                    Discover, Follow & Chat with Independent Artists
+                  </h2>
+                  <p className="text-xs text-slate-300 mt-1 max-w-xl">
+                    Follow local creators across music, visual art, poetry, and film. Join free to claim your artist handle.
+                  </p>
+                </div>
                 <button
-                  onClick={() => setActiveModal('create-post')}
-                  className="flex-1 text-left rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-2.5 text-xs text-neutral-400 hover:border-neutral-700 hover:text-neutral-300 transition-colors"
+                  onClick={() => setActiveModal('onboarding')}
+                  className="rounded-xl bg-cyan-500 px-4 py-2.5 text-xs font-semibold text-black hover:bg-cyan-400 transition-all shadow-md shrink-0"
                 >
-                  Share what you're working on in your studio today...
-                </button>
-                <button
-                  onClick={() => setActiveModal('create-creation')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 px-3.5 py-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20"
-                >
-                  <PlusCircle className="h-3.5 w-3.5" />
-                  <span>Work</span>
+                  Create Artist Profile
                 </button>
               </div>
-            </div>
+            )}
 
             {/* Feed Stream */}
             {displayedPosts.length === 0 ? (
-              <div className="rounded-2xl border border-neutral-850 bg-neutral-900/40 p-12 text-center">
-                <Compass className="mx-auto h-10 w-10 text-neutral-600 mb-3" />
-                <h3 className="font-display font-bold text-white text-base">
-                  No posts in your following feed yet
-                </h3>
-                <p className="text-xs text-neutral-400 mt-1 max-w-sm mx-auto">
-                  Follow local creators in your networks to see their releases, works-in-progress, and thoughts.
-                </p>
-                <button
-                  onClick={() => setFilterMode('all')}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-black"
-                >
-                  <span>Explore All Recent Posts</span>
-                </button>
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-neutral-850 bg-neutral-900/40 p-8 text-center">
+                  <Compass className="mx-auto h-9 w-9 text-neutral-600 mb-2" />
+                  <h3 className="font-display font-bold text-white text-base">
+                    No posts in your following feed yet
+                  </h3>
+                  <p className="text-xs text-neutral-400 mt-1 max-w-sm mx-auto">
+                    Follow creators below to see their releases, works-in-progress, and thoughts.
+                  </p>
+                  <button
+                    onClick={() => setFilterMode('all')}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-black hover:bg-cyan-400"
+                  >
+                    <span>Explore All Recent Posts</span>
+                  </button>
+                </div>
+
+                <div>
+                  <h4 className="font-display font-bold text-white text-sm mb-4">
+                    Featured Creators to Follow
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {creators.slice(0, 4).map((c) => (
+                      <CreatorCard key={c.id} creator={c} />
+                    ))}
+                  </div>
+                </div>
               </div>
             ) : (
               <div className="space-y-6">
@@ -172,27 +215,27 @@ export const HomeFeed: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <div
                           onClick={() => navigateToProfile(author.id)}
-                          className="flex items-center gap-3 cursor-pointer group"
+                          className="flex items-center gap-3.5 cursor-pointer group"
                         >
                           <img
                             src={author.avatar}
                             alt={author.name}
-                            className="h-10 w-10 rounded-xl object-cover border border-neutral-700"
+                            className="h-14 w-14 rounded-2xl object-cover border-2 border-neutral-700 shadow-md group-hover:border-cyan-400 group-hover:scale-105 transition-all shrink-0"
                           />
                           <div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-semibold text-white text-xs group-hover:text-cyan-400 transition-colors">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-display font-bold text-white text-sm group-hover:text-cyan-400 transition-colors">
                                 {author.artistName}
                               </span>
                               {author.verificationStatus === 'verified' && (
                                 <span className="text-cyan-400 text-xs">🔵</span>
                               )}
                               <span className="text-neutral-500 text-[11px]">·</span>
-                              <span className="text-neutral-400 text-[11px]">
+                              <span className="text-neutral-400 text-xs font-medium">
                                 {author.primaryCategory}
                               </span>
                             </div>
-                            <p className="text-[11px] text-neutral-500">
+                            <p className="text-[11px] text-neutral-400 mt-0.5">
                               📍 {author.locality}, {author.region} · {new Date(post.createdAt).toLocaleDateString()}
                             </p>
                           </div>
@@ -357,51 +400,10 @@ export const HomeFeed: React.FC = () => {
                 <MapPin className="h-4 w-4 text-cyan-400" />
               </div>
 
-              <div className="space-y-3">
-                {recommendedCreators.map((creator) => {
-                  const following = isFollowing(creator.id);
-                  return (
-                    <div
-                      key={creator.id}
-                      className="flex items-center justify-between gap-3 p-2 rounded-xl bg-neutral-950/60 border border-neutral-850 hover:border-neutral-800 transition-colors"
-                    >
-                      <div
-                        onClick={() => navigateToProfile(creator.id)}
-                        className="flex items-center gap-2.5 min-w-0 cursor-pointer"
-                      >
-                        <img
-                          src={creator.avatar}
-                          alt={creator.name}
-                          className="h-9 w-9 rounded-lg object-cover"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1">
-                            <span className="font-semibold text-white text-xs truncate">
-                              {creator.artistName}
-                            </span>
-                            {creator.verificationStatus === 'verified' && (
-                              <span className="text-cyan-400 text-[10px]">🔵</span>
-                            )}
-                          </div>
-                          <p className="text-[10px] text-neutral-400 truncate">
-                            {creator.primaryCategory} · {creator.locality}
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={() => toggleFollow(creator.id)}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold shrink-0 transition-colors ${
-                          following
-                            ? 'bg-neutral-850 text-neutral-400'
-                            : 'bg-cyan-500 text-black hover:bg-cyan-400'
-                        }`}
-                      >
-                        {following ? 'Following' : 'Follow'}
-                      </button>
-                    </div>
-                  );
-                })}
+              <div className="space-y-4">
+                {recommendedCreators.map((creator) => (
+                  <CreatorCard key={creator.id} creator={creator} />
+                ))}
               </div>
             </div>
 

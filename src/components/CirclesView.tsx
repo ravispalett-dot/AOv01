@@ -12,6 +12,7 @@ import {
   Music,
   Share2,
   Lock,
+  MessageCircle,
 } from 'lucide-react';
 
 export const CirclesView: React.FC = () => {
@@ -28,6 +29,7 @@ export const CirclesView: React.FC = () => {
     creations,
     posts,
     navigateToProfile,
+    openChatWithCreator,
   } = useApp();
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -56,7 +58,7 @@ export const CirclesView: React.FC = () => {
     });
 
     return (
-      <div className="min-h-screen bg-neutral-950 text-neutral-100 pb-20">
+      <div className="min-h-screen bg-transparent text-neutral-100 pb-20">
         {/* Circle Cover Banner */}
         <div className="relative h-64 sm:h-72 w-full bg-neutral-900 overflow-hidden">
           <img
@@ -146,20 +148,32 @@ export const CirclesView: React.FC = () => {
                     <div
                       key={member.id}
                       onClick={() => navigateToProfile(member.id)}
-                      className="cursor-pointer flex items-center justify-between p-2 rounded-xl bg-neutral-950/60 hover:bg-neutral-950 transition-colors"
+                      className="cursor-pointer flex items-center justify-between p-2.5 rounded-2xl bg-neutral-950/60 hover:bg-neutral-950 transition-colors border border-neutral-850"
                     >
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-3">
                         <img
                           src={member.avatar}
                           alt={member.name}
-                          className="h-8 w-8 rounded-lg object-cover"
+                          className="h-14 w-14 rounded-2xl object-cover border-2 border-neutral-700/80 shadow-md shrink-0"
                         />
                         <div>
-                          <div className="font-semibold text-white text-xs">{member.artistName}</div>
-                          <div className="text-[10px] text-neutral-400">{member.locality}</div>
+                          <div className="font-display font-bold text-white text-xs">{member.artistName}</div>
+                          <div className="text-[11px] text-neutral-400 mt-0.5">{member.primaryCategory} · {member.locality}</div>
                         </div>
                       </div>
-                      <span className="text-[11px] text-cyan-400">View</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openChatWithCreator(member.id);
+                          }}
+                          className="rounded-xl p-2 bg-neutral-900 border border-neutral-800 hover:border-cyan-400 text-neutral-400 hover:text-cyan-300 transition-colors"
+                          title={`Chat with ${member.artistName}`}
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="text-xs text-cyan-400 font-medium">View →</span>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -227,7 +241,7 @@ export const CirclesView: React.FC = () => {
 
   // Otherwise, render full Circles Directory
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 py-10">
+    <div className="min-h-screen bg-transparent text-neutral-100 py-10">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

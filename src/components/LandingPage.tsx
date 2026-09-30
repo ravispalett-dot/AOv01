@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { CreativeCategory } from '../types';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
+import { CreatorCard } from './CreatorCard';
 import {
   Sparkles,
   ArrowRight,
@@ -16,6 +17,7 @@ import {
   Activity,
   Film,
   Compass,
+  MessageCircle,
 } from 'lucide-react';
 
 const CATEGORIES: { label: CreativeCategory; icon: any; count: string; desc: string }[] = [
@@ -28,10 +30,10 @@ const CATEGORIES: { label: CreativeCategory; icon: any; count: string; desc: str
 ];
 
 export const LandingPage: React.FC = () => {
-  const { setCurrentView, setActiveModal, creators, navigateToProfile } = useApp();
+  const { setCurrentView, setActiveModal, creators, navigateToProfile, openChatWithCreator } = useApp();
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100">
+    <div className="min-h-screen bg-transparent text-neutral-100">
       {/* Hero Section with Ocean Reflection Backdrop */}
       <section className="relative overflow-hidden pt-16 pb-24 md:pt-24 md:pb-32">
         {/* Ocean Reflection Background Image Container with Live Animated Waves */}
@@ -254,53 +256,8 @@ export const LandingPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {creators.slice(0, 3).map((creator) => (
-              <div
-                key={creator.id}
-                onClick={() => navigateToProfile(creator.id)}
-                className="group cursor-pointer rounded-2xl border border-neutral-800 bg-neutral-900/80 p-6 transition-all hover:border-neutral-700 hover:bg-neutral-850 hover:-translate-y-1 shadow-md"
-              >
-                <div className="flex items-start gap-4">
-                  <img
-                    src={creator.avatar}
-                    alt={creator.name}
-                    className="h-16 w-16 rounded-xl object-cover border border-neutral-700/60"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <h4 className="font-display font-bold text-white truncate text-base group-hover:text-cyan-400 transition-colors">
-                        {creator.artistName}
-                      </h4>
-                      {creator.verificationStatus === 'verified' && (
-                        <span className="text-cyan-400 text-xs" title="Verified Artist">
-                          🔵
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-neutral-400 truncate mt-0.5">
-                      {creator.primaryCategory} · {creator.artStyle}
-                    </p>
-                    <p className="text-xs text-neutral-500 mt-1">
-                      📍 {creator.locality}, {creator.region}
-                    </p>
-                  </div>
-                </div>
-
-                <p className="mt-4 text-xs text-neutral-300 line-clamp-2 leading-relaxed">
-                  {creator.bio}
-                </p>
-
-                <div className="mt-4 pt-4 border-t border-neutral-800 flex items-center justify-between text-xs text-neutral-400">
-                  <div className="flex items-center gap-3">
-                    <span>{creator.stats.creationsCount} works</span>
-                    <span>·</span>
-                    <span>{creator.stats.followersCount} followers</span>
-                  </div>
-                  <span className="text-cyan-400 font-medium group-hover:translate-x-0.5 transition-transform">
-                    View Profile →
-                  </span>
-                </div>
-              </div>
+            {creators.slice(0, 6).map((creator) => (
+              <CreatorCard key={creator.id} creator={creator} />
             ))}
           </div>
         </div>

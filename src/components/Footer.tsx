@@ -3,10 +3,17 @@ import { useApp } from '../context/AppContext';
 import { ShieldAlert, RefreshCw } from 'lucide-react';
 
 export const Footer: React.FC = () => {
-  const { setCurrentView, setIsAdmin, resetToDefaults } = useApp();
+  const { setCurrentView, setIsAdmin, resetToDefaults, currentUser } = useApp();
+  const isGuest = !currentUser;
 
   return (
-    <footer className="border-t border-neutral-850 bg-neutral-950 py-12 text-neutral-400 text-xs">
+    <footer
+      className={`border-t py-12 text-neutral-400 text-xs transition-colors duration-500 ${
+        isGuest
+          ? 'border-[#15233c] bg-[#050a14]/60 backdrop-blur-sm'
+          : 'border-neutral-850 bg-black/40 backdrop-blur-sm'
+      }`}
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">

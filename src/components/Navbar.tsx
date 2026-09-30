@@ -30,9 +30,16 @@ export const Navbar: React.FC = () => {
   } = useApp();
 
   const [isPersonaMenuOpen, setIsPersonaMenuOpen] = useState(false);
+  const isGuest = !currentUser;
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-neutral-800 bg-neutral-950/90 backdrop-blur-md">
+    <header
+      className={`sticky top-0 z-40 w-full border-b backdrop-blur-md transition-colors duration-500 ${
+        isGuest
+          ? 'border-[#15233c] bg-[#071120]/90'
+          : 'border-neutral-800 bg-[#0a0b0d]/90'
+      }`}
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Zone 1: Single text wordmark */}
         <div className="flex items-center gap-3">
@@ -162,7 +169,11 @@ export const Navbar: React.FC = () => {
           <div className="relative">
             <button
               onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
-              className="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900/80 p-1.5 pr-2.5 text-xs font-medium text-neutral-200 hover:border-neutral-700 hover:bg-neutral-850"
+              className={`flex items-center gap-2 rounded-lg border p-1.5 pr-2.5 text-xs font-medium transition-colors ${
+                isGuest
+                  ? 'border-cyan-500/30 bg-cyan-950/30 text-cyan-200 hover:border-cyan-500/60'
+                  : 'border-neutral-800 bg-neutral-900/80 text-neutral-200 hover:border-neutral-700 hover:bg-neutral-850'
+              }`}
               title="Switch viewing persona or role"
             >
               {activeProfile ? (
@@ -172,7 +183,7 @@ export const Navbar: React.FC = () => {
                   className="h-6 w-6 rounded-md object-cover"
                 />
               ) : (
-                <div className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-800 text-neutral-400">
+                <div className="flex h-6 w-6 items-center justify-center rounded-md bg-cyan-900/40 text-cyan-400">
                   <User className="h-3.5 w-3.5" />
                 </div>
               )}
@@ -265,7 +276,13 @@ export const Navbar: React.FC = () => {
       </div>
 
       {/* Mobile nav bar row */}
-      <div className="flex md:hidden border-t border-neutral-850 px-4 py-2 justify-around text-xs text-neutral-400 bg-neutral-950">
+      <div
+        className={`flex md:hidden border-t px-4 py-2 justify-around text-xs transition-colors duration-500 ${
+          isGuest
+            ? 'border-[#15233c] bg-[#071120] text-slate-400'
+            : 'border-neutral-850 bg-[#0a0b0d] text-neutral-400'
+        }`}
+      >
         <button
           onClick={() => setCurrentView('home')}
           className={`flex flex-col items-center gap-1 py-1 ${

@@ -26,10 +26,17 @@ import { ShareProfileModal } from './components/ShareProfileModal';
 import { ChatModal } from './components/ChatModal';
 
 const AppContent: React.FC = () => {
-  const { currentView, toastMessage } = useApp();
+  const { currentView, toastMessage, currentUser } = useApp();
+  const isGuest = !currentUser;
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-black">
+    <div
+      className={`min-h-screen text-neutral-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-black transition-colors duration-500 ${
+        isGuest
+          ? 'bg-[#060c18] bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(14,116,144,0.18),transparent_65%)]'
+          : 'bg-[#0b0c0e] bg-[radial-gradient(ellipse_80%_40%_at_50%_0%,rgba(255,255,255,0.03),transparent_50%)]'
+      }`}
+    >
       {/* Top Bar Contract compliant Navigation */}
       <Navbar />
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreativeCategory } from '../types';
+import { CreatorCard } from './CreatorCard';
 import {
   Search,
   MapPin,
@@ -16,6 +17,7 @@ import {
   Film,
   Compass,
   ArrowRight,
+  MessageCircle,
 } from 'lucide-react';
 
 const CATEGORIES: { label: CreativeCategory | 'All'; icon?: any }[] = [
@@ -29,7 +31,7 @@ const CATEGORIES: { label: CreativeCategory | 'All'; icon?: any }[] = [
 ];
 
 export const DiscoverView: React.FC = () => {
-  const { creators, creations, navigateToProfile, isFollowing, toggleFollow } = useApp();
+  const { creators, creations, navigateToProfile, isFollowing, toggleFollow, openChatWithCreator } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CreativeCategory | 'All'>('All');
@@ -90,7 +92,7 @@ export const DiscoverView: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 py-10">
+    <div className="min-h-screen bg-transparent text-neutral-100 py-10">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
         {/* Title & Search Bar */}
         <div>
@@ -246,95 +248,9 @@ export const DiscoverView: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredCreators.map((creator) => {
-                const following = isFollowing(creator.id);
-                return (
-                  <div
-                    key={creator.id}
-                    className="group rounded-2xl border border-neutral-850 bg-neutral-900/80 p-5 flex flex-col justify-between hover:border-neutral-700 hover:bg-neutral-850 transition-all hover:shadow-xl"
-                  >
-                    <div>
-                      {/* Top Header */}
-                      <div className="flex items-start justify-between gap-3">
-                        <div
-                          onClick={() => navigateToProfile(creator.id)}
-                          className="flex items-center gap-3 cursor-pointer min-w-0"
-                        >
-                          <img
-                            src={creator.avatar}
-                            alt={creator.name}
-                            className="h-14 w-14 rounded-xl object-cover border border-neutral-700"
-                          />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <h3 className="font-display font-bold text-white text-base truncate group-hover:text-cyan-400 transition-colors">
-                                {creator.artistName}
-                              </h3>
-                              {creator.verificationStatus === 'verified' && (
-                                <span className="text-cyan-400 text-xs" title="Verified Artist">
-                                  🔵
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-neutral-400 truncate mt-0.5">
-                              {creator.primaryCategory}
-                            </p>
-                            <p className="text-[11px] text-neutral-500 mt-0.5">
-                              📍 {creator.locality}, {creator.region}
-                            </p>
-                          </div>
-                        </div>
-
-                        {creator.tier === 'prime' && (
-                          <span className="rounded-full bg-cyan-500/10 border border-cyan-500/30 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
-                            PRIME
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Bio */}
-                      <p className="mt-4 text-xs text-neutral-300 line-clamp-3 leading-relaxed">
-                        {creator.bio}
-                      </p>
-
-                      {/* Style label */}
-                      <div className="mt-3 text-[11px] text-neutral-400 font-mono">
-                        {creator.artStyle}
-                      </div>
-                    </div>
-
-                    {/* Footer Stats & Actions */}
-                    <div className="mt-5 pt-4 border-t border-neutral-800 flex items-center justify-between">
-                      <div className="text-xs text-neutral-400">
-                        <span className="font-semibold text-white font-mono tabular-nums">
-                          {creator.stats.followersCount}
-                        </span>{' '}
-                        followers
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => toggleFollow(creator.id)}
-                          className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
-                            following
-                              ? 'bg-neutral-800 text-neutral-300'
-                              : 'bg-cyan-500 text-black hover:bg-cyan-400'
-                          }`}
-                        >
-                          {following ? 'Following' : '+ Follow'}
-                        </button>
-
-                        <button
-                          onClick={() => navigateToProfile(creator.id)}
-                          className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-300 hover:text-white"
-                        >
-                          Profile →
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+              {filteredCreators.map((creator) => (
+                <CreatorCard key={creator.id} creator={creator} />
+              ))}
             </div>
           )}
         </div>
