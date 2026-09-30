@@ -12,6 +12,8 @@ import {
   VerificationStatus,
   CreativeCategory,
   ChatMessage,
+  UserType,
+  ProfileType,
 } from '../types';
 import {
   INITIAL_CREATORS,
@@ -23,10 +25,12 @@ import {
   INITIAL_VERIFICATIONS,
   CURRENT_USER,
 } from '../data/initialData';
+import { getTranslation, SUPPORTED_LANGUAGES } from '../translations/languages';
 
 export type ViewType = 'landing' | 'home' | 'profile' | 'discover' | 'circles' | 'circle-detail' | 'admin';
 export type ModalType =
   | null
+  | 'login'
   | 'onboarding'
   | 'verification'
   | 'prime'
@@ -51,6 +55,8 @@ interface AppContextType {
   setSelectedCreation: (creation: Creation | null) => void;
   toastMessage: string | null;
   showToast: (msg: string) => void;
+  wallSearchQuery: string;
+  setWallSearchQuery: (query: string) => void;
 
   // Auth / Persona
   currentUser: UserAccount | null;
@@ -71,6 +77,7 @@ interface AppContextType {
   joinedCircleIds: string[];
   likedPostIds: string[];
   likedCreationIds: string[];
+  bookmarkedPostIds: string[];
 
   // Actions
   navigateToProfile: (creatorId: string) => void;
@@ -79,6 +86,8 @@ interface AppContextType {
   isFollowing: (creatorId: string) => boolean;
   toggleLikePost: (postId: string) => void;
   toggleLikeCreation: (creationId: string) => void;
+  toggleBookmarkPost: (postId: string) => void;
+  isBookmarkedPost: (postId: string) => boolean;
   addPost: (text: string, mediaUrl?: string, creationId?: string) => void;
   addComment: (postId: string, text: string) => void;
   addCreation: (creation: Omit<Creation, 'id' | 'createdAt' | 'likesCount'>) => Creation;
@@ -91,20 +100,27 @@ interface AppContextType {
   downgradeToBasic: (profileId: string) => void;
   completeOnboarding: (data: {
     name: string;
-    artistName: string;
+    artistName?: string;
     email: string;
-    avatar?: string;
-    bio: string;
-    primaryCategory: CreativeCategory;
+    userType: UserType;
+    profileType: ProfileType;
+    gender?: string;
     categories: CreativeCategory[];
-    artStyle: string;
-    experienceYears: number;
-    creatorType: 'independent' | 'group';
-    groupName?: string;
+    primaryCategory: CreativeCategory;
+    mobileNumber: string;
     country: string;
-    region: string;
-    locality: string;
-    socials: { platform: any; url: string }[];
+    state: string;
+    district: string;
+    cityVillage: string;
+    avatar?: string;
+    bio?: string;
+    artStyle?: string;
+    experienceYears?: number;
+    creatorType?: 'independent' | 'group';
+    groupName?: string;
+    region?: string;
+    locality?: string;
+    socials?: { platform: any; url: string }[];
     firstCreation?: {
       title: string;
       description: string;
@@ -134,6 +150,11 @@ interface AppContextType {
   openChatWithCreator: (creatorId: string) => void;
   openChatWithAdmin: () => void;
   sendChatMessage: (conversationId: string, text: string) => Promise<void>;
+
+  // Language & i18n
+  currentLanguage: string;
+  setLanguage: (langCode: string) => void;
+  t: (key: string) => string;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -192,6 +213,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [likedPostIds, setLikedPostIds] = useState<string[]>(['post-1']);
   const [likedCreationIds, setLikedCreationIds] = useState<string[]>(['creation-1']);
+  const [bookmarkedPostIds, setBookmarkedPostIds] = useState<string[]>(() => {
+    const saved = localStorage.getItem('artistocean_bookmarked_posts');
+    return saved ? JSON.parse(saved) : ['post-2'];
+  });
 
   // Chat State
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -242,6 +267,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedCreation, setSelectedCreation] = useState<Creation | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [wallSearchQuery, setWallSearchQuery] = useState<string>('');
+
+  // Language & i18n state
+  const [currentLanguage, setCurrentLanguageState] = useState<string>(() => {
+    return localStorage.getItem('artistocean_language') || 'en';
+  });
+
+  const setLanguage = (langCode: string) => {
+    setCurrentLanguageState(langCode);
+    localStorage.setItem('artistocean_language', langCode);
+    const lang = SUPPORTED_LANGUAGES.find((l) => l.code === langCode);
+    if (lang) {
+      showToast(`Language switched to ${lang.nativeName} (${lang.name})`);
+    }
+  };
+
+  const t = (key: string) => getTranslation(currentLanguage, key);
 
   // Sync to localStorage
   useEffect(() => {
@@ -286,6 +328,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     localStorage.setItem('artistocean_joined_circles', JSON.stringify(joinedCircleIds));
   }, [joinedCircleIds]);
+
+  useEffect(() => {
+    localStorage.setItem('artistocean_bookmarked_posts', JSON.stringify(bookmarkedPostIds));
+  }, [bookmarkedPostIds]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -366,6 +412,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
+  const toggleBookmarkPost = (postId: string) => {
+    if (!currentUser) {
+      setActiveModal('create-post');
+      return;
+    }
+    const isBookmarked = bookmarkedPostIds.includes(postId);
+    if (isBookmarked) {
+      setBookmarkedPostIds((prev) => prev.filter((id) => id !== postId));
+      showToast('Removed from saved bookmarks');
+    } else {
+      setBookmarkedPostIds((prev) => [...prev, postId]);
+      showToast('Post bookmarked to your saved collection');
+    }
+  };
+
+  const isBookmarkedPost = (postId: string) => bookmarkedPostIds.includes(postId);
+
   const addPost = (text: string, mediaUrl?: string, creationId?: string) => {
     if (!currentUser || !activeProfile) {
       showToast('Please sign in to publish a post');
@@ -381,6 +444,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: new Date().toISOString(),
       likesCount: 0,
       commentsCount: 0,
+      reachCount: 1,
       comments: [],
     };
 
@@ -608,20 +672,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Onboarding completion
   const completeOnboarding = (data: {
     name: string;
-    artistName: string;
+    artistName?: string;
     email: string;
-    avatar?: string;
-    bio: string;
-    primaryCategory: CreativeCategory;
+    userType: UserType;
+    profileType: ProfileType;
+    gender?: string;
     categories: CreativeCategory[];
-    artStyle: string;
-    experienceYears: number;
-    creatorType: 'independent' | 'group';
-    groupName?: string;
+    primaryCategory: CreativeCategory;
+    mobileNumber: string;
     country: string;
-    region: string;
-    locality: string;
-    socials: { platform: any; url: string }[];
+    state: string;
+    district: string;
+    cityVillage: string;
+    avatar?: string;
+    bio?: string;
+    artStyle?: string;
+    experienceYears?: number;
+    creatorType?: 'independent' | 'group';
+    groupName?: string;
+    region?: string;
+    locality?: string;
+    socials?: { platform: any; url: string }[];
     firstCreation?: {
       title: string;
       description: string;
@@ -639,20 +710,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: newProfileId,
       userId: newUserId,
       name: data.name,
-      artistName: data.artistName,
+      artistName: data.artistName || data.name,
       avatar:
         data.avatar ||
         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
-      bio: data.bio,
-      experienceYears: data.experienceYears,
+      bio: data.bio || `Creative on Artistocean · ${data.userType} · ${data.primaryCategory}`,
+      experienceYears: data.experienceYears ?? 1,
       primaryCategory: data.primaryCategory,
       categories: data.categories.length > 0 ? data.categories : [data.primaryCategory],
-      artStyle: data.artStyle,
-      creatorType: data.creatorType,
-      groupName: data.groupName,
+      artStyle: data.artStyle || `${data.primaryCategory} Creative Work`,
+      creatorType: data.creatorType || (data.profileType === 'Band / Group' || data.profileType === 'Art Group' ? 'group' : 'independent'),
+      groupName: data.groupName || (data.profileType === 'Band / Group' || data.profileType === 'Art Group' ? data.name : undefined),
+      userType: data.userType,
+      profileType: data.profileType,
+      gender: data.gender,
+      mobileNumber: data.mobileNumber,
       country: data.country,
-      region: data.region,
-      locality: data.locality,
+      state: data.state,
+      district: data.district,
+      cityVillage: data.cityVillage,
+      region: data.state || data.region || 'Karnataka',
+      locality: data.cityVillage || data.locality || 'Bengaluru',
       tier: 'basic',
       verificationStatus: 'none',
       isFeatured: false,
@@ -674,7 +752,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     // Social links
-    const newSocials: SocialLink[] = data.socials
+    const newSocials: SocialLink[] = (data.socials || [])
       .filter((s) => s.url.trim().length > 0)
       .map((s, idx) => ({
         id: `social-${Date.now()}-${idx}`,
@@ -705,19 +783,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     // Auto-generate geographic networks if not already existing
+    const localityName = data.cityVillage || data.locality || 'Bengaluru';
+    const regionName = data.state || data.region || 'Karnataka';
     const newNetworksToAdd: NetworkItem[] = [];
-    const localityNetId = `net-${data.primaryCategory.toLowerCase()}-${data.locality.toLowerCase().replace(/\s+/g, '-')}`;
+    const localityNetId = `net-${data.primaryCategory.toLowerCase()}-${localityName.toLowerCase().replace(/\s+/g, '-')}`;
     if (!networks.some((n) => n.id === localityNetId)) {
       newNetworksToAdd.push({
         id: localityNetId,
-        name: `${data.primaryCategory}s — ${data.locality}`,
+        name: `${data.primaryCategory}s — ${localityName}`,
         level: 'locality',
         category: data.primaryCategory,
         country: data.country,
-        region: data.region,
-        locality: data.locality,
+        region: regionName,
+        locality: localityName,
         creatorCount: 1,
-        description: `Local circle of ${data.primaryCategory}s based in ${data.locality}.`,
+        description: `Local circle of ${data.primaryCategory}s based in ${localityName}.`,
       });
     }
 
@@ -761,6 +841,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCurrentUser(null);
       setIsAdmin(false);
       setCurrentView('landing');
+      setActiveModal(null);
       showToast('Signed out (Browsing as Guest)');
     } else if (type === 'new') {
       // Trigger onboarding modal
@@ -951,12 +1032,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         joinedCircleIds,
         likedPostIds,
         likedCreationIds,
+        bookmarkedPostIds,
         navigateToProfile,
         navigateToCircle,
         toggleFollow,
         isFollowing,
         toggleLikePost,
         toggleLikeCreation,
+        toggleBookmarkPost,
+        isBookmarkedPost,
         addPost,
         addComment,
         addCreation,
@@ -983,6 +1067,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         openChatWithCreator,
         openChatWithAdmin,
         sendChatMessage,
+        wallSearchQuery,
+        setWallSearchQuery,
+        currentLanguage,
+        setLanguage,
+        t,
       }}
     >
       {children}

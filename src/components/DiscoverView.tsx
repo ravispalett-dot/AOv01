@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreativeCategory } from '../types';
 import { CreatorCard } from './CreatorCard';
@@ -18,6 +18,13 @@ import {
   Compass,
   ArrowRight,
   MessageCircle,
+  Laptop,
+  Video,
+  Utensils,
+  Scissors,
+  Layers,
+  HelpCircle,
+  Users,
 } from 'lucide-react';
 
 const CATEGORIES: { label: CreativeCategory | 'All'; icon?: any }[] = [
@@ -28,13 +35,33 @@ const CATEGORIES: { label: CreativeCategory | 'All'; icon?: any }[] = [
   { label: 'Writing', icon: PenTool },
   { label: 'Dance', icon: Activity },
   { label: 'Film', icon: Film },
+  { label: 'Digital/IT', icon: Laptop },
+  { label: 'Content Creator', icon: Video },
+  { label: 'Makup Artist', icon: Sparkles },
+  { label: 'Cheff', icon: Utensils },
+  { label: 'Theatre', icon: Users },
+  { label: 'Craft', icon: Scissors },
+  { label: 'Design', icon: Layers },
+  { label: 'Other', icon: HelpCircle },
 ];
 
 export const DiscoverView: React.FC = () => {
-  const { creators, creations, navigateToProfile, isFollowing, toggleFollow, openChatWithCreator } = useApp();
+  const { creators, creations, navigateToProfile, isFollowing, toggleFollow, openChatWithCreator, wallSearchQuery } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CreativeCategory | 'All'>('All');
+
+  useEffect(() => {
+    if (wallSearchQuery) {
+      // Check if wallSearchQuery matches one of the categories
+      const match = CATEGORIES.find(
+        (c) => c.label.toLowerCase() === wallSearchQuery.toLowerCase()
+      );
+      if (match) {
+        setSelectedCategory(match.label as any);
+      }
+    }
+  }, [wallSearchQuery]);
   const [selectedCountry, setSelectedCountry] = useState<string>('All');
   const [selectedRegion, setSelectedRegion] = useState<string>('All');
   const [selectedLocality, setSelectedLocality] = useState<string>('All');
@@ -92,7 +119,10 @@ export const DiscoverView: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-transparent text-neutral-100 py-10">
+    <div
+      className="min-h-screen text-neutral-100 py-10 transition-colors duration-300"
+      style={{ backgroundColor: 'var(--canvas-bg, #002063)' }}
+    >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
         {/* Title & Search Bar */}
         <div>

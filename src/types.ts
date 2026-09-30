@@ -2,14 +2,28 @@ export type CreatorTier = 'basic' | 'prime';
 export type VerificationStatus = 'none' | 'pending' | 'verified' | 'rejected';
 export type CreatorType = 'independent' | 'group';
 
+export type UserType = 'Art Explorer' | 'Art Student' | 'Professional Artist';
+
+export type ProfileType =
+  | 'Individual'
+  | 'Band / Group'
+  | 'Art School'
+  | 'Organization'
+  | 'Public Figure'
+  | 'Art Group';
+
 export type CreativeCategory =
   | 'Music'
   | 'Visual Art'
   | 'Photography'
   | 'Writing'
   | 'Dance'
-  | 'Theatre'
   | 'Film'
+  | 'Makup Artist'
+  | 'Cheff'
+  | 'Digital/IT'
+  | 'Content Creator'
+  | 'Theatre'
   | 'Craft'
   | 'Design'
   | 'Other';
@@ -56,6 +70,7 @@ export interface Post {
   createdAt: string;
   likesCount: number;
   commentsCount: number;
+  reachCount?: number;
   comments?: PostComment[];
 }
 
@@ -72,7 +87,14 @@ export interface CreatorProfile {
   artStyle: string;
   creatorType: CreatorType;
   groupName?: string;
+  userType?: UserType;
+  profileType?: ProfileType;
+  gender?: string;
+  mobileNumber?: string;
   country: string;
+  state?: string;
+  district?: string;
+  cityVillage?: string;
   region: string;
   locality: string;
   tier: CreatorTier;

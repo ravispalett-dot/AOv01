@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
@@ -24,24 +24,39 @@ import { CreateCircleModal } from './components/CreateCircleModal';
 import { PostComposerModal } from './components/PostComposerModal';
 import { ShareProfileModal } from './components/ShareProfileModal';
 import { ChatModal } from './components/ChatModal';
+import { LoginModal } from './components/LoginModal';
 
 const AppContent: React.FC = () => {
   const { currentView, toastMessage, currentUser } = useApp();
-  const isGuest = !currentUser;
+  const isLoggedOut = !currentUser;
+  const canvasColor = isLoggedOut ? '#ffffff' : '#0b0c0e';
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--canvas-bg', canvasColor);
+    document.body.style.backgroundColor = canvasColor;
+    if (isLoggedOut) {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('logged-out-light');
+    } else {
+      document.documentElement.classList.add('dark');
+      document.documentElement.classList.remove('logged-out-light');
+    }
+  }, [canvasColor, isLoggedOut]);
 
   return (
     <div
-      className={`min-h-screen text-neutral-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-black transition-colors duration-500 ${
-        isGuest
-          ? 'bg-[#060c18] bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(14,116,144,0.18),transparent_65%)]'
-          : 'bg-[#0b0c0e] bg-[radial-gradient(ellipse_80%_40%_at_50%_0%,rgba(255,255,255,0.03),transparent_50%)]'
+      className={`min-h-screen flex flex-col font-sans transition-colors duration-300 ${
+        isLoggedOut
+          ? 'text-slate-900 selection:bg-cyan-100 selection:text-cyan-950'
+          : 'text-neutral-100 selection:bg-cyan-500 selection:text-black'
       }`}
+      style={{ backgroundColor: canvasColor }}
     >
       {/* Top Bar Contract compliant Navigation */}
       <Navbar />
 
       {/* Main View Router */}
-      <main className="flex-1">
+      <main className="flex-1" style={{ backgroundColor: canvasColor }}>
         {currentView === 'landing' && <LandingPage />}
         {currentView === 'home' && <HomeFeed />}
         {currentView === 'profile' && <CreatorProfile />}
@@ -63,6 +78,7 @@ const AppContent: React.FC = () => {
       <PostComposerModal />
       <ShareProfileModal />
       <ChatModal />
+      <LoginModal />
 
       {/* Toast Notification */}
       {toastMessage && (

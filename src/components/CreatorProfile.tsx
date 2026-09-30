@@ -78,9 +78,12 @@ export const CreatorProfile: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-transparent pb-24 text-neutral-100">
+    <div
+      className="min-h-screen pb-24 text-neutral-100 transition-colors duration-300"
+      style={{ backgroundColor: 'var(--canvas-bg, #002063)' }}
+    >
       {/* Profile Header Canvas */}
-      <div className="relative border-b border-neutral-850 bg-gradient-to-b from-neutral-900/90 to-transparent pt-10 pb-8">
+      <div className="relative border-b border-neutral-850 bg-gradient-to-b from-neutral-900 to-neutral-950 pt-10 pb-8">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
             {/* Identity cluster with prominent large profile photo */}
@@ -131,16 +134,31 @@ export const CreatorProfile: React.FC = () => {
                   )}
                 </div>
 
-                <div className="text-sm font-medium text-neutral-300">
-                  {creator.name} · {creator.primaryCategory}
-                  {creator.artStyle && <span className="text-neutral-400"> ({creator.artStyle})</span>}
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <span className="text-sm font-medium text-neutral-300">
+                    {creator.name}
+                  </span>
+                  <span className="text-neutral-500">·</span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                    {creator.userType || 'Professional Artist'}
+                  </span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                    {creator.profileType || (creator.creatorType === 'group' ? 'Band / Group' : 'Individual')}
+                  </span>
+                  <span className="text-neutral-500">·</span>
+                  <span className="text-xs text-neutral-300">
+                    {creator.primaryCategory}
+                    {creator.artStyle && <span className="text-neutral-400"> ({creator.artStyle})</span>}
+                  </span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-y-1 gap-x-4 text-xs text-neutral-400">
                   <div className="flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5 text-neutral-500" />
+                    <MapPin className="h-3.5 w-3.5 text-cyan-400" />
                     <span>
-                      {creator.locality}, {creator.region}, {creator.country}
+                      {creator.cityVillage || creator.locality}
+                      {creator.district ? `, ${creator.district}` : ''}
+                      {`, ${creator.state || creator.region}, ${creator.country}`}
                     </span>
                   </div>
 
@@ -150,9 +168,9 @@ export const CreatorProfile: React.FC = () => {
                   </div>
 
                   <div>
-                    {creator.creatorType === 'group'
+                    {creator.profileType || (creator.creatorType === 'group'
                       ? `Group: ${creator.groupName || 'Collective'}`
-                      : 'Independent Artist'}
+                      : 'Individual Artist')}
                   </div>
                 </div>
 

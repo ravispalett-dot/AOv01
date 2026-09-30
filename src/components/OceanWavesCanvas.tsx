@@ -1,7 +1,11 @@
 import React, { useEffect, useRef } from 'react';
+import { useApp } from '../context/AppContext';
 
 export const OceanWavesCanvas: React.FC = () => {
+  const { currentUser } = useApp();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const isLoggedOut = !currentUser;
+  const canvasBg = isLoggedOut ? '#ffffff' : '#0b0c0e';
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -22,7 +26,7 @@ export const OceanWavesCanvas: React.FC = () => {
     resize();
     window.addEventListener('resize', resize);
 
-    // Wave layer configuration
+    // Wave layer configuration - adapts to peaceful flow colors when logged out on #ffffff canvas
     const layers = [
       {
         amplitude: 28,
@@ -32,8 +36,13 @@ export const OceanWavesCanvas: React.FC = () => {
         yOffset: 0.42,
         fill: (w: number, h: number) => {
           const grad = ctx.createLinearGradient(0, 0, 0, h);
-          grad.addColorStop(0, 'rgba(8, 30, 52, 0.4)');
-          grad.addColorStop(1, 'rgba(3, 10, 20, 0.95)');
+          if (isLoggedOut) {
+            grad.addColorStop(0, 'rgba(186, 230, 253, 0.35)');
+            grad.addColorStop(1, 'rgba(224, 242, 254, 0.65)');
+          } else {
+            grad.addColorStop(0, 'rgba(8, 30, 52, 0.4)');
+            grad.addColorStop(1, 'rgba(3, 10, 20, 0.95)');
+          }
           return grad;
         },
       },
@@ -45,9 +54,15 @@ export const OceanWavesCanvas: React.FC = () => {
         yOffset: 0.52,
         fill: (w: number, h: number) => {
           const grad = ctx.createLinearGradient(0, 0, 0, h);
-          grad.addColorStop(0, 'rgba(6, 78, 110, 0.35)');
-          grad.addColorStop(0.5, 'rgba(8, 40, 68, 0.6)');
-          grad.addColorStop(1, 'rgba(2, 6, 12, 0.98)');
+          if (isLoggedOut) {
+            grad.addColorStop(0, 'rgba(56, 189, 248, 0.3)');
+            grad.addColorStop(0.5, 'rgba(125, 211, 252, 0.5)');
+            grad.addColorStop(1, 'rgba(240, 249, 255, 0.8)');
+          } else {
+            grad.addColorStop(0, 'rgba(6, 78, 110, 0.35)');
+            grad.addColorStop(0.5, 'rgba(8, 40, 68, 0.6)');
+            grad.addColorStop(1, 'rgba(2, 6, 12, 0.98)');
+          }
           return grad;
         },
       },
@@ -59,9 +74,15 @@ export const OceanWavesCanvas: React.FC = () => {
         yOffset: 0.64,
         fill: (w: number, h: number) => {
           const grad = ctx.createLinearGradient(0, 0, 0, h);
-          grad.addColorStop(0, 'rgba(14, 116, 144, 0.45)');
-          grad.addColorStop(0.3, 'rgba(6, 70, 95, 0.5)');
-          grad.addColorStop(1, 'rgba(2, 6, 12, 1)');
+          if (isLoggedOut) {
+            grad.addColorStop(0, 'rgba(14, 165, 233, 0.35)');
+            grad.addColorStop(0.3, 'rgba(186, 230, 253, 0.6)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0.92)');
+          } else {
+            grad.addColorStop(0, 'rgba(14, 116, 144, 0.45)');
+            grad.addColorStop(0.3, 'rgba(6, 70, 95, 0.5)');
+            grad.addColorStop(1, 'rgba(2, 6, 12, 1)');
+          }
           return grad;
         },
       },
@@ -73,9 +94,15 @@ export const OceanWavesCanvas: React.FC = () => {
         yOffset: 0.76,
         fill: (w: number, h: number) => {
           const grad = ctx.createLinearGradient(0, 0, 0, h);
-          grad.addColorStop(0, 'rgba(6, 182, 212, 0.35)');
-          grad.addColorStop(0.2, 'rgba(8, 47, 73, 0.7)');
-          grad.addColorStop(1, 'rgba(3, 7, 18, 1)');
+          if (isLoggedOut) {
+            grad.addColorStop(0, 'rgba(6, 182, 212, 0.35)');
+            grad.addColorStop(0.2, 'rgba(56, 189, 248, 0.45)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0.95)');
+          } else {
+            grad.addColorStop(0, 'rgba(6, 182, 212, 0.35)');
+            grad.addColorStop(0.2, 'rgba(8, 47, 73, 0.7)');
+            grad.addColorStop(1, 'rgba(3, 7, 18, 1)');
+          }
           return grad;
         },
       },
@@ -122,7 +149,11 @@ export const OceanWavesCanvas: React.FC = () => {
 
         // Wave crest highlight line
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = idx === 3 ? 'rgba(103, 232, 249, 0.45)' : 'rgba(56, 189, 248, 0.25)';
+        if (isLoggedOut) {
+          ctx.strokeStyle = idx === 3 ? 'rgba(2, 132, 199, 0.45)' : 'rgba(56, 189, 248, 0.3)';
+        } else {
+          ctx.strokeStyle = idx === 3 ? 'rgba(103, 232, 249, 0.45)' : 'rgba(56, 189, 248, 0.25)';
+        }
         ctx.stroke();
       });
 
@@ -144,8 +175,13 @@ export const OceanWavesCanvas: React.FC = () => {
 
         ctx.beginPath();
         ctx.arc(x, y, g.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(165, 243, 252, ${dynamicAlpha})`;
-        ctx.shadowColor = 'rgba(34, 211, 238, 0.8)';
+        if (isLoggedOut) {
+          ctx.fillStyle = `rgba(2, 132, 199, ${dynamicAlpha})`;
+          ctx.shadowColor = 'rgba(6, 182, 212, 0.6)';
+        } else {
+          ctx.fillStyle = `rgba(165, 243, 252, ${dynamicAlpha})`;
+          ctx.shadowColor = 'rgba(34, 211, 238, 0.8)';
+        }
         ctx.shadowBlur = 8;
         ctx.fill();
         ctx.shadowBlur = 0;
@@ -160,12 +196,13 @@ export const OceanWavesCanvas: React.FC = () => {
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener('resize', resize);
     };
-  }, []);
+  }, [isLoggedOut]);
 
   return (
     <canvas
       ref={canvasRef}
-      className="absolute inset-0 h-full w-full pointer-events-none opacity-80"
+      style={{ backgroundColor: canvasBg }}
+      className="absolute inset-0 h-full w-full pointer-events-none opacity-80 transition-colors duration-300"
     />
   );
 };

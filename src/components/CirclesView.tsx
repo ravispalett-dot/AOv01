@@ -58,7 +58,10 @@ export const CirclesView: React.FC = () => {
     });
 
     return (
-      <div className="min-h-screen bg-transparent text-neutral-100 pb-20">
+      <div
+        className="min-h-screen text-neutral-100 pb-20 transition-colors duration-300"
+        style={{ backgroundColor: 'var(--canvas-bg, #002063)' }}
+      >
         {/* Circle Cover Banner */}
         <div className="relative h-64 sm:h-72 w-full bg-neutral-900 overflow-hidden">
           <img
@@ -241,7 +244,10 @@ export const CirclesView: React.FC = () => {
 
   // Otherwise, render full Circles Directory
   return (
-    <div className="min-h-screen bg-transparent text-neutral-100 py-10">
+    <div
+      className="min-h-screen text-neutral-100 py-10 transition-colors duration-300"
+      style={{ backgroundColor: 'var(--canvas-bg, #002063)' }}
+    >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

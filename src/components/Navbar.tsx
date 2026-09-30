@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   Compass,
   Users,
   Home,
+  LayoutGrid,
   User,
   ShieldAlert,
   Sparkles,
@@ -13,7 +14,13 @@ import {
   LogOut,
   UserCheck,
   MessageCircle,
+  LogIn,
+  Globe,
+  Check,
 } from 'lucide-react';
+import { HeaderSearchBar } from './HeaderSearchBar';
+import { SUPPORTED_LANGUAGES } from '../translations/languages';
+import { ArtistOceanLogo } from './ArtistOceanLogo';
 
 export const Navbar: React.FC = () => {
   const {
@@ -27,121 +34,319 @@ export const Navbar: React.FC = () => {
     setActiveModal,
     navigateToProfile,
     openChatWithAdmin,
+    showToast,
+    currentLanguage,
+    setLanguage,
+    t,
   } = useApp();
 
   const [isPersonaMenuOpen, setIsPersonaMenuOpen] = useState(false);
-  const isGuest = !currentUser;
+  const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
+  const langMenuRef = useRef<HTMLDivElement>(null);
+
+  const isLoggedOut = !currentUser;
+  const activeLang = SUPPORTED_LANGUAGES.find((l) => l.code === currentLanguage) || SUPPORTED_LANGUAGES[0];
+
+  // Click outside listener for language menu
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(event.target as Node)) {
+        setIsLanguageMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full border-b backdrop-blur-md transition-colors duration-500 ${
-        isGuest
-          ? 'border-[#15233c] bg-[#071120]/90'
-          : 'border-neutral-800 bg-[#0a0b0d]/90'
+      className={`sticky top-0 z-40 w-full border-b backdrop-blur-md transition-colors duration-300 ${
+        isLoggedOut ? 'border-slate-200 text-slate-800' : 'border-neutral-800 text-neutral-100'
       }`}
+      style={{ backgroundColor: isLoggedOut ? 'rgba(255, 255, 255, 0.92)' : 'rgba(11, 12, 14, 0.92)' }}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Zone 1: Single text wordmark */}
-        <div className="flex items-center gap-3">
+        {/* Zone 1: Artist Ocean Brand Logo to reach main screen */}
+        <div className="flex items-center">
           <button
             onClick={() => setCurrentView('landing')}
-            className="group flex items-center gap-2 text-left focus:outline-none"
+            className="group flex items-center text-left focus:outline-none transition-transform hover:scale-[1.01] active:scale-[0.99]"
+            title="Artistocean Home"
+            aria-label="Artistocean Home"
           >
-            <span className="font-display text-2xl font-bold tracking-tight text-white transition-colors group-hover:text-cyan-400">
-              Artistocean
-            </span>
+            <ArtistOceanLogo
+              isDark={!isLoggedOut}
+              size="md"
+              showText={true}
+            />
           </button>
         </div>
 
-        {/* Zone 2: Clean text navigation links */}
-        <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
-          <button
-            onClick={() => setCurrentView('home')}
-            className={`transition-colors flex items-center gap-1.5 ${
-              currentView === 'home' ? 'text-cyan-400 font-semibold' : 'text-neutral-400 hover:text-white'
-            }`}
-          >
-            <Home className="h-4 w-4" />
-            Feed
-          </button>
-
-          <button
-            onClick={() => setCurrentView('discover')}
-            className={`transition-colors flex items-center gap-1.5 ${
-              currentView === 'discover' ? 'text-cyan-400 font-semibold' : 'text-neutral-400 hover:text-white'
-            }`}
-          >
-            <Compass className="h-4 w-4" />
-            Discover
-          </button>
-
-          <button
-            onClick={() => setCurrentView('circles')}
-            className={`transition-colors flex items-center gap-1.5 ${
-              currentView === 'circles' || currentView === 'circle-detail'
-                ? 'text-cyan-400 font-semibold'
-                : 'text-neutral-400 hover:text-white'
-            }`}
-          >
-            <Users className="h-4 w-4" />
-            Circles
-          </button>
-
-          {activeProfile && (
+        {/* Zone 2: Navigation Links & Search Bar */}
+        <div className="flex items-center gap-4 sm:gap-6 flex-1 justify-center max-w-3xl mx-2 sm:mx-4">
+          <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium shrink-0">
             <button
-              onClick={() => navigateToProfile(activeProfile.id)}
+              onClick={() => setCurrentView('landing')}
               className={`transition-colors flex items-center gap-1.5 ${
-                currentView === 'profile' && !isAdmin
-                  ? 'text-cyan-400 font-semibold'
-                  : 'text-neutral-400 hover:text-white'
+                currentView === 'landing'
+                  ? isLoggedOut ? 'text-cyan-600 font-semibold' : 'text-cyan-400 font-semibold'
+                  : isLoggedOut ? 'text-slate-600 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
               }`}
+              title="Reach Main Screen"
             >
-              <User className="h-4 w-4" />
-              My Profile
+              <Home className="h-4 w-4" />
+              {t('nav_home')}
+            </button>
+
+            <button
+              onClick={() => setCurrentView('home')}
+              className={`transition-colors flex items-center gap-1.5 ${
+                currentView === 'home'
+                  ? isLoggedOut ? 'text-cyan-600 font-semibold' : 'text-cyan-400 font-semibold'
+                  : isLoggedOut ? 'text-slate-600 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
+              }`}
+              title="View AO Wall"
+            >
+              <LayoutGrid className="h-4 w-4" />
+              {t('nav_wall')}
+            </button>
+
+            {!isLoggedOut && (
+              <>
+                <button
+                  onClick={() => setCurrentView('discover')}
+                  className={`transition-colors flex items-center gap-1.5 ${
+                    currentView === 'discover'
+                      ? 'text-cyan-400 font-semibold'
+                      : 'text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  <Compass className="h-4 w-4" />
+                  {t('nav_discover')}
+                </button>
+
+                <button
+                  onClick={() => setCurrentView('circles')}
+                  className={`transition-colors flex items-center gap-1.5 ${
+                    currentView === 'circles' || currentView === 'circle-detail'
+                      ? 'text-cyan-400 font-semibold'
+                      : 'text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  <Users className="h-4 w-4" />
+                  {t('nav_circles')}
+                </button>
+
+                {activeProfile && (
+                  <button
+                    onClick={() => navigateToProfile(activeProfile.id)}
+                    className={`transition-colors flex items-center gap-1.5 ${
+                      currentView === 'profile' && !isAdmin
+                        ? 'text-cyan-400 font-semibold'
+                        : 'text-neutral-400 hover:text-white'
+                    }`}
+                  >
+                    <User className="h-4 w-4" />
+                    {t('nav_profile')}
+                  </button>
+                )}
+
+                <button
+                  onClick={() => openChatWithAdmin()}
+                  className="transition-colors flex items-center gap-1.5 text-neutral-400 hover:text-cyan-300"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  {t('nav_chat')}
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsAdmin(true);
+                    setCurrentView('admin');
+                  }}
+                  className={`transition-colors flex items-center gap-1.5 ${
+                    currentView === 'admin'
+                      ? 'text-amber-500 font-semibold'
+                      : 'text-neutral-400 hover:text-amber-300'
+                  }`}
+                >
+                  <ShieldAlert className="h-4 w-4" />
+                  {t('nav_admin')}
+                </button>
+              </>
+            )}
+          </nav>
+
+          {/* Search Bar in Header's Navigation Section */}
+          <div className="w-full max-w-[190px] xs:max-w-[240px] sm:max-w-xs md:max-w-sm">
+            <HeaderSearchBar />
+          </div>
+        </div>
+
+        {/* Zone 3: Actions & Language Switcher & User Persona Switcher */}
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Regional & Global Language Switcher */}
+          <div className="relative" ref={langMenuRef}>
+            <button
+              onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
+              className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                isLoggedOut
+                  ? 'border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs'
+                  : 'border-neutral-800 bg-[#131722] hover:bg-[#1a2030] hover:border-cyan-500/40 text-neutral-200'
+              }`}
+              title={`Language / ಭಾಷೆ: ${activeLang.nativeName}`}
+              aria-label="Change Language"
+              aria-expanded={isLanguageMenuOpen}
+            >
+              <Globe className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
+              <span className="text-xs leading-none">{activeLang.flag}</span>
+              <span className="hidden sm:inline font-medium text-xs">{activeLang.nativeName}</span>
+              <span className="sm:hidden font-mono text-[11px] uppercase font-bold text-cyan-600 dark:text-cyan-400">
+                {activeLang.code}
+              </span>
+              <ChevronDown
+                className={`h-3 w-3 text-neutral-400 transition-transform duration-200 ${
+                  isLanguageMenuOpen ? 'rotate-180 text-cyan-400' : ''
+                }`}
+              />
+            </button>
+
+            {isLanguageMenuOpen && (
+              <div
+                className={`absolute right-0 top-full mt-2 w-72 sm:w-80 rounded-2xl border p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 ${
+                  isLoggedOut
+                    ? 'border-slate-200 bg-white text-slate-900 shadow-slate-300/60'
+                    : 'border-[#222838] bg-[#121622] text-neutral-100 shadow-black/90 ring-1 ring-white/[0.05]'
+                }`}
+              >
+                {/* Header */}
+                <div className="px-3 py-2 border-b border-inherit mb-1 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Globe className="h-4 w-4 text-cyan-500" />
+                    <div>
+                      <h4 className={`text-xs font-bold leading-tight ${isLoggedOut ? 'text-slate-900' : 'text-white'}`}>
+                        {t('lang_selector_title')}
+                      </h4>
+                      <p className={`text-[10px] ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
+                        Regional Indian & Global Communities
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-500 font-bold border border-cyan-500/20">
+                    {SUPPORTED_LANGUAGES.length}
+                  </span>
+                </div>
+
+                {/* Languages List */}
+                <div className="space-y-1 max-h-72 overflow-y-auto pr-0.5">
+                  {SUPPORTED_LANGUAGES.map((lang) => {
+                    const isSelected = lang.code === currentLanguage;
+                    return (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        onClick={() => {
+                          setLanguage(lang.code);
+                          setIsLanguageMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all ${
+                          isSelected
+                            ? isLoggedOut
+                              ? 'bg-cyan-50 border border-cyan-200 text-cyan-950 font-semibold'
+                              : 'bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-semibold'
+                            : isLoggedOut
+                            ? 'hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-transparent'
+                            : 'hover:bg-neutral-800/70 text-neutral-300 hover:text-white border border-transparent'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="text-base shrink-0 leading-none">{lang.flag}</span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-bold">{lang.nativeName}</span>
+                              <span
+                                className={`text-[10px] ${
+                                  isSelected
+                                    ? 'opacity-90'
+                                    : isLoggedOut
+                                    ? 'text-slate-400'
+                                    : 'text-neutral-400'
+                                }`}
+                              >
+                                ({lang.name})
+                              </span>
+                            </div>
+                            <span
+                              className={`text-[10px] block mt-0.5 ${
+                                isSelected
+                                  ? 'text-cyan-600 dark:text-cyan-400 font-medium'
+                                  : isLoggedOut
+                                  ? 'text-slate-500'
+                                  : 'text-neutral-400'
+                              }`}
+                            >
+                              {lang.region}
+                            </span>
+                          </div>
+                        </div>
+
+                        {isSelected && (
+                          <div className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500 text-neutral-950 shrink-0">
+                            <Check className="h-3 w-3 stroke-[3]" />
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {isLoggedOut ? (
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                onClick={() => setActiveModal('login')}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 ${
+                  isLoggedOut
+                    ? 'border-slate-300 bg-white/80 hover:bg-slate-100 text-slate-800 shadow-xs'
+                    : 'border-neutral-800 bg-neutral-900/80 hover:bg-neutral-800 text-neutral-200'
+                }`}
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>{t('nav_login')}</span>
+              </button>
+
+              <button
+                onClick={() => setActiveModal('onboarding')}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 px-3 py-1.5 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95"
+              >
+                <UserCheck className="h-3.5 w-3.5" />
+                <span>{t('nav_signup')}</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => {
+                switchUserPersona('guest');
+                showToast('Logged out to guest view');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-800 bg-neutral-900/80 px-3 py-1.5 text-xs font-medium text-neutral-300 hover:text-white hover:border-neutral-700 transition-colors"
+              title="Log out to guest view"
+            >
+              <LogOut className="h-3.5 w-3.5 text-neutral-400" />
+              <span className="hidden sm:inline">{t('nav_logout')}</span>
             </button>
           )}
 
-          <button
-            onClick={() => openChatWithAdmin()}
-            className="transition-colors flex items-center gap-1.5 text-neutral-400 hover:text-cyan-300"
-          >
-            <MessageCircle className="h-4 w-4" />
-            Chat
-          </button>
-
-          <button
-            onClick={() => {
-              setIsAdmin(true);
-              setCurrentView('admin');
-            }}
-            className={`transition-colors flex items-center gap-1.5 ${
-              currentView === 'admin' ? 'text-amber-400 font-semibold' : 'text-neutral-400 hover:text-amber-300'
-            }`}
-          >
-            <ShieldAlert className="h-4 w-4" />
-            Admin Panel
-          </button>
-        </nav>
-
-        {/* Zone 3: Actions & User Persona Switcher */}
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => openChatWithAdmin()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-800 bg-neutral-900/90 px-3 py-1.5 text-xs font-semibold text-neutral-200 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors"
-            title="Chat with Admin or followed artists"
-          >
-            <MessageCircle className="h-3.5 w-3.5 text-cyan-400" />
-            <span className="hidden sm:inline">Messages</span>
-          </button>
-
-          {currentUser ? (
+          {currentUser && (
             <>
               <button
                 onClick={() => setActiveModal('create-post')}
                 className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-200 transition-colors hover:border-neutral-600 hover:bg-neutral-800"
               >
                 <PlusCircle className="h-3.5 w-3.5 text-cyan-400" />
-                Post
+                {t('nav_post')}
               </button>
 
               <button
@@ -153,196 +358,196 @@ export const Navbar: React.FC = () => {
                 }`}
               >
                 <Sparkles className="h-3 w-3" />
-                {activeProfile?.tier === 'prime' ? 'Prime Active' : 'Get Prime'}
+                {activeProfile?.tier === 'prime' ? t('nav_prime_active') : t('nav_prime')}
               </button>
             </>
-          ) : (
-            <button
-              onClick={() => setActiveModal('onboarding')}
-              className="inline-flex items-center rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-black transition-colors hover:bg-cyan-400"
-            >
-              Create Your Profile
-            </button>
           )}
 
-          {/* Persona / Account Switcher Dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
-              className={`flex items-center gap-2 rounded-lg border p-1.5 pr-2.5 text-xs font-medium transition-colors ${
-                isGuest
-                  ? 'border-cyan-500/30 bg-cyan-950/30 text-cyan-200 hover:border-cyan-500/60'
-                  : 'border-neutral-800 bg-neutral-900/80 text-neutral-200 hover:border-neutral-700 hover:bg-neutral-850'
-              }`}
-              title="Switch viewing persona or role"
-            >
-              {activeProfile ? (
-                <img
-                  src={activeProfile.avatar}
-                  alt={activeProfile.name}
-                  className="h-6 w-6 rounded-md object-cover"
-                />
-              ) : (
-                <div className="flex h-6 w-6 items-center justify-center rounded-md bg-cyan-900/40 text-cyan-400">
-                  <User className="h-3.5 w-3.5" />
+          {/* Persona / Account Switcher Dropdown - Only shown when logged in */}
+          {!isLoggedOut && (
+            <div className="relative">
+              <button
+                onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
+                className="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900/80 p-1.5 pr-2.5 text-xs font-medium text-neutral-200 hover:border-neutral-700 hover:bg-neutral-850 transition-colors"
+                title="Switch viewing persona or role"
+              >
+                {activeProfile ? (
+                  <img
+                    src={activeProfile.avatar}
+                    alt={activeProfile.name}
+                    className="h-6 w-6 rounded-md object-cover"
+                  />
+                ) : (
+                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-800 text-neutral-400">
+                    <User className="h-3.5 w-3.5" />
+                  </div>
+                )}
+                <span className="max-w-[110px] truncate text-left">
+                  {isAdmin
+                    ? 'Admin Mode'
+                    : activeProfile
+                    ? activeProfile.artistName
+                    : 'Guest'}
+                </span>
+                <ChevronDown className="h-3 w-3 text-neutral-400" />
+              </button>
+
+              {isPersonaMenuOpen && (
+                <div
+                  className="absolute right-0 mt-2 w-64 rounded-xl border border-neutral-800 bg-neutral-900 p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150"
+                  onClick={() => setIsPersonaMenuOpen(false)}
+                >
+                  <div className="px-2.5 py-2 border-b border-neutral-800">
+                    <p className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">
+                      Interactive Persona Switcher
+                    </p>
+                    <p className="text-xs text-neutral-300 mt-0.5">
+                      Experience Artistocean from any role
+                    </p>
+                  </div>
+
+                  <div className="py-1">
+                    <button
+                      onClick={() => switchUserPersona('ravi')}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
+                    >
+                      <div>
+                        <div className="font-semibold text-white flex items-center gap-1.5">
+                          Ravispalette
+                          <span className="text-[10px] text-cyan-400">● Default</span>
+                        </div>
+                        <div className="text-[11px] text-neutral-400">Music Composer · Bengaluru</div>
+                      </div>
+                      {activeProfile?.id === 'creator-ravi' && !isAdmin && (
+                        <CheckCircle2 className="h-4 w-4 text-cyan-400" />
+                      )}
+                    </button>
+
+                    <button
+                      onClick={() => setActiveModal('onboarding')}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
+                    >
+                      <div>
+                        <div className="font-semibold text-white flex items-center gap-1.5">
+                          <PlusCircle className="h-3.5 w-3.5 text-emerald-400" />
+                          Create New Artist Profile
+                        </div>
+                        <div className="text-[11px] text-neutral-400">Walk through the 5-min onboarding</div>
+                      </div>
+                    </button>
+
+                    <button
+                      onClick={() => switchUserPersona('admin')}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
+                    >
+                      <div>
+                        <div className="font-semibold text-amber-300 flex items-center gap-1.5">
+                          <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
+                          Platform Admin
+                        </div>
+                        <div className="text-[11px] text-neutral-400">Verify artists, moderate, view stats</div>
+                      </div>
+                      {isAdmin && <CheckCircle2 className="h-4 w-4 text-amber-400" />}
+                    </button>
+
+                    <button
+                      onClick={() => switchUserPersona('guest')}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-300 hover:bg-neutral-800 transition-colors text-left"
+                    >
+                      <div>
+                        <div className="font-medium text-neutral-300 flex items-center gap-1.5">
+                          <LogOut className="h-3.5 w-3.5 text-neutral-400" />
+                          Browse as Logged-Out Guest
+                        </div>
+                        <div className="text-[11px] text-neutral-500">View public landing & profiles</div>
+                      </div>
+                      {!currentUser && <CheckCircle2 className="h-4 w-4 text-neutral-400" />}
+                    </button>
+                  </div>
                 </div>
               )}
-              <span className="max-w-[110px] truncate text-left">
-                {isAdmin
-                  ? 'Admin Mode'
-                  : activeProfile
-                  ? activeProfile.artistName
-                  : 'Guest'}
-              </span>
-              <ChevronDown className="h-3 w-3 text-neutral-400" />
-            </button>
-
-            {isPersonaMenuOpen && (
-              <div
-                className="absolute right-0 mt-2 w-64 rounded-xl border border-neutral-800 bg-neutral-900 p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150"
-                onClick={() => setIsPersonaMenuOpen(false)}
-              >
-                <div className="px-2.5 py-2 border-b border-neutral-800">
-                  <p className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">
-                    Interactive Persona Switcher
-                  </p>
-                  <p className="text-xs text-neutral-300 mt-0.5">
-                    Experience Artistocean from any role
-                  </p>
-                </div>
-
-                <div className="py-1">
-                  <button
-                    onClick={() => switchUserPersona('ravi')}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
-                  >
-                    <div>
-                      <div className="font-semibold text-white flex items-center gap-1.5">
-                        Ravispalette
-                        <span className="text-[10px] text-cyan-400">● Default</span>
-                      </div>
-                      <div className="text-[11px] text-neutral-400">Music Composer · Bengaluru</div>
-                    </div>
-                    {activeProfile?.id === 'creator-ravi' && !isAdmin && (
-                      <CheckCircle2 className="h-4 w-4 text-cyan-400" />
-                    )}
-                  </button>
-
-                  <button
-                    onClick={() => setActiveModal('onboarding')}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
-                  >
-                    <div>
-                      <div className="font-semibold text-white flex items-center gap-1.5">
-                        <PlusCircle className="h-3.5 w-3.5 text-emerald-400" />
-                        Create New Artist Profile
-                      </div>
-                      <div className="text-[11px] text-neutral-400">Walk through the 5-min onboarding</div>
-                    </div>
-                  </button>
-
-                  <button
-                    onClick={() => switchUserPersona('admin')}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
-                  >
-                    <div>
-                      <div className="font-semibold text-amber-300 flex items-center gap-1.5">
-                        <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
-                        Platform Admin
-                      </div>
-                      <div className="text-[11px] text-neutral-400">Verify artists, moderate, view stats</div>
-                    </div>
-                    {isAdmin && <CheckCircle2 className="h-4 w-4 text-amber-400" />}
-                  </button>
-
-                  <button
-                    onClick={() => switchUserPersona('guest')}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-300 hover:bg-neutral-800 transition-colors text-left"
-                  >
-                    <div>
-                      <div className="font-medium text-neutral-300 flex items-center gap-1.5">
-                        <LogOut className="h-3.5 w-3.5 text-neutral-400" />
-                        Browse as Logged-Out Guest
-                      </div>
-                      <div className="text-[11px] text-neutral-500">View public landing & profiles</div>
-                    </div>
-                    {!currentUser && <CheckCircle2 className="h-4 w-4 text-neutral-400" />}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Mobile nav bar row */}
-      <div
-        className={`flex md:hidden border-t px-4 py-2 justify-around text-xs transition-colors duration-500 ${
-          isGuest
-            ? 'border-[#15233c] bg-[#071120] text-slate-400'
-            : 'border-neutral-850 bg-[#0a0b0d] text-neutral-400'
-        }`}
-      >
-        <button
-          onClick={() => setCurrentView('home')}
-          className={`flex flex-col items-center gap-1 py-1 ${
-            currentView === 'home' ? 'text-cyan-400 font-medium' : 'text-neutral-400'
-          }`}
+      {/* Mobile nav bar row - only shown when logged in */}
+      {!isLoggedOut && (
+        <div
+          className="flex md:hidden border-t border-neutral-850 px-4 py-2 justify-around text-xs text-neutral-400 transition-colors duration-300"
+          style={{ backgroundColor: 'rgba(11, 12, 14, 0.98)' }}
         >
-          <Home className="h-4 w-4" />
-          <span>Feed</span>
-        </button>
-
-        <button
-          onClick={() => setCurrentView('discover')}
-          className={`flex flex-col items-center gap-1 py-1 ${
-            currentView === 'discover' ? 'text-cyan-400 font-medium' : 'text-neutral-400'
-          }`}
-        >
-          <Compass className="h-4 w-4" />
-          <span>Discover</span>
-        </button>
-
-        <button
-          onClick={() => setCurrentView('circles')}
-          className={`flex flex-col items-center gap-1 py-1 ${
-            currentView === 'circles' || currentView === 'circle-detail'
-              ? 'text-cyan-400 font-medium'
-              : 'text-neutral-400'
-          }`}
-        >
-          <Users className="h-4 w-4" />
-          <span>Circles</span>
-        </button>
-
-        <button
-          onClick={() => openChatWithAdmin()}
-          className="flex flex-col items-center gap-1 py-1 text-neutral-400 hover:text-cyan-400"
-        >
-          <MessageCircle className="h-4 w-4" />
-          <span>Chat</span>
-        </button>
-
-        {activeProfile ? (
           <button
-            onClick={() => navigateToProfile(activeProfile.id)}
+            onClick={() => setCurrentView('landing')}
             className={`flex flex-col items-center gap-1 py-1 ${
-              currentView === 'profile' ? 'text-cyan-400 font-medium' : 'text-neutral-400'
+              currentView === 'landing' ? 'text-cyan-400 font-medium' : 'text-neutral-400'
             }`}
           >
-            <User className="h-4 w-4" />
-            <span>Profile</span>
+            <Home className="h-4 w-4" />
+            <span>{t('nav_home')}</span>
           </button>
-        ) : (
+
           <button
-            onClick={() => setActiveModal('onboarding')}
-            className="flex flex-col items-center gap-1 py-1 text-cyan-400 font-medium"
+            onClick={() => setCurrentView('home')}
+            className={`flex flex-col items-center gap-1 py-1 ${
+              currentView === 'home' ? 'text-cyan-400 font-medium' : 'text-neutral-400'
+            }`}
           >
-            <UserCheck className="h-4 w-4" />
-            <span>Join</span>
+            <LayoutGrid className="h-4 w-4" />
+            <span>{t('nav_wall')}</span>
           </button>
-        )}
-      </div>
+
+          <button
+            onClick={() => setCurrentView('discover')}
+            className={`flex flex-col items-center gap-1 py-1 ${
+              currentView === 'discover' ? 'text-cyan-400 font-medium' : 'text-neutral-400'
+            }`}
+          >
+            <Compass className="h-4 w-4" />
+            <span>{t('nav_discover')}</span>
+          </button>
+
+          <button
+            onClick={() => setCurrentView('circles')}
+            className={`flex flex-col items-center gap-1 py-1 ${
+              currentView === 'circles' || currentView === 'circle-detail'
+                ? 'text-cyan-400 font-medium'
+                : 'text-neutral-400'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>{t('nav_circles')}</span>
+          </button>
+
+          <button
+            onClick={() => openChatWithAdmin()}
+            className="flex flex-col items-center gap-1 py-1 text-neutral-400 hover:text-cyan-400"
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span>{t('nav_chat')}</span>
+          </button>
+
+          {activeProfile ? (
+            <button
+              onClick={() => navigateToProfile(activeProfile.id)}
+              className={`flex flex-col items-center gap-1 py-1 ${
+                currentView === 'profile' ? 'text-cyan-400 font-medium' : 'text-neutral-400'
+              }`}
+            >
+              <User className="h-4 w-4" />
+              <span>{t('nav_profile')}</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => setActiveModal('onboarding')}
+              className="flex flex-col items-center gap-1 py-1 text-cyan-400 font-medium"
+            >
+              <UserCheck className="h-4 w-4" />
+              <span>{t('nav_signup')}</span>
+            </button>
+          )}
+        </div>
+      )}
     </header>
   );
 };

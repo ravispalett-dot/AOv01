@@ -293,6 +293,7 @@ export const INITIAL_POSTS: Post[] = [
     createdAt: '2024-05-11T09:30:00Z',
     likesCount: 18,
     commentsCount: 4,
+    reachCount: 840,
     comments: [
       {
         id: 'c-1',
@@ -321,6 +322,7 @@ export const INITIAL_POSTS: Post[] = [
     createdAt: '2024-05-10T16:15:00Z',
     likesCount: 34,
     commentsCount: 2,
+    reachCount: 1420,
     comments: [
       {
         id: 'c-3',
@@ -341,6 +343,7 @@ export const INITIAL_POSTS: Post[] = [
     createdAt: '2024-05-08T20:00:00Z',
     likesCount: 42,
     commentsCount: 5,
+    reachCount: 2180,
   }
 ];
 

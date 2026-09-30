@@ -4,6 +4,7 @@
   :root {
     --font-display: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --canvas-bg: #0b0c0e;
   }
 
   *,
@@ -41,4 +42,115 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #404040;
+}
+
+/* =========================================================
+   Peaceful Flow Colors for Logged-Out State (Canvas: #ffffff)
+   ========================================================= */
+.logged-out-light {
+  --canvas-bg: #ffffff;
+  color-scheme: light;
+  background-color: #ffffff;
+}
+
+.logged-out-light body {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.logged-out-light .bg-neutral-950 {
+  background-color: #ffffff !important;
+}
+
+.logged-out-light .bg-neutral-900,
+.logged-out-light .bg-neutral-900\/90,
+.logged-out-light .bg-neutral-900\/80,
+.logged-out-light .bg-neutral-900\/70,
+.logged-out-light .bg-neutral-900\/60,
+.logged-out-light .bg-neutral-900\/50,
+.logged-out-light .bg-neutral-900\/40,
+.logged-out-light .bg-neutral-900\/30,
+.logged-out-light .bg-neutral-850 {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05) !important;
+}
+
+.logged-out-light .bg-neutral-800 {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+.logged-out-light .hover\:bg-neutral-800:hover,
+.logged-out-light .hover\:bg-neutral-850:hover,
+.logged-out-light .hover\:bg-neutral-900:hover {
+  background-color: #f8fafc !important;
+}
+
+.logged-out-light .border-neutral-850,
+.logged-out-light .border-neutral-800,
+.logged-out-light .border-neutral-750,
+.logged-out-light .border-neutral-700 {
+  border-color: #e2e8f0 !important;
+}
+
+.logged-out-light .border-neutral-800\/80,
+.logged-out-light .border-neutral-800\/60,
+.logged-out-light .border-neutral-700\/80,
+.logged-out-light .border-neutral-700\/60 {
+  border-color: #e2e8f0 !important;
+}
+
+.logged-out-light .text-white,
+.logged-out-light h1.text-white,
+.logged-out-light h2.text-white,
+.logged-out-light h3.text-white,
+.logged-out-light h4.text-white {
+  color: #0f172a !important;
+}
+
+.logged-out-light .text-neutral-100,
+.logged-out-light .text-neutral-200 {
+  color: #1e293b !important;
+}
+
+.logged-out-light .text-neutral-300,
+.logged-out-light .text-neutral-400 {
+  color: #475569 !important;
+}
+
+.logged-out-light .text-neutral-500 {
+  color: #64748b !important;
+}
+
+.logged-out-light .text-cyan-400 {
+  color: #0284c7 !important;
+}
+
+.logged-out-light .text-cyan-300 {
+  color: #0369a1 !important;
+}
+
+.logged-out-light .hover\:text-white:hover {
+  color: #0f172a !important;
+}
+
+.logged-out-light .hover\:text-cyan-300:hover,
+.logged-out-light .hover\:text-cyan-400:hover {
+  color: #0284c7 !important;
+}
+
+.logged-out-light section.border-y.bg-neutral-900\/40,
+.logged-out-light section.border-t.bg-neutral-900\/30 {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+.logged-out-light ::-webkit-scrollbar-track {
+  background: #f8fafc;
+}
+.logged-out-light ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+.logged-out-light ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
