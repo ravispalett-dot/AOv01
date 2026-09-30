@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { CreativeCategory } from '../types';
+import { OceanWavesCanvas } from './OceanWavesCanvas';
 import {
   Sparkles,
   ArrowRight,
@@ -31,33 +32,49 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28">
-        {/* Subtle background glow */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-cyan-600/10 rounded-full blur-[120px] pointer-events-none" />
+      {/* Hero Section with Ocean Reflection Backdrop */}
+      <section className="relative overflow-hidden pt-16 pb-24 md:pt-24 md:pb-32">
+        {/* Ocean Reflection Background Image Container with Live Animated Waves */}
+        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+          <img
+            src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2000&q=80"
+            alt="Ocean reflection surface"
+            className="h-full w-full object-cover object-center opacity-25 mix-blend-screen scale-105"
+          />
 
-        <div className="relative mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-2 rounded-full border border-neutral-800 bg-neutral-900/60 px-3.5 py-1 text-xs text-neutral-400 mb-8 backdrop-blur-sm">
+          {/* Real Fluid Animated Waves Canvas */}
+          <OceanWavesCanvas />
+
+          {/* Depth Scrims for text contrast and seamless fade into background */}
+          <div className="absolute inset-0 bg-gradient-to-b from-neutral-950/85 via-neutral-950/40 to-neutral-950" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-cyan-900/15 via-transparent to-neutral-950/90" />
+        </div>
+
+        {/* Subtle background glow */}
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-cyan-500/15 rounded-full blur-[130px] pointer-events-none z-0" />
+
+        <div className="relative z-10 mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
+          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-neutral-900/80 px-4 py-1.5 text-xs text-neutral-300 mb-8 backdrop-blur-md shadow-lg shadow-cyan-950/40">
             <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
-            The Creative Identity Platform
+            <span>The Creative Identity Platform</span>
           </div>
 
-          <h1 className="font-display text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.08] text-balance">
+          <h1 className="font-display text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.08] text-balance drop-shadow-md">
             Your Creative Identity.
             <br />
-            <span className="bg-gradient-to-r from-cyan-300 via-sky-400 to-indigo-400 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-cyan-200 via-sky-300 to-indigo-300 bg-clip-text text-transparent">
               All in one ocean.
             </span>
           </h1>
 
-          <p className="mt-6 text-lg sm:text-xl text-neutral-400 max-w-2xl mx-auto font-normal leading-relaxed text-balance">
+          <p className="mt-6 text-lg sm:text-xl text-neutral-300 max-w-2xl mx-auto font-normal leading-relaxed text-balance drop-shadow-sm">
             Build your artist profile, showcase your creations and connect with creators around the world.
           </p>
 
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
               onClick={() => setActiveModal('onboarding')}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-6 py-3.5 text-sm font-semibold text-neutral-950 transition-all hover:bg-cyan-400 hover:shadow-lg hover:shadow-cyan-500/20 active:scale-[0.98]"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-7 py-3.5 text-sm font-bold text-neutral-950 transition-all hover:bg-cyan-400 hover:shadow-xl hover:shadow-cyan-500/25 active:scale-[0.98]"
             >
               <span>Create Your Profile</span>
               <ArrowRight className="h-4 w-4" />
@@ -65,9 +82,9 @@ export const LandingPage: React.FC = () => {
 
             <button
               onClick={() => setCurrentView('discover')}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-800 bg-neutral-900 px-6 py-3.5 text-sm font-semibold text-neutral-200 transition-colors hover:border-neutral-700 hover:bg-neutral-850"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-700/80 bg-neutral-900/90 backdrop-blur-md px-7 py-3.5 text-sm font-semibold text-neutral-100 transition-colors hover:border-neutral-600 hover:bg-neutral-800"
             >
-              <Compass className="h-4 w-4 text-neutral-400" />
+              <Compass className="h-4 w-4 text-cyan-400" />
               <span>Explore Artists</span>
             </button>
           </div>

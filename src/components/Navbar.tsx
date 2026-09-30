@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   LogOut,
   UserCheck,
+  MessageCircle,
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -25,6 +26,7 @@ export const Navbar: React.FC = () => {
     setIsAdmin,
     setActiveModal,
     navigateToProfile,
+    openChatWithAdmin,
   } = useApp();
 
   const [isPersonaMenuOpen, setIsPersonaMenuOpen] = useState(false);
@@ -93,6 +95,14 @@ export const Navbar: React.FC = () => {
           )}
 
           <button
+            onClick={() => openChatWithAdmin()}
+            className="transition-colors flex items-center gap-1.5 text-neutral-400 hover:text-cyan-300"
+          >
+            <MessageCircle className="h-4 w-4" />
+            Chat
+          </button>
+
+          <button
             onClick={() => {
               setIsAdmin(true);
               setCurrentView('admin');
@@ -108,6 +118,15 @@ export const Navbar: React.FC = () => {
 
         {/* Zone 3: Actions & User Persona Switcher */}
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => openChatWithAdmin()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-800 bg-neutral-900/90 px-3 py-1.5 text-xs font-semibold text-neutral-200 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors"
+            title="Chat with Admin or followed artists"
+          >
+            <MessageCircle className="h-3.5 w-3.5 text-cyan-400" />
+            <span className="hidden sm:inline">Messages</span>
+          </button>
+
           {currentUser ? (
             <>
               <button
@@ -277,6 +296,14 @@ export const Navbar: React.FC = () => {
         >
           <Users className="h-4 w-4" />
           <span>Circles</span>
+        </button>
+
+        <button
+          onClick={() => openChatWithAdmin()}
+          className="flex flex-col items-center gap-1 py-1 text-neutral-400 hover:text-cyan-400"
+        >
+          <MessageCircle className="h-4 w-4" />
+          <span>Chat</span>
         </button>
 
         {activeProfile ? (

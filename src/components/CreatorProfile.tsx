@@ -20,6 +20,7 @@ import {
   ArrowRight,
   Globe2,
   Music,
+  MessageCircle,
 } from 'lucide-react';
 
 export const CreatorProfile: React.FC = () => {
@@ -44,6 +45,7 @@ export const CreatorProfile: React.FC = () => {
     likedCreationIds,
     addComment,
     getCreatorNetworks,
+    openChatWithCreator,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'showcase' | 'posts' | 'networks' | 'circles'>('showcase');
@@ -181,26 +183,36 @@ export const CreatorProfile: React.FC = () => {
             {/* Actions: Follow / Share / Edit */}
             <div className="flex flex-wrap items-center gap-3">
               {!isOwnProfile ? (
-                <button
-                  onClick={() => toggleFollow(creator.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-semibold transition-all ${
-                    following
-                      ? 'border border-neutral-700 bg-neutral-800 text-white hover:bg-neutral-750'
-                      : 'bg-cyan-500 text-black hover:bg-cyan-400 hover:shadow-lg hover:shadow-cyan-500/20'
-                  }`}
-                >
-                  {following ? (
-                    <>
-                      <UserCheck className="h-4 w-4" />
-                      <span>Following</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="h-4 w-4" />
-                      <span>Follow</span>
-                    </>
-                  )}
-                </button>
+                <>
+                  <button
+                    onClick={() => toggleFollow(creator.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-semibold transition-all ${
+                      following
+                        ? 'border border-neutral-700 bg-neutral-800 text-white hover:bg-neutral-750'
+                        : 'bg-cyan-500 text-black hover:bg-cyan-400 hover:shadow-lg hover:shadow-cyan-500/20'
+                    }`}
+                  >
+                    {following ? (
+                      <>
+                        <UserCheck className="h-4 w-4" />
+                        <span>Following</span>
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="h-4 w-4" />
+                        <span>Follow</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    onClick={() => openChatWithCreator(creator.id)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-2.5 text-xs font-semibold text-neutral-200 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors"
+                  >
+                    <MessageCircle className="h-4 w-4 text-cyan-400" />
+                    <span>Message</span>
+                  </button>
+                </>
               ) : (
                 <>
                   <button

@@ -11,6 +11,7 @@ import {
   CreatorTier,
   VerificationStatus,
   CreativeCategory,
+  ChatMessage,
 } from '../types';
 import {
   INITIAL_CREATORS,
@@ -122,6 +123,17 @@ interface AppContextType {
   deleteCircle: (circleId: string) => void;
   getCreatorNetworks: (creator: CreatorProfile) => NetworkItem[];
   resetToDefaults: () => void;
+
+  // Real-Time & Gemini Multi-Turn Chat
+  isChatOpen: boolean;
+  setIsChatOpen: (open: boolean) => void;
+  activeConversationId: string;
+  setActiveConversationId: (id: string) => void;
+  chatMessages: ChatMessage[];
+  isChatLoading: boolean;
+  openChatWithCreator: (creatorId: string) => void;
+  openChatWithAdmin: () => void;
+  sendChatMessage: (conversationId: string, text: string) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -181,6 +193,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [likedPostIds, setLikedPostIds] = useState<string[]>(['post-1']);
   const [likedCreationIds, setLikedCreationIds] = useState<string[]>(['creation-1']);
 
+  // Chat State
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [activeConversationId, setActiveConversationId] = useState('admin');
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => {
+    const saved = localStorage.getItem('artistocean_chat_messages');
+    if (saved) return JSON.parse(saved);
+    return [
+      {
+        id: 'msg-admin-1',
+        conversationId: 'admin',
+        senderId: 'admin',
+        senderName: 'Artistocean Concierge & Admin',
+        senderAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80',
+        text: 'Welcome to Artistocean! I am the platform Concierge & Support Admin. How can I help you today? You can ask about verification for your profile, upgrading to Prime, circle creation, or discovering local artists.',
+        timestamp: '2024-05-12T10:00:00Z',
+        role: 'assistant',
+      },
+      {
+        id: 'msg-ananya-1',
+        conversationId: 'creator-ananya',
+        senderId: 'creator-ananya',
+        senderName: 'Ananya Studio',
+        senderAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+        text: "Namaste! Thank you for following my studio. I'm currently working on a series of monsoon tram watercolors in Kolkata. What artistic mediums or projects are you currently exploring?",
+        timestamp: '2024-05-12T11:30:00Z',
+        role: 'assistant',
+      },
+      {
+        id: 'msg-ravi-1',
+        conversationId: 'creator-ravi',
+        senderId: 'creator-ravi',
+        senderName: 'Ravispalette',
+        senderAvatar: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+        text: "Hey! Glad you're tuned into the music. We just finished recording 'Rukkamma' with live street percussionists here in Bengaluru. Let me know what you think of the rhythm, or if you're working on any acoustic compositions yourself!",
+        timestamp: '2024-05-12T12:15:00Z',
+        role: 'assistant',
+      },
+    ];
+  });
+  const [isChatLoading, setIsChatLoading] = useState(false);
+
   // Navigation state
   const [currentView, setCurrentView] = useState<ViewType>('home');
   const [selectedCreatorId, setSelectedCreatorId] = useState<string>('creator-ravi');
@@ -191,6 +244,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
 
   // Sync to localStorage
+  useEffect(() => {
+    localStorage.setItem('artistocean_chat_messages', JSON.stringify(chatMessages));
+  }, [chatMessages]);
   useEffect(() => {
     localStorage.setItem('artistocean_creators', JSON.stringify(creators));
   }, [creators]);
@@ -736,6 +792,117 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Circle removed');
   };
 
+  const openChatWithCreator = (creatorId: string) => {
+    setActiveConversationId(creatorId);
+    setIsChatOpen(true);
+  };
+
+  const openChatWithAdmin = () => {
+    setActiveConversationId('admin');
+    setIsChatOpen(true);
+  };
+
+  const sendChatMessage = async (conversationId: string, text: string) => {
+    if (!text.trim()) return;
+
+    const userMsg: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      conversationId,
+      senderId: currentUser?.id || 'guest',
+      senderName: activeProfile?.artistName || currentUser?.name || 'You',
+      senderAvatar:
+        activeProfile?.avatar ||
+        'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80',
+      text,
+      timestamp: new Date().toISOString(),
+      role: 'user',
+    };
+
+    const updatedMessages = [...chatMessages, userMsg];
+    setChatMessages(updatedMessages);
+    setIsChatLoading(true);
+
+    // Determine system instruction and target model
+    let systemInstruction = '';
+    const model = 'gemini-3.5-flash';
+
+    if (conversationId === 'admin') {
+      systemInstruction = `You are the Artistocean Platform Concierge and Official Admin Assistant. Your purpose is to help creators, musicians, artists, and community members navigate Artistocean. You guide creators on verification eligibility (how to get the blue verified badge 🔵), Prime membership benefits (₹499/year, unlimited showcases, circle creation, advanced analytics), Circle guidelines, showcase recommendations, and platform standards. Maintain an encouraging, respectful, and authoritative tone suitable for artists and musicians. Keep responses concise, clear, and actionable.`;
+    } else {
+      const creator = creators.find((c) => c.id === conversationId);
+      if (creator) {
+        systemInstruction = `You are ${creator.name} (known as ${creator.artistName} on Artistocean), an artist in the ${creator.primaryCategory} discipline located in ${creator.locality}, ${creator.region}, ${creator.country} with ${creator.experienceYears} years of creative experience. Your artistic style is: "${creator.artStyle}". Your bio is: "${creator.bio}". You are chatting directly with a follower or collaborator on Artistocean. Respond in first person, staying true to your artistic voice, background, and cultural roots. Share authentic thoughts about your artistic process, instruments, techniques, and studio work. Keep responses warm, engaging, and creative.`;
+      }
+    }
+
+    // Filter conversation history for this conversation
+    const convHistory = updatedMessages
+      .filter((m) => m.conversationId === conversationId)
+      .map((m) => ({ role: m.role, text: m.text }));
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: convHistory,
+          systemInstruction,
+          model,
+        }),
+      });
+
+      const data = await res.json();
+      const replyText =
+        data.reply ||
+        (conversationId === 'admin'
+          ? 'Thank you for reaching out to Artistocean Admin! We are reviewing your inquiry.'
+          : "Thank you for reaching out! Really appreciate you following my work on Artistocean. Let's keep creating!");
+
+      const botMsg: ChatMessage = {
+        id: `msg-${Date.now() + 1}`,
+        conversationId,
+        senderId: conversationId,
+        senderName:
+          conversationId === 'admin'
+            ? 'Artistocean Concierge & Admin'
+            : creators.find((c) => c.id === conversationId)?.artistName || 'Creator',
+        senderAvatar:
+          conversationId === 'admin'
+            ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'
+            : creators.find((c) => c.id === conversationId)?.avatar || '',
+        text: replyText,
+        timestamp: new Date().toISOString(),
+        role: 'assistant',
+      };
+
+      setChatMessages((prev) => [...prev, botMsg]);
+    } catch (err) {
+      console.error('Failed to send message:', err);
+      const botMsg: ChatMessage = {
+        id: `msg-${Date.now() + 1}`,
+        conversationId,
+        senderId: conversationId,
+        senderName:
+          conversationId === 'admin'
+            ? 'Artistocean Concierge & Admin'
+            : creators.find((c) => c.id === conversationId)?.artistName || 'Creator',
+        senderAvatar:
+          conversationId === 'admin'
+            ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'
+            : creators.find((c) => c.id === conversationId)?.avatar || '',
+        text:
+          conversationId === 'admin'
+            ? 'Your inquiry has been received by Artistocean Admin. How else can we assist your creative journey today?'
+            : "Thanks for reaching out! Truly appreciate your connection and support on Artistocean. Let's make something inspiring!",
+        timestamp: new Date().toISOString(),
+        role: 'assistant',
+      };
+      setChatMessages((prev) => [...prev, botMsg]);
+    } finally {
+      setIsChatLoading(false);
+    }
+  };
+
   const resetToDefaults = () => {
     localStorage.clear();
     setCreators(INITIAL_CREATORS);
@@ -749,6 +916,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSelectedCreatorId('creator-ravi');
     setCurrentView('home');
     setIsAdmin(false);
+    setIsChatOpen(false);
     showToast('Reset to default initial data');
   };
 
@@ -806,6 +974,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteCircle,
         getCreatorNetworks,
         resetToDefaults,
+        isChatOpen,
+        setIsChatOpen,
+        activeConversationId,
+        setActiveConversationId,
+        chatMessages,
+        isChatLoading,
+        openChatWithCreator,
+        openChatWithAdmin,
+        sendChatMessage,
       }}
     >
       {children}

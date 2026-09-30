@@ -135,3 +135,25 @@ export interface UserAccount {
   isAdmin?: boolean;
   profileId: string;
 }
+
+export interface ChatMessage {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  senderName: string;
+  senderAvatar: string;
+  text: string;
+  timestamp: string;
+  role: 'user' | 'assistant';
+}
+
+export interface ChatConversation {
+  id: string;
+  type: 'admin' | 'artist';
+  title: string;
+  subtitle: string;
+  avatar: string;
+  creatorId?: string;
+  systemInstruction: string;
+  model: string;
+}

@@ -23,6 +23,7 @@ import { CreateCreationModal } from './components/CreateCreationModal';
 import { CreateCircleModal } from './components/CreateCircleModal';
 import { PostComposerModal } from './components/PostComposerModal';
 import { ShareProfileModal } from './components/ShareProfileModal';
+import { ChatModal } from './components/ChatModal';
 
 const AppContent: React.FC = () => {
   const { currentView, toastMessage } = useApp();
@@ -54,6 +55,7 @@ const AppContent: React.FC = () => {
       <CreateCircleModal />
       <PostComposerModal />
       <ShareProfileModal />
+      <ChatModal />
 
       {/* Toast Notification */}
       {toastMessage && (
