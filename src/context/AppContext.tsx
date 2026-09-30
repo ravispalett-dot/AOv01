@@ -1,0 +1,822 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import {
+  CreatorProfile,
+  Creation,
+  Post,
+  SocialLink,
+  NetworkItem,
+  Circle,
+  VerificationApplication,
+  UserAccount,
+  CreatorTier,
+  VerificationStatus,
+  CreativeCategory,
+} from '../types';
+import {
+  INITIAL_CREATORS,
+  INITIAL_CREATIONS,
+  INITIAL_POSTS,
+  INITIAL_SOCIAL_LINKS,
+  INITIAL_NETWORKS,
+  INITIAL_CIRCLES,
+  INITIAL_VERIFICATIONS,
+  CURRENT_USER,
+} from '../data/initialData';
+
+export type ViewType = 'landing' | 'home' | 'profile' | 'discover' | 'circles' | 'circle-detail' | 'admin';
+export type ModalType =
+  | null
+  | 'onboarding'
+  | 'verification'
+  | 'prime'
+  | 'share-profile'
+  | 'create-post'
+  | 'create-creation'
+  | 'create-circle'
+  | 'analytics'
+  | 'view-creation';
+
+interface AppContextType {
+  // Navigation & UI
+  currentView: ViewType;
+  setCurrentView: (view: ViewType) => void;
+  selectedCreatorId: string;
+  setSelectedCreatorId: (id: string) => void;
+  selectedCircleId: string | null;
+  setSelectedCircleId: (id: string | null) => void;
+  activeModal: ModalType;
+  setActiveModal: (modal: ModalType) => void;
+  selectedCreation: Creation | null;
+  setSelectedCreation: (creation: Creation | null) => void;
+  toastMessage: string | null;
+  showToast: (msg: string) => void;
+
+  // Auth / Persona
+  currentUser: UserAccount | null;
+  activeProfile: CreatorProfile | null;
+  switchUserPersona: (type: 'ravi' | 'new' | 'admin' | 'guest') => void;
+  isAdmin: boolean;
+  setIsAdmin: (val: boolean) => void;
+
+  // Data collections
+  creators: CreatorProfile[];
+  creations: Creation[];
+  posts: Post[];
+  socialLinks: SocialLink[];
+  networks: NetworkItem[];
+  circles: Circle[];
+  verifications: VerificationApplication[];
+  followedCreatorIds: string[];
+  joinedCircleIds: string[];
+  likedPostIds: string[];
+  likedCreationIds: string[];
+
+  // Actions
+  navigateToProfile: (creatorId: string) => void;
+  navigateToCircle: (circleId: string) => void;
+  toggleFollow: (creatorId: string) => void;
+  isFollowing: (creatorId: string) => boolean;
+  toggleLikePost: (postId: string) => void;
+  toggleLikeCreation: (creationId: string) => void;
+  addPost: (text: string, mediaUrl?: string, creationId?: string) => void;
+  addComment: (postId: string, text: string) => void;
+  addCreation: (creation: Omit<Creation, 'id' | 'createdAt' | 'likesCount'>) => Creation;
+  joinCircle: (circleId: string) => void;
+  leaveCircle: (circleId: string) => void;
+  createCircle: (data: { name: string; description: string; category: CreativeCategory; coverImage?: string }) => Circle;
+  applyForVerification: (reasons: string[], evidenceNotes: string, evidenceUrl?: string) => void;
+  reviewVerification: (id: string, status: VerificationStatus) => void;
+  upgradeToPrime: (profileId: string) => void;
+  downgradeToBasic: (profileId: string) => void;
+  completeOnboarding: (data: {
+    name: string;
+    artistName: string;
+    email: string;
+    avatar?: string;
+    bio: string;
+    primaryCategory: CreativeCategory;
+    categories: CreativeCategory[];
+    artStyle: string;
+    experienceYears: number;
+    creatorType: 'independent' | 'group';
+    groupName?: string;
+    country: string;
+    region: string;
+    locality: string;
+    socials: { platform: any; url: string }[];
+    firstCreation?: {
+      title: string;
+      description: string;
+      category: CreativeCategory;
+      style: string;
+      year: number;
+      mediaUrl: string;
+      externalUrl?: string;
+    };
+  }) => void;
+
+  // Admin moderation
+  toggleFeatureCreator: (creatorId: string) => void;
+  toggleSuspendCreator: (creatorId: string) => void;
+  deletePost: (postId: string) => void;
+  deleteCircle: (circleId: string) => void;
+  getCreatorNetworks: (creator: CreatorProfile) => NetworkItem[];
+  resetToDefaults: () => void;
+}
+
+const AppContext = createContext<AppContextType | undefined>(undefined);
+
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Load from localStorage or defaults
+  const [creators, setCreators] = useState<CreatorProfile[]>(() => {
+    const saved = localStorage.getItem('artistocean_creators');
+    return saved ? JSON.parse(saved) : INITIAL_CREATORS;
+  });
+
+  const [creations, setCreations] = useState<Creation[]>(() => {
+    const saved = localStorage.getItem('artistocean_creations');
+    return saved ? JSON.parse(saved) : INITIAL_CREATIONS;
+  });
+
+  const [posts, setPosts] = useState<Post[]>(() => {
+    const saved = localStorage.getItem('artistocean_posts');
+    return saved ? JSON.parse(saved) : INITIAL_POSTS;
+  });
+
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>(() => {
+    const saved = localStorage.getItem('artistocean_social_links');
+    return saved ? JSON.parse(saved) : INITIAL_SOCIAL_LINKS;
+  });
+
+  const [networks, setNetworks] = useState<NetworkItem[]>(() => {
+    const saved = localStorage.getItem('artistocean_networks');
+    return saved ? JSON.parse(saved) : INITIAL_NETWORKS;
+  });
+
+  const [circles, setCircles] = useState<Circle[]>(() => {
+    const saved = localStorage.getItem('artistocean_circles');
+    return saved ? JSON.parse(saved) : INITIAL_CIRCLES;
+  });
+
+  const [verifications, setVerifications] = useState<VerificationApplication[]>(() => {
+    const saved = localStorage.getItem('artistocean_verifications');
+    return saved ? JSON.parse(saved) : INITIAL_VERIFICATIONS;
+  });
+
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
+    const saved = localStorage.getItem('artistocean_current_user');
+    return saved ? JSON.parse(saved) : CURRENT_USER;
+  });
+
+  const [followedCreatorIds, setFollowedCreatorIds] = useState<string[]>(() => {
+    const saved = localStorage.getItem('artistocean_followed');
+    return saved ? JSON.parse(saved) : ['creator-ananya', 'creator-vikram'];
+  });
+
+  const [joinedCircleIds, setJoinedCircleIds] = useState<string[]>(() => {
+    const saved = localStorage.getItem('artistocean_joined_circles');
+    return saved ? JSON.parse(saved) : ['circle-kannada-musicians', 'circle-independent-musicians', 'circle-indian-folk-music'];
+  });
+
+  const [likedPostIds, setLikedPostIds] = useState<string[]>(['post-1']);
+  const [likedCreationIds, setLikedCreationIds] = useState<string[]>(['creation-1']);
+
+  // Navigation state
+  const [currentView, setCurrentView] = useState<ViewType>('home');
+  const [selectedCreatorId, setSelectedCreatorId] = useState<string>('creator-ravi');
+  const [selectedCircleId, setSelectedCircleId] = useState<string | null>(null);
+  const [activeModal, setActiveModal] = useState<ModalType>(null);
+  const [selectedCreation, setSelectedCreation] = useState<Creation | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+
+  // Sync to localStorage
+  useEffect(() => {
+    localStorage.setItem('artistocean_creators', JSON.stringify(creators));
+  }, [creators]);
+
+  useEffect(() => {
+    localStorage.setItem('artistocean_creations', JSON.stringify(creations));
+  }, [creations]);
+
+  useEffect(() => {
+    localStorage.setItem('artistocean_posts', JSON.stringify(posts));
+  }, [posts]);
+
+  useEffect(() => {
+    localStorage.setItem('artistocean_social_links', JSON.stringify(socialLinks));
+  }, [socialLinks]);
+
+  useEffect(() => {
+    localStorage.setItem('artistocean_networks', JSON.stringify(networks));
+  }, [networks]);
+
+  useEffect(() => {
+    localStorage.setItem('artistocean_circles', JSON.stringify(circles));
+  }, [circles]);
+
+  useEffect(() => {
+    localStorage.setItem('artistocean_verifications', JSON.stringify(verifications));
+  }, [verifications]);
+
+  useEffect(() => {
+    localStorage.setItem('artistocean_current_user', JSON.stringify(currentUser));
+  }, [currentUser]);
+
+  useEffect(() => {
+    localStorage.setItem('artistocean_followed', JSON.stringify(followedCreatorIds));
+  }, [followedCreatorIds]);
+
+  useEffect(() => {
+    localStorage.setItem('artistocean_joined_circles', JSON.stringify(joinedCircleIds));
+  }, [joinedCircleIds]);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 3200);
+  };
+
+  const activeProfile = creators.find((c) => c.userId === currentUser?.id) || null;
+
+  const navigateToProfile = (creatorId: string) => {
+    setSelectedCreatorId(creatorId);
+    setCurrentView('profile');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToCircle = (circleId: string) => {
+    setSelectedCircleId(circleId);
+    setCurrentView('circle-detail');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const isFollowing = (creatorId: string) => followedCreatorIds.includes(creatorId);
+
+  const toggleFollow = (creatorId: string) => {
+    const isNowFollowing = !followedCreatorIds.includes(creatorId);
+    setFollowedCreatorIds((prev) =>
+      isNowFollowing ? [...prev, creatorId] : prev.filter((id) => id !== creatorId)
+    );
+
+    setCreators((prev) =>
+      prev.map((c) => {
+        if (c.id === creatorId) {
+          return {
+            ...c,
+            stats: {
+              ...c.stats,
+              followersCount: Math.max(0, c.stats.followersCount + (isNowFollowing ? 1 : -1)),
+            },
+          };
+        }
+        return c;
+      })
+    );
+
+    showToast(isNowFollowing ? 'Followed creator' : 'Unfollowed creator');
+  };
+
+  const toggleLikePost = (postId: string) => {
+    const isLiked = likedPostIds.includes(postId);
+    setLikedPostIds((prev) => (isLiked ? prev.filter((id) => id !== postId) : [...prev, postId]));
+    setPosts((prev) =>
+      prev.map((p) => {
+        if (p.id === postId) {
+          return {
+            ...p,
+            likesCount: Math.max(0, p.likesCount + (isLiked ? -1 : 1)),
+          };
+        }
+        return p;
+      })
+    );
+  };
+
+  const toggleLikeCreation = (creationId: string) => {
+    const isLiked = likedCreationIds.includes(creationId);
+    setLikedCreationIds((prev) => (isLiked ? prev.filter((id) => id !== creationId) : [...prev, creationId]));
+    setCreations((prev) =>
+      prev.map((c) => {
+        if (c.id === creationId) {
+          return {
+            ...c,
+            likesCount: Math.max(0, c.likesCount + (isLiked ? -1 : 1)),
+          };
+        }
+        return c;
+      })
+    );
+  };
+
+  const addPost = (text: string, mediaUrl?: string, creationId?: string) => {
+    if (!currentUser || !activeProfile) {
+      showToast('Please sign in to publish a post');
+      return;
+    }
+
+    const newPost: Post = {
+      id: `post-${Date.now()}`,
+      creatorId: activeProfile.id,
+      text,
+      mediaUrl: mediaUrl || undefined,
+      creationId: creationId || undefined,
+      createdAt: new Date().toISOString(),
+      likesCount: 0,
+      commentsCount: 0,
+      comments: [],
+    };
+
+    setPosts([newPost, ...posts]);
+    showToast('Post published to your feed and profile');
+  };
+
+  const addComment = (postId: string, text: string) => {
+    if (!text.trim() || !currentUser) return;
+    const authorName = activeProfile?.name || currentUser.name || 'Artistocean Member';
+    const authorAvatar =
+      activeProfile?.avatar ||
+      'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80';
+
+    setPosts((prev) =>
+      prev.map((p) => {
+        if (p.id === postId) {
+          const newComment = {
+            id: `comment-${Date.now()}`,
+            userId: currentUser.id,
+            userName: authorName,
+            userAvatar: authorAvatar,
+            text,
+            createdAt: new Date().toISOString(),
+          };
+          return {
+            ...p,
+            commentsCount: p.commentsCount + 1,
+            comments: [...(p.comments || []), newComment],
+          };
+        }
+        return p;
+      })
+    );
+    showToast('Comment added');
+  };
+
+  const addCreation = (data: Omit<Creation, 'id' | 'createdAt' | 'likesCount'>): Creation => {
+    const newCreation: Creation = {
+      ...data,
+      id: `creation-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      likesCount: 0,
+    };
+
+    setCreations([newCreation, ...creations]);
+
+    // Update creator creation stats
+    if (activeProfile) {
+      setCreators((prev) =>
+        prev.map((c) =>
+          c.id === activeProfile.id
+            ? { ...c, stats: { ...c.stats, creationsCount: c.stats.creationsCount + 1 } }
+            : c
+        )
+      );
+    }
+
+    return newCreation;
+  };
+
+  const joinCircle = (circleId: string) => {
+    if (joinedCircleIds.includes(circleId)) return;
+    setJoinedCircleIds([...joinedCircleIds, circleId]);
+    setCircles((prev) =>
+      prev.map((c) => (c.id === circleId ? { ...c, memberCount: c.memberCount + 1 } : c))
+    );
+    showToast('Joined circle');
+  };
+
+  const leaveCircle = (circleId: string) => {
+    setJoinedCircleIds(joinedCircleIds.filter((id) => id !== circleId));
+    setCircles((prev) =>
+      prev.map((c) => (c.id === circleId ? { ...c, memberCount: Math.max(0, c.memberCount - 1) } : c))
+    );
+    showToast('Left circle');
+  };
+
+  const createCircle = (data: {
+    name: string;
+    description: string;
+    category: CreativeCategory;
+    coverImage?: string;
+  }): Circle => {
+    const creatorId = activeProfile?.id || 'creator-ravi';
+    const creatorName = activeProfile?.artistName || 'Artistocean Member';
+
+    const newCircle: Circle = {
+      id: `circle-${Date.now()}`,
+      name: data.name,
+      description: data.description,
+      category: data.category,
+      creatorId,
+      creatorName,
+      memberCount: 1,
+      coverImage:
+        data.coverImage ||
+        'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
+      rules: ['Respect original work and constructive collaboration', 'No promotional spam'],
+      createdAt: new Date().toISOString().split('T')[0],
+    };
+
+    setCircles([newCircle, ...circles]);
+    setJoinedCircleIds([...joinedCircleIds, newCircle.id]);
+    showToast(`Circle "${data.name}" created!`);
+    return newCircle;
+  };
+
+  const applyForVerification = (reasons: string[], evidenceNotes: string, evidenceUrl?: string) => {
+    if (!currentUser || !activeProfile) return;
+
+    const newApp: VerificationApplication = {
+      id: `verif-${Date.now()}`,
+      userId: currentUser.id,
+      applicantName: activeProfile.name,
+      artistName: activeProfile.artistName,
+      primaryCategory: activeProfile.primaryCategory,
+      reasons,
+      evidenceNotes,
+      evidenceUrl,
+      submittedAt: new Date().toISOString(),
+      status: 'pending',
+    };
+
+    setVerifications([newApp, ...verifications]);
+    setCreators((prev) =>
+      prev.map((c) => (c.id === activeProfile.id ? { ...c, verificationStatus: 'pending' } : c))
+    );
+    showToast('Verification application submitted for review');
+  };
+
+  const reviewVerification = (id: string, status: VerificationStatus) => {
+    setVerifications((prev) =>
+      prev.map((v) => (v.id === id ? { ...v, status, reviewedAt: new Date().toISOString() } : v))
+    );
+
+    const targetApp = verifications.find((v) => v.id === id);
+    if (targetApp) {
+      setCreators((prev) =>
+        prev.map((c) => (c.userId === targetApp.userId ? { ...c, verificationStatus: status } : c))
+      );
+    }
+    showToast(`Verification status set to: ${status}`);
+  };
+
+  const upgradeToPrime = (profileId: string) => {
+    setCreators((prev) =>
+      prev.map((c) => (c.id === profileId ? { ...c, tier: 'prime' } : c))
+    );
+    showToast('Upgraded to Prime Artist tier! All features unlocked.');
+  };
+
+  const downgradeToBasic = (profileId: string) => {
+    setCreators((prev) =>
+      prev.map((c) => (c.id === profileId ? { ...c, tier: 'basic' } : c))
+    );
+    showToast('Changed tier to Basic');
+  };
+
+  // Helper to determine or auto-generate relevant networks
+  const getCreatorNetworks = (creator: CreatorProfile): NetworkItem[] => {
+    const list: NetworkItem[] = [];
+
+    // Country network
+    const countryNet = networks.find(
+      (n) =>
+        n.category === creator.primaryCategory &&
+        n.level === 'country' &&
+        n.country?.toLowerCase() === creator.country.toLowerCase()
+    );
+    if (countryNet) list.push(countryNet);
+
+    // Region network
+    const regionNet = networks.find(
+      (n) =>
+        n.category === creator.primaryCategory &&
+        n.level === 'region' &&
+        n.region?.toLowerCase() === creator.region.toLowerCase()
+    );
+    if (regionNet) list.push(regionNet);
+
+    // Locality network
+    const localityNet = networks.find(
+      (n) =>
+        n.category === creator.primaryCategory &&
+        n.level === 'locality' &&
+        n.locality?.toLowerCase() === creator.locality.toLowerCase()
+    );
+    if (localityNet) list.push(localityNet);
+
+    // Genre / Style network
+    const genreNet = networks.find(
+      (n) =>
+        n.level === 'genre' &&
+        (creator.artStyle.toLowerCase().includes(n.name.toLowerCase()) ||
+          n.name.toLowerCase().includes('kannada music'))
+    );
+    if (genreNet) list.push(genreNet);
+
+    // If none found (e.g. customized place), generate a clean display representation
+    if (list.length === 0) {
+      list.push({
+        id: `net-auto-${creator.locality}`,
+        name: `${creator.primaryCategory}s — ${creator.locality}`,
+        level: 'locality',
+        category: creator.primaryCategory,
+        locality: creator.locality,
+        creatorCount: 142,
+        description: `Network of creators in ${creator.locality}`,
+      });
+      list.push({
+        id: `net-auto-${creator.country}`,
+        name: `${creator.primaryCategory}s — ${creator.country}`,
+        level: 'country',
+        category: creator.primaryCategory,
+        country: creator.country,
+        creatorCount: 1250,
+        description: `National network in ${creator.country}`,
+      });
+    }
+
+    return list;
+  };
+
+  // Onboarding completion
+  const completeOnboarding = (data: {
+    name: string;
+    artistName: string;
+    email: string;
+    avatar?: string;
+    bio: string;
+    primaryCategory: CreativeCategory;
+    categories: CreativeCategory[];
+    artStyle: string;
+    experienceYears: number;
+    creatorType: 'independent' | 'group';
+    groupName?: string;
+    country: string;
+    region: string;
+    locality: string;
+    socials: { platform: any; url: string }[];
+    firstCreation?: {
+      title: string;
+      description: string;
+      category: CreativeCategory;
+      style: string;
+      year: number;
+      mediaUrl: string;
+      externalUrl?: string;
+    };
+  }) => {
+    const newUserId = `user-${Date.now()}`;
+    const newProfileId = `creator-${Date.now()}`;
+
+    const newProfile: CreatorProfile = {
+      id: newProfileId,
+      userId: newUserId,
+      name: data.name,
+      artistName: data.artistName,
+      avatar:
+        data.avatar ||
+        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+      bio: data.bio,
+      experienceYears: data.experienceYears,
+      primaryCategory: data.primaryCategory,
+      categories: data.categories.length > 0 ? data.categories : [data.primaryCategory],
+      artStyle: data.artStyle,
+      creatorType: data.creatorType,
+      groupName: data.groupName,
+      country: data.country,
+      region: data.region,
+      locality: data.locality,
+      tier: 'basic',
+      verificationStatus: 'none',
+      isFeatured: false,
+      joinedAt: new Date().toISOString().split('T')[0],
+      stats: {
+        followersCount: 1,
+        followingCount: 3,
+        creationsCount: data.firstCreation ? 1 : 0,
+        profileViews: 14,
+      },
+    };
+
+    const newUser: UserAccount = {
+      id: newUserId,
+      name: data.name,
+      email: data.email,
+      isAdmin: false,
+      profileId: newProfileId,
+    };
+
+    // Social links
+    const newSocials: SocialLink[] = data.socials
+      .filter((s) => s.url.trim().length > 0)
+      .map((s, idx) => ({
+        id: `social-${Date.now()}-${idx}`,
+        creatorId: newProfileId,
+        platform: s.platform,
+        url: s.url,
+        label: s.platform.toUpperCase(),
+      }));
+
+    // First creation
+    let createdFirstCreation: Creation | null = null;
+    if (data.firstCreation) {
+      createdFirstCreation = {
+        id: `creation-${Date.now()}`,
+        creatorId: newProfileId,
+        title: data.firstCreation.title,
+        description: data.firstCreation.description,
+        mediaUrl: data.firstCreation.mediaUrl,
+        mediaType: data.firstCreation.category === 'Music' ? 'audio' : 'image',
+        category: data.firstCreation.category,
+        style: data.firstCreation.style,
+        year: data.firstCreation.year,
+        externalUrl: data.firstCreation.externalUrl,
+        createdAt: new Date().toISOString(),
+        likesCount: 1,
+        featured: true,
+      };
+    }
+
+    // Auto-generate geographic networks if not already existing
+    const newNetworksToAdd: NetworkItem[] = [];
+    const localityNetId = `net-${data.primaryCategory.toLowerCase()}-${data.locality.toLowerCase().replace(/\s+/g, '-')}`;
+    if (!networks.some((n) => n.id === localityNetId)) {
+      newNetworksToAdd.push({
+        id: localityNetId,
+        name: `${data.primaryCategory}s — ${data.locality}`,
+        level: 'locality',
+        category: data.primaryCategory,
+        country: data.country,
+        region: data.region,
+        locality: data.locality,
+        creatorCount: 1,
+        description: `Local circle of ${data.primaryCategory}s based in ${data.locality}.`,
+      });
+    }
+
+    setCreators([newProfile, ...creators]);
+    setCurrentUser(newUser);
+    if (newSocials.length > 0) {
+      setSocialLinks([...newSocials, ...socialLinks]);
+    }
+    if (createdFirstCreation) {
+      setCreations([createdFirstCreation, ...creations]);
+    }
+    if (newNetworksToAdd.length > 0) {
+      setNetworks([...networks, ...newNetworksToAdd]);
+    }
+
+    // Automatically follow a couple of featured creators
+    setFollowedCreatorIds((prev) => [...prev, 'creator-ravi', 'creator-ananya']);
+
+    setSelectedCreatorId(newProfileId);
+    showToast(`Welcome to Artistocean, ${data.artistName}!`);
+  };
+
+  const switchUserPersona = (type: 'ravi' | 'new' | 'admin' | 'guest') => {
+    if (type === 'ravi') {
+      setCurrentUser(CURRENT_USER);
+      setSelectedCreatorId('creator-ravi');
+      setIsAdmin(false);
+      showToast('Switched to Ravi Shankar V. (Ravispalette)');
+    } else if (type === 'admin') {
+      setCurrentUser({
+        id: 'user-admin',
+        name: 'Artistocean Staff Admin',
+        email: 'admin@artistocean.com',
+        isAdmin: true,
+        profileId: 'creator-ravi',
+      });
+      setIsAdmin(true);
+      setCurrentView('admin');
+      showToast('Switched to Administrator Mode');
+    } else if (type === 'guest') {
+      setCurrentUser(null);
+      setIsAdmin(false);
+      setCurrentView('landing');
+      showToast('Signed out (Browsing as Guest)');
+    } else if (type === 'new') {
+      // Trigger onboarding modal
+      setActiveModal('onboarding');
+    }
+  };
+
+  const toggleFeatureCreator = (creatorId: string) => {
+    setCreators((prev) =>
+      prev.map((c) => (c.id === creatorId ? { ...c, isFeatured: !c.isFeatured } : c))
+    );
+    showToast('Updated featured status');
+  };
+
+  const toggleSuspendCreator = (creatorId: string) => {
+    setCreators((prev) =>
+      prev.map((c) => (c.id === creatorId ? { ...c, isSuspended: !c.isSuspended } : c))
+    );
+    showToast('Updated account status');
+  };
+
+  const deletePost = (postId: string) => {
+    setPosts((prev) => prev.filter((p) => p.id !== postId));
+    showToast('Post removed');
+  };
+
+  const deleteCircle = (circleId: string) => {
+    setCircles((prev) => prev.filter((c) => c.id !== circleId));
+    showToast('Circle removed');
+  };
+
+  const resetToDefaults = () => {
+    localStorage.clear();
+    setCreators(INITIAL_CREATORS);
+    setCreations(INITIAL_CREATIONS);
+    setPosts(INITIAL_POSTS);
+    setSocialLinks(INITIAL_SOCIAL_LINKS);
+    setNetworks(INITIAL_NETWORKS);
+    setCircles(INITIAL_CIRCLES);
+    setVerifications(INITIAL_VERIFICATIONS);
+    setCurrentUser(CURRENT_USER);
+    setSelectedCreatorId('creator-ravi');
+    setCurrentView('home');
+    setIsAdmin(false);
+    showToast('Reset to default initial data');
+  };
+
+  return (
+    <AppContext.Provider
+      value={{
+        currentView,
+        setCurrentView,
+        selectedCreatorId,
+        setSelectedCreatorId,
+        selectedCircleId,
+        setSelectedCircleId,
+        activeModal,
+        setActiveModal,
+        selectedCreation,
+        setSelectedCreation,
+        toastMessage,
+        showToast,
+        currentUser,
+        activeProfile,
+        switchUserPersona,
+        isAdmin,
+        setIsAdmin,
+        creators,
+        creations,
+        posts,
+        socialLinks,
+        networks,
+        circles,
+        verifications,
+        followedCreatorIds,
+        joinedCircleIds,
+        likedPostIds,
+        likedCreationIds,
+        navigateToProfile,
+        navigateToCircle,
+        toggleFollow,
+        isFollowing,
+        toggleLikePost,
+        toggleLikeCreation,
+        addPost,
+        addComment,
+        addCreation,
+        joinCircle,
+        leaveCircle,
+        createCircle,
+        applyForVerification,
+        reviewVerification,
+        upgradeToPrime,
+        downgradeToBasic,
+        completeOnboarding,
+        toggleFeatureCreator,
+        toggleSuspendCreator,
+        deletePost,
+        deleteCircle,
+        getCreatorNetworks,
+        resetToDefaults,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+};
+
+export const useApp = () => {
+  const context = useContext(AppContext);
+  if (!context) {
+    throw new Error('useApp must be used within an AppProvider');
+  }
+  return context;
+};

@@ -1,0 +1,6 @@
+{
+  "name": "Artistocean",
+  "description": "Your Creative Identity. All in one ocean. Build your artist profile, showcase your creations, and connect with creators around the world.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

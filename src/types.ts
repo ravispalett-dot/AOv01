@@ -1,0 +1,137 @@
+export type CreatorTier = 'basic' | 'prime';
+export type VerificationStatus = 'none' | 'pending' | 'verified' | 'rejected';
+export type CreatorType = 'independent' | 'group';
+
+export type CreativeCategory =
+  | 'Music'
+  | 'Visual Art'
+  | 'Photography'
+  | 'Writing'
+  | 'Dance'
+  | 'Theatre'
+  | 'Film'
+  | 'Craft'
+  | 'Design'
+  | 'Other';
+
+export interface SocialLink {
+  id: string;
+  creatorId: string;
+  platform: 'instagram' | 'youtube' | 'facebook' | 'behance' | 'spotify' | 'soundcloud' | 'linkedin' | 'website' | 'other';
+  url: string;
+  label?: string;
+}
+
+export interface Creation {
+  id: string;
+  creatorId: string;
+  title: string;
+  description: string;
+  mediaUrl: string;
+  mediaType: 'image' | 'audio' | 'video' | 'text';
+  category: CreativeCategory;
+  style: string;
+  year: number;
+  externalUrl?: string;
+  createdAt: string;
+  likesCount: number;
+  featured?: boolean;
+}
+
+export interface PostComment {
+  id: string;
+  userId: string;
+  userName: string;
+  userAvatar: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface Post {
+  id: string;
+  creatorId: string;
+  text: string;
+  mediaUrl?: string;
+  creationId?: string;
+  createdAt: string;
+  likesCount: number;
+  commentsCount: number;
+  comments?: PostComment[];
+}
+
+export interface CreatorProfile {
+  id: string;
+  userId: string;
+  name: string;
+  artistName: string;
+  avatar: string;
+  bio: string;
+  experienceYears: number;
+  primaryCategory: CreativeCategory;
+  categories: CreativeCategory[];
+  artStyle: string;
+  creatorType: CreatorType;
+  groupName?: string;
+  country: string;
+  region: string;
+  locality: string;
+  tier: CreatorTier;
+  verificationStatus: VerificationStatus;
+  isSuspended?: boolean;
+  isFeatured?: boolean;
+  joinedAt: string;
+  stats: {
+    followersCount: number;
+    followingCount: number;
+    creationsCount: number;
+    profileViews: number;
+  };
+}
+
+export interface NetworkItem {
+  id: string;
+  name: string;
+  level: 'country' | 'region' | 'locality' | 'genre';
+  category: CreativeCategory;
+  country?: string;
+  region?: string;
+  locality?: string;
+  creatorCount: number;
+  description: string;
+}
+
+export interface Circle {
+  id: string;
+  name: string;
+  description: string;
+  category: CreativeCategory;
+  creatorId: string;
+  creatorName: string;
+  memberCount: number;
+  coverImage: string;
+  rules?: string[];
+  createdAt: string;
+}
+
+export interface VerificationApplication {
+  id: string;
+  userId: string;
+  applicantName: string;
+  artistName: string;
+  primaryCategory: CreativeCategory;
+  reasons: string[];
+  evidenceNotes: string;
+  evidenceUrl?: string;
+  submittedAt: string;
+  status: VerificationStatus;
+  reviewedBy?: string;
+  reviewedAt?: string;
+}
+
+export interface UserAccount {
+  id: string;
+  name: string;
+  email: string;
+  isAdmin?: boolean;
+  profileId: string;
+}
