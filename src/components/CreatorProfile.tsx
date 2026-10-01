@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Creation, Post } from '../types';
+import { ArtExplorerProfile } from './ArtExplorerProfile';
 import {
   Share2,
   UserPlus,
@@ -45,6 +46,7 @@ export const CreatorProfile: React.FC = () => {
     likedCreationIds,
     addComment,
     getCreatorNetworks,
+    getRegionalCirclesForCreator,
     openChatWithCreator,
   } = useApp();
 
@@ -52,6 +54,12 @@ export const CreatorProfile: React.FC = () => {
   const [commentInput, setCommentInput] = useState<{ [postId: string]: string }>({});
 
   const creator = creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
+
+  // If this profile belongs to an Art Explorer, render the dedicated Art Explorer Profile
+  if (creator.userType === 'Art Explorer') {
+    return <ArtExplorerProfile creator={creator} />;
+  }
+
   const isOwnProfile = activeProfile?.id === creator.id;
   const following = isFollowing(creator.id);
 
@@ -61,14 +69,8 @@ export const CreatorProfile: React.FC = () => {
   const creatorSocials = socialLinks.filter((s) => s.creatorId === creator.id);
   const creatorNetworks = getCreatorNetworks(creator);
 
-  // Circles: circles where creator is member or creator
-  const creatorCircles = circles.filter(
-    (c) =>
-      c.creatorId === creator.id ||
-      c.category === creator.primaryCategory ||
-      c.name.toLowerCase().includes('musician') ||
-      c.name.toLowerCase().includes('kannada')
-  );
+  // Permutation & combination: Every profile created has exactly 3 preseeded circles: country, state, district
+  const creatorCircles = getRegionalCirclesForCreator(creator);
 
   const handleCommentSubmit = (postId: string) => {
     const text = commentInput[postId];
@@ -143,7 +145,11 @@ export const CreatorProfile: React.FC = () => {
                     {creator.userType || 'Professional Artist'}
                   </span>
                   <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                    {creator.profileType || (creator.creatorType === 'group' ? 'Band / Group' : 'Individual')}
+                    {creator.profileType === 'Band / Group'
+                      ? 'Music Band / Ensemble'
+                      : creator.profileType === 'Art Group'
+                      ? 'Collective / Troupe'
+                      : creator.profileType || (creator.creatorType === 'group' ? 'Music Band / Ensemble' : 'Individual')}
                   </span>
                   <span className="text-neutral-500">·</span>
                   <span className="text-xs text-neutral-300">
@@ -703,22 +709,12 @@ export const CreatorProfile: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-display text-xl font-bold text-white">
-                  Affiliated Circles
+                  Preseeded Regional Circles
                 </h3>
                 <p className="text-xs text-neutral-400 mt-0.5">
-                  Communities, feedback hubs, and artist collectives
+                  Hierarchical location circles (Country, State, District) for {creator.artistName || creator.name}
                 </p>
               </div>
-
-              {isOwnProfile && creator.tier === 'prime' && (
-                <button
-                  onClick={() => setActiveModal('create-circle')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-black"
-                >
-                  <PlusCircle className="h-3.5 w-3.5" />
-                  <span>+ Create Circle</span>
-                </button>
-              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -739,6 +735,21 @@ export const CreatorProfile: React.FC = () => {
                         className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-transparent" />
+                      <div className="absolute top-2.5 right-2.5">
+                        <span
+                          className={`text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md font-semibold backdrop-blur-md ${
+                            circle.levelLabel === 'India (Default)'
+                              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                              : circle.levelLabel === 'State Circle'
+                              ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
+                              : circle.levelLabel === 'District Circle'
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                              : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                          }`}
+                        >
+                          {circle.levelLabel || 'Circle'}
+                        </span>
+                      </div>
                       <div className="absolute bottom-3 left-4 flex items-center gap-1 text-xs text-cyan-300 font-semibold">
                         <Users className="h-3.5 w-3.5" />
                         <span>{circle.memberCount.toLocaleString()} creators</span>
@@ -748,7 +759,7 @@ export const CreatorProfile: React.FC = () => {
                     <div className="p-5 flex-1 flex flex-col justify-between">
                       <div>
                         <h4
-                          onClick={() => navigateToCircle(circle.id)}
+                          onClick={() => navigateToCircle(circle.id, circle)}
                           className="font-display font-bold text-white text-base hover:text-cyan-400 transition-colors cursor-pointer"
                         >
                           {circle.name}
@@ -758,23 +769,13 @@ export const CreatorProfile: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-neutral-850 flex items-center justify-between">
+                      <div className="mt-4 pt-3 border-t border-neutral-850">
                         <button
-                          onClick={() => navigateToCircle(circle.id)}
-                          className="text-xs font-medium text-neutral-400 hover:text-white"
+                          onClick={() => navigateToCircle(circle.id, circle)}
+                          className="w-full py-2 px-3 rounded-xl bg-neutral-800/80 hover:bg-cyan-500 hover:text-black text-neutral-200 border border-neutral-750 hover:border-cyan-400 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 shadow-sm"
                         >
-                          View Circle →
-                        </button>
-
-                        <button
-                          onClick={() => (isMember ? null : joinCircle(circle.id))}
-                          className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
-                            isMember
-                              ? 'bg-neutral-800 text-neutral-300'
-                              : 'bg-cyan-500 text-black hover:bg-cyan-400'
-                          }`}
-                        >
-                          {isMember ? 'Joined' : 'Join Circle'}
+                          <span>Explore Circle & Contents</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>

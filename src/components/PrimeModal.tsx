@@ -135,7 +135,7 @@ export const PrimeModal: React.FC = () => {
                     </li>
                     <li className="flex items-center gap-2">
                       <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                      <span>Join unlimited Circles</span>
+                      <span>Explore all regional & discipline Circles</span>
                     </li>
                   </ul>
                 </div>

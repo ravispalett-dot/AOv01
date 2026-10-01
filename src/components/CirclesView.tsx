@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Circle, CreativeCategory } from '../types';
 import {
   Users,
-  PlusCircle,
+  Compass,
   Sparkles,
   ArrowRight,
   ArrowLeft,
@@ -18,9 +18,6 @@ import {
 export const CirclesView: React.FC = () => {
   const {
     circles,
-    joinedCircleIds,
-    joinCircle,
-    leaveCircle,
     activeProfile,
     setActiveModal,
     selectedCircleId,
@@ -30,6 +27,7 @@ export const CirclesView: React.FC = () => {
     posts,
     navigateToProfile,
     openChatWithCreator,
+    setSelectedCreation,
   } = useApp();
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -44,7 +42,6 @@ export const CirclesView: React.FC = () => {
 
   // If viewing active circle details:
   if (activeCircle) {
-    const isMember = joinedCircleIds.includes(activeCircle.id);
     const circleMembers = creators.filter(
       (cr) =>
         cr.id === activeCircle.creatorId ||
@@ -101,16 +98,10 @@ export const CirclesView: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-3">
-              <button
-                onClick={() => (isMember ? leaveCircle(activeCircle.id) : joinCircle(activeCircle.id))}
-                className={`rounded-xl px-5 py-2.5 text-xs font-bold transition-all ${
-                  isMember
-                    ? 'border border-neutral-700 bg-neutral-850 text-neutral-200 hover:bg-neutral-800'
-                    : 'bg-cyan-500 text-black hover:bg-cyan-400 shadow-lg shadow-cyan-500/20'
-                }`}
-              >
-                {isMember ? 'Joined Circle ✓' : 'Join Circle'}
-              </button>
+              <span className="inline-flex items-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-950/70 px-4 py-2 text-xs font-semibold text-cyan-300 backdrop-blur-md shadow-lg shadow-cyan-950/50">
+                <Compass className="h-4 w-4 text-cyan-400" />
+                <span>Preseeded Regional Circle</span>
+              </span>
             </div>
           </div>
         </div>
@@ -186,50 +177,93 @@ export const CirclesView: React.FC = () => {
             {/* Right Column: Showcase & Activity */}
             <div className="lg:col-span-8 space-y-6">
               <div>
-                <h3 className="font-display font-bold text-white text-base mb-4">
-                  Featured Circle Creations
-                </h3>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-display font-bold text-white text-base flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-cyan-400" />
+                    Featured Circle Creations ({circleCreations.length > 0 ? circleCreations.length : Math.min(creations.length, 4)})
+                  </h3>
+                  <span className="text-[11px] text-cyan-400 font-medium">Click to explore full work</span>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {circleCreations.map((cr) => (
-                    <div
-                      key={cr.id}
-                      className="rounded-xl border border-neutral-800 bg-neutral-900/80 p-4 space-y-2"
-                    >
-                      <img
-                        src={cr.mediaUrl}
-                        alt={cr.title}
-                        className="h-32 w-full object-cover rounded-lg"
-                      />
-                      <h4 className="font-bold text-white text-sm">{cr.title}</h4>
-                      <p className="text-xs text-neutral-400 line-clamp-2">{cr.description}</p>
-                    </div>
-                  ))}
+                  {(circleCreations.length > 0 ? circleCreations : creations.slice(0, 4)).map((cr) => {
+                    const author = creators.find((c) => c.id === cr.creatorId);
+                    return (
+                      <div
+                        key={cr.id}
+                        onClick={() => setSelectedCreation(cr)}
+                        className="cursor-pointer rounded-xl border border-neutral-800 bg-neutral-900/80 p-4 space-y-2 hover:border-cyan-500/50 hover:bg-neutral-850 transition-all group shadow-sm"
+                      >
+                        <div className="relative overflow-hidden rounded-lg aspect-video bg-neutral-950">
+                          <img
+                            src={cr.mediaUrl}
+                            alt={cr.title}
+                            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                          <div className="absolute inset-0 bg-black/25 group-hover:bg-black/0 transition-colors" />
+                          <span className="absolute bottom-2 right-2 rounded bg-black/75 px-2 py-0.5 text-[10px] font-mono text-cyan-300 backdrop-blur-sm">
+                            {cr.mediaType.toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between pt-1">
+                          <h4 className="font-bold text-white text-sm group-hover:text-cyan-400 transition-colors truncate">
+                            {cr.title}
+                          </h4>
+                          <span className="text-[10px] font-mono text-cyan-400/80 uppercase ml-2 shrink-0">
+                            {cr.style || cr.category}
+                          </span>
+                        </div>
+                        <p className="text-xs text-neutral-400 line-clamp-2 leading-relaxed">
+                          {cr.description}
+                        </p>
+                        <div className="pt-2 flex items-center justify-between text-[11px] text-neutral-400 border-t border-neutral-800/80">
+                          <span>By {author?.artistName || 'Circle Artist'}</span>
+                          <span className="text-cyan-400 group-hover:underline flex items-center gap-1 font-medium">
+                            Explore Media <ArrowRight className="h-3 w-3" />
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
               <div>
-                <h3 className="font-display font-bold text-white text-base mb-4">
+                <h3 className="font-display font-bold text-white text-base mb-4 flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-cyan-400" />
                   Recent Circle Conversations
                 </h3>
                 <div className="space-y-4">
-                  {circlePosts.map((post) => {
+                  {(circlePosts.length > 0 ? circlePosts : posts.slice(0, 4)).map((post) => {
                     const author = creators.find((c) => c.id === post.creatorId);
                     return (
                       <div
                         key={post.id}
-                        className="rounded-xl border border-neutral-850 bg-neutral-900/80 p-4 space-y-2"
+                        className="rounded-xl border border-neutral-850 bg-neutral-900/80 p-4 space-y-2 hover:border-neutral-750 transition-colors"
                       >
-                        <div className="flex items-center gap-2">
-                          <img
-                            src={author?.avatar}
-                            alt={author?.name}
-                            className="h-7 w-7 rounded-md object-cover"
-                          />
-                          <span className="text-xs font-semibold text-white">
-                            {author?.artistName}
+                        <div className="flex items-center justify-between">
+                          <div
+                            onClick={() => author && navigateToProfile(author.id)}
+                            className="flex items-center gap-2 cursor-pointer group"
+                          >
+                            <img
+                              src={author?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
+                              alt={author?.name}
+                              className="h-8 w-8 rounded-lg object-cover border border-neutral-700 group-hover:border-cyan-400 transition-colors"
+                            />
+                            <div>
+                              <span className="text-xs font-semibold text-white group-hover:text-cyan-400 transition-colors">
+                                {author?.artistName || 'Circle Member'}
+                              </span>
+                              <span className="text-[10px] text-neutral-400 ml-2">
+                                {author?.locality || 'India'}
+                              </span>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-mono text-neutral-500">
+                            {post.createdAt ? new Date(post.createdAt).toLocaleDateString() : 'Active conversation'}
                           </span>
                         </div>
-                        <p className="text-xs text-neutral-300">{post.text}</p>
+                        <p className="text-xs text-neutral-300 leading-relaxed pl-10">{post.text}</p>
                       </div>
                     );
                   })}
@@ -261,42 +295,34 @@ export const CirclesView: React.FC = () => {
           </div>
 
           <div>
-            {activeProfile?.tier === 'prime' ? (
-              <button
-                onClick={() => setActiveModal('create-circle')}
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2.5 text-xs font-semibold text-black hover:bg-cyan-400 transition-colors"
-              >
-                <PlusCircle className="h-4 w-4" />
-                <span>+ Create Circle</span>
-              </button>
-            ) : (
-              <button
-                onClick={() => setActiveModal('prime')}
-                className="inline-flex items-center gap-2 rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-2.5 text-xs font-semibold text-neutral-300 hover:border-amber-500/50 hover:text-amber-300 transition-colors"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                <span>Prime Artists Can Create Circles</span>
-              </button>
-            )}
+            <div className="inline-flex items-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-950/40 px-4 py-2.5 text-xs font-semibold text-cyan-300">
+              <Compass className="h-4 w-4 text-cyan-400" />
+              <span>Preseeded Regional Networks</span>
+            </div>
           </div>
         </div>
 
-        {/* Free vs Prime Notice for Circles */}
-        <div className="p-4 rounded-2xl border border-neutral-800 bg-neutral-900/40 flex items-center justify-between text-xs text-neutral-400">
-          <div className="flex items-center gap-2">
-            <span className="text-emerald-400 font-semibold">Free Users:</span>
-            <span>Can join and participate in unlimited Circles.</span>
+        {/* Open Exploration Notice for Preseeded Circles */}
+        <div className="p-4 rounded-2xl border border-neutral-800 bg-neutral-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-neutral-300">
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shrink-0">
+              <Compass className="h-4 w-4" />
+            </div>
+            <div>
+              <span className="text-white font-semibold">Preseeded Regional Circles:</span>{' '}
+              <span className="text-neutral-400">
+                Explore preseeded country, state, and district circles across art disciplines. All circles, creations, and conversations are open to explore.
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-cyan-400 font-semibold">Prime Users:</span>
-            <span>Can create and curate custom Circles.</span>
-          </div>
+          <span className="text-[11px] font-mono text-cyan-400/90 whitespace-nowrap bg-cyan-500/10 px-2.5 py-1 rounded-lg border border-cyan-500/20">
+            Open Exploration Active
+          </span>
         </div>
 
         {/* Circles Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredCircles.map((circle) => {
-            const isMember = joinedCircleIds.includes(circle.id);
             return (
               <div
                 key={circle.id}
@@ -334,24 +360,13 @@ export const CirclesView: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="mt-5 pt-3 border-t border-neutral-850 flex items-center justify-between">
+                  <div className="mt-5 pt-3 border-t border-neutral-850">
                     <button
                       onClick={() => setSelectedCircleId(circle.id)}
-                      className="text-xs font-semibold text-neutral-400 hover:text-white flex items-center gap-1"
+                      className="w-full rounded-xl py-2.5 px-3 text-xs font-semibold transition-all bg-neutral-800/80 hover:bg-cyan-500 hover:text-black text-neutral-200 flex items-center justify-center gap-2 border border-neutral-750 hover:border-cyan-400 group-hover:border-cyan-500/40 shadow-sm"
                     >
-                      <span>Explore</span>
+                      <span>Explore Circle & Contents</span>
                       <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-
-                    <button
-                      onClick={() => (isMember ? leaveCircle(circle.id) : joinCircle(circle.id))}
-                      className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                        isMember
-                          ? 'bg-neutral-800 text-neutral-300'
-                          : 'bg-cyan-500 text-black hover:bg-cyan-400'
-                      }`}
-                    >
-                      {isMember ? 'Joined ✓' : 'Join Circle'}
                     </button>
                   </div>
                 </div>

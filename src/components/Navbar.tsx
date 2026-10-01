@@ -424,6 +424,22 @@ export const Navbar: React.FC = () => {
                     </button>
 
                     <button
+                      onClick={() => switchUserPersona('ashwini')}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
+                    >
+                      <div>
+                        <div className="font-semibold text-white flex items-center gap-1.5">
+                          Ashwini H.S.
+                          <span className="text-[10px] text-cyan-400">● Art Explorer</span>
+                        </div>
+                        <div className="text-[11px] text-neutral-400">Patron & Art Explorer · Bengaluru</div>
+                      </div>
+                      {activeProfile?.id === 'creator-ashwini' && !isAdmin && (
+                        <CheckCircle2 className="h-4 w-4 text-cyan-400" />
+                      )}
+                    </button>
+
+                    <button
                       onClick={() => setActiveModal('onboarding')}
                       className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
                     >

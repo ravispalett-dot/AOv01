@@ -6,10 +6,12 @@ export type UserType = 'Art Explorer' | 'Art Student' | 'Professional Artist';
 
 export type ProfileType =
   | 'Individual'
-  | 'Band / Group'
+  | 'Music Band / Ensemble'
+  | 'Collective / Troupe'
   | 'Art School'
   | 'Organization'
   | 'Public Figure'
+  | 'Band / Group'
   | 'Art Group';
 
 export type CreativeCategory =
@@ -179,3 +181,37 @@ export interface ChatConversation {
   systemInstruction: string;
   model: string;
 }
+
+export interface ArtEvent {
+  id: string;
+  title: string;
+  category: CreativeCategory;
+  organizerName: string;
+  organizerId?: string;
+  organizerAvatar?: string;
+  date: string;
+  time: string;
+  location: string;
+  venue: string;
+  city: string;
+  state: string;
+  coverImage: string;
+  description: string;
+  attendeesCount: number;
+  isVirtual?: boolean;
+  ticketInfo?: string;
+  price?: string;
+  tags?: string[];
+}
+
+export interface ArtCollection {
+  id: string;
+  name: string;
+  description: string;
+  creatorId: string;
+  creationIds: string[];
+  coverImage?: string;
+  createdAt: string;
+  isPrivate?: boolean;
+}
+

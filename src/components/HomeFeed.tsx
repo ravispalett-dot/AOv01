@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorCard } from './CreatorCard';
+import { CreativeCategory, Circle } from '../types';
+import {
+  getDisciplineDisplayName,
+  formatDistrictName,
+  formatStateName,
+} from '../utils/circleUtils';
 import {
   Heart,
   MessageSquare,
@@ -49,8 +55,10 @@ export const HomeFeed: React.FC = () => {
     addComment,
     networks,
     circles,
+    joinedCircleIds,
     navigateToCircle,
     openChatWithCreator,
+    getRegionalCirclesForCreator,
     wallSearchQuery,
     setWallSearchQuery,
     setCurrentView,
@@ -123,6 +131,18 @@ export const HomeFeed: React.FC = () => {
 
   // Other recommendations if nearby list is short
   const recommendedCreators = nearbyCreators.length > 0 ? nearbyCreators : creators.slice(0, 4);
+
+  // User's onboarding location & art discipline for Active Regional Circles
+  // Every profile created has 3 circles: country, state, district as permutation & combination
+  const regionalCircles = getRegionalCirclesForCreator(activeProfile);
+  const userDiscipline: CreativeCategory = activeProfile?.primaryCategory || 'Music';
+  const disciplineName = getDisciplineDisplayName(userDiscipline, activeProfile?.artStyle);
+  const userCountry = activeProfile?.country || 'India';
+  const userState = formatStateName(activeProfile?.state, activeProfile?.region);
+  const userDistrict = formatDistrictName(activeProfile?.district, activeProfile?.locality);
+
+  // Users can only explore preseeded circles based on onboarding location & discipline
+  const displayedRegionalCircles = regionalCircles;
 
   const handleCommentSubmit = (postId: string) => {
     if (!currentUser) {
@@ -342,7 +362,7 @@ export const HomeFeed: React.FC = () => {
                     <span className="truncate">Share what you're working on in your studio today...</span>
                     <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-md border border-cyan-500/20 shrink-0 ml-2">
                       <Lock className="h-3 w-3" />
-                      Join to post
+                      Sign in to post
                     </span>
                   </button>
 
@@ -903,38 +923,36 @@ export const HomeFeed: React.FC = () => {
                     </div>
 
                     {/* Quick Action Buttons */}
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    {isLoggedOut ? (
                       <button
-                        onClick={() => openChatWithCreator(creator.id)}
-                        className={`p-1.5 rounded-lg border transition-colors ${
-                          isLoggedOut
-                            ? 'border-slate-200 bg-white hover:bg-slate-100 text-slate-600 hover:text-cyan-600'
-                            : 'border-[#1d2332] bg-[#131722] hover:bg-[#1a2030] text-neutral-300 hover:text-cyan-300'
-                        }`}
-                        title={`Message ${creator.artistName}`}
+                        onClick={() => setActiveModal('login')}
+                        className="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-cyan-500/40 text-cyan-500 hover:bg-cyan-500/10 transition-all shrink-0"
+                        title="Sign in to follow"
                       >
-                        <MessageCircle className="h-3.5 w-3.5" />
+                        + Follow
                       </button>
+                    ) : (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          onClick={() => openChatWithCreator(creator.id)}
+                          className="p-1.5 rounded-lg border border-[#1d2332] bg-[#131722] hover:bg-[#1a2030] text-neutral-300 hover:text-cyan-300 transition-colors"
+                          title={`Message ${creator.artistName}`}
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                        </button>
 
-                      <button
-                        onClick={() => {
-                          if (!currentUser) {
-                            setActiveModal('create-post');
-                            return;
-                          }
-                          toggleFollow(creator.id);
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${
-                          isFollowing(creator.id)
-                            ? isLoggedOut
-                              ? 'bg-slate-200/80 border-slate-300 text-slate-700'
-                              : 'bg-[#1e2434] border-[#293246] text-neutral-300'
-                            : 'border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/10'
-                        }`}
-                      >
-                        {isFollowing(creator.id) ? 'Following' : '+ Follow'}
-                      </button>
-                    </div>
+                        <button
+                          onClick={() => toggleFollow(creator.id)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${
+                            isFollowing(creator.id)
+                              ? 'bg-[#1e2434] border-[#293246] text-neutral-300'
+                              : 'border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/10'
+                          }`}
+                        >
+                          {isFollowing(creator.id) ? 'Following' : '+ Follow'}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -971,7 +989,7 @@ export const HomeFeed: React.FC = () => {
                     Active Regional Circles
                   </h3>
                   <p className={`text-[11px] mt-0.5 ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    Local creative collectives & meetups
+                    {disciplineName} · {userDistrict}, {userState}, {userCountry}
                   </p>
                 </div>
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
@@ -981,25 +999,40 @@ export const HomeFeed: React.FC = () => {
 
               {/* Separated Individual Circle Cards */}
               <div className="space-y-2.5">
-                {circles.slice(0, 3).map((circle) => (
+                {displayedRegionalCircles.map((circle) => (
                   <div
                     key={circle.id}
-                    onClick={() => navigateToCircle(circle.id)}
+                    onClick={() => navigateToCircle(circle.id, circle)}
                     className={`cursor-pointer group flex items-center justify-between p-3 rounded-xl border transition-all hover:scale-[1.01] ${
                       isLoggedOut
                         ? 'bg-slate-50/80 border-slate-200/90 hover:border-cyan-500/40 shadow-sm'
                         : 'bg-[#0c0f16] border-[#1d2332] hover:border-cyan-500/40 hover:bg-[#10141e] shadow-sm'
                     }`}
                   >
-                    <div>
+                    <div className="min-w-0 flex-1 pr-2">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span
+                          className={`text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-md font-semibold ${
+                            circle.levelLabel === 'India (Default)'
+                              ? 'bg-cyan-500/10 text-cyan-500 border border-cyan-500/20'
+                              : circle.levelLabel === 'State Circle'
+                              ? 'bg-violet-500/10 text-violet-500 border border-violet-500/20'
+                              : circle.levelLabel === 'District Circle'
+                              ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
+                              : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                          }`}
+                        >
+                          {circle.levelLabel}
+                        </span>
+                      </div>
                       <h4
-                        className={`font-semibold text-xs transition-colors ${
+                        className={`font-semibold text-xs truncate transition-colors ${
                           isLoggedOut ? 'text-slate-900 group-hover:text-cyan-600' : 'text-white group-hover:text-cyan-400'
                         }`}
                       >
                         {circle.name}
                       </h4>
-                      <p className={`text-[10px] mt-0.5 ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
+                      <p className={`text-[10px] mt-0.5 truncate ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
                         {circle.memberCount.toLocaleString()} creators · <span className="text-cyan-400 font-medium">{circle.category}</span>
                       </p>
                     </div>

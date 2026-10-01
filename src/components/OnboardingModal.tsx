@@ -58,19 +58,55 @@ const USER_TYPES: { type: UserType; title: string; desc: string; icon: any }[] =
   {
     type: 'Professional Artist',
     title: 'Professional Artist',
-    desc: 'Practicing creator, performer or master',
+    desc: 'Active creator, performer, educator, or industry professional',
     icon: Award,
   },
 ];
 
 // Profile Type Options
-const PROFILE_TYPES: { type: ProfileType; title: string; desc: string; icon: any }[] = [
-  { type: 'Individual', title: 'Individual', desc: 'Solo creator or practitioner', icon: User },
-  { type: 'Band / Group', title: 'Band / Group', desc: 'Music band, ensemble or choir', icon: Users },
-  { type: 'Art School', title: 'Art School', desc: 'Fine arts academy or college', icon: GraduationCap },
-  { type: 'Organization', title: 'Organization', desc: 'Cultural trust or studio', icon: Building2 },
-  { type: 'Public Figure', title: 'Public Figure', desc: 'Renowned artist or maestro', icon: Star },
-  { type: 'Art Group', title: 'Art Group', desc: 'Guild or theatre troupe', icon: Sparkles },
+const PROFILE_TYPES: { type: ProfileType; title: string; desc: string; emoji: string; icon: any }[] = [
+  {
+    type: 'Individual',
+    title: 'Individual',
+    desc: 'Solo creator, student, collector, or practitioner',
+    emoji: '👤',
+    icon: User,
+  },
+  {
+    type: 'Music Band / Ensemble',
+    title: 'Music Band / Ensemble',
+    desc: 'Band, choir, orchestra, or musical collective',
+    emoji: '🎵',
+    icon: Music,
+  },
+  {
+    type: 'Collective / Troupe',
+    title: 'Collective / Troupe',
+    desc: 'Dance group, theatre troupe, artist collective',
+    emoji: '🎭',
+    icon: Sparkles,
+  },
+  {
+    type: 'Art School',
+    title: 'Art School',
+    desc: 'Academy, college, or training institution',
+    emoji: '🏫',
+    icon: GraduationCap,
+  },
+  {
+    type: 'Organization',
+    title: 'Organization',
+    desc: 'Trust, NGO, foundation, cultural institution',
+    emoji: '🏢',
+    icon: Building2,
+  },
+  {
+    type: 'Public Figure',
+    title: 'Public Figure',
+    desc: 'Recognized artist, maestro, celebrity, influencer',
+    emoji: '⭐',
+    icon: Star,
+  },
 ];
 
 // Art Discipline Options requested by user in Signup application onboarding process:
@@ -110,7 +146,7 @@ const STAGES = [
 ];
 
 export const OnboardingModal: React.FC = () => {
-  const { setActiveModal, completeOnboarding, activeModal, currentUser, showToast } = useApp();
+  const { setActiveModal, completeOnboarding, activeModal, currentUser, showToast, setCurrentView } = useApp();
 
   // Steps:
   // 1: Name, Gender, Profile Photo (Empty thumbnail / Upload with 1:1 Crop), User Type, Profile Type & Email ID
@@ -135,7 +171,7 @@ export const OnboardingModal: React.FC = () => {
   // Field: User Type (Art Explorer, Art Student, Professional Artist)
   const [userType, setUserType] = useState<UserType>('Professional Artist');
 
-  // Field: Profile Type (Individual, Band / Group, Art School, Organization, Public Figure, Art Group)
+  // Field: Profile Type (Individual, Music Band / Ensemble, Art School, Organization, Public Figure, Art Group)
   const [profileType, setProfileType] = useState<ProfileType>('Individual');
 
   // Field: Art Discipline - RESTRICTED TO EXACTLY ONE SELECTION ONLY
@@ -255,6 +291,7 @@ export const OnboardingModal: React.FC = () => {
   const handleCloseModal = () => {
     setActiveModal(null);
     setStep(1);
+    setCurrentView('profile');
   };
 
   if (activeModal !== 'onboarding') return null;
@@ -716,10 +753,10 @@ export const OnboardingModal: React.FC = () => {
                               : 'border-[#222838] bg-[#0c0f16] hover:bg-[#151a26] text-neutral-300'
                           }`}
                         >
-                          <Icon className={`h-4 w-4 shrink-0 mt-0.5 ${isSelected ? 'text-cyan-500' : 'text-neutral-400'}`} />
+                          <span className="text-base shrink-0 leading-none select-none mt-0.5">{item.emoji}</span>
                           <div className="min-w-0">
                             <div className="text-xs font-bold truncate">{item.title}</div>
-                            <div className={`text-[10px] truncate ${isSelected ? 'opacity-85' : 'opacity-60'}`}>
+                            <div className={`text-[10px] leading-tight line-clamp-2 mt-0.5 ${isSelected ? 'opacity-90' : 'opacity-65'}`}>
                               {item.desc}
                             </div>
                           </div>

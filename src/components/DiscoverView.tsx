@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { CreativeCategory } from '../types';
+import { CreativeCategory, UserType } from '../types';
 import { CreatorCard } from './CreatorCard';
 import {
   Search,
@@ -49,6 +49,7 @@ export const DiscoverView: React.FC = () => {
   const { creators, creations, navigateToProfile, isFollowing, toggleFollow, openChatWithCreator, wallSearchQuery } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedUserType, setSelectedUserType] = useState<UserType | 'All'>('All');
   const [selectedCategory, setSelectedCategory] = useState<CreativeCategory | 'All'>('All');
 
   useEffect(() => {
@@ -114,8 +115,16 @@ export const DiscoverView: React.FC = () => {
     const matchesCountry = selectedCountry === 'All' || c.country === selectedCountry;
     const matchesRegion = selectedRegion === 'All' || c.region === selectedRegion;
     const matchesLocality = selectedLocality === 'All' || c.locality === selectedLocality;
+    const matchesUserType = selectedUserType === 'All' || c.userType === selectedUserType;
 
-    return matchesSearch && matchesCategory && matchesCountry && matchesRegion && matchesLocality;
+    return (
+      matchesSearch &&
+      matchesCategory &&
+      matchesCountry &&
+      matchesRegion &&
+      matchesLocality &&
+      matchesUserType
+    );
   });
 
   return (
@@ -150,6 +159,41 @@ export const DiscoverView: React.FC = () => {
                 Clear
               </button>
             )}
+          </div>
+
+          {/* User Type Filter Pills */}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {[
+              { type: 'All', label: 'All Users', count: creators.length },
+              {
+                type: 'Professional Artist',
+                label: '🌟 Professional Artists',
+                count: creators.filter((c) => c.userType === 'Professional Artist').length,
+              },
+              {
+                type: 'Art Student',
+                label: '🎓 Art Students',
+                count: creators.filter((c) => c.userType === 'Art Student').length,
+              },
+              {
+                type: 'Art Explorer',
+                label: '🧭 Art Explorers',
+                count: creators.filter((c) => c.userType === 'Art Explorer').length,
+              },
+            ].map((tab) => (
+              <button
+                key={tab.type}
+                onClick={() => setSelectedUserType(tab.type as any)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                  selectedUserType === tab.type
+                    ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300 shadow-sm'
+                    : 'border-neutral-800 bg-neutral-900/60 text-neutral-400 hover:text-white hover:border-neutral-700'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="ml-1.5 font-mono text-[10px] opacity-70">({tab.count})</span>
+              </button>
+            ))}
           </div>
         </div>
 
