@@ -3,21 +3,26 @@ import { useApp } from '../context/AppContext';
 import { ShieldAlert, RefreshCw } from 'lucide-react';
 
 export const Footer: React.FC = () => {
-  const { setCurrentView, setIsAdmin, resetToDefaults } = useApp();
+  const { setCurrentView, setIsAdmin, resetToDefaults, isArtExplorer, currentUser } = useApp();
+  const isLightMode = !currentUser || isArtExplorer;
 
   return (
     <footer
-      className="border-t border-neutral-850 py-12 text-neutral-400 text-xs transition-colors duration-300"
-      style={{ backgroundColor: 'var(--canvas-bg, #0b0c0e)' }}
+      className={`border-t py-12 text-xs transition-colors duration-300 ${
+        isLightMode
+          ? 'border-slate-200 bg-white text-slate-500'
+          : 'border-neutral-850 text-neutral-400'
+      }`}
+      style={{ backgroundColor: isLightMode ? '#ffffff' : 'var(--canvas-bg, #0b0c0e)' }}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-            <span className="font-display font-bold text-white text-base">
+            <span className={`font-display font-bold text-base ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
               Artistocean
             </span>
-            <span className="hidden sm:inline text-neutral-700">|</span>
-            <span className="text-neutral-500">
+            <span className={`hidden sm:inline ${isLightMode ? 'text-slate-300' : 'text-neutral-700'}`}>|</span>
+            <span className={isLightMode ? 'text-slate-500' : 'text-neutral-500'}>
               Your Creative Identity. All in one ocean.
             </span>
           </div>
@@ -25,19 +30,19 @@ export const Footer: React.FC = () => {
           <div className="flex flex-wrap items-center gap-6">
             <button
               onClick={() => setCurrentView('landing')}
-              className="hover:text-white transition-colors"
+              className={isLightMode ? 'hover:text-slate-900 transition-colors' : 'hover:text-white transition-colors'}
             >
               About Platform
             </button>
             <button
               onClick={() => setCurrentView('discover')}
-              className="hover:text-white transition-colors"
+              className={isLightMode ? 'hover:text-slate-900 transition-colors' : 'hover:text-white transition-colors'}
             >
-              Directory
+              Explore Artists
             </button>
             <button
               onClick={() => setCurrentView('circles')}
-              className="hover:text-white transition-colors"
+              className={isLightMode ? 'hover:text-slate-900 transition-colors' : 'hover:text-white transition-colors'}
             >
               Circles
             </button>
@@ -46,14 +51,14 @@ export const Footer: React.FC = () => {
                 setIsAdmin(true);
                 setCurrentView('admin');
               }}
-              className="text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-1"
+              className="text-amber-500 hover:text-amber-600 transition-colors flex items-center gap-1"
             >
               <ShieldAlert className="h-3.5 w-3.5" />
               <span>Admin Console</span>
             </button>
             <button
               onClick={resetToDefaults}
-              className="text-neutral-500 hover:text-neutral-300 transition-colors flex items-center gap-1"
+              className={`${isLightMode ? 'text-slate-400 hover:text-slate-600' : 'text-neutral-500 hover:text-neutral-300'} transition-colors flex items-center gap-1`}
               title="Reset state to initial sample data"
             >
               <RefreshCw className="h-3 w-3" />
@@ -62,7 +67,9 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-neutral-900 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between text-neutral-600 gap-2">
+        <div className={`mt-8 pt-6 border-t text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-2 ${
+          isLightMode ? 'border-slate-100 text-slate-400' : 'border-neutral-900 text-neutral-600'
+        }`}>
           <p>© 2026 Artistocean. Dedicated to independent creators across every discipline.</p>
           <p>Minimum Lovable Product (MLP) Architecture</p>
         </div>

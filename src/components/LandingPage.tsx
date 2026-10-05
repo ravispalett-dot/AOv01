@@ -16,8 +16,17 @@ import {
 } from 'lucide-react';
 
 export const LandingPage: React.FC = () => {
-  const { setCurrentView, setActiveModal, creators, navigateToProfile, openChatWithCreator, currentUser, setWallSearchQuery } = useApp();
-  const isLoggedOut = !currentUser;
+  const {
+    setCurrentView,
+    setActiveModal,
+    creators,
+    navigateToProfile,
+    openChatWithCreator,
+    currentUser,
+    setWallSearchQuery,
+    isArtExplorer,
+  } = useApp();
+  const isLoggedOut = !currentUser || isArtExplorer;
   const canvasColor = isLoggedOut ? '#ffffff' : '#0b0c0e';
 
   return (
@@ -108,10 +117,16 @@ export const LandingPage: React.FC = () => {
 
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
-              onClick={() => setActiveModal('onboarding')}
+              onClick={() => {
+                if (isArtExplorer) {
+                  navigateToProfile('creator-ashwini');
+                } else {
+                  setActiveModal('onboarding');
+                }
+              }}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-7 py-3.5 text-sm font-bold text-neutral-950 transition-all hover:bg-cyan-400 hover:shadow-xl hover:shadow-cyan-500/25 active:scale-[0.98]"
             >
-              <span>Create Your Profile</span>
+              <span>{isArtExplorer ? 'View My Explorer Profile' : 'Create Your Profile'}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
 
@@ -326,16 +341,35 @@ export const LandingPage: React.FC = () => {
               onClick={() => setCurrentView('discover')}
               className="mt-4 sm:mt-0 text-sm font-medium text-cyan-400 hover:text-cyan-300 flex items-center gap-1.5"
             >
-              <span>View all creators</span>
+              <span>Explore all artists</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {creators.slice(0, 6).map((creator) => (
-              <CreatorCard key={creator.id} creator={creator} />
-            ))}
-          </div>
+          {creators.length === 0 ? (
+            <div className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-10 text-center space-y-3">
+              <Sparkles className="mx-auto h-8 w-8 text-cyan-400" />
+              <h3 className="font-display font-bold text-white text-base">
+                Be the Founding Creator on Artistocean
+              </h3>
+              <p className="text-xs text-neutral-400 max-w-sm mx-auto">
+                No profiles have been registered yet. Create your verified identity and publish your creative portfolio today.
+              </p>
+              <button
+                onClick={() => setActiveModal('onboarding')}
+                className="mt-2 inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-5 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-md active:scale-95"
+              >
+                <span>Create Your Profile</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {creators.slice(0, 6).map((creator) => (
+                <CreatorCard key={creator.id} creator={creator} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

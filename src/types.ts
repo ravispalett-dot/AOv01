@@ -10,6 +10,7 @@ export type ProfileType =
   | 'Collective / Troupe'
   | 'Art School'
   | 'Organization'
+  | 'Institution'
   | 'Public Figure'
   | 'Band / Group'
   | 'Art Group';
@@ -74,6 +75,21 @@ export interface Post {
   commentsCount: number;
   reachCount?: number;
   comments?: PostComment[];
+  postType?: 'artist' | 'collective' | 'institution' | 'creation' | 'event' | 'announcement';
+  isTrending?: boolean;
+  category?: CreativeCategory | string;
+  circleId?: string;
+  circleName?: string;
+  state?: string;
+  district?: string;
+  eventDetails?: {
+    title: string;
+    venue: string;
+    date: string;
+    time: string;
+    city: string;
+    ticketInfo?: string;
+  };
 }
 
 export interface CreatorProfile {
@@ -92,6 +108,7 @@ export interface CreatorProfile {
   userType?: UserType;
   profileType?: ProfileType;
   gender?: string;
+  email?: string;
   mobileNumber?: string;
   country: string;
   state?: string;
@@ -156,6 +173,7 @@ export interface UserAccount {
   id: string;
   name: string;
   email: string;
+  phone?: string;
   isAdmin?: boolean;
   profileId: string;
 }

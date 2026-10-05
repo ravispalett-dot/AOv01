@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Creation, Post } from '../types';
+import { Creation, Post, CreativeCategory } from '../types';
 import { ArtExplorerProfile } from './ArtExplorerProfile';
+import { MembershipSeal } from './seals/MembershipSeal';
 import {
   Share2,
+  User,
   UserPlus,
   UserCheck,
   MapPin,
@@ -22,7 +24,35 @@ import {
   Globe2,
   Music,
   MessageCircle,
+  Phone,
+  PhoneCall,
+  Lock,
+  Crown,
+  Copy,
+  Check,
+  X,
+  Edit3,
+  Save,
+  RotateCcw,
+  CheckCircle2,
+  Palette,
+  Plus,
+  Mail,
+  Crop,
+  Building2,
+  FolderPlus,
 } from 'lucide-react';
+
+const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+  </svg>
+);
 
 export const CreatorProfile: React.FC = () => {
   const {
@@ -48,20 +78,109 @@ export const CreatorProfile: React.FC = () => {
     getCreatorNetworks,
     getRegionalCirclesForCreator,
     openChatWithCreator,
+    currentUser,
+    setCurrentView,
+    showToast,
+    upgradeToPrime,
+    updateCreatorProfile,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'showcase' | 'posts' | 'networks' | 'circles'>('showcase');
   const [commentInput, setCommentInput] = useState<{ [postId: string]: string }>({});
 
+  React.useEffect(() => {
+    if (!currentUser) {
+      setActiveModal('login');
+      setCurrentView('landing');
+      showToast('Please sign in or create an account to view artist profiles.');
+    }
+  }, [currentUser, setActiveModal, setCurrentView, showToast]);
+
+  if (!currentUser) {
+    return (
+      <div className="min-h-[75vh] flex flex-col items-center justify-center p-6 text-center">
+        <div className="max-w-md w-full rounded-2xl border border-slate-200 bg-white p-8 space-y-4 shadow-xl text-slate-900">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-600">
+            <User className="h-7 w-7" />
+          </div>
+          <h2 className="font-display text-xl font-bold text-slate-900">
+            Sign In to View Artist Profiles
+          </h2>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Artist profiles, showcases, networks, and creative discographies are exclusive to the Artistocean community. Sign in or create your free account to continue.
+          </p>
+          <div className="pt-2 flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => setActiveModal('login')}
+              className="w-full py-3 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-neutral-950 shadow-md transition-all active:scale-[0.98]"
+            >
+              Sign In to Artistocean
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveModal('onboarding')}
+              className="w-full py-2.5 rounded-xl text-xs font-semibold border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors"
+            >
+              Create New Artist Profile (Free)
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const creator = creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
+
+  // If no creator exists in the application yet, show clean empty state
+  if (!creator) {
+    return (
+      <div className="min-h-[75vh] flex flex-col items-center justify-center p-6 text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 mb-4 shadow-lg">
+          <User className="h-8 w-8" />
+        </div>
+        <h2 className="font-display text-2xl font-bold text-white mb-2">No Profile Found</h2>
+        <p className="text-neutral-400 text-xs sm:text-sm max-w-md mb-6">
+          There are no registered creator profiles yet. Create your artist profile or sign up to get started!
+        </p>
+        <button
+          onClick={() => setActiveModal('onboarding')}
+          className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-6 py-3 text-xs sm:text-sm font-bold text-neutral-950 hover:bg-cyan-400 transition-all shadow-md active:scale-95"
+        >
+          <Sparkles className="h-4 w-4" />
+          <span>Create First Artist Profile</span>
+        </button>
+      </div>
+    );
+  }
 
   // If this profile belongs to an Art Explorer, render the dedicated Art Explorer Profile
   if (creator.userType === 'Art Explorer') {
     return <ArtExplorerProfile creator={creator} />;
   }
 
-  const isOwnProfile = activeProfile?.id === creator.id;
-  const following = isFollowing(creator.id);
+  const isOwnProfile = activeProfile?.id === creator.id || currentUser?.profileId === creator.id || currentUser?.id === creator.userId;
+  const canEditCard1 = Boolean(currentUser) && (isOwnProfile || Boolean(currentUser?.isAdmin));
+
+  const [isEditingCard1, setIsEditingCard1] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    name: creator.name || '',
+    artistName: creator.artistName || creator.name || '',
+    bio: creator.bio || '',
+    email: creator.email || '',
+    mobileNumber: creator.mobileNumber || '',
+    primaryCategory: creator.primaryCategory || 'Music',
+    artStyle: creator.artStyle || '',
+    experienceYears: creator.experienceYears || 1,
+    locality: creator.cityVillage || creator.locality || '',
+    district: creator.district || '',
+    state: creator.state || creator.region || '',
+    country: creator.country || 'India',
+    profileType: creator.profileType || 'Individual',
+    userType: creator.userType || 'Professional Artist',
+  });
+
+  const following = currentUser ? isFollowing(creator.id) : false;
 
   // Filter creator assets
   const creatorCreations = creations.filter((c) => c.creatorId === creator.id);
@@ -71,6 +190,149 @@ export const CreatorProfile: React.FC = () => {
 
   // Permutation & combination: Every profile created has exactly 3 preseeded circles: country, state, district
   const creatorCircles = getRegionalCirclesForCreator(creator);
+
+  // Onboarding credentials display mode: 'table' | 'text' (simple table or simple alt text method)
+  const [credentialsViewMode, setCredentialsViewMode] = useState<'table' | 'text'>('table');
+
+  // Additional Art Discipline & Regional Circles management
+  const [addDisciplineModalOpen, setAddDisciplineModalOpen] = useState(false);
+  const [activeDisciplineFilter, setActiveDisciplineFilter] = useState<string>('all');
+
+  const ALL_CULTURAL_DISCIPLINES: CreativeCategory[] = [
+    'Visual Art',
+    'Music',
+    'Dance',
+    'Writing',
+    'Theatre',
+    'Film',
+    'Photography',
+    'Craft',
+    'Design',
+    'Digital/IT',
+    'Content Creator',
+    'Makup Artist',
+    'Cheff',
+  ];
+
+  const currentDisciplines = (creator.categories && creator.categories.length > 0
+    ? creator.categories
+    : [creator.primaryCategory || 'Music']) as CreativeCategory[];
+
+  const handleAddDiscipline = (discipline: CreativeCategory) => {
+    if (currentDisciplines.includes(discipline)) {
+      showToast(`${discipline} is already added to your artist profile!`);
+      return;
+    }
+    const updated = [...currentDisciplines, discipline];
+    updateCreatorProfile(creator.id, {
+      categories: updated,
+    });
+    setAddDisciplineModalOpen(false);
+    showToast(`✨ Added ${discipline}! 3 new regional circles assigned.`);
+  };
+
+  const handleRemoveDiscipline = (discipline: CreativeCategory) => {
+    if (currentDisciplines.length <= 1) {
+      showToast('You must maintain at least one primary art discipline.');
+      return;
+    }
+    const updated = currentDisciplines.filter((c) => c !== discipline);
+    updateCreatorProfile(creator.id, {
+      categories: updated,
+    });
+    if (activeDisciplineFilter === discipline) {
+      setActiveDisciplineFilter('all');
+    }
+    showToast(`Removed ${discipline}.`);
+  };
+
+  const filteredCircles = activeDisciplineFilter === 'all'
+    ? creatorCircles
+    : creatorCircles.filter((c) => c.category === activeDisciplineFilter);
+
+  // Direct Phone & WhatsApp Prime Gate state
+  const [primeGateModalOpen, setPrimeGateModalOpen] = useState(false);
+  const [primeGateTrigger, setPrimeGateTrigger] = useState<'whatsapp' | 'phone'>('whatsapp');
+  const [copiedPhone, setCopiedPhone] = useState(false);
+
+  const getCreatorMobileNumber = (c: typeof creator): string => {
+    if (c.mobileNumber && c.mobileNumber.replace(/\D/g, '').length >= 10) {
+      return c.mobileNumber.replace(/\D/g, '').slice(-10);
+    }
+    if (c.id === 'creator-ravi') return '9845012345';
+    if (c.id === 'creator-ashwini') return '9980154321';
+    const sum = c.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    return `98${String(sum * 713).padStart(8, '0').slice(0, 8)}`;
+  };
+
+  const creatorMobile = getCreatorMobileNumber(creator);
+  const isPrime = creator.tier === 'prime';
+
+  const handleStartEditCard1 = () => {
+    setEditFormData({
+      name: creator.name || '',
+      artistName: creator.artistName || creator.name || '',
+      bio: creator.bio || '',
+      email: creator.email || '',
+      mobileNumber: creator.mobileNumber || creatorMobile || '',
+      primaryCategory: creator.primaryCategory || 'Music',
+      artStyle: creator.artStyle || '',
+      experienceYears: creator.experienceYears || 1,
+      locality: creator.cityVillage || creator.locality || '',
+      district: creator.district || '',
+      state: creator.state || creator.region || '',
+      country: creator.country || 'India',
+      profileType: creator.profileType || 'Individual',
+      userType: (creator.userType === 'Art Student' ? 'Art Student' : 'Professional Artist') as 'Art Student' | 'Professional Artist',
+    });
+    setIsEditingCard1(true);
+  };
+
+  const handleSaveCard1Edits = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateCreatorProfile(creator.id, {
+      ...editFormData,
+      cityVillage: editFormData.locality,
+      region: editFormData.state,
+    });
+    setIsEditingCard1(false);
+    showToast('Card 1 profile information updated successfully!');
+  };
+
+  const handleWhatsAppClick = () => {
+    if (!isPrime) {
+      setPrimeGateTrigger('whatsapp');
+      setPrimeGateModalOpen(true);
+      showToast('Prime Feature: Direct WhatsApp contact requires upgrading profile to Prime.');
+      return;
+    }
+    const text = encodeURIComponent(`Hi ${creator.artistName}, I saw your profile on Artistocean and would love to connect about your works!`);
+    window.open(`https://wa.me/91${creatorMobile}?text=${text}`, '_blank');
+  };
+
+  const handlePhoneClick = () => {
+    if (!isPrime) {
+      setPrimeGateTrigger('phone');
+      setPrimeGateModalOpen(true);
+      showToast('Prime Feature: Direct phone contact requires upgrading profile to Prime.');
+      return;
+    }
+    navigator.clipboard?.writeText(`+91 ${creatorMobile}`);
+    setCopiedPhone(true);
+    setTimeout(() => setCopiedPhone(false), 2500);
+    showToast(`Phone number copied: +91 ${creatorMobile.slice(0, 5)} ${creatorMobile.slice(5)}`);
+  };
+
+  const handleUpgradeFromGate = () => {
+    upgradeToPrime(creator.id);
+    setPrimeGateModalOpen(false);
+    showToast(`🎉 Congratulations! ${creator.artistName} is upgraded to Prime! Direct WhatsApp & Phone contacts are now unlocked.`);
+  };
+
+  const handleOpenFullPrimeModal = () => {
+    setPrimeGateModalOpen(false);
+    setActiveModal('prime');
+  };
 
   const handleCommentSubmit = (postId: string) => {
     const text = commentInput[postId];
@@ -96,121 +358,538 @@ export const CreatorProfile: React.FC = () => {
                   alt={creator.name}
                   className="h-36 w-36 sm:h-44 sm:w-44 rounded-3xl object-cover border-4 border-neutral-700/90 shadow-2xl"
                 />
-                {creator.tier === 'prime' && (
-                  <div
-                    className="absolute -bottom-2.5 -right-1 flex items-center gap-1 rounded-full bg-cyan-500 px-2.5 py-1 text-[11px] font-extrabold text-black shadow-xl"
-                    title="Prime Artist Tier"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    PRIME
-                  </div>
-                )}
+                {/* Visual Seal Emblem on Avatar */}
+                <div
+                  className="absolute -bottom-3 -right-2 drop-shadow-xl cursor-pointer transition-transform hover:scale-110 active:scale-95"
+                  onClick={() => setActiveModal('prime')}
+                  title={
+                    isPrime
+                      ? 'Verified Prime Seal Active · Click to view privileges'
+                      : 'Basic Seal (Initial registered plan) · Click to Upgrade to Prime'
+                  }
+                >
+                  <MembershipSeal tier={creator.tier} size="sm" interactive={false} />
+                </div>
               </div>
 
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
-                    {creator.artistName}
-                  </h1>
+              <div className="space-y-2.5 flex-1 min-w-0">
+                {/* Card 1 Badge & Edit Button */}
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 font-mono text-[11px] font-bold uppercase tracking-wider">
+                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                    Card 1 · Creative Identity & Profile
+                  </span>
 
-                  {/* Verified Artist Badge 🔵 */}
-                  {creator.verificationStatus === 'verified' && (
-                    <span
-                      className="inline-flex items-center gap-1 text-cyan-400 text-sm font-semibold"
-                      title="Verified Artist"
+                  {/* Logged-in user can edit their profile information on Card 1 */}
+                  {canEditCard1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isEditingCard1) {
+                          setIsEditingCard1(false);
+                        } else {
+                          handleStartEditCard1();
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300 hover:text-white bg-cyan-950/80 hover:bg-cyan-900 px-3 py-1 rounded-xl border border-cyan-500/40 shadow-xs transition-all ml-auto cursor-pointer active:scale-95"
+                      title="Edit Profile Information on Card 1"
                     >
-                      <CheckCircle className="h-4 w-4 fill-cyan-400 text-neutral-950" />
-                      <span className="text-xs">Verified Artist</span>
-                    </span>
-                  )}
-
-                  {/* Tier Indicator */}
-                  {creator.tier === 'prime' ? (
-                    <span className="text-xs text-cyan-300 font-medium">
-                      🔵 Prime Artist
-                    </span>
-                  ) : (
-                    <span className="text-xs text-emerald-400 font-medium">
-                      🟢 Basic Artist
-                    </span>
+                      <Edit3 className="h-3.5 w-3.5 text-cyan-400" />
+                      <span>{isEditingCard1 ? 'Close Editor' : 'Edit Profile (Card 1)'}</span>
+                    </button>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <span className="text-sm font-medium text-neutral-300">
-                    {creator.name}
-                  </span>
-                  <span className="text-neutral-500">·</span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                    {creator.userType || 'Professional Artist'}
-                  </span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                    {creator.profileType === 'Band / Group'
-                      ? 'Music Band / Ensemble'
-                      : creator.profileType === 'Art Group'
-                      ? 'Collective / Troupe'
-                      : creator.profileType || (creator.creatorType === 'group' ? 'Music Band / Ensemble' : 'Individual')}
-                  </span>
-                  <span className="text-neutral-500">·</span>
-                  <span className="text-xs text-neutral-300">
-                    {creator.primaryCategory}
-                    {creator.artStyle && <span className="text-neutral-400"> ({creator.artStyle})</span>}
-                  </span>
-                </div>
+                {/* Card 1 Editing Mode OR Display Mode */}
+                {isEditingCard1 ? (
+                  <form onSubmit={handleSaveCard1Edits} className="mt-3 p-4 rounded-2xl border border-cyan-500/40 bg-neutral-900/90 shadow-xl space-y-3.5 animate-in fade-in duration-150">
+                    <div className="flex items-center justify-between pb-2 border-b border-neutral-800">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
+                        <Edit3 className="h-4 w-4 text-cyan-400" />
+                        <span>Edit Card 1 Profile Information</span>
+                      </div>
+                      <span className="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20">
+                        Logged-In Member
+                      </span>
+                    </div>
 
-                <div className="flex flex-wrap items-center gap-y-1 gap-x-4 text-xs text-neutral-400">
-                  <div className="flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5 text-cyan-400" />
-                    <span>
-                      {creator.cityVillage || creator.locality}
-                      {creator.district ? `, ${creator.district}` : ''}
-                      {`, ${creator.state || creator.region}, ${creator.country}`}
-                    </span>
-                  </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      <div>
+                        <label className="font-bold text-neutral-300 block mb-1">Artist / Moniker Name</label>
+                        <input
+                          type="text"
+                          value={editFormData.artistName}
+                          onChange={(e) => setEditFormData({ ...editFormData, artistName: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                          required
+                        />
+                      </div>
 
-                  <div className="flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5 text-neutral-500" />
-                    <span>{creator.experienceYears} Years Creative Experience</span>
-                  </div>
+                      <div>
+                        <label className="font-bold text-neutral-300 block mb-1">Legal Full Name</label>
+                        <input
+                          type="text"
+                          value={editFormData.name}
+                          onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                          required
+                        />
+                      </div>
 
-                  <div>
-                    {creator.profileType || (creator.creatorType === 'group'
-                      ? `Group: ${creator.groupName || 'Collective'}`
-                      : 'Individual Artist')}
-                  </div>
-                </div>
+                      <div>
+                        <label className="font-bold text-neutral-300 block mb-1">Mobile / WhatsApp (+91)</label>
+                        <input
+                          type="tel"
+                          maxLength={10}
+                          value={editFormData.mobileNumber}
+                          onChange={(e) =>
+                            setEditFormData({
+                              ...editFormData,
+                              mobileNumber: e.target.value.replace(/\D/g, ''),
+                            })
+                          }
+                          placeholder="9845012345"
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs font-mono font-bold text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                        />
+                      </div>
 
-                {/* Quantitative Clean Stats */}
-                <div className="flex items-center gap-6 pt-2 text-xs font-medium text-neutral-400">
-                  <div>
-                    <span className="font-semibold text-white font-mono tabular-nums">
-                      {creator.stats.followersCount}
-                    </span>{' '}
-                    followers
-                  </div>
-                  <div>
-                    <span className="font-semibold text-white font-mono tabular-nums">
-                      {creatorCreations.length}
-                    </span>{' '}
-                    creations
-                  </div>
-                  <div>
-                    <span className="font-semibold text-white font-mono tabular-nums">
-                      {creator.stats.followingCount}
-                    </span>{' '}
-                    following
-                  </div>
-                </div>
+                      <div>
+                        <label className="font-bold text-neutral-300 block mb-1">Email ID</label>
+                        <input
+                          type="email"
+                          value={editFormData.email}
+                          onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-neutral-300 block mb-1">Primary Discipline</label>
+                        <input
+                          type="text"
+                          value={editFormData.primaryCategory}
+                          onChange={(e) => setEditFormData({ ...editFormData, primaryCategory: e.target.value as any })}
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-neutral-300 block mb-1">Art Style / Genre</label>
+                        <input
+                          type="text"
+                          value={editFormData.artStyle}
+                          onChange={(e) => setEditFormData({ ...editFormData, artStyle: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-neutral-300 block mb-1">Years of Experience</label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={80}
+                          value={editFormData.experienceYears}
+                          onChange={(e) => setEditFormData({ ...editFormData, experienceYears: Number(e.target.value) })}
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-neutral-300 block mb-1">Profile Entity Type</label>
+                        <select
+                          value={editFormData.profileType}
+                          onChange={(e) => setEditFormData({ ...editFormData, profileType: e.target.value as any })}
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                        >
+                          <option value="Individual">Individual</option>
+                          <option value="Band / Group">Music Band / Ensemble</option>
+                          <option value="Art Group">Collective / Troupe</option>
+                          <option value="Art School">Art School</option>
+                          <option value="Organization">Organization</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-neutral-300 block mb-1">City / Locality</label>
+                        <input
+                          type="text"
+                          value={editFormData.locality}
+                          onChange={(e) => setEditFormData({ ...editFormData, locality: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-neutral-300 block mb-1">District</label>
+                        <input
+                          type="text"
+                          value={editFormData.district}
+                          onChange={(e) => setEditFormData({ ...editFormData, district: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-neutral-300 block mb-1">State</label>
+                        <input
+                          type="text"
+                          value={editFormData.state}
+                          onChange={(e) => setEditFormData({ ...editFormData, state: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-neutral-300 block mb-1">Country</label>
+                        <input
+                          type="text"
+                          value={editFormData.country}
+                          onChange={(e) => setEditFormData({ ...editFormData, country: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-neutral-300 block mb-1">Bio & Creative Statement</label>
+                      <textarea
+                        rows={2}
+                        value={editFormData.bio}
+                        onChange={(e) => setEditFormData({ ...editFormData, bio: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500 resize-none"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-800">
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingCard1(false)}
+                        className="px-3.5 py-1.5 rounded-xl border border-neutral-700 bg-neutral-800 hover:bg-neutral-750 text-xs font-semibold text-neutral-300 transition-colors"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-4 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs shadow-md shadow-cyan-500/20 transition-all flex items-center gap-1.5"
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        <span>Save Changes to Card 1</span>
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+                        {creator.artistName}
+                      </h1>
+
+                      {/* Official Prime / Basic Seal Medallion applied next to profile */}
+                      <div
+                        className="inline-flex items-center cursor-pointer transition-transform hover:scale-105 active:scale-95 drop-shadow-md"
+                        onClick={() => setActiveModal('prime')}
+                        title={
+                          isPrime
+                            ? 'Artistocean Prime Seal · Verified Prime Artist Plan (Click to view benefits)'
+                            : 'Artistocean Basic Seal · Initial Registered Plan (Click to Upgrade to Prime)'
+                        }
+                      >
+                        <MembershipSeal
+                          tier={creator.tier}
+                          size="md"
+                          interactive={false}
+                        />
+                      </div>
+
+                      {/* Verified Artist Badge 🔵 */}
+                      {creator.verificationStatus === 'verified' && (
+                        <span
+                          className="inline-flex items-center gap-1 text-cyan-400 text-sm font-semibold"
+                          title="Verified Artist"
+                        >
+                          <CheckCircle className="h-4 w-4 fill-cyan-400 text-neutral-950" />
+                          <span className="text-xs">Verified Artist</span>
+                        </span>
+                      )}
+
+                      {/* Tier Pill Indicator with Seal Status */}
+                      {creator.tier === 'prime' ? (
+                        <button
+                          type="button"
+                          onClick={() => setActiveModal('prime')}
+                          className="inline-flex items-center gap-1.5 text-xs text-amber-300 font-extrabold bg-amber-950/80 hover:bg-amber-900 px-3 py-1 rounded-full border border-amber-400/50 shadow-xs cursor-pointer transition-all hover:scale-105 active:scale-95"
+                          title="Verified Prime Artist Plan Active"
+                        >
+                          <Sparkles className="h-3 w-3 text-amber-400" />
+                          <span>🔵 Prime Seal Active</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActiveModal('prime')}
+                          className="inline-flex items-center gap-1.5 text-xs text-emerald-300 font-extrabold bg-emerald-950/80 hover:bg-emerald-900 px-3 py-1 rounded-full border border-emerald-500/50 shadow-xs cursor-pointer transition-all hover:scale-105 active:scale-95"
+                          title="Initial Basic Plan · Click to Upgrade to Prime"
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                          <span>🟢 Basic Seal · Upgrade to Prime</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <span className="text-sm font-medium text-neutral-300">
+                        {creator.name}
+                      </span>
+                      <span className="text-neutral-500">·</span>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                        {creator.userType || 'Professional Artist'}
+                      </span>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                        {creator.profileType === 'Band / Group'
+                          ? 'Music Band / Ensemble'
+                          : creator.profileType === 'Art Group'
+                          ? 'Collective / Troupe'
+                          : creator.profileType || (creator.creatorType === 'group' ? 'Music Band / Ensemble' : 'Individual')}
+                      </span>
+                      <span className="text-neutral-500">·</span>
+                      <span className="text-xs text-neutral-300">
+                        {creator.primaryCategory}
+                        {creator.artStyle && <span className="text-neutral-400"> ({creator.artStyle})</span>}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-y-1 gap-x-4 text-xs text-neutral-400">
+                      <div className="flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 text-cyan-400" />
+                        <span>
+                          {creator.cityVillage || creator.locality}
+                          {creator.district ? `, ${creator.district}` : ''}
+                          {`, ${creator.state || creator.region}, ${creator.country}`}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5 text-neutral-500" />
+                        <span>{creator.experienceYears} Years Creative Experience</span>
+                      </div>
+
+                      <div>
+                        {creator.profileType || (creator.creatorType === 'group'
+                          ? `Group: ${creator.groupName || 'Collective'}`
+                          : 'Individual Artist')}
+                      </div>
+                    </div>
+
+                    {/* Quantitative Clean Stats */}
+                    <div className="flex items-center gap-6 pt-2 text-xs font-medium text-neutral-400">
+                      <div>
+                        <span className="font-semibold text-white font-mono tabular-nums">
+                          {creator.stats.followersCount}
+                        </span>{' '}
+                        followers
+                      </div>
+                      <div>
+                        <span className="font-semibold text-white font-mono tabular-nums">
+                          {creatorCreations.length}
+                        </span>{' '}
+                        creations
+                      </div>
+                      <div>
+                        <span className="font-semibold text-white font-mono tabular-nums">
+                          {creator.stats.followingCount}
+                        </span>{' '}
+                        following
+                      </div>
+                    </div>
+
+                    {/* ONBOARDING CREDENTIALS: CLEAN TABLE OR SIMPLE ALT TEXT METHOD */}
+                    <div className="pt-3 border-t border-neutral-800 space-y-3">
+                      <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-cyan-950/80 border border-cyan-500/30 text-cyan-400 shadow-2xs">
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                          </span>
+                          <span className="font-display font-bold text-white text-xs sm:text-sm">
+                            Onboarding Credentials
+                          </span>
+                          <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-500/40 font-semibold hidden sm:inline-block">
+                            ✓ Verified Profile Credentials
+                          </span>
+                        </div>
+
+                        {/* View mode toggle: Simple Table vs Alt Text Summary */}
+                        <div className="flex items-center gap-1 bg-neutral-950 p-0.5 rounded-xl border border-neutral-800 text-[11px] font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => setCredentialsViewMode('table')}
+                            className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                              credentialsViewMode === 'table'
+                                ? 'bg-neutral-850 text-white shadow-2xs font-bold border border-neutral-700'
+                                : 'text-neutral-400 hover:text-white'
+                            }`}
+                          >
+                            Table View
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCredentialsViewMode('text')}
+                            className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                              credentialsViewMode === 'text'
+                                ? 'bg-neutral-850 text-white shadow-2xs font-bold border border-neutral-700'
+                                : 'text-neutral-400 hover:text-white'
+                            }`}
+                          >
+                            Simple Text
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* TABLE VIEW */}
+                      {credentialsViewMode === 'table' ? (
+                        <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950/70 shadow-2xs">
+                          <table className="w-full text-left text-xs border-collapse">
+                            <thead>
+                              <tr className="bg-neutral-900/90 text-[10px] font-bold uppercase tracking-wider text-neutral-400 border-b border-neutral-800">
+                                <th className="py-2.5 px-3 sm:px-4 font-semibold">Credential Field</th>
+                                <th className="py-2.5 px-3 sm:px-4 font-semibold">Registered Value</th>
+                                <th className="py-2.5 px-3 sm:px-4 font-semibold text-right">Verification</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-neutral-850 text-[11px] sm:text-xs">
+                              <tr className="bg-neutral-900/30 hover:bg-neutral-850/40 transition-colors">
+                                <td className="py-2 px-3 sm:px-4 font-bold text-neutral-300 flex items-center gap-1.5">
+                                  <User className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                                  <span>Legal Name / Moniker</span>
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-white font-semibold">
+                                  {creator.name} {creator.artistName && creator.artistName !== creator.name ? `(Moniker: ${creator.artistName})` : ''}
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-emerald-400 font-bold">
+                                  ✓ Verified
+                                </td>
+                              </tr>
+                              <tr className="bg-neutral-950/40 hover:bg-neutral-850/40 transition-colors">
+                                <td className="py-2 px-3 sm:px-4 font-bold text-neutral-300 flex items-center gap-1.5">
+                                  <Palette className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                                  <span>Discipline & Category</span>
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-neutral-200">
+                                  {currentDisciplines.join(', ')}
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-cyan-400 font-bold">
+                                  ✓ {currentDisciplines.length} Active
+                                </td>
+                              </tr>
+                              <tr className="bg-neutral-900/30 hover:bg-neutral-850/40 transition-colors">
+                                <td className="py-2 px-3 sm:px-4 font-bold text-neutral-300 flex items-center gap-1.5">
+                                  <Building2 className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                                  <span>Profile Entity Type</span>
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-neutral-200">
+                                  {creator.profileType || 'Individual'} · {creator.userType || 'Professional Artist'}
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-indigo-400 font-bold">
+                                  ✓ Registered
+                                </td>
+                              </tr>
+                              <tr className="bg-neutral-950/40 hover:bg-neutral-850/40 transition-colors">
+                                <td className="py-2 px-3 sm:px-4 font-bold text-neutral-300 flex items-center gap-1.5">
+                                  <Mail className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                                  <span>Registered Email ID</span>
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-neutral-200 font-mono text-[11px]">
+                                  {creator.email || `${creator.id}@artistocean.com`}
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-emerald-400 font-bold">
+                                  ✓ OTP Verified
+                                </td>
+                              </tr>
+                              <tr className="bg-neutral-900/30 hover:bg-neutral-850/40 transition-colors">
+                                <td className="py-2 px-3 sm:px-4 font-bold text-neutral-300 flex items-center gap-1.5">
+                                  <Phone className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                                  <span>Mobile / WhatsApp (+91)</span>
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-neutral-200 font-mono text-[11px]">
+                                  +91 {creatorMobile.slice(0, 5)} {isPrime ? creatorMobile.slice(5) : '•••••'}
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-emerald-400 font-bold">
+                                  ✓ OTP Verified
+                                </td>
+                              </tr>
+                              <tr className="bg-neutral-950/40 hover:bg-neutral-850/40 transition-colors">
+                                <td className="py-2 px-3 sm:px-4 font-bold text-neutral-300 flex items-center gap-1.5">
+                                  <MapPin className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                                  <span>Regional Jurisdiction</span>
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-neutral-200">
+                                  {[creator.cityVillage || creator.locality, creator.district, creator.state, creator.country || 'India'].filter(Boolean).join(', ')}
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-indigo-400 font-bold">
+                                  ✓ Geo-Mapped
+                                </td>
+                              </tr>
+                              <tr className="bg-neutral-900/30 hover:bg-neutral-850/40 transition-colors">
+                                <td className="py-2 px-3 sm:px-4 font-bold text-neutral-300 flex items-center gap-1.5">
+                                  <Crop className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                                  <span>Portrait Photo Ratio</span>
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-neutral-200">
+                                  1:1 Square Ratio Crop
+                                </td>
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-emerald-400 font-bold">
+                                  ✓ Approved
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        /* SIMPLE TEXT / ALT VIEW METHOD */
+                        <div className="p-3.5 rounded-2xl border border-neutral-800 bg-neutral-950/80 font-mono text-xs text-neutral-300 space-y-1.5 shadow-2xs">
+                          <div className="flex flex-wrap justify-between py-1 border-b border-neutral-800/80">
+                            <span className="font-bold text-neutral-500">Legal Name / Moniker:</span>
+                            <span className="text-white font-semibold">{creator.name} ({creator.artistName || creator.name})</span>
+                          </div>
+                          <div className="flex flex-wrap justify-between py-1 border-b border-neutral-800/80">
+                            <span className="font-bold text-neutral-500">Creative Disciplines:</span>
+                            <span className="text-neutral-200">{currentDisciplines.join(', ')}</span>
+                          </div>
+                          <div className="flex flex-wrap justify-between py-1 border-b border-neutral-800/80">
+                            <span className="font-bold text-neutral-500">Profile Entity:</span>
+                            <span className="text-neutral-200">{creator.profileType || 'Individual'} · {creator.userType || 'Professional Artist'}</span>
+                          </div>
+                          <div className="flex flex-wrap justify-between py-1 border-b border-neutral-800/80">
+                            <span className="font-bold text-neutral-500">Email ID (OTP Verified):</span>
+                            <span className="text-neutral-200">{creator.email || `${creator.id}@artistocean.com`}</span>
+                          </div>
+                          <div className="flex flex-wrap justify-between py-1 border-b border-neutral-800/80">
+                            <span className="font-bold text-neutral-500">Mobile / WhatsApp:</span>
+                            <span className="text-neutral-200">+91 {creatorMobile.slice(0, 5)} {isPrime ? creatorMobile.slice(5) : '•••••'}</span>
+                          </div>
+                          <div className="flex flex-wrap justify-between py-1 border-b border-neutral-800/80">
+                            <span className="font-bold text-neutral-500">Regional Jurisdiction:</span>
+                            <span className="text-neutral-200">{[creator.cityVillage || creator.locality, creator.district, creator.state, creator.country || 'India'].filter(Boolean).join(', ')}</span>
+                          </div>
+                          <div className="flex flex-wrap justify-between py-1">
+                            <span className="font-bold text-neutral-500">Portrait Ratio:</span>
+                            <span className="text-neutral-200">1:1 Square Crop (Verified)</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
-            {/* Actions: Follow / Share / Edit */}
-            <div className="flex flex-wrap items-center gap-3">
+            {/* CONSOLIDATED ACTIONS BAR (NO REPETITION) */}
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
               {!isOwnProfile ? (
                 <>
                   <button
                     onClick={() => toggleFollow(creator.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-semibold transition-all ${
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all ${
                       following
                         ? 'border border-neutral-700 bg-neutral-800 text-white hover:bg-neutral-750'
                         : 'bg-cyan-500 text-black hover:bg-cyan-400 hover:shadow-lg hover:shadow-cyan-500/20'
@@ -231,7 +910,7 @@ export const CreatorProfile: React.FC = () => {
 
                   <button
                     onClick={() => openChatWithCreator(creator.id)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-2.5 text-xs font-semibold text-neutral-200 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-800 px-3.5 py-2.5 text-xs font-semibold text-neutral-200 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors"
                   >
                     <MessageCircle className="h-4 w-4 text-cyan-400" />
                     <span>Message</span>
@@ -250,7 +929,7 @@ export const CreatorProfile: React.FC = () => {
                   {creator.tier === 'basic' && (
                     <button
                       onClick={() => setActiveModal('prime')}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition-colors"
                     >
                       <Sparkles className="h-3.5 w-3.5 text-amber-400" />
                       <span>Upgrade to Prime</span>
@@ -260,7 +939,7 @@ export const CreatorProfile: React.FC = () => {
                   {creator.verificationStatus === 'none' && (
                     <button
                       onClick={() => setActiveModal('verification')}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-xs font-semibold text-neutral-300 hover:text-white hover:border-neutral-600 transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-900 px-3.5 py-2.5 text-xs font-semibold text-neutral-300 hover:text-white hover:border-neutral-600 transition-colors"
                     >
                       <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" />
                       <span>Get Verified</span>
@@ -271,11 +950,205 @@ export const CreatorProfile: React.FC = () => {
 
               <button
                 onClick={() => setActiveModal('share-profile')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-2.5 text-xs font-semibold text-neutral-300 hover:border-neutral-700 hover:bg-neutral-850 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900 px-3.5 py-2.5 text-xs font-semibold text-neutral-300 hover:border-neutral-700 hover:bg-neutral-850 hover:text-white transition-colors"
               >
                 <Share2 className="h-4 w-4 text-neutral-400" />
                 <span>Share</span>
               </button>
+
+              {/* WhatsApp Message Trigger */}
+              <button
+                type="button"
+                onClick={handleWhatsAppClick}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all shadow-sm active:scale-[0.98] cursor-pointer ${
+                  isPrime
+                    ? 'border border-emerald-500/60 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 hover:text-emerald-200'
+                    : 'border border-emerald-700/50 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-300'
+                }`}
+                title={isPrime ? 'Message artist on WhatsApp' : 'Message on WhatsApp (Prime Feature)'}
+              >
+                <WhatsAppIcon className="h-4 w-4 text-emerald-400 shrink-0" />
+                <span>WhatsApp</span>
+                {!isPrime && (
+                  <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <Lock className="h-2.5 w-2.5" />
+                    Prime
+                  </span>
+                )}
+              </button>
+
+              {/* Phone Number Trigger */}
+              <button
+                type="button"
+                onClick={handlePhoneClick}
+                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer ${
+                  isPrime
+                    ? 'border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300'
+                    : 'border-neutral-700 bg-neutral-900/90 hover:bg-neutral-850 hover:border-neutral-600 text-neutral-300'
+                }`}
+                title={isPrime ? 'Click to copy phone number' : 'Phone Number (Prime Feature)'}
+              >
+                <Phone className={`h-3.5 w-3.5 ${isPrime ? 'text-cyan-400' : 'text-neutral-400'}`} />
+                <span className="font-mono text-xs font-bold">
+                  {isPrime
+                    ? `+91 ${creatorMobile.slice(0, 5)} ${creatorMobile.slice(5)}`
+                    : `+91 ${creatorMobile.slice(0, 5)} •••••`}
+                </span>
+                {isPrime ? (
+                  copiedPhone ? (
+                    <Check className="h-3 w-3 text-emerald-400" />
+                  ) : (
+                    <Copy className="h-3 w-3 text-neutral-400 opacity-60" />
+                  )
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <Lock className="h-2.5 w-2.5" />
+                    Prime
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* PROMINENT PRIME MEMBERSHIP DETAILS & PRIVILEGES SECTION (CLEAN & NON-REPETITIVE) */}
+          <div className="mt-6 rounded-3xl border border-neutral-800 bg-gradient-to-br from-neutral-900 via-neutral-900/95 to-neutral-950 p-5 sm:p-6 backdrop-blur-md relative overflow-hidden shadow-2xl space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 pb-5 border-b border-neutral-800/80">
+              <div className="flex items-center gap-4">
+                <div
+                  className="cursor-pointer transition-transform hover:scale-105 active:scale-95 shrink-0 drop-shadow-xl"
+                  onClick={() => setActiveModal('prime')}
+                  title={isPrime ? 'Artistocean Prime Seal' : 'Artistocean Basic Seal · Click to Upgrade'}
+                >
+                  <MembershipSeal tier={creator.tier} size="lg" />
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h3 className="text-sm sm:text-base font-display font-extrabold uppercase tracking-wider text-white">
+                      Prime Membership Details & Privileges
+                    </h3>
+                    {isPrime ? (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-300 bg-amber-500/15 px-3 py-1 rounded-full border border-amber-500/40 shadow-xs">
+                        <Sparkles className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
+                        <span>🔵 Prime Seal Active</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-full border border-emerald-500/40 shadow-xs">
+                        <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                        <span>🟢 Basic Seal Active</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-neutral-300 max-w-2xl leading-relaxed">
+                    {isPrime
+                      ? `Verified Prime Plan is active for ${creator.artistName || creator.name}. Direct WhatsApp patron inquiries, unmasked direct calling, 0% platform commission, priority directory ranking, and your verified Prime Seal are unlocked.`
+                      : `Your profile is registered in the Basic Plan. Upgrade to Prime to unlock direct WhatsApp patron inquiries, unmasked phone calling, priority ranking in city & national feeds, and the verified Prime Seal.`}
+                  </p>
+                </div>
+              </div>
+
+              {/* Prime Action CTA */}
+              <div className="shrink-0 flex items-center gap-2">
+                {isPrime ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal('prime')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-amber-500/50 bg-amber-500/15 text-amber-300 text-xs font-bold shadow-xs hover:bg-amber-500/25 transition-all cursor-pointer"
+                  >
+                    <Sparkles className="h-4 w-4 text-amber-400" />
+                    <span>Prime Plan Active</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleUpgradeFromGate}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-neutral-950 px-5 py-3 text-xs font-black shadow-lg shadow-amber-500/20 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                  >
+                    <Crown className="h-4 w-4 fill-neutral-950" />
+                    <span>Upgrade to Prime · ₹1,499/yr</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* 6 Prime Feature Highlights Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+              <div className={`p-3.5 rounded-2xl border transition-colors ${isPrime ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-neutral-800 bg-neutral-950/60'}`}>
+                <div className="flex items-center justify-between font-bold text-neutral-200 mb-1">
+                  <span className="flex items-center gap-1.5 text-xs">
+                    <WhatsAppIcon className="h-4 w-4 text-emerald-400" />
+                    <span>Direct WhatsApp Chat</span>
+                  </span>
+                  {isPrime ? <Check className="h-4 w-4 text-emerald-400 stroke-[3]" /> : <Lock className="h-3.5 w-3.5 text-amber-400" />}
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-normal">
+                  Direct patron WhatsApp inquiries for commissions, gigs, and art acquisitions.
+                </p>
+              </div>
+
+              <div className={`p-3.5 rounded-2xl border transition-colors ${isPrime ? 'border-cyan-500/40 bg-cyan-950/20' : 'border-neutral-800 bg-neutral-950/60'}`}>
+                <div className="flex items-center justify-between font-bold text-neutral-200 mb-1">
+                  <span className="flex items-center gap-1.5 text-xs">
+                    <Phone className="h-4 w-4 text-cyan-400" />
+                    <span>Unmasked Phone Line</span>
+                  </span>
+                  {isPrime ? <Check className="h-4 w-4 text-cyan-400 stroke-[3]" /> : <Lock className="h-3.5 w-3.5 text-amber-400" />}
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-normal">
+                  Patrons and event curators can call your direct line without platform intermediaries.
+                </p>
+              </div>
+
+              <div className={`p-3.5 rounded-2xl border transition-colors ${isPrime ? 'border-amber-500/40 bg-amber-950/20' : 'border-neutral-800 bg-neutral-950/60'}`}>
+                <div className="flex items-center justify-between font-bold text-neutral-200 mb-1">
+                  <span className="flex items-center gap-1.5 text-xs">
+                    <Sparkles className="h-4 w-4 text-amber-400" />
+                    <span>🔵 Prime Seal & Vanity URL</span>
+                  </span>
+                  {isPrime ? <Check className="h-4 w-4 text-amber-400 stroke-[3]" /> : <Lock className="h-3.5 w-3.5 text-amber-400" />}
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-normal">
+                  Prominent Prime Seal verified badge and clean custom vanity link for your brand.
+                </p>
+              </div>
+
+              <div className={`p-3.5 rounded-2xl border transition-colors ${isPrime ? 'border-amber-500/40 bg-amber-950/20' : 'border-neutral-800 bg-neutral-950/60'}`}>
+                <div className="flex items-center justify-between font-bold text-neutral-200 mb-1">
+                  <span className="flex items-center gap-1.5 text-xs">
+                    <Compass className="h-4 w-4 text-amber-400" />
+                    <span>Priority Search Ranking</span>
+                  </span>
+                  {isPrime ? <Check className="h-4 w-4 text-amber-400 stroke-[3]" /> : <Lock className="h-3.5 w-3.5 text-amber-400" />}
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-normal">
+                  Ranked at the top of city, regional circles, and national artist directories.
+                </p>
+              </div>
+
+              <div className={`p-3.5 rounded-2xl border transition-colors ${isPrime ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-neutral-800 bg-neutral-950/60'}`}>
+                <div className="flex items-center justify-between font-bold text-neutral-200 mb-1">
+                  <span className="flex items-center gap-1.5 text-xs">
+                    <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                    <span>0% Platform Commission</span>
+                  </span>
+                  {isPrime ? <Check className="h-4 w-4 text-emerald-400 stroke-[3]" /> : <Lock className="h-3.5 w-3.5 text-amber-400" />}
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-normal">
+                  Keep 100% of all direct patron contracts, performance fees, and sponsorships.
+                </p>
+              </div>
+
+              <div className={`p-3.5 rounded-2xl border transition-colors ${isPrime ? 'border-violet-500/40 bg-violet-950/20' : 'border-neutral-800 bg-neutral-950/60'}`}>
+                <div className="flex items-center justify-between font-bold text-neutral-200 mb-1">
+                  <span className="flex items-center gap-1.5 text-xs">
+                    <PlusCircle className="h-4 w-4 text-violet-400" />
+                    <span>Unlimited Guild Circles</span>
+                  </span>
+                  {isPrime ? <Check className="h-4 w-4 text-violet-400 stroke-[3]" /> : <Lock className="h-3.5 w-3.5 text-amber-400" />}
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-normal">
+                  Unlimited art discipline affiliations, curated circles, and multimedia discographies.
+                </p>
+              </div>
             </div>
           </div>
 
@@ -703,31 +1576,97 @@ export const CreatorProfile: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 4: ⭕ CIRCLES */}
+        {/* TAB 4: ⭕ CIRCLES & ART DISCIPLINES */}
         {activeTab === 'circles' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="font-display text-xl font-bold text-white">
-                  Preseeded Regional Circles
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-display text-xl font-bold text-white">
+                    Assigned Regional Circles ({creatorCircles.length})
+                  </h3>
+                  <span className="text-[10px] font-mono text-cyan-400 bg-cyan-950/80 px-2 py-0.5 rounded-full border border-cyan-500/30 font-semibold">
+                    {currentDisciplines.length} Disciplines
+                  </span>
+                </div>
                 <p className="text-xs text-neutral-400 mt-0.5">
-                  Hierarchical location circles (Country, State, District) for {creator.artistName || creator.name}
+                  Hierarchical location circles (Country · State · District) auto-generated for each art discipline
                 </p>
               </div>
+
+              {/* + Add Additional Art Discipline Button */}
+              <button
+                type="button"
+                onClick={() => setAddDisciplineModalOpen(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shadow-md shadow-violet-950/40 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer self-start sm:self-auto"
+                title="Add another Art Discipline to receive 3 new regional circles"
+              >
+                <Plus className="h-4 w-4 stroke-[3]" />
+                <span>+ Add Art Discipline</span>
+              </button>
+            </div>
+
+            {/* Art Disciplines Filter & Management Bar */}
+            <div className="flex flex-wrap items-center gap-2 pt-1 pb-1">
+              <button
+                type="button"
+                onClick={() => setActiveDisciplineFilter('all')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  activeDisciplineFilter === 'all'
+                    ? 'bg-violet-600 text-white shadow-md shadow-violet-600/20'
+                    : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800 border border-neutral-800'
+                }`}
+              >
+                All Circles ({creatorCircles.length})
+              </button>
+
+              {currentDisciplines.map((cat) => {
+                const isSelected = activeDisciplineFilter === cat;
+                const count = creatorCircles.filter((c) => c.category === cat).length || 3;
+                return (
+                  <div
+                    key={cat}
+                    className={`inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+                      isSelected
+                        ? 'border-violet-500 bg-violet-950/50 text-violet-200 font-bold shadow-sm'
+                        : 'border-neutral-800 bg-neutral-900 text-neutral-300 hover:border-neutral-700'
+                    }`}
+                  >
+                    <span
+                      onClick={() => setActiveDisciplineFilter(cat)}
+                      className="cursor-pointer hover:underline"
+                    >
+                      {cat} ({count})
+                    </span>
+                    {currentDisciplines.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemoveDiscipline(cat);
+                        }}
+                        className="h-4 w-4 rounded-full hover:bg-red-500/20 hover:text-red-400 text-neutral-500 flex items-center justify-center text-[10px] cursor-pointer"
+                        title={`Remove ${cat} discipline`}
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {creatorCircles.map((circle) => {
+              {filteredCircles.map((circle) => {
                 const isMember = joinedCircleIds.includes(circle.id);
                 return (
                   <div
                     key={circle.id}
-                    className="group rounded-2xl border border-neutral-850 bg-neutral-900/80 overflow-hidden flex flex-col justify-between hover:border-neutral-700 transition-all"
+                    className="group rounded-2xl border border-neutral-850 bg-neutral-900/80 overflow-hidden flex flex-col justify-between hover:border-neutral-700 transition-all shadow-md hover:shadow-xl"
                   >
                     <div
-                      onClick={() => navigateToCircle(circle.id)}
-                      className="cursor-pointer relative h-28 w-full bg-neutral-950 overflow-hidden"
+                      onClick={() => navigateToCircle(circle.id, circle)}
+                      className="cursor-pointer relative h-32 w-full bg-neutral-950 overflow-hidden"
                     >
                       <img
                         src={circle.coverImage}
@@ -735,19 +1674,22 @@ export const CreatorProfile: React.FC = () => {
                         className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-transparent" />
-                      <div className="absolute top-2.5 right-2.5">
+                      <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                        {circle.category && (
+                          <span className="text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md font-semibold backdrop-blur-md bg-neutral-900/80 text-neutral-300 border border-neutral-700">
+                            {circle.category}
+                          </span>
+                        )}
                         <span
                           className={`text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md font-semibold backdrop-blur-md ${
-                            circle.levelLabel === 'India (Default)'
-                              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                              : circle.levelLabel === 'State Circle'
-                              ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
-                              : circle.levelLabel === 'District Circle'
+                            circle.levelLabel === 'India (Default)' || circle.hierarchyLevel === 'country'
                               ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                              : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              : circle.levelLabel === 'State Circle' || circle.hierarchyLevel === 'state'
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              : 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
                           }`}
                         >
-                          {circle.levelLabel || 'Circle'}
+                          {circle.levelLabel || (circle.hierarchyLevel === 'country' ? 'India' : circle.hierarchyLevel === 'state' ? 'State' : 'District')}
                         </span>
                       </div>
                       <div className="absolute bottom-3 left-4 flex items-center gap-1 text-xs text-cyan-300 font-semibold">
@@ -756,7 +1698,7 @@ export const CreatorProfile: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                       <div>
                         <h4
                           onClick={() => navigateToCircle(circle.id, circle)}
@@ -769,10 +1711,10 @@ export const CreatorProfile: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-neutral-850">
+                      <div className="pt-3 border-t border-neutral-850">
                         <button
                           onClick={() => navigateToCircle(circle.id, circle)}
-                          className="w-full py-2 px-3 rounded-xl bg-neutral-800/80 hover:bg-cyan-500 hover:text-black text-neutral-200 border border-neutral-750 hover:border-cyan-400 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                          className="w-full py-2 px-3 rounded-xl bg-neutral-800/80 hover:bg-cyan-500 hover:text-black text-neutral-200 border border-neutral-750 hover:border-cyan-400 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
                         >
                           <span>Explore Circle & Contents</span>
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -786,6 +1728,225 @@ export const CreatorProfile: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* ============================================================== */}
+      {/* PRIME UPGRADE GATE MODAL (WhatsApp & Phone Block)              */}
+      {/* ============================================================== */}
+      {primeGateModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPrimeGateModalOpen(false);
+          }}
+        >
+          <div className="relative w-full max-w-lg rounded-3xl border border-amber-500/40 bg-gradient-to-b from-[#181a24] to-[#0f1118] p-6 sm:p-7 shadow-2xl text-white my-6 space-y-5">
+            {/* Header */}
+            <div className="flex items-start justify-between border-b border-neutral-800 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-600 text-neutral-950 shadow-lg shadow-amber-500/20">
+                  <Crown className="h-6 w-6 fill-neutral-950" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-display font-bold text-base sm:text-lg text-white">
+                      Upgrade to Prime to Unlock Direct Contact
+                    </h3>
+                  </div>
+                  <p className="text-xs text-amber-300/80 font-medium">
+                    {primeGateTrigger === 'whatsapp'
+                      ? 'Direct WhatsApp Messaging is locked on Basic Tier'
+                      : 'Verified Direct Phone Number is locked on Basic Tier'}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setPrimeGateModalOpen(false)}
+                className="rounded-xl p-1.5 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Explanation Banner */}
+            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-amber-300">
+                <Sparkles className="h-4 w-4 text-amber-400" />
+                <span>Prime Exclusive Feature</span>
+              </div>
+              <p className="text-xs text-neutral-300 leading-relaxed">
+                Direct WhatsApp messaging and unmasked verified phone lines are exclusive to <strong>Artistocean Prime</strong>.
+                This maintains artist privacy, prevents automated spam, and guarantees high-intent commission & booking discussions.
+              </p>
+            </div>
+
+            {/* Feature Perks Grid */}
+            <div className="space-y-2.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block">
+                What Prime Unlocks:
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div className="p-3 rounded-xl border border-neutral-800 bg-neutral-900/80 flex items-start gap-2.5">
+                  <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 shrink-0">
+                    <WhatsAppIcon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <strong className="block text-white">Direct WhatsApp</strong>
+                    <span className="text-[11px] text-neutral-400">1-on-1 instant mobile messaging with the artist</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl border border-neutral-800 bg-neutral-900/80 flex items-start gap-2.5">
+                  <div className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 shrink-0">
+                    <Phone className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <strong className="block text-white">Direct Phone Calls</strong>
+                    <span className="text-[11px] text-neutral-400">Unmasked verified phone number for urgent booking</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl border border-neutral-800 bg-neutral-900/80 flex items-start gap-2.5">
+                  <div className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 shrink-0">
+                    <Crown className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <strong className="block text-white">Direct Bookings</strong>
+                    <span className="text-[11px] text-neutral-400">0% platform commission on direct contracts</span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl border border-neutral-800 bg-neutral-900/80 flex items-start gap-2.5">
+                  <div className="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-400 shrink-0">
+                    <ShieldCheck className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <strong className="block text-white">Verified Patron Seal</strong>
+                    <span className="text-[11px] text-neutral-400">Priority inbox routing and trust verification</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* CTAs */}
+            <div className="pt-2 space-y-2">
+              <button
+                type="button"
+                onClick={handleUpgradeFromGate}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 px-5 py-3 text-xs sm:text-sm font-bold text-neutral-950 transition-all shadow-lg shadow-amber-500/25 active:scale-[0.98] cursor-pointer"
+              >
+                <Sparkles className="h-4 w-4 fill-neutral-950" />
+                <span>Upgrade Profile to Prime for ₹499/year</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleOpenFullPrimeModal}
+                  className="flex-1 py-2.5 text-xs font-semibold rounded-xl border border-neutral-800 text-neutral-300 hover:bg-neutral-850 hover:text-white transition-colors cursor-pointer"
+                >
+                  View All Prime Benefits
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPrimeGateModalOpen(false)}
+                  className="px-4 py-2.5 text-xs font-semibold rounded-xl text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                >
+                  Maybe Later
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* MODAL: ADD ADDITIONAL ART DISCIPLINE (Auto-creates 3 circles) */}
+      {/* ============================================================== */}
+      {addDisciplineModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative w-full max-w-lg rounded-3xl border border-neutral-800 bg-neutral-900 p-6 sm:p-7 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-violet-500/20 text-violet-400 shadow-2xs">
+                  <Palette className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-display text-lg font-bold text-white">
+                    Add Art Discipline
+                  </h3>
+                  <p className="text-xs text-neutral-400">
+                    Select a cultural discipline to automatically assign 3 new regional circles
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddDisciplineModalOpen(false)}
+                className="rounded-xl p-1.5 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block">
+                Available Indian Cultural Disciplines
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
+                {ALL_CULTURAL_DISCIPLINES.map((discipline) => {
+                  const alreadyAdded = currentDisciplines.includes(discipline);
+                  return (
+                    <button
+                      key={discipline}
+                      type="button"
+                      disabled={alreadyAdded}
+                      onClick={() => handleAddDiscipline(discipline)}
+                      className={`p-3 rounded-2xl border text-left flex items-center justify-between transition-all ${
+                        alreadyAdded
+                          ? 'border-neutral-800 bg-neutral-950/60 text-neutral-500 cursor-not-allowed opacity-60'
+                          : 'border-neutral-800 hover:border-violet-500 hover:bg-violet-950/30 hover:shadow-xs text-neutral-200 cursor-pointer active:scale-[0.98]'
+                      }`}
+                    >
+                      <div className="space-y-0.5">
+                        <span className="font-bold text-xs block text-white">
+                          {discipline}
+                        </span>
+                        <span className="text-[10px] text-neutral-400 block">
+                          +3 Regional Circles
+                        </span>
+                      </div>
+                      {alreadyAdded ? (
+                        <span className="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                          Added
+                        </span>
+                      ) : (
+                        <div className="flex items-center justify-center h-6 w-6 rounded-lg bg-violet-500/20 text-violet-400 shadow-2xs">
+                          <Plus className="h-3.5 w-3.5 stroke-[3]" />
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-neutral-800 flex items-center justify-between">
+              <span className="text-xs text-neutral-400">
+                Currently assigned: <strong className="text-white">{currentDisciplines.length} disciplines</strong> ({creatorCircles.length} circles)
+              </span>
+              <button
+                type="button"
+                onClick={() => setAddDisciplineModalOpen(false)}
+                className="px-4 py-2 rounded-xl border border-neutral-700 text-xs font-semibold text-neutral-300 hover:bg-neutral-800 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

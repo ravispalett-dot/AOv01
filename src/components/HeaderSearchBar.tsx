@@ -38,10 +38,24 @@ export const HeaderSearchBar: React.FC = () => {
     setCurrentView,
     navigateToProfile,
     currentUser,
+    currentView,
+    activeProfile,
+    selectedCreatorId,
     t,
   } = useApp();
 
-  const isLoggedOut = !currentUser;
+  const isArtExplorerProfile =
+    currentView === 'profile' &&
+    ((activeProfile?.userType === 'Art Explorer') ||
+      creators.find((c) => c.id === selectedCreatorId)?.userType === 'Art Explorer' ||
+      selectedCreatorId === 'creator-ashwini' ||
+      (!selectedCreatorId && activeProfile?.id === 'creator-ashwini'));
+
+  const isArtExplorerUser =
+    activeProfile?.userType === 'Art Explorer' ||
+    currentUser?.profileId === 'creator-ashwini';
+
+  const isLoggedOut = !currentUser || isArtExplorerProfile || isArtExplorerUser;
   const [inputValue, setInputValue] = useState(wallSearchQuery);
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);

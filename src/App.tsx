@@ -27,26 +27,26 @@ import { ChatModal } from './components/ChatModal';
 import { LoginModal } from './components/LoginModal';
 
 const AppContent: React.FC = () => {
-  const { currentView, toastMessage, currentUser } = useApp();
-  const isLoggedOut = !currentUser;
-  const canvasColor = isLoggedOut ? '#ffffff' : '#0b0c0e';
+  const { currentView, toastMessage, currentUser, isArtExplorer } = useApp();
+  const isLightMode = !currentUser || isArtExplorer;
+  const canvasColor = isLightMode ? '#ffffff' : '#0b0c0e';
 
   useEffect(() => {
     document.documentElement.style.setProperty('--canvas-bg', canvasColor);
     document.body.style.backgroundColor = canvasColor;
-    if (isLoggedOut) {
+    if (isLightMode) {
       document.documentElement.classList.remove('dark');
       document.documentElement.classList.add('logged-out-light');
     } else {
       document.documentElement.classList.add('dark');
       document.documentElement.classList.remove('logged-out-light');
     }
-  }, [canvasColor, isLoggedOut]);
+  }, [canvasColor, isLightMode]);
 
   return (
     <div
       className={`min-h-screen flex flex-col font-sans transition-colors duration-300 ${
-        isLoggedOut
+        isLightMode
           ? 'text-slate-900 selection:bg-cyan-100 selection:text-cyan-950'
           : 'text-neutral-100 selection:bg-cyan-500 selection:text-black'
       }`}

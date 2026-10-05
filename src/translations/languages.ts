@@ -21,7 +21,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   en: {
     nav_home: 'Home',
     nav_wall: 'AO Wall',
-    nav_discover: 'Discover',
+    nav_discover: 'Explore Artists',
     nav_circles: 'Circles',
     nav_profile: 'My Profile',
     nav_chat: 'Chat',

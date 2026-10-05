@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorCard } from './CreatorCard';
-import { CreativeCategory, Circle } from '../types';
+import { CreativeCategory } from '../types';
 import {
   getDisciplineDisplayName,
   formatDistrictName,
   formatStateName,
 } from '../utils/circleUtils';
+import { INDIA_STATES_DATA, ALL_INDIAN_STATES } from '../data/indiaLocations';
 import {
   Heart,
   MessageSquare,
@@ -15,8 +16,6 @@ import {
   Play,
   PlusCircle,
   MapPin,
-  UserPlus,
-  UserCheck,
   Compass,
   ArrowRight,
   MessageCircle,
@@ -28,11 +27,44 @@ import {
   CheckCircle2,
   Flame,
   Users,
-  Tag,
-  Lightbulb,
   Eye,
   Bookmark,
+  Calendar,
+  Megaphone,
+  Filter,
+  RotateCcw,
+  Globe2,
+  Shield,
+  Palette,
+  Theater,
+  Camera,
+  Music,
+  Film,
+  BookOpen,
+  SlidersHorizontal,
+  Check,
 } from 'lucide-react';
+import { INITIAL_CIRCLES } from '../data/initialData';
+import { CirclesWallSidePanel } from './CirclesWallSidePanel';
+import { CreatorsNearYouWidget } from './CreatorsNearYouWidget';
+import { AoWallPostCard } from './AoWallPostCard';
+
+type WallTab = 'global' | 'circles' | 'following';
+type GlobalFilterType = 'all' | 'trending' | 'artists' | 'collectives' | 'institutions' | 'creations' | 'events' | 'announcements';
+type CircleDisciplineFilter =
+  | 'All Circles'
+  | 'My Circles'
+  | 'My Disciplines'
+  | 'Visual Art'
+  | 'Music'
+  | 'Dance'
+  | 'Theatre'
+  | 'Photography'
+  | 'Painting'
+  | 'Literature'
+  | 'Cinema'
+  | 'Folk Arts'
+  | 'Other disciplines';
 
 export const HomeFeed: React.FC = () => {
   const {
@@ -53,8 +85,6 @@ export const HomeFeed: React.FC = () => {
     setSelectedCreation,
     setActiveModal,
     addComment,
-    networks,
-    circles,
     joinedCircleIds,
     navigateToCircle,
     openChatWithCreator,
@@ -64,1084 +94,1266 @@ export const HomeFeed: React.FC = () => {
     setCurrentView,
     showToast,
     t,
+    isArtExplorer,
   } = useApp();
 
   const isLoggedOut = !currentUser;
+  const isLightMode = true; // Follow standard design aesthetics from Logged out Status across AO Wall
+  const [isMobileCircleFilterOpen, setIsMobileCircleFilterOpen] = useState(false);
 
-  const [filterMode, setFilterMode] = useState<'following' | 'all' | 'saved'>(() => {
-    return currentUser ? 'following' : 'all';
-  });
+  // 1. Navigation Tab between the 3 independent post walls (feeds)
+  const [activeWall, setActiveWall] = useState<WallTab>('global');
+
+  // Global AO Wall Sub-Filter
+  const [globalFilter, setGlobalFilter] = useState<GlobalFilterType>('all');
+
+  // Circles AO Wall Filters
+  const [circleFilter, setCircleFilter] = useState<CircleDisciplineFilter>('All Circles');
+  const [selectedState, setSelectedState] = useState<string>('All States');
+  const [selectedDistrict, setSelectedDistrict] = useState<string>('All Districts');
+  const [artExplorerCircleMode, setArtExplorerCircleMode] = useState<'all' | 'disciplines' | 'location' | 'combined'>('all');
+  const [selectedOnboardingDiscipline, setSelectedOnboardingDiscipline] = useState<string | null>(null);
+  const [showAllPreSeededDisciplines, setShowAllPreSeededDisciplines] = useState(false);
+
+  // Following AO Wall Filter
+  const [followingSubFilter, setFollowingSubFilter] = useState<'all' | 'saved'>('all');
+
+  // Comment input per post
   const [commentInput, setCommentInput] = useState<{ [key: string]: string }>({});
 
-  const cleanQuery = wallSearchQuery.trim().toLowerCase();
+  // Available districts for the selected state
+  const availableDistricts = useMemo(() => {
+    if (!selectedState || selectedState === 'All States') return [];
+    return INDIA_STATES_DATA[selectedState] || [];
+  }, [selectedState]);
 
-  // Filter posts based on selected tab and search query
-  const displayedPosts = posts.filter((p) => {
-    // In logged-out state, there is no user account, so always display all posts on AO Wall
+  // Handle state change: reset district
+  const handleStateChange = (newState: string) => {
+    setSelectedState(newState);
+    setSelectedDistrict('All Districts');
+  };
+
+  // Helper for logged-out action guards
+  const requireAuthForAction = (actionName: string): boolean => {
     if (!currentUser) {
-      if (!cleanQuery) return true;
-    } else {
-      // In logged-in state, apply 'following' or 'saved' filter if active
-      if (!cleanQuery && filterMode === 'following') {
-        const isFromFollowed =
-          followedCreatorIds.includes(p.creatorId) ||
-          (activeProfile && p.creatorId === activeProfile.id);
-        if (!isFromFollowed) return false;
-      }
-      if (!cleanQuery && filterMode === 'saved') {
-        if (!bookmarkedPostIds.includes(p.id)) return false;
-      }
+      setActiveModal('login');
+      showToast(`Please sign in or create an account to ${actionName}.`);
+      return false;
     }
-
-    if (!cleanQuery) return true;
-
-    // Search query matching
-    const creator = creators.find((c) => c.id === p.creatorId);
-    const linkedCreation = creations.find((cr) => cr.id === p.creationId);
-
-    const matchesText = p.text.toLowerCase().includes(cleanQuery);
-    const matchesCreator =
-      creator &&
-      (creator.name.toLowerCase().includes(cleanQuery) ||
-        creator.artistName.toLowerCase().includes(cleanQuery) ||
-        creator.primaryCategory.toLowerCase().includes(cleanQuery) ||
-        creator.locality.toLowerCase().includes(cleanQuery) ||
-        creator.region.toLowerCase().includes(cleanQuery) ||
-        creator.artStyle.toLowerCase().includes(cleanQuery));
-    const matchesCreation =
-      linkedCreation &&
-      (linkedCreation.title.toLowerCase().includes(cleanQuery) ||
-        linkedCreation.description.toLowerCase().includes(cleanQuery) ||
-        linkedCreation.category.toLowerCase().includes(cleanQuery) ||
-        linkedCreation.style.toLowerCase().includes(cleanQuery));
-
-    return matchesText || matchesCreator || matchesCreation;
-  });
-
-  // Creators near user (matching locality or region)
-  const userLocality = activeProfile?.locality || 'Bengaluru';
-  const userRegion = activeProfile?.region || 'Karnataka';
-
-  const nearbyCreators = creators.filter(
-    (c) =>
-      c.id !== activeProfile?.id &&
-      (c.locality.toLowerCase() === userLocality.toLowerCase() ||
-        c.region.toLowerCase() === userRegion.toLowerCase())
-  );
-
-  // Other recommendations if nearby list is short
-  const recommendedCreators = nearbyCreators.length > 0 ? nearbyCreators : creators.slice(0, 4);
-
-  // User's onboarding location & art discipline for Active Regional Circles
-  // Every profile created has 3 circles: country, state, district as permutation & combination
-  const regionalCircles = getRegionalCirclesForCreator(activeProfile);
-  const userDiscipline: CreativeCategory = activeProfile?.primaryCategory || 'Music';
-  const disciplineName = getDisciplineDisplayName(userDiscipline, activeProfile?.artStyle);
-  const userCountry = activeProfile?.country || 'India';
-  const userState = formatStateName(activeProfile?.state, activeProfile?.region);
-  const userDistrict = formatDistrictName(activeProfile?.district, activeProfile?.locality);
-
-  // Users can only explore preseeded circles based on onboarding location & discipline
-  const displayedRegionalCircles = regionalCircles;
+    return true;
+  };
 
   const handleCommentSubmit = (postId: string) => {
-    if (!currentUser) {
-      setActiveModal('create-post');
-      return;
-    }
+    if (!requireAuthForAction('comment')) return;
     const text = commentInput[postId];
     if (!text || !text.trim()) return;
     addComment(postId, text);
     setCommentInput({ ...commentInput, [postId]: '' });
   };
 
-  return (
-    <div
-      className={`min-h-screen py-8 transition-colors duration-300 ${
-        isLoggedOut ? 'bg-slate-50 text-slate-900' : 'bg-[#090b10] text-neutral-100'
-      }`}
-    >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Main Feed Column (8 cols) */}
-          <div className="lg:col-span-8 space-y-6">
-            {/* Top header with post trigger */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h1
-                  className={`font-display text-2xl sm:text-3xl font-bold tracking-tight ${
-                    isLoggedOut ? 'text-slate-900' : 'text-white'
-                  }`}
-                >
-                  AO Wall
-                </h1>
-                <p className={`text-xs mt-0.5 ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                  {currentUser
-                    ? 'Chronological creative stream from minds you follow'
-                    : 'Discover public releases, creations, and updates from independent artists'}
-                </p>
-              </div>
+  // User's onboarding profile metadata for Circles Feed
+  const onboardingDisciplines: CreativeCategory[] = useMemo(() => {
+    if (activeProfile?.categories && activeProfile.categories.length > 0) {
+      return activeProfile.categories;
+    }
+    if (activeProfile?.primaryCategory) {
+      return [activeProfile.primaryCategory];
+    }
+    return ['Visual Art', 'Music', 'Photography'];
+  }, [activeProfile]);
 
-              {/* Segmented Filter Control - Only shown when logged in */}
-              {currentUser && (
-                <div
-                  className={`flex items-center gap-1 p-1 rounded-xl border ${
-                    isLoggedOut
-                      ? 'bg-slate-100 border-slate-200'
-                      : 'bg-[#131722] border-[#222838]'
+  const onboardingState = activeProfile?.state || activeProfile?.region || 'Karnataka';
+  const onboardingDistrict = activeProfile?.district || activeProfile?.locality || 'Bengaluru Urban';
+  const userLocality = activeProfile?.locality || 'Bengaluru';
+  const userRegion = activeProfile?.region || 'Karnataka';
+  const userState = formatStateName(activeProfile?.state, activeProfile?.region);
+  const userDistrict = formatDistrictName(activeProfile?.district, activeProfile?.locality);
+  const userDiscipline: CreativeCategory = activeProfile?.primaryCategory || 'Music';
+  const disciplineName = getDisciplineDisplayName(userDiscipline, activeProfile?.artStyle);
+  const userCountry = activeProfile?.country || 'India';
+
+  // Creators near user (matching locality or region)
+  const nearbyCreators = creators.filter(
+    (c) =>
+      c.id !== activeProfile?.id &&
+      (c.locality.toLowerCase() === userLocality.toLowerCase() ||
+        c.region.toLowerCase() === userRegion.toLowerCase())
+  );
+  const recommendedCreators = nearbyCreators.length > 0 ? nearbyCreators : creators.slice(0, 4);
+  const displayedRegionalCircles = getRegionalCirclesForCreator(activeProfile);
+
+  // Search query normalization
+  const cleanQuery = wallSearchQuery.trim().toLowerCase();
+
+  // =========================================================================
+  // 1. GLOBAL AO WALL FEED LOGIC
+  // Public discovery feed showcasing content from across the Artistocean ecosystem
+  // =========================================================================
+  const globalPosts = useMemo(() => {
+    return posts.filter((p) => {
+      const author = creators.find((c) => c.id === p.creatorId);
+
+      // Sub-filter matching
+      if (globalFilter === 'trending') {
+        if (!p.isTrending && (p.reachCount || 0) < 2000 && p.likesCount < 50) return false;
+      } else if (globalFilter === 'artists') {
+        if (p.postType && p.postType !== 'artist') return false;
+        if (author?.profileType && author.profileType !== 'Individual') return false;
+      } else if (globalFilter === 'collectives') {
+        const isCollective =
+          p.postType === 'collective' ||
+          author?.profileType === 'Collective / Troupe' ||
+          author?.profileType === 'Band / Group' ||
+          author?.profileType === 'Art Group';
+        if (!isCollective) return false;
+      } else if (globalFilter === 'institutions') {
+        const isInstitution =
+          p.postType === 'institution' ||
+          author?.profileType === 'Institution' ||
+          author?.profileType === 'Art School' ||
+          author?.profileType === 'Organization';
+        if (!isInstitution) return false;
+      } else if (globalFilter === 'creations') {
+        if (!p.creationId && p.postType !== 'creation') return false;
+      } else if (globalFilter === 'events') {
+        if (p.postType !== 'event' && !p.eventDetails) return false;
+      } else if (globalFilter === 'announcements') {
+        if (p.postType !== 'announcement') return false;
+      }
+
+      // Keyword search
+      if (!cleanQuery) return true;
+      const linkedCreation = creations.find((cr) => cr.id === p.creationId);
+      const matchesText = p.text.toLowerCase().includes(cleanQuery);
+      const matchesCreator =
+        author &&
+        (author.name.toLowerCase().includes(cleanQuery) ||
+          author.artistName.toLowerCase().includes(cleanQuery) ||
+          author.primaryCategory.toLowerCase().includes(cleanQuery) ||
+          author.locality.toLowerCase().includes(cleanQuery) ||
+          author.region.toLowerCase().includes(cleanQuery) ||
+          author.artStyle.toLowerCase().includes(cleanQuery));
+      const matchesCreation =
+        linkedCreation &&
+        (linkedCreation.title.toLowerCase().includes(cleanQuery) ||
+          linkedCreation.description.toLowerCase().includes(cleanQuery) ||
+          linkedCreation.category.toLowerCase().includes(cleanQuery));
+      const matchesEvent =
+        p.eventDetails &&
+        (p.eventDetails.title.toLowerCase().includes(cleanQuery) ||
+          p.eventDetails.venue.toLowerCase().includes(cleanQuery) ||
+          p.eventDetails.city.toLowerCase().includes(cleanQuery));
+
+      return matchesText || matchesCreator || matchesCreation || matchesEvent;
+    });
+  }, [posts, creators, creations, globalFilter, cleanQuery]);
+
+// Helper to match creative category / discipline across post and author
+const matchesCategory = (categoryName: string, post: any, author: any) => {
+  const cat = categoryName.trim().toLowerCase();
+  const postCat = (post.category || '').toLowerCase();
+  const authorCat = (author?.primaryCategory || '').toLowerCase();
+  const authorCategories: string[] = (author?.categories || []).map((c: string) => c.toLowerCase());
+  const postText = (post.text || '').toLowerCase();
+
+  if (cat.includes('visual') || cat.includes('paint') || cat === 'art') {
+    return (
+      postCat.includes('visual') ||
+      postCat.includes('paint') ||
+      authorCat.includes('visual') ||
+      authorCat.includes('paint') ||
+      authorCategories.some((c) => c.includes('visual') || c.includes('paint'))
+    );
+  }
+  if (cat.includes('music')) {
+    return postCat.includes('music') || authorCat.includes('music') || authorCategories.includes('music');
+  }
+  if (cat.includes('photo')) {
+    return postCat.includes('photo') || authorCat.includes('photo') || authorCategories.includes('photo');
+  }
+  if (cat.includes('dance')) {
+    return postCat.includes('dance') || authorCat.includes('dance') || authorCategories.includes('dance');
+  }
+  if (cat.includes('theat')) {
+    return (
+      postCat.includes('theat') ||
+      authorCat.includes('theat') ||
+      authorCategories.some((c) => c.includes('theat'))
+    );
+  }
+  if (cat.includes('writ') || cat.includes('lit')) {
+    return (
+      postCat.includes('writ') ||
+      postCat.includes('lit') ||
+      authorCat.includes('writ') ||
+      authorCat.includes('lit') ||
+      authorCategories.some((c) => c.includes('writ') || c.includes('lit'))
+    );
+  }
+  if (cat.includes('film') || cat.includes('cinema')) {
+    return (
+      postCat.includes('film') ||
+      postCat.includes('cinema') ||
+      authorCat.includes('film') ||
+      authorCat.includes('cinema') ||
+      authorCategories.some((c) => c.includes('film') || c.includes('cinema'))
+    );
+  }
+  if (cat.includes('folk')) {
+    return (
+      postCat.includes('folk') ||
+      authorCat.includes('folk') ||
+      (author?.artStyle && author.artStyle.toLowerCase().includes('folk')) ||
+      (author?.artStyle && author.artStyle.toLowerCase().includes('yakshagana')) ||
+      postText.includes('folk')
+    );
+  }
+  return postCat === cat || authorCat === cat || authorCategories.includes(cat);
+};
+
+  // Pre-seeded circles lookup set
+  const preSeededCircleIds = useMemo(() => new Set(INITIAL_CIRCLES.map((c) => c.id)), []);
+
+  const preSeededPosts = useMemo(() => {
+    return posts.filter((p) => p.circleId && preSeededCircleIds.has(p.circleId));
+  }, [posts, preSeededCircleIds]);
+
+  // =========================================================================
+  // 2. CIRCLES AO WALL FEED LOGIC
+  // Personalized community feed based on user's onboarding Circle selections
+  // For Logged-in Art Explorer: By default shows pre-seeded circles feed only,
+  // and provides filters to filter between their onboarding discipline & location
+  // =========================================================================
+  const circlesPosts = useMemo(() => {
+    return posts.filter((p) => {
+      const author = creators.find((c) => c.id === p.creatorId);
+
+      // --- For Art Explorer: By default show pre-seeded circles feed only ---
+      if (isArtExplorer) {
+        const isPreSeeded = p.circleId && preSeededCircleIds.has(p.circleId);
+        if (!isPreSeeded) return false;
+      }
+
+      // --- Location Filters Check ---
+      const postState = (p.state || author?.state || author?.region || '').toLowerCase();
+      const postDistrict = (p.district || author?.district || author?.locality || '').toLowerCase();
+
+      if (selectedState !== 'All States') {
+        const targetState = selectedState.toLowerCase();
+        // check state or region substring
+        if (!postState.includes(targetState) && !targetState.includes(postState)) {
+          return false;
+        }
+      }
+
+      if (selectedDistrict !== 'All Districts') {
+        const targetDistrict = selectedDistrict.toLowerCase();
+        // clean up parenthetical names like 'Dakshina Kannada (Mangaluru)'
+        const cleanTarget = targetDistrict.split('(')[0].trim();
+        if (!postDistrict.includes(cleanTarget) && !cleanTarget.includes(postDistrict)) {
+          return false;
+        }
+      }
+
+      // Art Explorer Location Mode: If set to 'location' or 'combined' and dropdowns weren't customized
+      if (
+        isArtExplorer &&
+        (artExplorerCircleMode === 'location' || artExplorerCircleMode === 'combined') &&
+        selectedState === 'All States' &&
+        selectedDistrict === 'All Districts'
+      ) {
+        const targetState = onboardingState.toLowerCase();
+        const cleanTargetDistrict = (onboardingDistrict || '').toLowerCase().split('(')[0].trim();
+        const stateMatches = postState.includes(targetState) || targetState.includes(postState);
+        const districtMatches = postDistrict.includes(cleanTargetDistrict) || cleanTargetDistrict.includes(postDistrict);
+        if (!stateMatches && !districtMatches) {
+          return false;
+        }
+      }
+
+      // --- Circle / Discipline Filter Check ---
+      if (isArtExplorer && selectedOnboardingDiscipline) {
+        // Individual onboarding discipline chip selected
+        if (!matchesCategory(selectedOnboardingDiscipline, p, author)) {
+          return false;
+        }
+      } else if (
+        isArtExplorer &&
+        (artExplorerCircleMode === 'disciplines' || artExplorerCircleMode === 'combined') &&
+        circleFilter === 'All Circles'
+      ) {
+        // Filter by all onboarding disciplines
+        const matchesAny = onboardingDisciplines.some((disc) => matchesCategory(disc, p, author));
+        if (!matchesAny) return false;
+      } else if (circleFilter === 'My Circles') {
+        const isJoinedCirclePost =
+          (p.circleId && joinedCircleIds.includes(p.circleId)) ||
+          (p.creatorId === activeProfile?.id) ||
+          (author && joinedCircleIds.some((cid) => cid.includes(author.primaryCategory.toLowerCase())));
+        if (!isJoinedCirclePost) return false;
+      } else if (circleFilter === 'My Disciplines') {
+        const matchesAny = onboardingDisciplines.some((disc) => matchesCategory(disc, p, author));
+        if (!matchesAny) return false;
+      } else if (circleFilter !== 'All Circles') {
+        if (!matchesCategory(circleFilter, p, author)) {
+          return false;
+        }
+      } else if (!isArtExplorer) {
+        // 'All Circles' default for standard creators when no filter is active
+        if (selectedState === 'All States' && selectedDistrict === 'All Districts') {
+          const userCategories = activeProfile?.categories || [activeProfile?.primaryCategory || 'Music'];
+          const userStateLower = (activeProfile?.state || activeProfile?.region || 'Karnataka').toLowerCase();
+          const userDistrictLower = (activeProfile?.district || activeProfile?.locality || 'Bengaluru').toLowerCase();
+
+          const isJoined = p.circleId && joinedCircleIds.includes(p.circleId);
+          const isCategoryMatch =
+            (p.category && userCategories.includes(p.category as CreativeCategory)) ||
+            (author && userCategories.includes(author.primaryCategory));
+          const isLocalMatch =
+            postState.includes(userStateLower) ||
+            postDistrict.includes(userDistrictLower);
+
+          if (!isJoined && !isCategoryMatch && !isLocalMatch && p.creatorId !== activeProfile?.id) {
+            return true;
+          }
+        }
+      }
+
+      // Keyword search
+      if (!cleanQuery) return true;
+      const linkedCreation = creations.find((cr) => cr.id === p.creationId);
+      const matchesText = p.text.toLowerCase().includes(cleanQuery);
+      const matchesCreator =
+        author &&
+        (author.name.toLowerCase().includes(cleanQuery) ||
+          author.artistName.toLowerCase().includes(cleanQuery) ||
+          author.primaryCategory.toLowerCase().includes(cleanQuery) ||
+          author.locality.toLowerCase().includes(cleanQuery) ||
+          author.region.toLowerCase().includes(cleanQuery));
+      const matchesCreation =
+        linkedCreation &&
+        (linkedCreation.title.toLowerCase().includes(cleanQuery) ||
+          linkedCreation.description.toLowerCase().includes(cleanQuery));
+
+      return matchesText || matchesCreator || matchesCreation;
+    });
+  }, [
+    posts,
+    creators,
+    creations,
+    circleFilter,
+    selectedState,
+    selectedDistrict,
+    artExplorerCircleMode,
+    selectedOnboardingDiscipline,
+    onboardingDisciplines,
+    onboardingState,
+    onboardingDistrict,
+    isArtExplorer,
+    preSeededCircleIds,
+    joinedCircleIds,
+    activeProfile,
+    cleanQuery,
+  ]);
+
+  // =========================================================================
+  // 3. FOLLOWING AO WALL FEED LOGIC
+  // Updates exclusively from creators you follow
+  // =========================================================================
+  const followingPosts = useMemo(() => {
+    return posts.filter((p) => {
+      const isFromFollowed =
+        followedCreatorIds.includes(p.creatorId) ||
+        (activeProfile && p.creatorId === activeProfile.id);
+
+      if (!isFromFollowed) return false;
+
+      if (followingSubFilter === 'saved') {
+        if (!bookmarkedPostIds.includes(p.id)) return false;
+      }
+
+      if (!cleanQuery) return true;
+      const author = creators.find((c) => c.id === p.creatorId);
+      return (
+        p.text.toLowerCase().includes(cleanQuery) ||
+        (author && author.artistName.toLowerCase().includes(cleanQuery))
+      );
+    });
+  }, [posts, creators, followedCreatorIds, activeProfile, followingSubFilter, bookmarkedPostIds, cleanQuery]);
+
+  // Current displayed posts according to active wall tab
+  const displayedPosts =
+    activeWall === 'global'
+      ? globalPosts
+      : activeWall === 'circles'
+      ? circlesPosts
+      : followingPosts;
+
+  const hasActiveCircleFilters = isArtExplorer
+    ? artExplorerCircleMode !== 'all' ||
+      circleFilter !== 'All Circles' ||
+      selectedState !== 'All States' ||
+      selectedDistrict !== 'All Districts' ||
+      selectedOnboardingDiscipline !== null
+    : circleFilter !== 'All Circles' ||
+      selectedState !== 'All States' ||
+      selectedDistrict !== 'All Districts';
+
+  const resetCircleFilters = () => {
+    setCircleFilter('All Circles');
+    setSelectedState('All States');
+    setSelectedDistrict('All Districts');
+    setArtExplorerCircleMode('all');
+    setSelectedOnboardingDiscipline(null);
+  };
+
+  const renderPostsList = (postsToDisplay: typeof posts) => {
+    if (!currentUser && (activeWall === 'circles' || activeWall === 'following')) return null;
+
+    if (postsToDisplay.length === 0) {
+      return (
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-3 shadow-xs">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-600 border border-cyan-200">
+              <Compass className="h-6 w-6" />
+            </div>
+            <h3 className="font-display font-bold text-base text-slate-900">
+              {activeWall === 'following'
+                ? 'Your Following stream is quiet'
+                : activeWall === 'circles' && hasActiveCircleFilters
+                ? 'No posts matching the selected filters'
+                : 'No posts to display in this feed yet'}
+            </h3>
+            <p className="text-xs max-w-sm mx-auto text-slate-500">
+              {activeWall === 'following'
+                ? 'Follow creators from the Global AO Wall or Circles to see their studio updates and tracks here.'
+                : activeWall === 'circles' && hasActiveCircleFilters
+                ? isArtExplorer
+                  ? 'No pre-seeded circle posts match the selected discipline & location filters. Try selecting another onboarding discipline or resetting to All Pre-Seeded Circles.'
+                  : `We couldn't find posts for ${circleFilter !== 'All Circles' ? circleFilter : ''} in ${
+                      selectedDistrict !== 'All Districts' ? selectedDistrict + ', ' : ''
+                    }${selectedState !== 'All States' ? selectedState : ''}. Try broadening your selection.`
+                : 'Be the first artist to share a creation, rehearsal note, or exhibition event.'}
+            </p>
+            <div className="pt-2 flex items-center justify-center gap-3">
+              {hasActiveCircleFilters && activeWall === 'circles' && (
+                <button
+                  type="button"
+                  onClick={resetCircleFilters}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors shadow-xs"
+                >
+                  Reset All Filters
+                </button>
+              )}
+              {activeWall === 'following' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveWall('global')}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors shadow-xs"
+                >
+                  Discover Artists on Global Wall
+                </button>
+              )}
+            </div>
+          </div>
+
+          {creators.length > 0 && activeWall === 'following' && (
+            <div className="space-y-3">
+              <h4 className="font-display font-bold text-sm text-slate-900">
+                Featured Creators to Follow
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {creators.slice(0, 4).map((c) => (
+                  <CreatorCard key={c.id} creator={c} />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-6">
+        {postsToDisplay.map((post) => {
+          const author = creators.find((c) => c.id === post.creatorId);
+          if (!author) return null;
+          const linkedCreation = creations.find((c) => c.id === post.creationId);
+
+          return (
+            <AoWallPostCard
+              key={post.id}
+              post={post}
+              author={author}
+              linkedCreation={linkedCreation}
+              currentUser={currentUser}
+              activeProfile={activeProfile}
+              isLiked={likedPostIds.includes(post.id)}
+              isBookmarked={bookmarkedPostIds.includes(post.id)}
+              isFollowingAuthor={currentUser ? isFollowing(author.id) : false}
+              commentInput={commentInput[post.id] || ''}
+              onCommentChange={(val) => setCommentInput({ ...commentInput, [post.id]: val })}
+              onCommentSubmit={() => handleCommentSubmit(post.id)}
+              onToggleLike={() => toggleLikePost(post.id)}
+              onToggleBookmark={() => toggleBookmarkPost(post.id)}
+              onToggleFollow={() => toggleFollow(author.id)}
+              onSelectCreation={(c) => setSelectedCreation(c)}
+              onNavigateToProfile={(id) => navigateToProfile(id)}
+              onRequireAuth={(action) => requireAuthForAction(action)}
+              showToast={showToast}
+              t={t}
+            />
+          );
+        })}
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen py-8 bg-slate-50 text-slate-900 transition-colors duration-300">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* ================================================================= */}
+        {/* TOP HEADER: Page Title & Search Bar                              */}
+        {/* ================================================================= */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+              AO Wall
+            </h1>
+            <p className="text-xs mt-0.5 text-slate-500">
+              The living pulse of independent Indian art, regional circles & creative minds
+            </p>
+          </div>
+
+          {/* Quick Search on Wall */}
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              value={wallSearchQuery}
+              onChange={(e) => setWallSearchQuery(e.target.value)}
+              placeholder="Search feed, artists, works..."
+              className="w-full pl-10 pr-9 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 shadow-xs transition-all"
+            />
+            {wallSearchQuery && (
+              <button
+                type="button"
+                onClick={() => setWallSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* ================================================================= */}
+        {/* HORIZONTAL TAB / BUTTON NAVIGATION: 3 Independent Post Walls     */}
+        {/* 1. 🌍 Global AO Wall | 2. ⭕ Circles AO Wall | 3. 👥 Following AO Wall */}
+        {/* ================================================================= */}
+        <div className="rounded-2xl border border-slate-300/80 bg-slate-200/70 p-1.5 shadow-sm transition-all">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+            {/* Tab 1: 🌍 Global AO Wall */}
+            <button
+              type="button"
+              onClick={() => setActiveWall('global')}
+              className={`flex items-center justify-between sm:justify-center gap-2.5 px-4 py-3 rounded-xl text-xs font-bold transition-all ${
+                activeWall === 'global'
+                  ? 'bg-white text-slate-900 shadow-md ring-1 ring-slate-900/5'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-base">🌍</span>
+                <span className="font-display tracking-tight text-sm">Global AO Wall</span>
+              </div>
+              <span
+                className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+                  activeWall === 'global'
+                    ? 'bg-cyan-50 text-cyan-700 font-bold border border-cyan-200'
+                    : 'bg-slate-100 text-slate-500'
+                }`}
+              >
+                Public
+              </span>
+            </button>
+
+            {/* Tab 2: ⭕ Circles AO Wall */}
+            <button
+              type="button"
+              onClick={() => setActiveWall('circles')}
+              className={`flex items-center justify-between sm:justify-center gap-2.5 px-4 py-3 rounded-xl text-xs font-bold transition-all ${
+                activeWall === 'circles'
+                  ? 'bg-white text-slate-900 shadow-md ring-1 ring-slate-900/5'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-base">⭕</span>
+                <span className="font-display tracking-tight text-sm">Circles AO Wall</span>
+              </div>
+              {currentUser ? (
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+                    activeWall === 'circles'
+                      ? 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200'
+                      : 'bg-slate-100 text-slate-500'
                   }`}
                 >
-                  <button
-                    onClick={() => setFilterMode('following')}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                      filterMode === 'following'
-                        ? isLoggedOut
-                          ? 'bg-white text-slate-900 shadow-sm'
-                          : 'bg-[#1e2434] text-white shadow-sm'
-                        : isLoggedOut
-                        ? 'text-slate-500 hover:text-slate-900'
-                        : 'text-neutral-400 hover:text-white'
-                    }`}
-                  >
-                    {t('filter_following')} ({followedCreatorIds.length})
-                  </button>
-                  <button
-                    onClick={() => setFilterMode('all')}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                      filterMode === 'all'
-                        ? isLoggedOut
-                          ? 'bg-white text-slate-900 shadow-sm'
-                          : 'bg-[#1e2434] text-white shadow-sm'
-                        : isLoggedOut
-                        ? 'text-slate-500 hover:text-slate-900'
-                        : 'text-neutral-400 hover:text-white'
-                    }`}
-                  >
-                    {t('filter_all')}
-                  </button>
-                  <button
-                    onClick={() => setFilterMode('saved')}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                      filterMode === 'saved'
-                        ? isLoggedOut
-                          ? 'bg-white text-slate-900 shadow-sm'
-                          : 'bg-[#1e2434] text-white shadow-sm'
-                        : isLoggedOut
-                        ? 'text-slate-500 hover:text-slate-900'
-                        : 'text-neutral-400 hover:text-white'
-                    }`}
-                  >
-                    <Bookmark className="h-3.5 w-3.5" />
-                    <span>{t('filter_saved')}</span>
-                    {bookmarkedPostIds.length > 0 && (
-                      <span
-                        className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                          filterMode === 'saved'
-                            ? 'bg-amber-400/20 text-amber-400'
-                            : 'bg-neutral-800 text-neutral-400'
-                        }`}
-                      >
-                        {bookmarkedPostIds.length}
-                      </span>
-                    )}
-                  </button>
+                  {joinedCircleIds.length > 0 ? `${joinedCircleIds.length} Joined` : 'Regional'}
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-400/10 text-amber-700 border border-amber-400/20 font-medium">
+                  <Lock className="h-2.5 w-2.5" />
+                  Members
+                </span>
+              )}
+            </button>
+
+            {/* Tab 3: 👥 Following AO Wall */}
+            <button
+              type="button"
+              onClick={() => setActiveWall('following')}
+              className={`flex items-center justify-between sm:justify-center gap-2.5 px-4 py-3 rounded-xl text-xs font-bold transition-all ${
+                activeWall === 'following'
+                  ? 'bg-white text-slate-900 shadow-md ring-1 ring-slate-900/5'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-base">👥</span>
+                <span className="font-display tracking-tight text-sm">Following AO Wall</span>
+              </div>
+              {currentUser ? (
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+                    activeWall === 'following'
+                      ? 'bg-indigo-50 text-indigo-700 font-bold border border-indigo-200'
+                      : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {followedCreatorIds.length} Following
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-400/10 text-amber-700 border border-amber-400/20 font-medium">
+                  <Lock className="h-2.5 w-2.5" />
+                  Members
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* ================================================================= */}
+                {/* ================================================================= */}
+        {/* MAIN LAYOUT: Circles Wall (Side Panel Filters + Feed) OR Global/Following (Feed + Sidebar) */}
+        {/* ================================================================= */}
+        {activeWall === 'circles' ? (
+          /* Circles AO Wall: 2-Column Side Panel Filters Layout (similar to Explore Artists page) */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Mobile Filter Toggle Button */}
+            <div className="lg:hidden col-span-1">
+              <button
+                type="button"
+                onClick={() => setIsMobileCircleFilterOpen(!isMobileCircleFilterOpen)}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-800 shadow-xs hover:border-slate-300 transition-all"
+              >
+                <div className="flex items-center gap-2 text-xs font-bold">
+                  <SlidersHorizontal className="h-4 w-4 text-cyan-600" />
+                  <span>Circles AO Wall Filters</span>
+                  {hasActiveCircleFilters && (
+                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-cyan-600 text-white font-bold">
+                      Active
+                    </span>
+                  )}
+                </div>
+                <span className="text-xs font-semibold text-cyan-700">
+                  {isMobileCircleFilterOpen ? 'Hide Filters' : 'Show Filters'}
+                </span>
+              </button>
+
+              {isMobileCircleFilterOpen && (
+                <div className="mt-3">
+                  <CirclesWallSidePanel
+                    isArtExplorer={isArtExplorer}
+                    currentUser={currentUser}
+                    hasActiveCircleFilters={hasActiveCircleFilters}
+                    resetCircleFilters={resetCircleFilters}
+                    artExplorerCircleMode={artExplorerCircleMode}
+                    setArtExplorerCircleMode={setArtExplorerCircleMode}
+                    circleFilter={circleFilter}
+                    setCircleFilter={setCircleFilter}
+                    selectedState={selectedState}
+                    handleStateChange={handleStateChange}
+                    selectedDistrict={selectedDistrict}
+                    setSelectedDistrict={setSelectedDistrict}
+                    availableDistricts={availableDistricts}
+                    selectedOnboardingDiscipline={selectedOnboardingDiscipline}
+                    setSelectedOnboardingDiscipline={setSelectedOnboardingDiscipline}
+                    showAllPreSeededDisciplines={showAllPreSeededDisciplines}
+                    setShowAllPreSeededDisciplines={setShowAllPreSeededDisciplines}
+                    onboardingDisciplines={onboardingDisciplines}
+                    onboardingState={onboardingState}
+                    onboardingDistrict={onboardingDistrict}
+                    creators={creators}
+                    recommendedCreators={recommendedCreators}
+                    userLocality={userLocality}
+                    userRegion={userRegion}
+                    activeProfile={activeProfile}
+                    setActiveModal={setActiveModal}
+                    showToast={showToast}
+                    navigateToProfile={navigateToProfile}
+                    openChatWithCreator={openChatWithCreator}
+                    toggleFollow={toggleFollow}
+                    isFollowing={isFollowing}
+                    setCurrentView={setCurrentView}
+                  />
                 </div>
               )}
             </div>
 
-            {/* Quick Post Box (logged in) or Welcome Banner (logged out) */}
-            {currentUser ? (
-              <div
-                className={`rounded-2xl border p-4 shadow-lg transition-all ${
-                  isLoggedOut
-                    ? 'bg-white border-slate-200 shadow-slate-200/50'
-                    : 'bg-[#131722] border-[#222838] shadow-black/35 ring-1 ring-white/[0.04]'
-                }`}
-              >
-                <div className="flex items-center gap-3.5">
-                  <img
-                    src={
-                      activeProfile?.avatar ||
-                      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=100&q=80'
-                    }
-                    alt="Avatar"
-                    className="h-12 w-12 rounded-xl object-cover border-2 border-cyan-500/40 shadow-md shrink-0"
-                  />
+            {/* Desktop Left Side Panel (4 cols): Sticky */}
+            <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto pr-1 scrollbar-thin">
+              <CirclesWallSidePanel
+                isArtExplorer={isArtExplorer}
+                currentUser={currentUser}
+                hasActiveCircleFilters={hasActiveCircleFilters}
+                resetCircleFilters={resetCircleFilters}
+                artExplorerCircleMode={artExplorerCircleMode}
+                setArtExplorerCircleMode={setArtExplorerCircleMode}
+                circleFilter={circleFilter}
+                setCircleFilter={setCircleFilter}
+                selectedState={selectedState}
+                handleStateChange={handleStateChange}
+                selectedDistrict={selectedDistrict}
+                setSelectedDistrict={setSelectedDistrict}
+                availableDistricts={availableDistricts}
+                selectedOnboardingDiscipline={selectedOnboardingDiscipline}
+                setSelectedOnboardingDiscipline={setSelectedOnboardingDiscipline}
+                showAllPreSeededDisciplines={showAllPreSeededDisciplines}
+                setShowAllPreSeededDisciplines={setShowAllPreSeededDisciplines}
+                onboardingDisciplines={onboardingDisciplines}
+                onboardingState={onboardingState}
+                onboardingDistrict={onboardingDistrict}
+                creators={creators}
+                recommendedCreators={recommendedCreators}
+                userLocality={userLocality}
+                userRegion={userRegion}
+                activeProfile={activeProfile}
+                setActiveModal={setActiveModal}
+                showToast={showToast}
+                navigateToProfile={navigateToProfile}
+                openChatWithCreator={openChatWithCreator}
+                toggleFollow={toggleFollow}
+                isFollowing={isFollowing}
+                setCurrentView={setCurrentView}
+              />
+            </aside>
+
+            {/* Right Feed Column (8 cols) */}
+            <main className="lg:col-span-8 space-y-5">
+              {/* Circles Feed Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-base">⭕</span>
+                    <h2 className="font-display font-bold text-base sm:text-lg text-slate-900">
+                      Circles AO Wall Feed
+                    </h2>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-medium">
+                      {circlesPosts.length} {circlesPosts.length === 1 ? 'post' : 'posts'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {isArtExplorer
+                      ? 'Pre-seeded circles feed only by default. Filter by your onboarding disciplines & regional location.'
+                      : 'Hyperlocal district communities, state arts guilds & regional circles across India.'}
+                  </p>
+                </div>
+
+                {hasActiveCircleFilters && (
                   <button
-                    onClick={() => setActiveModal('create-post')}
-                    className={`flex-1 text-left rounded-xl border px-4 py-3 text-xs transition-colors ${
-                      isLoggedOut
-                        ? 'border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-800'
-                        : 'border-[#222838] bg-[#0c0f16] text-neutral-400 hover:border-cyan-500/50 hover:text-neutral-200'
-                    }`}
+                    type="button"
+                    onClick={resetCircleFilters}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors self-start sm:self-auto shrink-0 border border-slate-200"
                   >
-                    Share what you're working on in your studio today...
+                    <RotateCcw className="h-3 w-3 text-slate-500" />
+                    <span>Reset Filters</span>
                   </button>
+                )}
+              </div>
+
+              {/* Active Filter Chips Strip */}
+              {hasActiveCircleFilters && (
+                <div className="flex items-center gap-1.5 flex-wrap text-xs bg-slate-100/90 p-2.5 rounded-xl border border-slate-200">
+                  <span className="text-[11px] font-medium text-slate-500">Active:</span>
+                  {isArtExplorer && artExplorerCircleMode !== 'all' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-cyan-50 text-cyan-900 font-semibold border border-cyan-200">
+                      Scope: {artExplorerCircleMode === 'disciplines' ? 'Disciplines' : artExplorerCircleMode === 'location' ? 'Location' : 'Combined'}
+                      <button
+                        onClick={() => {
+                          setArtExplorerCircleMode('all');
+                          setSelectedOnboardingDiscipline(null);
+                        }}
+                        className="hover:opacity-75"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  )}
+                  {selectedOnboardingDiscipline && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-cyan-50 text-cyan-900 font-semibold border border-cyan-200">
+                      Discipline: {selectedOnboardingDiscipline}
+                      <button
+                        onClick={() => setSelectedOnboardingDiscipline(null)}
+                        className="hover:opacity-75"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  )}
+                  {circleFilter !== 'All Circles' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-900 font-semibold border border-sky-200">
+                      ⭕ {circleFilter}
+                      <button
+                        onClick={() => setCircleFilter('All Circles')}
+                        className="hover:opacity-75"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  )}
+                  {selectedState !== 'All States' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-900 font-semibold border border-indigo-200">
+                      📍 State: {selectedState}
+                      <button
+                        onClick={() => {
+                          setSelectedState('All States');
+                          setSelectedDistrict('All Districts');
+                        }}
+                        className="hover:opacity-75"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  )}
+                  {selectedDistrict !== 'All Districts' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-violet-50 text-violet-900 font-semibold border border-violet-200">
+                      🏛️ District: {selectedDistrict}
+                      <button
+                        onClick={() => setSelectedDistrict('All Districts')}
+                        className="hover:opacity-75"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  )}
                   <button
-                    onClick={() => setActiveModal('create-creation')}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 px-3.5 py-2.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20 transition-all shrink-0"
+                    type="button"
+                    onClick={resetCircleFilters}
+                    className="text-[11px] font-bold text-cyan-700 hover:underline ml-auto"
                   >
-                    <PlusCircle className="h-3.5 w-3.5" />
-                    <span>Work</span>
+                    Clear All
                   </button>
                 </div>
-              </div>
-            ) : (
-              /* Standardized Single Snippet for Logged-Out Visitors */
-              <div
-                className={`rounded-2xl border p-5 sm:p-6 shadow-md transition-all ${
-                  isLoggedOut
-                    ? 'bg-white border-slate-200 shadow-slate-200/50 text-slate-900'
-                    : 'bg-[#131722] border-[#222838] shadow-black/35 text-white ring-1 ring-white/[0.04]'
-                }`}
-              >
-                {/* Header: Welcome & Community CTA */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-inherit">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
-                      <span className="text-[11px] font-bold text-cyan-500 uppercase tracking-wider">
-                        Welcome to Artistocean
-                      </span>
+              )}
+
+              {/* Logged Out Visitor Gate Notice */}
+              {!currentUser && (
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 text-center space-y-3 shadow-xs">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700 border border-cyan-200">
+                    <Lock className="h-6 w-6" />
+                  </div>
+                  <div className="max-w-md mx-auto space-y-1">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold border border-amber-200">
+                      <span>⭕</span>
+                      <span>Logged-In Members Only</span>
                     </div>
-                    <h2
-                      className={`font-display text-base sm:text-lg font-bold mt-1 tracking-tight ${
-                        isLoggedOut ? 'text-slate-900' : 'text-white'
-                      }`}
-                    >
-                      Discover, Follow & Chat with Independent Artists
-                    </h2>
-                    <p className={`text-xs mt-1 max-w-xl ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                      Explore original work from independent creators, or sign in to share your studio updates on the AO Wall.
+                    <h3 className="font-display text-lg font-bold text-slate-900">
+                      Circles AO Wall is reserved for members
+                    </h3>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      A personalized community feed based on regional Circle selections, local district communities, and state arts guilds. Sign in or create an account to interact with the community.
                     </p>
                   </div>
-
-                  <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+                  <div className="pt-2 flex items-center justify-center gap-3">
                     <button
                       type="button"
                       onClick={() => setActiveModal('login')}
-                      className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all shadow-sm ${
-                        isLoggedOut
-                          ? 'border-slate-300 bg-white hover:bg-slate-50 text-slate-800'
-                          : 'border-neutral-700 bg-neutral-800 hover:bg-neutral-700 text-white'
-                      }`}
+                      className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs"
                     >
-                      Log In
+                      Sign In
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveModal('onboarding')}
-                      className="rounded-xl bg-cyan-500 hover:bg-cyan-400 px-4 py-2 text-xs font-bold text-neutral-950 transition-all shadow-md active:scale-95"
+                      className="px-4 py-2 text-xs font-bold rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs"
                     >
-                      Sign Up
+                      Create Account
                     </button>
                   </div>
                 </div>
+              )}
 
-                {/* Integrated Post Prompt Row */}
-                <div className="pt-4 flex items-center gap-3">
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
-                      isLoggedOut
-                        ? 'bg-slate-100 border-slate-200 text-slate-400'
-                        : 'bg-[#0c0f16] border-[#1d2332] text-neutral-400'
-                    }`}
-                  >
-                    <User className="h-5 w-5" />
-                  </div>
+              {/* Post Feed Stream */}
+              {renderPostsList(circlesPosts)}
+            </main>
+          </div>
+        ) : (
+          /* Global & Following Walls (8 cols feed + 4 cols right sidebar) */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            {/* Main Feed Column (8 cols) */}
+            <div className="lg:col-span-8 space-y-6">
 
-                  <button
-                    type="button"
-                    onClick={() => setActiveModal('create-post')}
-                    className={`flex-1 text-left rounded-xl border px-4 py-2.5 text-xs transition-all flex items-center justify-between group ${
-                      isLoggedOut
-                        ? 'border-slate-200 bg-slate-50 hover:border-cyan-500/50 hover:bg-slate-100/80 text-slate-500'
-                        : 'border-[#1d2332] bg-[#0c0f16] hover:border-cyan-500/50 hover:bg-[#10141e] text-neutral-400'
-                    }`}
-                  >
-                    <span className="truncate">Share what you're working on in your studio today...</span>
-                    <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-md border border-cyan-500/20 shrink-0 ml-2">
-                      <Lock className="h-3 w-3" />
-                      Sign in to post
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveModal('create-post')}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-4 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-md active:scale-95 shrink-0"
-                    title="Post on AO Wall"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    <span>Post</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Active Search Banner when wallSearchQuery is present */}
-            {wallSearchQuery && (
-              <div className="flex items-center justify-between p-3.5 rounded-2xl bg-cyan-950/40 border border-cyan-500/40 text-cyan-200 shadow-md">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-300">
-                    <Search className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 text-xs">
-                    <span>Searching AO Wall for </span>
-                    <span className="font-bold text-white underline">"{wallSearchQuery}"</span>
-                    <span className="text-cyan-400 ml-1.5 font-mono">
-                      ({displayedPosts.length} {displayedPosts.length === 1 ? 'post' : 'posts'} found)
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setWallSearchQuery('')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-900/60 hover:bg-cyan-800 border border-cyan-500/30 text-xs font-semibold text-cyan-100 hover:text-white transition-colors shrink-0"
-                  title="Clear search"
-                >
-                  <X className="h-3.5 w-3.5" />
-                  <span>Clear</span>
-                </button>
-              </div>
-            )}
-
-            {/* Feed Stream */}
-            {displayedPosts.length === 0 ? (
-              <div className="space-y-6">
-                {wallSearchQuery ? (
-                  <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-8 text-center space-y-3">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-800 text-neutral-400">
-                      <Search className="h-6 w-6 text-cyan-400" />
-                    </div>
-                    <h3 className="font-display font-bold text-white text-base">
-                      No posts found matching "{wallSearchQuery}"
-                    </h3>
-                    <p className="text-xs text-neutral-400 max-w-sm mx-auto">
-                      We couldn't find any posts or creative works matching this keyword on the AO Wall.
-                    </p>
-                    <div className="flex items-center justify-center gap-2.5 pt-2">
+              {activeWall === 'global' && (
+              <div className="space-y-4">
+                {/* Global Wall Sub-Filters */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                  {[
+                    { id: 'all', label: 'All Discovery' },
+                    { id: 'trending', label: '🔥 Trending' },
+                    { id: 'artists', label: '🎨 Artists' },
+                    { id: 'collectives', label: '🎭 Collectives & Troupes' },
+                    { id: 'institutions', label: '🏛️ Institutions' },
+                    { id: 'creations', label: '✨ Featured Creations' },
+                    { id: 'events', label: '📅 Events' },
+                    { id: 'announcements', label: '📢 Announcements' },
+                  ].map((filterItem) => {
+                    const isSelected = globalFilter === filterItem.id;
+                    return (
                       <button
+                        key={filterItem.id}
                         type="button"
-                        onClick={() => setWallSearchQuery('')}
-                        className="px-4 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 text-white transition-colors"
+                        onClick={() => setGlobalFilter(filterItem.id as GlobalFilterType)}
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-xl border shrink-0 transition-all ${
+                          isSelected
+                            ? 'bg-cyan-600 text-white border-cyan-600 shadow-sm'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50 shadow-xs'
+                        }`}
                       >
-                        Clear Search Filter
+                        {filterItem.label}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setCurrentView('discover')}
-                        className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-neutral-950 transition-colors"
-                      >
-                        Explore Artists in Discover
-                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Logged-Out CTA Banner: Required specifically for Global Wall */}
+                {isLoggedOut && (
+                  <div className="rounded-2xl border border-cyan-200 bg-gradient-to-r from-cyan-50/80 via-sky-50/60 to-indigo-50/80 p-5 sm:p-6 shadow-sm text-slate-900 transition-all">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="h-2 w-2 rounded-full bg-cyan-500 animate-pulse" />
+                          <span className="text-[11px] font-bold text-cyan-600 uppercase tracking-wider">
+                            Public Discovery Wall
+                          </span>
+                        </div>
+                        <h3 className="font-display font-bold text-base sm:text-lg text-slate-900">
+                          Sign In or Create Account to interact with the community.
+                        </h3>
+                        <p className="text-xs text-slate-600 max-w-xl leading-relaxed">
+                          Browse creations, discover verified practitioners, and explore events across India. Sign in or create an account to like, comment, follow, save works, join circles, and share your own creations.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+                        <button
+                          type="button"
+                          onClick={() => setActiveModal('login')}
+                          className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs transition-all"
+                        >
+                          Sign In
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveModal('onboarding')}
+                          className="px-4 py-2 text-xs font-bold rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white shadow-md transition-all active:scale-95"
+                        >
+                          Create Account
+                        </button>
+                      </div>
                     </div>
                   </div>
-                ) : filterMode === 'saved' ? (
+                )}
+
+                {/* Quick Post Box for Logged-In Users */}
+                {currentUser && (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={
+                          activeProfile?.avatar ||
+                          'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=100&q=80'
+                        }
+                        alt="Avatar"
+                        className="h-10 w-10 rounded-xl object-cover border border-cyan-500/40 shadow-xs shrink-0"
+                      />
+                      <button
+                        onClick={() => setActiveModal('create-post')}
+                        className="flex-1 text-left rounded-xl border border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-800 px-4 py-2.5 text-xs transition-colors"
+                      >
+                        Share an update, work-in-progress, event, or announcement on the Global Wall...
+                      </button>
+                      <button
+                        onClick={() => setActiveModal('create-post')}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-3.5 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 shrink-0"
+                      >
+                        <PlusCircle className="h-3.5 w-3.5" />
+                        <span>Post</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+              {activeWall === 'following' && (
+              <div className="space-y-4">
+                {!currentUser ? (
+                  /* Locked Gate for Logged-Out Visitors */
                   <div
-                    className={`rounded-2xl border p-8 text-center space-y-3 ${
+                    className={`rounded-2xl border p-8 sm:p-10 text-center space-y-4 shadow-sm ${
                       isLoggedOut
                         ? 'bg-white border-slate-200 text-slate-800'
-                        : 'border-[#222838] bg-[#131722] text-neutral-200'
+                        : 'bg-white border-slate-200 text-slate-800'
                     }`}
                   >
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-400/10 text-amber-400 border border-amber-400/20">
-                      <Bookmark className="h-6 w-6" />
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 border border-indigo-500/20">
+                      <Lock className="h-7 w-7" />
                     </div>
-                    <h3 className={`font-display font-bold text-base ${isLoggedOut ? 'text-slate-900' : 'text-white'}`}>
-                      No saved creations yet
-                    </h3>
-                    <p className={`text-xs max-w-sm mx-auto ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                      Tap the Bookmark icon on any post on the AO Wall to save your favorite independent tracks, art releases, and poetry.
-                    </p>
-                    <button
-                      onClick={() => setFilterMode('all')}
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-4 py-2 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95"
-                    >
-                      <span>Explore All Recent Posts</span>
-                    </button>
+                    <div className="max-w-md mx-auto space-y-2">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/10 text-amber-700 text-[11px] font-bold border border-amber-400/20">
+                        <span>👥</span>
+                        <span>Logged-In Members Only</span>
+                      </div>
+                      <h3 className="font-display text-xl font-bold text-slate-900">
+                        Following AO Wall is reserved for members
+                      </h3>
+                      <p className="text-xs text-slate-500 leading-relaxed">
+                        Curate your personal creative stream. Follow independent artists, ensembles, and institutions to see their latest compositions, works-in-progress, and releases.
+                      </p>
+                    </div>
+                    <div className="pt-2">
+                      <p className="text-xs font-bold text-cyan-700 mb-3">
+                        Sign In or Create Account to interact with the community.
+                      </p>
+                      <div className="flex items-center justify-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setActiveModal('login')}
+                          className="px-5 py-2.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs"
+                        >
+                          Sign In
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveModal('onboarding')}
+                          className="px-5 py-2.5 text-xs font-bold rounded-xl bg-cyan-500 hover:bg-cyan-400 text-neutral-950 shadow-md"
+                        >
+                          Create Account
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-neutral-850 bg-neutral-900/40 p-8 text-center">
-                    <Compass className="mx-auto h-9 w-9 text-neutral-600 mb-2" />
-                    <h3 className="font-display font-bold text-white text-base">
-                      No posts in your following feed yet
-                    </h3>
-                    <p className="text-xs text-neutral-400 mt-1 max-w-sm mx-auto">
-                      Follow creators below to see their releases, works-in-progress, and thoughts.
-                    </p>
-                    <button
-                      onClick={() => setFilterMode('all')}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-black hover:bg-cyan-400"
-                    >
-                      <span>Explore All Recent Posts</span>
-                    </button>
-                  </div>
-                )}
+                  /* Following Stream Sub-Filter */
+                  <div className="flex items-center justify-between pb-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm">👥</span>
+                      <span
+                        className={`text-xs font-bold ${
+                          isLoggedOut ? 'text-slate-700' : 'text-slate-700'
+                        }`}
+                      >
+                        Updates from {followedCreatorIds.length} creators you follow
+                      </span>
+                    </div>
 
-                <div>
-                  <h4 className="font-display font-bold text-white text-sm mb-4">
-                    Featured Creators to Follow
-                  </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {creators.slice(0, 4).map((c) => (
-                      <CreatorCard key={c.id} creator={c} />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {displayedPosts.map((post) => {
-                  const author = creators.find((c) => c.id === post.creatorId);
-                  const isLiked = likedPostIds.includes(post.id);
-                  const linkedCreation = creations.find((c) => c.id === post.creationId);
-
-                  if (!author) return null;
-
-                  return (
-                    <article
-                      key={post.id}
-                      className={`rounded-2xl border p-5 sm:p-6 space-y-4.5 transition-all duration-200 ${
+                    <div
+                      className={`flex items-center gap-1 p-1 rounded-xl border ${
                         isLoggedOut
-                          ? 'border-slate-200/90 bg-white shadow-sm hover:shadow-md hover:border-cyan-500/40 text-slate-900'
-                          : 'border-[#222838] bg-[#131722] shadow-xl shadow-black/40 hover:border-cyan-500/40 text-neutral-100 ring-1 ring-white/[0.04]'
+                          ? 'bg-slate-100 border-slate-200'
+                          : 'bg-slate-100 border-slate-200'
                       }`}
                     >
-                      {/* Author Header */}
-                      <div className="flex items-center justify-between">
-                        <div
-                          onClick={() => navigateToProfile(author.id)}
-                          className="flex items-center gap-3.5 cursor-pointer group"
-                        >
-                          <img
-                            src={author.avatar}
-                            alt={author.name}
-                            className={`h-13 w-13 rounded-2xl object-cover border-2 shadow-md transition-all shrink-0 group-hover:scale-105 ${
-                              isLoggedOut
-                                ? 'border-slate-200 group-hover:border-cyan-500'
-                                : 'border-neutral-700 group-hover:border-cyan-400'
-                            }`}
-                          />
-                          <div>
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span
-                                className={`font-display font-bold text-sm sm:text-base transition-colors ${
-                                  isLoggedOut
-                                    ? 'text-slate-900 group-hover:text-cyan-600'
-                                    : 'text-white group-hover:text-cyan-400'
-                                }`}
-                              >
-                                {author.artistName}
-                              </span>
-                              {author.verificationStatus === 'verified' && (
-                                <CheckCircle2 className="h-3.5 w-3.5 text-cyan-400 inline shrink-0" />
-                              )}
-                              <span className="text-neutral-500 text-[11px]">·</span>
-                              <span
-                                className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                                  isLoggedOut
-                                    ? 'bg-cyan-50 text-cyan-700 border border-cyan-200'
-                                    : 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
-                                }`}
-                              >
-                                {author.primaryCategory}
-                              </span>
-                            </div>
-                            <p
-                              className={`text-[11px] mt-0.5 ${
-                                isLoggedOut ? 'text-slate-500' : 'text-neutral-400'
-                              }`}
-                            >
-                              📍 {author.locality}, {author.region} · {new Date(post.createdAt).toLocaleDateString()}
-                            </p>
-                          </div>
-                        </div>
-
-                        {author.id !== activeProfile?.id && (
-                          <button
-                            onClick={() => {
-                              if (!currentUser) {
-                                setActiveModal('create-post');
-                                return;
-                              }
-                              toggleFollow(author.id);
-                            }}
-                            className={`text-xs font-semibold px-3 py-1 rounded-full border transition-all ${
-                              isFollowing(author.id)
-                                ? isLoggedOut
-                                  ? 'bg-slate-100 border-slate-300 text-slate-700'
-                                  : 'bg-neutral-800 border-neutral-700 text-neutral-300'
-                                : 'border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/10'
-                            }`}
-                          >
-                            {isFollowing(author.id) ? 'Following' : '+ Follow'}
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Post Text */}
-                      <p
-                        className={`text-sm sm:text-[15px] leading-relaxed font-normal ${
-                          isLoggedOut ? 'text-slate-800' : 'text-neutral-100'
+                      <button
+                        type="button"
+                        onClick={() => setFollowingSubFilter('all')}
+                        className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                          followingSubFilter === 'all'
+                            ? isLoggedOut
+                              ? 'bg-white text-slate-900 shadow-xs'
+                              : 'bg-white text-slate-900 shadow-xs'
+                            : isLoggedOut
+                            ? 'text-slate-500 hover:text-slate-900'
+                            : 'text-slate-500 hover:text-white'
                         }`}
                       >
-                        {post.text}
-                      </p>
-
-                      {/* Full-Width Post Image */}
-                      {post.mediaUrl && (
-                        <div
-                          className={`-mx-5 sm:-mx-6 overflow-hidden border-y transition-all ${
-                            isLoggedOut ? 'border-slate-200/90 bg-slate-100' : 'border-[#1e2536] bg-[#0c0f16]'
-                          }`}
-                        >
-                          <div
-                            className="relative group cursor-pointer"
-                            onClick={() => linkedCreation && setSelectedCreation(linkedCreation)}
-                          >
-                            <img
-                              src={post.mediaUrl}
-                              alt="Post media"
-                              className="w-full max-h-[560px] sm:max-h-[640px] object-cover hover:scale-[1.01] transition-transform duration-300"
-                            />
-                            {linkedCreation && linkedCreation.category === 'Music' && (
-                              <div className="absolute inset-0 flex items-center justify-center bg-black/35 group-hover:bg-black/25 transition-colors">
-                                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-cyan-500 text-neutral-950 shadow-2xl group-hover:scale-110 transition-transform">
-                                  <Play className="h-6 w-6 fill-current translate-x-0.5" />
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Linked Creation Release Bar (if attached) */}
-                      {linkedCreation && (
-                        <div
-                          onClick={() => setSelectedCreation(linkedCreation)}
-                          className={`cursor-pointer group flex items-center justify-between gap-3.5 rounded-xl border p-3.5 transition-all ${
-                            isLoggedOut
-                              ? 'border-slate-200 bg-slate-50/90 hover:border-cyan-500/40 hover:bg-slate-100/90 shadow-sm'
-                              : 'border-[#1e2536] bg-[#0c0f16] hover:border-cyan-500/40 hover:bg-[#10141e] shadow-inner'
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-400">
-                              <span>Creation Release</span>
-                              <span>·</span>
-                              <span>{linkedCreation.year}</span>
-                              <span>·</span>
-                              <span>{linkedCreation.style}</span>
-                            </div>
-                            <h4
-                              className={`font-display font-bold text-sm truncate transition-colors ${
-                                isLoggedOut
-                                  ? 'text-slate-900 group-hover:text-cyan-600'
-                                  : 'text-white group-hover:text-cyan-400'
-                              }`}
-                            >
-                              {linkedCreation.title}
-                            </h4>
-                            <p className={`text-xs line-clamp-1 mt-0.5 ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                              {linkedCreation.description}
-                            </p>
-                          </div>
-                          <span className="text-xs font-semibold text-cyan-400 shrink-0 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                            <span>View Work</span>
-                            <ArrowRight className="h-3 w-3" />
+                        All Followed
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFollowingSubFilter('saved')}
+                        className={`flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                          followingSubFilter === 'saved'
+                            ? isLoggedOut
+                              ? 'bg-white text-slate-900 shadow-xs'
+                              : 'bg-white text-slate-900 shadow-xs'
+                            : isLoggedOut
+                            ? 'text-slate-500 hover:text-slate-900'
+                            : 'text-slate-500 hover:text-white'
+                        }`}
+                      >
+                        <Bookmark className="h-3 w-3" />
+                        <span>Saved</span>
+                        {bookmarkedPostIds.length > 0 && (
+                          <span className="text-[10px] font-mono px-1 rounded-full bg-amber-400/20 text-amber-500 font-bold ml-1">
+                            {bookmarkedPostIds.length}
                           </span>
-                        </div>
-                      )}
-
-                      {/* Post Actions: Like, Comment, Reach, Share */}
-                      <div
-                        className={`flex items-center justify-between pt-3 border-t text-xs ${
-                          isLoggedOut ? 'border-slate-100 text-slate-500' : 'border-[#1e2536] text-neutral-400'
-                        }`}
-                      >
-                        <div className="flex items-center gap-4 sm:gap-6">
-                          {/* Likes Count */}
-                          <button
-                            onClick={() => {
-                              if (!currentUser) {
-                                setActiveModal('create-post');
-                                return;
-                              }
-                              toggleLikePost(post.id);
-                            }}
-                            className={`flex items-center gap-1.5 transition-colors ${
-                              isLiked ? 'text-rose-500 font-bold' : isLoggedOut ? 'hover:text-slate-900' : 'hover:text-white'
-                            }`}
-                            title={isLiked ? "Unlike post" : "Like post"}
-                          >
-                            <Heart className={`h-4 w-4 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
-                            <span className="font-mono tabular-nums font-semibold">{post.likesCount}</span>
-                          </button>
-
-                          {/* Comments Count */}
-                          <div className="flex items-center gap-1.5" title={`${post.commentsCount} comments`}>
-                            <MessageSquare className="h-4 w-4" />
-                            <span className="font-mono tabular-nums font-semibold">{post.commentsCount}</span>
-                          </div>
-
-                          {/* Reach Metric */}
-                          <div
-                            className="flex items-center gap-1.5 cursor-default group"
-                            title={`${(post.reachCount || 640).toLocaleString()} reach impressions on AO Wall`}
-                          >
-                            <Eye className="h-4 w-4 text-cyan-500/80 group-hover:text-cyan-400 transition-colors" />
-                            <span className="font-mono tabular-nums font-semibold text-inherit">
-                              {(post.reachCount || 640) >= 1000
-                                ? ((post.reachCount || 640) / 1000).toFixed(1) + 'k'
-                                : (post.reachCount || 640).toLocaleString()}
-                            </span>
-                            <span className="text-[11px] opacity-75 hidden sm:inline">{t('reach_label')}</span>
-                          </div>
-                        </div>
-
-                        {/* Action buttons right: Bookmark & Share */}
-                        <div className="flex items-center gap-1 sm:gap-2">
-                          {/* Bookmark Button */}
-                          <button
-                            onClick={() => {
-                              if (!currentUser) {
-                                setActiveModal('create-post');
-                                return;
-                              }
-                              toggleBookmarkPost(post.id);
-                            }}
-                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all ${
-                              isBookmarkedPost(post.id)
-                                ? 'text-amber-400 bg-amber-400/10 border border-amber-400/25 font-semibold'
-                                : isLoggedOut
-                                ? 'hover:text-slate-900 hover:bg-slate-100'
-                                : 'hover:text-white hover:bg-neutral-800/60'
-                            }`}
-                            title={
-                              isBookmarkedPost(post.id)
-                                ? 'Remove from saved bookmarks'
-                                : currentUser
-                                ? 'Bookmark post'
-                                : 'Log in to bookmark'
-                            }
-                          >
-                            <Bookmark
-                              className={`h-4 w-4 ${
-                                isBookmarkedPost(post.id) ? 'fill-amber-400 text-amber-400' : ''
-                              }`}
-                            />
-                            <span className="hidden sm:inline text-xs">
-                              {isBookmarkedPost(post.id) ? t('saved_button') : t('save_button')}
-                            </span>
-                          </button>
-
-                          {/* Share Button - Restrict to login/signup when logged out */}
-                          <button
-                            onClick={() => {
-                              if (!currentUser) {
-                                setActiveModal('create-post');
-                                return;
-                              }
-                              if (navigator.clipboard) {
-                                navigator.clipboard.writeText(window.location.href);
-                                showToast('Post link copied to clipboard');
-                              }
-                            }}
-                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-colors ${
-                              isLoggedOut
-                                ? 'hover:text-slate-900 hover:bg-slate-100'
-                                : 'hover:text-white hover:bg-neutral-800/60'
-                            }`}
-                            title={currentUser ? "Share post" : "Log in to share"}
-                          >
-                            <Share2 className="h-4 w-4" />
-                            <span className="hidden sm:inline text-xs">{t('share_button')}</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Comments List */}
-                      {post.comments && post.comments.length > 0 && (
-                        <div
-                          className={`space-y-2 pt-3 border-t ${
-                            isLoggedOut ? 'border-slate-100' : 'border-[#1e2536]'
-                          }`}
-                        >
-                          {post.comments.map((comment) => (
-                            <div key={comment.id} className="flex items-start gap-2.5 text-xs">
-                              <img
-                                src={comment.userAvatar}
-                                alt={comment.userName}
-                                className="h-7 w-7 rounded-lg object-cover mt-0.5 border border-inherit shrink-0"
-                              />
-                              <div
-                                className={`rounded-xl px-3.5 py-2.5 flex-1 ${
-                                  isLoggedOut
-                                    ? 'bg-slate-100 text-slate-800 border border-slate-200/70'
-                                    : 'bg-[#0c0f16] text-neutral-200 border border-[#1e2536]'
-                                }`}
-                              >
-                                <span
-                                  className={`font-semibold mr-2 ${
-                                    isLoggedOut ? 'text-slate-900' : 'text-white'
-                                  }`}
-                                >
-                                  {comment.userName}
-                                </span>
-                                <span className={isLoggedOut ? 'text-slate-700' : 'text-neutral-300'}>
-                                  {comment.text}
-                                </span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Add Comment input */}
-                      <div className="flex items-center gap-2 pt-1">
-                        <input
-                          type="text"
-                          value={commentInput[post.id] || ''}
-                          onChange={(e) =>
-                            setCommentInput({ ...commentInput, [post.id]: e.target.value })
-                          }
-                          onFocus={() => {
-                            if (!currentUser) {
-                              setActiveModal('create-post');
-                            }
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleCommentSubmit(post.id);
-                          }}
-                          placeholder={
-                            currentUser
-                              ? "Write a supportive comment or critique..."
-                              : "Log in or sign up to comment..."
-                          }
-                          className={`flex-1 rounded-xl border px-3.5 py-2 text-xs focus:outline-none transition-colors ${
-                            isLoggedOut
-                              ? 'border-slate-200 bg-slate-50 text-slate-900 placeholder-slate-400 focus:border-cyan-500'
-                              : 'border-[#1e2536] bg-[#0c0f16] text-white placeholder-neutral-500 focus:border-cyan-500'
-                          }`}
-                        />
-                        <button
-                          onClick={() => handleCommentSubmit(post.id)}
-                          className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-                            isLoggedOut
-                              ? 'bg-slate-200 hover:bg-slate-300 text-slate-800'
-                              : 'bg-[#1e2536] hover:bg-[#283248] text-neutral-200'
-                          }`}
-                        >
-                          Post
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
-          </div>
 
-          {/* Right Sidebar: Separate, Distinct Items */}
-          <div className="lg:col-span-4 space-y-6">
-            {/* Sidebar Item 1: Creators Near You */}
-            <div
-              className={`rounded-2xl border p-5 space-y-4 shadow-lg transition-all ${
-                isLoggedOut
-                  ? 'bg-white border-slate-200 shadow-slate-200/50'
-                  : 'bg-[#131722] border-[#222838] shadow-black/35 ring-1 ring-white/[0.03]'
-              }`}
-            >
-              <div className="flex items-center justify-between pb-3 border-b border-inherit">
-                <div>
-                  <h3
-                    className={`font-display font-bold text-sm ${
-                      isLoggedOut ? 'text-slate-900' : 'text-white'
-                    }`}
-                  >
-                    Creators Near You
-                  </h3>
-                  <p className={`text-[11px] mt-0.5 ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    {userLocality} · {userRegion}
-                  </p>
-                </div>
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
-                  <MapPin className="h-4 w-4" />
-                </div>
-              </div>
-
-              {/* Separated Individual Creator Cards */}
-              <div className="space-y-2.5">
-                {recommendedCreators.map((creator) => (
-                  <div
-                    key={creator.id}
-                    className={`rounded-xl border p-3 flex items-center justify-between gap-3 transition-all hover:border-cyan-500/40 hover:scale-[1.01] ${
-                      isLoggedOut
-                        ? 'bg-slate-50/80 border-slate-200/90 shadow-sm'
-                        : 'bg-[#0c0f16] border-[#1d2332] shadow-sm'
-                    }`}
-                  >
-                    {/* Creator Avatar & Info */}
-                    <div
-                      onClick={() => navigateToProfile(creator.id)}
-                      className="flex items-center gap-3 min-w-0 cursor-pointer group flex-1"
-                    >
-                      <div className="relative shrink-0">
-                        <img
-                          src={creator.avatar}
-                          alt={creator.name}
-                          className="h-11 w-11 rounded-xl object-cover border border-neutral-700/60 shadow-sm group-hover:scale-105 transition-transform"
-                        />
-                        {creator.tier === 'prime' && (
-                          <span className="absolute -bottom-1 -right-1 rounded-full bg-cyan-500 px-1 py-0.2 text-[8px] font-extrabold text-black">
-                            ★
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1 truncate">
-                          <h4
-                            className={`font-semibold text-xs truncate transition-colors ${
-                              isLoggedOut
-                                ? 'text-slate-900 group-hover:text-cyan-600'
-                                : 'text-white group-hover:text-cyan-400'
-                            }`}
-                          >
-                            {creator.artistName}
-                          </h4>
-                          {creator.verificationStatus === 'verified' && (
-                            <CheckCircle2 className="h-3 w-3 text-cyan-400 shrink-0" />
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 text-[10px] text-neutral-400 mt-0.5 truncate">
-                          <span className="text-cyan-400 font-medium">{creator.primaryCategory}</span>
-                          <span>•</span>
-                          <span className="truncate">{creator.locality}</span>
-                        </div>
-                      </div>
+              {/* Active Search Banner when wallSearchQuery is present */}
+              {wallSearchQuery && (
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-900 shadow-xs">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-100 text-cyan-700">
+                      <Search className="h-4 w-4" />
                     </div>
-
-                    {/* Quick Action Buttons */}
-                    {isLoggedOut ? (
-                      <button
-                        onClick={() => setActiveModal('login')}
-                        className="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-cyan-500/40 text-cyan-500 hover:bg-cyan-500/10 transition-all shrink-0"
-                        title="Sign in to follow"
-                      >
-                        + Follow
-                      </button>
-                    ) : (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          onClick={() => openChatWithCreator(creator.id)}
-                          className="p-1.5 rounded-lg border border-[#1d2332] bg-[#131722] hover:bg-[#1a2030] text-neutral-300 hover:text-cyan-300 transition-colors"
-                          title={`Message ${creator.artistName}`}
-                        >
-                          <MessageCircle className="h-3.5 w-3.5" />
-                        </button>
-
-                        <button
-                          onClick={() => toggleFollow(creator.id)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${
-                            isFollowing(creator.id)
-                              ? 'bg-[#1e2434] border-[#293246] text-neutral-300'
-                              : 'border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/10'
-                          }`}
-                        >
-                          {isFollowing(creator.id) ? 'Following' : '+ Follow'}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setCurrentView('discover')}
-                className={`w-full py-2 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 ${
-                  isLoggedOut
-                    ? 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                    : 'border-[#222838] hover:bg-[#181d2a] text-neutral-300 hover:text-white'
-                }`}
-              >
-                <span>Explore all creators in Discover</span>
-                <ArrowRight className="h-3 w-3" />
-              </button>
-            </div>
-
-            {/* Sidebar Item 2: Active Regional Circles */}
-            <div
-              className={`rounded-2xl border p-5 space-y-4 shadow-lg transition-all ${
-                isLoggedOut
-                  ? 'bg-white border-slate-200 shadow-slate-200/50'
-                  : 'bg-[#131722] border-[#222838] shadow-black/35 ring-1 ring-white/[0.03]'
-              }`}
-            >
-              <div className="flex items-center justify-between pb-3 border-b border-inherit">
-                <div>
-                  <h3
-                    className={`font-display font-bold text-sm ${
-                      isLoggedOut ? 'text-slate-900' : 'text-white'
-                    }`}
-                  >
-                    Active Regional Circles
-                  </h3>
-                  <p className={`text-[11px] mt-0.5 ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    {disciplineName} · {userDistrict}, {userState}, {userCountry}
-                  </p>
-                </div>
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
-                  <Users className="h-4 w-4" />
-                </div>
-              </div>
-
-              {/* Separated Individual Circle Cards */}
-              <div className="space-y-2.5">
-                {displayedRegionalCircles.map((circle) => (
-                  <div
-                    key={circle.id}
-                    onClick={() => navigateToCircle(circle.id, circle)}
-                    className={`cursor-pointer group flex items-center justify-between p-3 rounded-xl border transition-all hover:scale-[1.01] ${
-                      isLoggedOut
-                        ? 'bg-slate-50/80 border-slate-200/90 hover:border-cyan-500/40 shadow-sm'
-                        : 'bg-[#0c0f16] border-[#1d2332] hover:border-cyan-500/40 hover:bg-[#10141e] shadow-sm'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1 pr-2">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span
-                          className={`text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-md font-semibold ${
-                            circle.levelLabel === 'India (Default)'
-                              ? 'bg-cyan-500/10 text-cyan-500 border border-cyan-500/20'
-                              : circle.levelLabel === 'State Circle'
-                              ? 'bg-violet-500/10 text-violet-500 border border-violet-500/20'
-                              : circle.levelLabel === 'District Circle'
-                              ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
-                              : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
-                          }`}
-                        >
-                          {circle.levelLabel}
-                        </span>
-                      </div>
-                      <h4
-                        className={`font-semibold text-xs truncate transition-colors ${
-                          isLoggedOut ? 'text-slate-900 group-hover:text-cyan-600' : 'text-white group-hover:text-cyan-400'
-                        }`}
-                      >
-                        {circle.name}
-                      </h4>
-                      <p className={`text-[10px] mt-0.5 truncate ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                        {circle.memberCount.toLocaleString()} creators · <span className="text-cyan-400 font-medium">{circle.category}</span>
-                      </p>
+                    <div className="min-w-0 text-xs">
+                      <span>Searching current wall for </span>
+                      <span className="font-bold text-slate-900 underline">"{wallSearchQuery}"</span>
+                      <span className="text-cyan-700 ml-1.5 font-mono font-semibold">
+                        ({displayedPosts.length} {displayedPosts.length === 1 ? 'post' : 'posts'} found)
+                      </span>
                     </div>
-                    <ArrowRight className="h-3.5 w-3.5 text-neutral-400 group-hover:translate-x-1 group-hover:text-cyan-400 transition-all shrink-0" />
                   </div>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setCurrentView('circles')}
-                className={`w-full py-2 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 ${
-                  isLoggedOut
-                    ? 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                    : 'border-[#222838] hover:bg-[#181d2a] text-neutral-300 hover:text-white'
-                }`}
-              >
-                <span>Browse all regional circles</span>
-                <ArrowRight className="h-3 w-3" />
-              </button>
-            </div>
-
-            {/* Sidebar Item 3: Filter AO Wall by Discipline */}
-            <div
-              className={`rounded-2xl border p-5 space-y-3.5 shadow-lg transition-all ${
-                isLoggedOut
-                  ? 'bg-white border-slate-200 shadow-slate-200/50'
-                  : 'bg-[#131722] border-[#222838] shadow-black/35 ring-1 ring-white/[0.03]'
-              }`}
-            >
-              <div className="flex items-center justify-between pb-2 border-b border-inherit">
-                <div className="flex items-center gap-2">
-                  <Flame className="h-4 w-4 text-amber-400" />
-                  <h3
-                    className={`font-display font-bold text-sm ${
-                      isLoggedOut ? 'text-slate-900' : 'text-white'
-                    }`}
-                  >
-                    Disciplines on AO Wall
-                  </h3>
-                </div>
-                {wallSearchQuery && (
                   <button
+                    type="button"
                     onClick={() => setWallSearchQuery('')}
-                    className="text-[10px] font-semibold text-cyan-400 hover:underline"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 transition-colors shrink-0 shadow-xs"
                   >
-                    Clear Filter
+                    <X className="h-3.5 w-3.5" />
+                    <span>Clear</span>
                   </button>
-                )}
-              </div>
+                </div>
+              )}
 
-              {/* Separated Discipline Filter Pills */}
-              <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1">
-                {[
-                  'Music',
-                  'Visual Art',
-                  'Photography',
-                  'Writing',
-                  'Dance',
-                  'Film',
-                  'Digital/IT',
-                  'Content Creator',
-                  'Makup Artist',
-                  'Cheff',
-                  'Theatre',
-                  'Craft',
-                  'Design',
-                  'Other',
-                ].map((category) => {
-                  const isSelected = wallSearchQuery.toLowerCase() === category.toLowerCase();
-                  return (
-                    <button
-                      key={category}
-                      onClick={() => setWallSearchQuery(isSelected ? '' : category)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
-                        isSelected
-                          ? 'bg-cyan-500 text-neutral-950 border-cyan-400 shadow-md shadow-cyan-500/20'
-                          : isLoggedOut
-                          ? 'bg-slate-100 hover:bg-cyan-50 hover:text-cyan-700 border-slate-200 text-slate-700'
-                          : 'bg-[#0c0f16] hover:bg-[#161c28] hover:text-cyan-300 border-[#1d2332] text-neutral-300'
-                      }`}
-                    >
-                      {category}
-                    </button>
-                  );
-                })}
-              </div>
+              {renderPostsList(displayedPosts)}
             </div>
 
-            {/* Sidebar Item 4: AO Wall Creator Tips */}
-            <div
-              className={`rounded-2xl border p-4.5 space-y-2.5 shadow-lg transition-all ${
-                isLoggedOut
-                  ? 'bg-cyan-50/50 border-cyan-200 text-slate-800'
-                  : 'bg-[#131722]/80 border-[#222838] text-neutral-300'
-              }`}
-            >
-              <div className="flex items-center gap-2 text-cyan-400">
-                <Lightbulb className="h-4 w-4" />
-                <span className="font-display font-bold text-xs uppercase tracking-wider">
-                  AO Wall Creator Guide
-                </span>
+            {/* Right Sidebar (4 cols) */}
+            <div className="lg:col-span-4 space-y-6">
+              <CreatorsNearYouWidget
+                creators={creators}
+                recommendedCreators={recommendedCreators}
+                currentUser={currentUser}
+                userLocality={userLocality}
+                userRegion={userRegion}
+                activeProfile={activeProfile}
+                setActiveModal={setActiveModal}
+                showToast={showToast}
+                navigateToProfile={navigateToProfile}
+                openChatWithCreator={openChatWithCreator}
+                toggleFollow={toggleFollow}
+                isFollowing={isFollowing}
+                setCurrentView={setCurrentView}
+              />
+
+              {/* Active Regional Circles */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm transition-all text-slate-900">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <div>
+                    <h3 className="font-display font-bold text-sm text-slate-900">
+                      Active Regional Circles
+                    </h3>
+                    <p className="text-[11px] mt-0.5 text-slate-500">
+                      {disciplineName} · {userDistrict}, {userState}
+                    </p>
+                  </div>
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-600">
+                    <Users className="h-4 w-4" />
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {displayedRegionalCircles.length === 0 ? (
+                    <div className="p-4 text-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">
+                      No active regional circles yet
+                    </div>
+                  ) : (
+                    displayedRegionalCircles.map((circle) => (
+                      <div
+                        key={circle.id}
+                        onClick={() => navigateToCircle(circle.id, circle)}
+                        className="cursor-pointer group flex items-center justify-between p-3 rounded-xl border border-slate-200/90 bg-slate-50/80 hover:border-cyan-500/40 hover:bg-white transition-all shadow-xs"
+                      >
+                        <div className="min-w-0 flex-1 pr-2">
+                          <div className="flex items-center gap-1.5 mb-1">
+                            <span
+                              className={`text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-md font-semibold ${
+                                circle.levelLabel === 'India (Default)'
+                                  ? 'bg-cyan-50 text-cyan-700 border border-cyan-200'
+                                  : circle.levelLabel === 'State Circle'
+                                  ? 'bg-violet-50 text-violet-700 border border-violet-200'
+                                  : circle.levelLabel === 'District Circle'
+                                  ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              }`}
+                            >
+                              {circle.levelLabel}
+                            </span>
+                          </div>
+                          <h4 className="font-semibold text-xs truncate transition-colors text-slate-900 group-hover:text-cyan-600">
+                            {circle.name}
+                          </h4>
+                          <p className="text-[10px] mt-0.5 truncate text-slate-500">
+                            {circle.memberCount.toLocaleString()} creators · <span className="text-cyan-600 font-medium">{circle.category}</span>
+                          </p>
+                        </div>
+                        <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:translate-x-1 group-hover:text-cyan-600 transition-all shrink-0" />
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setCurrentView('circles')}
+                  className="w-full py-2 rounded-xl text-xs font-semibold border border-slate-200 hover:bg-slate-50 text-slate-700 transition-all flex items-center justify-center gap-1.5 shadow-xs"
+                >
+                  <span>Browse all regional circles</span>
+                  <ArrowRight className="h-3 w-3" />
+                </button>
               </div>
-              <p className={`text-xs leading-relaxed ${isLoggedOut ? 'text-slate-600' : 'text-neutral-400'}`}>
-                Share works-in-progress, raw rehearsal clips, or release announcements. Link your creations directly to build a permanent studio archive.
-              </p>
+
+              {/* AO Wall Navigation Guide */}
+              <div className="rounded-2xl border border-cyan-200 bg-cyan-50/50 p-4.5 space-y-2.5 shadow-sm text-slate-800 transition-all">
+                <div className="flex items-center gap-2 text-cyan-700">
+                  <Sparkles className="h-4 w-4" />
+                  <span className="font-display font-bold text-xs uppercase tracking-wider">
+                    AO Wall Navigation Guide
+                  </span>
+                </div>
+                <ul className="text-xs space-y-1.5 leading-relaxed text-slate-600">
+                  <li>
+                    <strong className="text-slate-900">🌍 Global AO Wall:</strong> Public discovery stream showcasing releases, events & announcements across India.
+                  </li>
+                  <li>
+                    <strong className="text-slate-900">⭕ Circles AO Wall:</strong> Regional community posts with dedicated side panel filters.
+                  </li>
+                  <li>
+                    <strong className="text-slate-900">👥 Following AO Wall:</strong> Private stream of creators you follow and your saved bookmarks.
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -32,6 +32,7 @@ import { INITIAL_COLLECTIONS } from '../data/initialCollections';
 import { getTranslation, SUPPORTED_LANGUAGES } from '../translations/languages';
 import {
   generate3RegionalCircles,
+  generateRegionalCirclesForUser,
   getCreatorRegionalCircles,
   RegionalCircle,
 } from '../utils/circleUtils';
@@ -73,6 +74,7 @@ interface AppContextType {
   switchUserPersona: (type: 'ravi' | 'ashwini' | 'new' | 'admin' | 'guest') => void;
   isAdmin: boolean;
   setIsAdmin: (val: boolean) => void;
+  isArtExplorer: boolean;
 
   // Data collections
   creators: CreatorProfile[];
@@ -121,6 +123,7 @@ interface AppContextType {
   reviewVerification: (id: string, status: VerificationStatus) => void;
   upgradeToPrime: (profileId: string) => void;
   downgradeToBasic: (profileId: string) => void;
+  updateCreatorProfile: (profileId: string, updates: Partial<CreatorProfile>) => void;
   completeOnboarding: (data: {
     name: string;
     artistName?: string;
@@ -183,45 +186,48 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+// One-time clean wipe of legacy cached user data to ensure 100% empty state application
+if (typeof window !== 'undefined') {
+  const CLEAN_FLAG = 'artistocean_clean_empty_state_v2';
+  if (localStorage.getItem(CLEAN_FLAG) !== 'true') {
+    localStorage.clear();
+    localStorage.setItem(CLEAN_FLAG, 'true');
+  }
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Load from localStorage or defaults
   const [creators, setCreators] = useState<CreatorProfile[]>(() => {
     const saved = localStorage.getItem('artistocean_creators');
-    if (!saved) return INITIAL_CREATORS;
-    try {
-      const parsed: CreatorProfile[] = JSON.parse(saved);
-      const merged = [...parsed];
-      for (const ic of INITIAL_CREATORS) {
-        if (!merged.some((c) => c.id === ic.id)) {
-          merged.push(ic);
-        }
-      }
-      return merged;
-    } catch {
-      return INITIAL_CREATORS;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {}
     }
+    return INITIAL_CREATORS;
   });
 
   const [creations, setCreations] = useState<Creation[]>(() => {
     const saved = localStorage.getItem('artistocean_creations');
-    return saved ? JSON.parse(saved) : INITIAL_CREATIONS;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {}
+    }
+    return INITIAL_CREATIONS;
   });
 
   const [posts, setPosts] = useState<Post[]>(() => {
     const saved = localStorage.getItem('artistocean_posts');
-    if (!saved) return INITIAL_POSTS;
-    try {
-      const parsed: Post[] = JSON.parse(saved);
-      const merged = [...parsed];
-      for (const ip of INITIAL_POSTS) {
-        if (!merged.some((p) => p.id === ip.id)) {
-          merged.push(ip);
-        }
-      }
-      return merged;
-    } catch {
-      return INITIAL_POSTS;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {}
     }
+    return INITIAL_POSTS;
   });
 
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>(() => {
@@ -236,15 +242,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [circles, setCircles] = useState<Circle[]>(() => {
     const saved = localStorage.getItem('artistocean_circles');
-    const base: Circle[] = saved ? JSON.parse(saved) : INITIAL_CIRCLES;
-    const initialRegionalCircles = INITIAL_CREATORS.flatMap((cr) => getCreatorRegionalCircles(cr));
-    const merged = [...base];
-    for (const rc of initialRegionalCircles) {
-      if (!merged.some((c) => c.id === rc.id)) {
-        merged.push(rc);
-      }
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {}
     }
-    return merged;
+    return INITIAL_CIRCLES;
   });
 
   const [verifications, setVerifications] = useState<VerificationApplication[]>(() => {
@@ -258,8 +262,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [followedCreatorIds, setFollowedCreatorIds] = useState<string[]>(() => {
+    const savedUser = localStorage.getItem('artistocean_current_user');
+    if (!savedUser) return [];
     const saved = localStorage.getItem('artistocean_followed');
-    return saved ? JSON.parse(saved) : ['creator-ananya', 'creator-vikram'];
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [joinedCircleIds, setJoinedCircleIds] = useState<string[]>(() => {
@@ -267,20 +273,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length === 3) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       } catch (e) {
         // fallback
       }
     }
-    const raviCircles = getCreatorRegionalCircles(INITIAL_CREATORS[0]).map((c) => c.id);
-    return raviCircles;
+    return [];
   });
 
-  const [likedPostIds, setLikedPostIds] = useState<string[]>(['post-1']);
-  const [likedCreationIds, setLikedCreationIds] = useState<string[]>(['creation-1']);
+  const [likedPostIds, setLikedPostIds] = useState<string[]>([]);
+  const [likedCreationIds, setLikedCreationIds] = useState<string[]>([]);
   const [bookmarkedPostIds, setBookmarkedPostIds] = useState<string[]>(() => {
     const saved = localStorage.getItem('artistocean_bookmarked_posts');
-    return saved ? JSON.parse(saved) : ['post-2'];
+    return saved ? JSON.parse(saved) : [];
   });
 
   // Art Explorer state
@@ -291,12 +296,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [attendingEventIds, setAttendingEventIds] = useState<string[]>(() => {
     const saved = localStorage.getItem('artistocean_attending_events');
-    return saved ? JSON.parse(saved) : ['event-1', 'event-2'];
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [savedCreationIds, setSavedCreationIds] = useState<string[]>(() => {
     const saved = localStorage.getItem('artistocean_saved_creations');
-    return saved ? JSON.parse(saved) : ['creation-1', 'creation-2', 'creation-3'];
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [userCollections, setUserCollections] = useState<ArtCollection[]>(() => {
@@ -309,45 +314,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeConversationId, setActiveConversationId] = useState('admin');
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => {
     const saved = localStorage.getItem('artistocean_chat_messages');
-    if (saved) return JSON.parse(saved);
-    return [
-      {
-        id: 'msg-admin-1',
-        conversationId: 'admin',
-        senderId: 'admin',
-        senderName: 'Artistocean Concierge & Admin',
-        senderAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80',
-        text: 'Welcome to Artistocean! I am the platform Concierge & Support Admin. How can I help you today? You can ask about verification for your profile, upgrading to Prime, circle creation, or discovering local artists.',
-        timestamp: '2024-05-12T10:00:00Z',
-        role: 'assistant',
-      },
-      {
-        id: 'msg-ananya-1',
-        conversationId: 'creator-ananya',
-        senderId: 'creator-ananya',
-        senderName: 'Ananya Studio',
-        senderAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
-        text: "Namaste! Thank you for following my studio. I'm currently working on a series of monsoon tram watercolors in Kolkata. What artistic mediums or projects are you currently exploring?",
-        timestamp: '2024-05-12T11:30:00Z',
-        role: 'assistant',
-      },
-      {
-        id: 'msg-ravi-1',
-        conversationId: 'creator-ravi',
-        senderId: 'creator-ravi',
-        senderName: 'Ravispalette',
-        senderAvatar: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
-        text: "Hey! Glad you're tuned into the music. We just finished recording 'Rukkamma' with live street percussionists here in Bengaluru. Let me know what you think of the rhythm, or if you're working on any acoustic compositions yourself!",
-        timestamp: '2024-05-12T12:15:00Z',
-        role: 'assistant',
-      },
-    ];
+    return saved ? JSON.parse(saved) : [];
   });
   const [isChatLoading, setIsChatLoading] = useState(false);
 
   // Navigation state
-  const [currentView, setCurrentView] = useState<ViewType>('home');
-  const [selectedCreatorId, setSelectedCreatorId] = useState<string>('creator-ravi');
+  const [currentView, setCurrentView] = useState<ViewType>('landing');
+  const [selectedCreatorId, setSelectedCreatorId] = useState<string>('');
   const [selectedCircleId, setSelectedCircleId] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [selectedCreation, setSelectedCreation] = useState<Creation | null>(null);
@@ -454,6 +427,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [activeProfile?.id]);
 
   const navigateToProfile = (creatorId: string) => {
+    if (!currentUser) {
+      setActiveModal('login');
+      showToast('Please sign in or create an account to view artist profiles.');
+      return;
+    }
     setSelectedCreatorId(creatorId);
     setCurrentView('profile');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -473,9 +451,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const isFollowing = (creatorId: string) => followedCreatorIds.includes(creatorId);
+  const isFollowing = (creatorId: string) => {
+    if (!currentUser) return false;
+    return followedCreatorIds.includes(creatorId);
+  };
 
   const toggleFollow = (creatorId: string) => {
+    if (!currentUser) {
+      setActiveModal('login');
+      showToast('Please sign in or create an account to follow artists.');
+      return;
+    }
     const isNowFollowing = !followedCreatorIds.includes(creatorId);
     setFollowedCreatorIds((prev) =>
       isNowFollowing ? [...prev, creatorId] : prev.filter((id) => id !== creatorId)
@@ -784,17 +770,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const upgradeToPrime = (profileId: string) => {
-    setCreators((prev) =>
-      prev.map((c) => (c.id === profileId ? { ...c, tier: 'prime' } : c))
-    );
-    showToast('Upgraded to Prime Artist tier! All features unlocked.');
+    setCreators((prev) => {
+      const updated = prev.map((c) => (c.id === profileId ? { ...c, tier: 'prime' as const } : c));
+      try {
+        localStorage.setItem('artistocean_creators', JSON.stringify(updated));
+      } catch (e) {
+        // fallback
+      }
+      return updated;
+    });
+    showToast('🎉 Upgraded to Prime Plan! Prime Seal and all patron features unlocked.');
   };
 
   const downgradeToBasic = (profileId: string) => {
-    setCreators((prev) =>
-      prev.map((c) => (c.id === profileId ? { ...c, tier: 'basic' } : c))
-    );
-    showToast('Changed tier to Basic');
+    setCreators((prev) => {
+      const updated = prev.map((c) => (c.id === profileId ? { ...c, tier: 'basic' as const } : c));
+      try {
+        localStorage.setItem('artistocean_creators', JSON.stringify(updated));
+      } catch (e) {
+        // fallback
+      }
+      return updated;
+    });
+    showToast('Plan set to Basic. Basic Seal active.');
+  };
+
+  const updateCreatorProfile = (profileId: string, updates: Partial<CreatorProfile>) => {
+    setCreators((prev) => {
+      const updated = prev.map((c) => (c.id === profileId ? { ...c, ...updates } : c));
+      try {
+        localStorage.setItem('artistocean_creators', JSON.stringify(updated));
+      } catch (e) {
+        // fallback
+      }
+      return updated;
+    });
+    if (activeProfile?.id === profileId) {
+      if (updates.name || updates.email) {
+        setCurrentUser((prev) =>
+          prev ? { ...prev, name: updates.name || prev.name, email: updates.email || prev.email } : prev
+        );
+      }
+    }
+    showToast('Profile information updated successfully!');
   };
 
   // Helper to determine or auto-generate relevant networks
@@ -917,6 +935,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       userType: data.userType,
       profileType: data.profileType,
       gender: data.gender,
+      email: data.email,
       mobileNumber: data.mobileNumber,
       country: data.country,
       state: data.state,
@@ -1006,10 +1025,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setNetworks([...networks, ...newNetworksToAdd]);
     }
 
-    // Auto-generate the 3 mandatory regional circles (Country, State, District)
-    // as a permutation & combination for the new profile's discipline and location
-    const newRegionalCircles = generate3RegionalCircles({
-      category: data.primaryCategory,
+    // Auto-generate regional circles:
+    // If Art Explorer: generates 3 circles per discipline (1 Indian, 1 State, 1 District).
+    // E.g. 1 discipline = 3 circles, 3 disciplines = 9 circles.
+    // If Art Student or Professional Artist: strictly 3 circles for the single discipline.
+    const effectiveCategories =
+      data.userType === 'Art Explorer' && data.categories && data.categories.length > 0
+        ? data.categories
+        : [data.primaryCategory];
+
+    const newRegionalCircles = generateRegionalCirclesForUser({
+      categories: effectiveCategories,
+      userType: data.userType,
       artStyle: data.artStyle,
       country: data.country,
       state: data.state,
@@ -1027,7 +1054,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return toAdd.length > 0 ? [...toAdd, ...prev] : prev;
     });
 
-    // Auto-join creator strictly to their 3 regional circles (Country, State, District)
+    // Auto-join creator to their regional circles:
+    // - 3 circles per discipline for Art Explorer (e.g. 9 circles for 3 disciplines)
+    // - 3 circles for Art Student or Professional Artist
     setJoinedCircleIds(newCircleIds);
     localStorage.setItem('artistocean_joined_circles', JSON.stringify(newCircleIds));
 
@@ -1045,17 +1074,77 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const switchUserPersona = (type: 'ravi' | 'ashwini' | 'new' | 'admin' | 'guest') => {
     if (type === 'ravi') {
-      setCurrentUser(CURRENT_USER);
+      const raviProfile: CreatorProfile = {
+        id: 'creator-ravi',
+        userId: 'user-ravi',
+        name: 'Ravi Shankar V.',
+        artistName: 'Ravispalette',
+        avatar: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+        bio: 'Music Composer & Lyricist rooted in Bengaluru.',
+        experienceYears: 8,
+        primaryCategory: 'Music',
+        categories: ['Music'],
+        artStyle: 'Kannada Folk / Fusion',
+        creatorType: 'independent',
+        userType: 'Professional Artist',
+        profileType: 'Individual',
+        country: 'India',
+        state: 'Karnataka',
+        district: 'Bangalore',
+        region: 'Karnataka',
+        locality: 'Bangalore',
+        tier: 'basic',
+        verificationStatus: 'verified',
+        isFeatured: true,
+        joinedAt: '2024-01-01',
+        stats: { followersCount: 0, followingCount: 0, creationsCount: 0, profileViews: 0 },
+      };
+      if (!creators.some((c) => c.id === 'creator-ravi')) {
+        setCreators((prev) => [raviProfile, ...prev]);
+      }
+      setCurrentUser({
+        id: 'user-ravi',
+        name: 'Ravi Shankar V.',
+        email: 'ravispalett@gmail.com',
+        isAdmin: false,
+        profileId: 'creator-ravi',
+      });
       setSelectedCreatorId('creator-ravi');
-      const raviCircles = getCreatorRegionalCircles(INITIAL_CREATORS[0]).map((c) => c.id);
+      const raviCircles = getCreatorRegionalCircles(raviProfile).map((c) => c.id);
       setJoinedCircleIds(raviCircles);
       localStorage.setItem('artistocean_joined_circles', JSON.stringify(raviCircles));
       setIsAdmin(false);
       showToast('Switched to Ravi Shankar V. (Ravispalette)');
     } else if (type === 'ashwini') {
-      const ashwiniProfile = creators.find((c) => c.id === 'creator-ashwini') || INITIAL_CREATORS.find((c) => c.id === 'creator-ashwini')!;
+      const ashwiniProfile: CreatorProfile = {
+        id: 'creator-ashwini',
+        userId: 'user-ashwini',
+        name: 'Ashwini H.S.',
+        artistName: 'Ashwini H.S.',
+        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+        bio: 'Art enthusiast, gallery patron & heritage collector exploring contemporary Indian visual arts.',
+        experienceYears: 5,
+        primaryCategory: 'Visual Art',
+        categories: ['Visual Art', 'Music', 'Photography'],
+        artStyle: 'Patron Mode',
+        creatorType: 'independent',
+        userType: 'Art Explorer',
+        profileType: 'Individual',
+        gender: 'Female',
+        email: 'ashwini@artistocean.com',
+        country: 'India',
+        state: 'Karnataka',
+        district: 'Bengaluru',
+        region: 'Karnataka',
+        locality: 'Bengaluru',
+        tier: 'basic',
+        verificationStatus: 'verified',
+        isFeatured: true,
+        joinedAt: '2024-01-01',
+        stats: { followersCount: 0, followingCount: 0, creationsCount: 0, profileViews: 0 },
+      };
       if (!creators.some((c) => c.id === 'creator-ashwini')) {
-        setCreators([ashwiniProfile, ...creators]);
+        setCreators((prev) => [ashwiniProfile, ...prev]);
       }
       setCurrentUser({
         id: 'user-ashwini',
@@ -1085,9 +1174,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } else if (type === 'guest') {
       setCurrentUser(null);
       setIsAdmin(false);
+      setSelectedCreatorId('');
       setCurrentView('landing');
       setActiveModal(null);
-      showToast('Signed out (Browsing as Guest)');
+      setFollowedCreatorIds([]);
+      localStorage.removeItem('artistocean_followed');
+      showToast('Logged out to guest view');
     } else if (type === 'new') {
       // Trigger onboarding modal
       setActiveModal('onboarding');
@@ -1239,12 +1331,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCircles(INITIAL_CIRCLES);
     setVerifications(INITIAL_VERIFICATIONS);
     setCurrentUser(CURRENT_USER);
-    setSelectedCreatorId('creator-ravi');
-    setCurrentView('home');
+    setSelectedCreatorId('');
+    setCurrentView('landing');
     setIsAdmin(false);
     setIsChatOpen(false);
     showToast('Reset to default initial data');
   };
+
+  const isArtExplorer =
+    currentUser?.profileId === 'creator-ashwini' ||
+    currentUser?.email === 'ashwini@artistocean.com' ||
+    activeProfile?.userType === 'Art Explorer' ||
+    activeProfile?.id === 'creator-ashwini' ||
+    selectedCreatorId === 'creator-ashwini' ||
+    creators.find((c) => c.id === currentUser?.profileId)?.userType === 'Art Explorer' ||
+    creators.find((c) => c.id === selectedCreatorId)?.userType === 'Art Explorer' ||
+    false;
 
   return (
     <AppContext.Provider
@@ -1266,6 +1368,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         switchUserPersona,
         isAdmin,
         setIsAdmin,
+        isArtExplorer,
         creators,
         creations,
         posts,
@@ -1308,6 +1411,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         reviewVerification,
         upgradeToPrime,
         downgradeToBasic,
+        updateCreatorProfile,
         completeOnboarding,
         toggleFeatureCreator,
         toggleSuspendCreator,

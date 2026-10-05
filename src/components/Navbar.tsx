@@ -21,6 +21,7 @@ import {
 import { HeaderSearchBar } from './HeaderSearchBar';
 import { SUPPORTED_LANGUAGES } from '../translations/languages';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
+import { MembershipSeal } from './seals/MembershipSeal';
 
 export const Navbar: React.FC = () => {
   const {
@@ -38,6 +39,9 @@ export const Navbar: React.FC = () => {
     currentLanguage,
     setLanguage,
     t,
+    creators,
+    selectedCreatorId,
+    isArtExplorer,
   } = useApp();
 
   const [isPersonaMenuOpen, setIsPersonaMenuOpen] = useState(false);
@@ -45,6 +49,10 @@ export const Navbar: React.FC = () => {
   const langMenuRef = useRef<HTMLDivElement>(null);
 
   const isLoggedOut = !currentUser;
+
+  // Use light logged out state menu styling and items for logged out visitors and Art Explorer
+  const useLoggedOutMenu = isLoggedOut || isArtExplorer;
+
   const activeLang = SUPPORTED_LANGUAGES.find((l) => l.code === currentLanguage) || SUPPORTED_LANGUAGES[0];
 
   // Click outside listener for language menu
@@ -61,9 +69,9 @@ export const Navbar: React.FC = () => {
   return (
     <header
       className={`sticky top-0 z-40 w-full border-b backdrop-blur-md transition-colors duration-300 ${
-        isLoggedOut ? 'border-slate-200 text-slate-800' : 'border-neutral-800 text-neutral-100'
+        useLoggedOutMenu ? 'border-slate-200 text-slate-800' : 'border-neutral-800 text-neutral-100'
       }`}
-      style={{ backgroundColor: isLoggedOut ? 'rgba(255, 255, 255, 0.92)' : 'rgba(11, 12, 14, 0.92)' }}
+      style={{ backgroundColor: useLoggedOutMenu ? 'rgba(255, 255, 255, 0.92)' : 'rgba(11, 12, 14, 0.92)' }}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Zone 1: Artist Ocean Brand Logo to reach main screen */}
@@ -75,7 +83,7 @@ export const Navbar: React.FC = () => {
             aria-label="Artistocean Home"
           >
             <ArtistOceanLogo
-              isDark={!isLoggedOut}
+              isDark={!useLoggedOutMenu}
               size="md"
               showText={true}
             />
@@ -89,8 +97,8 @@ export const Navbar: React.FC = () => {
               onClick={() => setCurrentView('landing')}
               className={`transition-colors flex items-center gap-1.5 ${
                 currentView === 'landing'
-                  ? isLoggedOut ? 'text-cyan-600 font-semibold' : 'text-cyan-400 font-semibold'
-                  : isLoggedOut ? 'text-slate-600 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
+                  ? useLoggedOutMenu ? 'text-cyan-600 font-semibold' : 'text-cyan-400 font-semibold'
+                  : useLoggedOutMenu ? 'text-slate-600 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
               }`}
               title="Reach Main Screen"
             >
@@ -102,8 +110,8 @@ export const Navbar: React.FC = () => {
               onClick={() => setCurrentView('home')}
               className={`transition-colors flex items-center gap-1.5 ${
                 currentView === 'home'
-                  ? isLoggedOut ? 'text-cyan-600 font-semibold' : 'text-cyan-400 font-semibold'
-                  : isLoggedOut ? 'text-slate-600 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
+                  ? useLoggedOutMenu ? 'text-cyan-600 font-semibold' : 'text-cyan-400 font-semibold'
+                  : useLoggedOutMenu ? 'text-slate-600 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
               }`}
               title="View AO Wall"
             >
@@ -111,20 +119,47 @@ export const Navbar: React.FC = () => {
               {t('nav_wall')}
             </button>
 
+            {/* Profile link shown only when logged in */}
             {!isLoggedOut && (
-              <>
-                <button
-                  onClick={() => setCurrentView('discover')}
-                  className={`transition-colors flex items-center gap-1.5 ${
-                    currentView === 'discover'
-                      ? 'text-cyan-400 font-semibold'
-                      : 'text-neutral-400 hover:text-white'
-                  }`}
-                >
-                  <Compass className="h-4 w-4" />
-                  {t('nav_discover')}
-                </button>
+              <button
+                onClick={() => {
+                  if (currentUser?.profileId) {
+                    navigateToProfile(currentUser.profileId);
+                  } else if (activeProfile?.id) {
+                    navigateToProfile(activeProfile.id);
+                  } else if (selectedCreatorId) {
+                    navigateToProfile(selectedCreatorId);
+                  } else {
+                    navigateToProfile('creator-ashwini');
+                  }
+                }}
+                className={`transition-colors flex items-center gap-1.5 ${
+                  currentView === 'profile' && !isAdmin
+                    ? useLoggedOutMenu ? 'text-cyan-600 font-semibold' : 'text-cyan-400 font-semibold'
+                    : useLoggedOutMenu ? 'text-slate-600 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
+                }`}
+                title="View Profile"
+              >
+                <User className="h-4 w-4" />
+                {t('nav_profile')}
+              </button>
+            )}
 
+            <button
+              onClick={() => setCurrentView('discover')}
+              className={`transition-colors flex items-center gap-1.5 ${
+                currentView === 'discover'
+                  ? useLoggedOutMenu ? 'text-cyan-600 font-semibold' : 'text-cyan-400 font-semibold'
+                  : useLoggedOutMenu ? 'text-slate-600 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
+              }`}
+              title="Explore Artists"
+            >
+              <Compass className="h-4 w-4" />
+              {t('nav_discover')}
+            </button>
+
+            {!useLoggedOutMenu && (
+              <>
                 <button
                   onClick={() => setCurrentView('circles')}
                   className={`transition-colors flex items-center gap-1.5 ${
@@ -136,20 +171,6 @@ export const Navbar: React.FC = () => {
                   <Users className="h-4 w-4" />
                   {t('nav_circles')}
                 </button>
-
-                {activeProfile && (
-                  <button
-                    onClick={() => navigateToProfile(activeProfile.id)}
-                    className={`transition-colors flex items-center gap-1.5 ${
-                      currentView === 'profile' && !isAdmin
-                        ? 'text-cyan-400 font-semibold'
-                        : 'text-neutral-400 hover:text-white'
-                    }`}
-                  >
-                    <User className="h-4 w-4" />
-                    {t('nav_profile')}
-                  </button>
-                )}
 
                 <button
                   onClick={() => openChatWithAdmin()}
@@ -190,7 +211,7 @@ export const Navbar: React.FC = () => {
             <button
               onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
               className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-all ${
-                isLoggedOut
+                useLoggedOutMenu
                   ? 'border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs'
                   : 'border-neutral-800 bg-[#131722] hover:bg-[#1a2030] hover:border-cyan-500/40 text-neutral-200'
               }`}
@@ -201,12 +222,12 @@ export const Navbar: React.FC = () => {
               <Globe className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
               <span className="text-xs leading-none">{activeLang.flag}</span>
               <span className="hidden sm:inline font-medium text-xs">{activeLang.nativeName}</span>
-              <span className="sm:hidden font-mono text-[11px] uppercase font-bold text-cyan-600 dark:text-cyan-400">
+              <span className={`sm:hidden font-mono text-[11px] uppercase font-bold ${useLoggedOutMenu ? 'text-cyan-700' : 'text-cyan-400'}`}>
                 {activeLang.code}
               </span>
               <ChevronDown
-                className={`h-3 w-3 text-neutral-400 transition-transform duration-200 ${
-                  isLanguageMenuOpen ? 'rotate-180 text-cyan-400' : ''
+                className={`h-3 w-3 ${useLoggedOutMenu ? 'text-slate-500' : 'text-neutral-400'} transition-transform duration-200 ${
+                  isLanguageMenuOpen ? 'rotate-180 text-cyan-500' : ''
                 }`}
               />
             </button>
@@ -214,7 +235,7 @@ export const Navbar: React.FC = () => {
             {isLanguageMenuOpen && (
               <div
                 className={`absolute right-0 top-full mt-2 w-72 sm:w-80 rounded-2xl border p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 ${
-                  isLoggedOut
+                  useLoggedOutMenu
                     ? 'border-slate-200 bg-white text-slate-900 shadow-slate-300/60'
                     : 'border-[#222838] bg-[#121622] text-neutral-100 shadow-black/90 ring-1 ring-white/[0.05]'
                 }`}
@@ -224,10 +245,10 @@ export const Navbar: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <Globe className="h-4 w-4 text-cyan-500" />
                     <div>
-                      <h4 className={`text-xs font-bold leading-tight ${isLoggedOut ? 'text-slate-900' : 'text-white'}`}>
+                      <h4 className={`text-xs font-bold leading-tight ${useLoggedOutMenu ? 'text-slate-900' : 'text-white'}`}>
                         {t('lang_selector_title')}
                       </h4>
-                      <p className={`text-[10px] ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
+                      <p className={`text-[10px] ${useLoggedOutMenu ? 'text-slate-500' : 'text-neutral-400'}`}>
                         Regional Indian & Global Communities
                       </p>
                     </div>
@@ -251,10 +272,10 @@ export const Navbar: React.FC = () => {
                         }}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all ${
                           isSelected
-                            ? isLoggedOut
+                            ? useLoggedOutMenu
                               ? 'bg-cyan-50 border border-cyan-200 text-cyan-950 font-semibold'
                               : 'bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-semibold'
-                            : isLoggedOut
+                            : useLoggedOutMenu
                             ? 'hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-transparent'
                             : 'hover:bg-neutral-800/70 text-neutral-300 hover:text-white border border-transparent'
                         }`}
@@ -268,7 +289,7 @@ export const Navbar: React.FC = () => {
                                 className={`text-[10px] ${
                                   isSelected
                                     ? 'opacity-90'
-                                    : isLoggedOut
+                                    : useLoggedOutMenu
                                     ? 'text-slate-400'
                                     : 'text-neutral-400'
                                 }`}
@@ -279,8 +300,8 @@ export const Navbar: React.FC = () => {
                             <span
                               className={`text-[10px] block mt-0.5 ${
                                 isSelected
-                                  ? 'text-cyan-600 dark:text-cyan-400 font-medium'
-                                  : isLoggedOut
+                                  ? useLoggedOutMenu ? 'text-cyan-700 font-semibold' : 'text-cyan-400 font-medium'
+                                  : useLoggedOutMenu
                                   ? 'text-slate-500'
                                   : 'text-neutral-400'
                               }`}
@@ -303,183 +324,308 @@ export const Navbar: React.FC = () => {
             )}
           </div>
 
-          {isLoggedOut ? (
+          {useLoggedOutMenu ? (
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <button
-                onClick={() => setActiveModal('login')}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 ${
-                  isLoggedOut
-                    ? 'border-slate-300 bg-white/80 hover:bg-slate-100 text-slate-800 shadow-xs'
-                    : 'border-neutral-800 bg-neutral-900/80 hover:bg-neutral-800 text-neutral-200'
-                }`}
-              >
-                <LogIn className="h-3.5 w-3.5" />
-                <span>{t('nav_login')}</span>
-              </button>
+              {!isLoggedOut ? (
+                /* Art Explorer once logged in: menu Login button changes to logout, on click logs out to return to logged out status */
+                <button
+                  onClick={() => {
+                    switchUserPersona('guest');
+                    setCurrentView('landing');
+                    showToast('Logged out to guest view');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 text-slate-800 shadow-xs px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
+                  title="Log out to guest view"
+                >
+                  <LogOut className="h-3.5 w-3.5 text-rose-500" />
+                  <span>{t('nav_logout')}</span>
+                </button>
+              ) : (
+                /* Logged out status: show Login and Join buttons */
+                <>
+                  <button
+                    onClick={() => setActiveModal('login')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white/90 hover:bg-slate-100 text-slate-800 shadow-xs px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
+                  >
+                    <LogIn className="h-3.5 w-3.5" />
+                    <span>{t('nav_login')}</span>
+                  </button>
 
-              <button
-                onClick={() => setActiveModal('onboarding')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 px-3 py-1.5 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95"
-              >
-                <UserCheck className="h-3.5 w-3.5" />
-                <span>{t('nav_signup')}</span>
-              </button>
+                  <button
+                    onClick={() => setActiveModal('onboarding')}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 px-3 py-1.5 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95"
+                  >
+                    <UserCheck className="h-3.5 w-3.5" />
+                    <span>{t('nav_signup')}</span>
+                  </button>
+                </>
+              )}
+
+              {/* Persona Switcher preserved for convenient testing if user is logged in */}
+              {currentUser && (
+                <div className="relative ml-1">
+                  <button
+                    onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
+                    className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 p-1.5 pr-2 text-xs font-medium text-slate-800 transition-colors shadow-2xs"
+                    title="Switch persona"
+                  >
+                    {activeProfile ? (
+                      <img
+                        src={activeProfile.avatar}
+                        alt={activeProfile.name}
+                        className="h-5 w-5 rounded-md object-cover ring-1 ring-slate-200"
+                      />
+                    ) : (
+                      <User className="h-4 w-4 text-slate-600" />
+                    )}
+                    <span className="hidden sm:inline max-w-[90px] truncate text-left font-medium">
+                      {activeProfile?.artistName || 'Persona'}
+                    </span>
+                    <ChevronDown className="h-3 w-3 text-slate-400" />
+                  </button>
+
+                  {isPersonaMenuOpen && (
+                    <div
+                      className="absolute right-0 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 text-slate-900"
+                      onClick={() => setIsPersonaMenuOpen(false)}
+                    >
+                      <div className="px-2.5 py-2 border-b border-slate-100">
+                        <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                          Interactive Persona Switcher
+                        </p>
+                        <p className="text-xs text-slate-600 mt-0.5">
+                          Experience Artistocean from any role
+                        </p>
+                      </div>
+
+                      <div className="py-1">
+                        <button
+                          onClick={() => switchUserPersona('ravi')}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-slate-800 hover:bg-slate-100 transition-colors text-left"
+                        >
+                          <div>
+                            <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                              Ravispalette
+                              <span className="text-[10px] text-cyan-600">● Default</span>
+                            </div>
+                            <div className="text-[11px] text-slate-500">Music Composer · Bengaluru</div>
+                          </div>
+                          {activeProfile?.id === 'creator-ravi' && !isAdmin && (
+                            <CheckCircle2 className="h-4 w-4 text-cyan-600" />
+                          )}
+                        </button>
+
+                        <button
+                          onClick={() => switchUserPersona('ashwini')}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-slate-800 hover:bg-slate-100 transition-colors text-left"
+                        >
+                          <div>
+                            <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                              Ashwini H.S.
+                              <span className="text-[10px] text-cyan-600">● Art Explorer</span>
+                            </div>
+                            <div className="text-[11px] text-slate-500">Patron & Art Explorer · Bengaluru</div>
+                          </div>
+                          {activeProfile?.id === 'creator-ashwini' && !isAdmin && (
+                            <CheckCircle2 className="h-4 w-4 text-cyan-600" />
+                          )}
+                        </button>
+
+                        <button
+                          onClick={() => setActiveModal('onboarding')}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-slate-800 hover:bg-slate-100 transition-colors text-left"
+                        >
+                          <div>
+                            <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                              <PlusCircle className="h-3.5 w-3.5 text-emerald-600" />
+                              Create New Artist Profile
+                            </div>
+                            <div className="text-[11px] text-slate-500">Walk through onboarding</div>
+                          </div>
+                        </button>
+
+                        <button
+                          onClick={() => switchUserPersona('guest')}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-slate-800 hover:bg-slate-100 transition-colors text-left"
+                        >
+                          <div>
+                            <div className="font-medium text-slate-700 flex items-center gap-1.5">
+                              <LogOut className="h-3.5 w-3.5 text-slate-500" />
+                              Browse as Logged-Out Guest
+                            </div>
+                            <div className="text-[11px] text-slate-400">View public landing & profiles</div>
+                          </div>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
-            <button
-              onClick={() => {
-                switchUserPersona('guest');
-                showToast('Logged out to guest view');
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-800 bg-neutral-900/80 px-3 py-1.5 text-xs font-medium text-neutral-300 hover:text-white hover:border-neutral-700 transition-colors"
-              title="Log out to guest view"
-            >
-              <LogOut className="h-3.5 w-3.5 text-neutral-400" />
-              <span className="hidden sm:inline">{t('nav_logout')}</span>
-            </button>
-          )}
-
-          {currentUser && (
-            <>
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button
-                onClick={() => setActiveModal('create-post')}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-200 transition-colors hover:border-neutral-600 hover:bg-neutral-800"
+                onClick={() => {
+                  switchUserPersona('guest');
+                  setCurrentView('landing');
+                  showToast('Logged out to guest view');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-800 bg-neutral-900/80 px-3 py-1.5 text-xs font-medium text-neutral-300 hover:text-white hover:border-neutral-700 transition-colors"
+                title="Log out to guest view"
               >
-                <PlusCircle className="h-3.5 w-3.5 text-cyan-400" />
-                {t('nav_post')}
+                <LogOut className="h-3.5 w-3.5 text-neutral-400" />
+                <span className="hidden sm:inline">{t('nav_logout')}</span>
               </button>
 
-              <button
-                onClick={() => setActiveModal('prime')}
-                className={`hidden lg:inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                  activeProfile?.tier === 'prime'
-                    ? 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/30'
-                    : 'bg-gradient-to-r from-amber-500 to-amber-600 text-black shadow-sm hover:brightness-105'
-                }`}
-              >
-                <Sparkles className="h-3 w-3" />
-                {activeProfile?.tier === 'prime' ? t('nav_prime_active') : t('nav_prime')}
-              </button>
-            </>
-          )}
+              {currentUser && (
+                <>
+                  <button
+                    onClick={() => setActiveModal('create-post')}
+                    className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-200 transition-colors hover:border-neutral-600 hover:bg-neutral-800"
+                  >
+                    <PlusCircle className="h-3.5 w-3.5 text-cyan-400" />
+                    {t('nav_post')}
+                  </button>
 
-          {/* Persona / Account Switcher Dropdown - Only shown when logged in */}
-          {!isLoggedOut && (
-            <div className="relative">
-              <button
-                onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
-                className="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900/80 p-1.5 pr-2.5 text-xs font-medium text-neutral-200 hover:border-neutral-700 hover:bg-neutral-850 transition-colors"
-                title="Switch viewing persona or role"
-              >
-                {activeProfile ? (
-                  <img
-                    src={activeProfile.avatar}
-                    alt={activeProfile.name}
-                    className="h-6 w-6 rounded-md object-cover"
-                  />
-                ) : (
-                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-800 text-neutral-400">
-                    <User className="h-3.5 w-3.5" />
-                  </div>
-                )}
-                <span className="max-w-[110px] truncate text-left">
-                  {isAdmin
-                    ? 'Admin Mode'
-                    : activeProfile
-                    ? activeProfile.artistName
-                    : 'Guest'}
-                </span>
-                <ChevronDown className="h-3 w-3 text-neutral-400" />
-              </button>
+                  <button
+                    onClick={() => setActiveModal('prime')}
+                    className={`hidden lg:inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
+                      activeProfile?.tier === 'prime'
+                        ? 'bg-amber-500/10 text-amber-300 border border-amber-500/30 shadow-xs hover:bg-amber-500/20'
+                        : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20'
+                    }`}
+                    title={activeProfile?.tier === 'prime' ? 'Prime Seal Active · Verified Prime Plan' : 'Basic Seal · Click to Upgrade to Prime Plan'}
+                  >
+                    <MembershipSeal tier={activeProfile?.tier || 'basic'} size="xs" />
+                    <span>{activeProfile?.tier === 'prime' ? 'Prime Seal' : 'Basic Seal'}</span>
+                  </button>
+                </>
+              )}
 
-              {isPersonaMenuOpen && (
-                <div
-                  className="absolute right-0 mt-2 w-64 rounded-xl border border-neutral-800 bg-neutral-900 p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150"
-                  onClick={() => setIsPersonaMenuOpen(false)}
-                >
-                  <div className="px-2.5 py-2 border-b border-neutral-800">
-                    <p className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">
-                      Interactive Persona Switcher
-                    </p>
-                    <p className="text-xs text-neutral-300 mt-0.5">
-                      Experience Artistocean from any role
-                    </p>
-                  </div>
-
-                  <div className="py-1">
-                    <button
-                      onClick={() => switchUserPersona('ravi')}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
-                    >
-                      <div>
-                        <div className="font-semibold text-white flex items-center gap-1.5">
-                          Ravispalette
-                          <span className="text-[10px] text-cyan-400">● Default</span>
+              {/* Persona / Account Switcher Dropdown - Only shown when logged in */}
+              {!isLoggedOut && (
+                <div className="relative">
+                  <button
+                    onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
+                    className="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900/80 p-1.5 pr-2.5 text-xs font-medium text-neutral-200 hover:border-neutral-700 hover:bg-neutral-850 transition-colors cursor-pointer"
+                    title="Switch viewing persona or role"
+                  >
+                    {activeProfile ? (
+                      <div className="relative">
+                        <img
+                          src={activeProfile.avatar}
+                          alt={activeProfile.name}
+                          className="h-6 w-6 rounded-md object-cover"
+                        />
+                        <div className="absolute -bottom-1 -right-1">
+                          <MembershipSeal tier={activeProfile.tier} size="xs" />
                         </div>
-                        <div className="text-[11px] text-neutral-400">Music Composer · Bengaluru</div>
                       </div>
-                      {activeProfile?.id === 'creator-ravi' && !isAdmin && (
-                        <CheckCircle2 className="h-4 w-4 text-cyan-400" />
-                      )}
-                    </button>
+                    ) : (
+                      <div className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-800 text-neutral-400">
+                        <User className="h-3.5 w-3.5" />
+                      </div>
+                    )}
+                    <span className="max-w-[110px] truncate text-left">
+                      {isAdmin
+                        ? 'Admin Mode'
+                        : activeProfile
+                        ? activeProfile.artistName
+                        : 'Guest'}
+                    </span>
+                    <ChevronDown className="h-3 w-3 text-neutral-400" />
+                  </button>
 
-                    <button
-                      onClick={() => switchUserPersona('ashwini')}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
+                  {isPersonaMenuOpen && (
+                    <div
+                      className="absolute right-0 mt-2 w-64 rounded-xl border border-neutral-800 bg-neutral-900 p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150"
+                      onClick={() => setIsPersonaMenuOpen(false)}
                     >
-                      <div>
-                        <div className="font-semibold text-white flex items-center gap-1.5">
-                          Ashwini H.S.
-                          <span className="text-[10px] text-cyan-400">● Art Explorer</span>
-                        </div>
-                        <div className="text-[11px] text-neutral-400">Patron & Art Explorer · Bengaluru</div>
+                      <div className="px-2.5 py-2 border-b border-neutral-800">
+                        <p className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">
+                          Interactive Persona Switcher
+                        </p>
+                        <p className="text-xs text-neutral-300 mt-0.5">
+                          Experience Artistocean from any role
+                        </p>
                       </div>
-                      {activeProfile?.id === 'creator-ashwini' && !isAdmin && (
-                        <CheckCircle2 className="h-4 w-4 text-cyan-400" />
-                      )}
-                    </button>
 
-                    <button
-                      onClick={() => setActiveModal('onboarding')}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
-                    >
-                      <div>
-                        <div className="font-semibold text-white flex items-center gap-1.5">
-                          <PlusCircle className="h-3.5 w-3.5 text-emerald-400" />
-                          Create New Artist Profile
-                        </div>
-                        <div className="text-[11px] text-neutral-400">Walk through the 5-min onboarding</div>
-                      </div>
-                    </button>
+                      <div className="py-1">
+                        <button
+                          onClick={() => switchUserPersona('ravi')}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
+                        >
+                          <div>
+                            <div className="font-semibold text-white flex items-center gap-1.5">
+                              Ravispalette
+                              <span className="text-[10px] text-cyan-400">● Default</span>
+                            </div>
+                            <div className="text-[11px] text-neutral-400">Music Composer · Bengaluru</div>
+                          </div>
+                          {activeProfile?.id === 'creator-ravi' && !isAdmin && (
+                            <CheckCircle2 className="h-4 w-4 text-cyan-400" />
+                          )}
+                        </button>
 
-                    <button
-                      onClick={() => switchUserPersona('admin')}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
-                    >
-                      <div>
-                        <div className="font-semibold text-amber-300 flex items-center gap-1.5">
-                          <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
-                          Platform Admin
-                        </div>
-                        <div className="text-[11px] text-neutral-400">Verify artists, moderate, view stats</div>
-                      </div>
-                      {isAdmin && <CheckCircle2 className="h-4 w-4 text-amber-400" />}
-                    </button>
+                        <button
+                          onClick={() => switchUserPersona('ashwini')}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
+                        >
+                          <div>
+                            <div className="font-semibold text-white flex items-center gap-1.5">
+                              Ashwini H.S.
+                              <span className="text-[10px] text-cyan-400">● Art Explorer</span>
+                            </div>
+                            <div className="text-[11px] text-neutral-400">Patron & Art Explorer · Bengaluru</div>
+                          </div>
+                          {activeProfile?.id === 'creator-ashwini' && !isAdmin && (
+                            <CheckCircle2 className="h-4 w-4 text-cyan-400" />
+                          )}
+                        </button>
 
-                    <button
-                      onClick={() => switchUserPersona('guest')}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-300 hover:bg-neutral-800 transition-colors text-left"
-                    >
-                      <div>
-                        <div className="font-medium text-neutral-300 flex items-center gap-1.5">
-                          <LogOut className="h-3.5 w-3.5 text-neutral-400" />
-                          Browse as Logged-Out Guest
-                        </div>
-                        <div className="text-[11px] text-neutral-500">View public landing & profiles</div>
+                        <button
+                          onClick={() => setActiveModal('onboarding')}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
+                        >
+                          <div>
+                            <div className="font-semibold text-white flex items-center gap-1.5">
+                              <PlusCircle className="h-3.5 w-3.5 text-emerald-400" />
+                              Create New Artist Profile
+                            </div>
+                            <div className="text-[11px] text-neutral-400">Walk through the 5-min onboarding</div>
+                          </div>
+                        </button>
+
+                        <button
+                          onClick={() => switchUserPersona('admin')}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-200 hover:bg-neutral-800 transition-colors text-left"
+                        >
+                          <div>
+                            <div className="font-semibold text-amber-300 flex items-center gap-1.5">
+                              <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
+                              Platform Admin
+                            </div>
+                            <div className="text-[11px] text-neutral-400">Verify artists, moderate, view stats</div>
+                          </div>
+                          {isAdmin && <CheckCircle2 className="h-4 w-4 text-amber-400" />}
+                        </button>
+
+                        <button
+                          onClick={() => switchUserPersona('guest')}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-neutral-300 hover:bg-neutral-800 transition-colors text-left"
+                        >
+                          <div>
+                            <div className="font-medium text-neutral-300 flex items-center gap-1.5">
+                              <LogOut className="h-3.5 w-3.5 text-neutral-400" />
+                              Browse as Logged-Out Guest
+                            </div>
+                            <div className="text-[11px] text-neutral-500">View public landing & profiles</div>
+                          </div>
+                          {!currentUser && <CheckCircle2 className="h-4 w-4 text-neutral-400" />}
+                        </button>
                       </div>
-                      {!currentUser && <CheckCircle2 className="h-4 w-4 text-neutral-400" />}
-                    </button>
-                  </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -487,83 +633,98 @@ export const Navbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Mobile nav bar row - only shown when logged in */}
-      {!isLoggedOut && (
-        <div
-          className="flex md:hidden border-t border-neutral-850 px-4 py-2 justify-around text-xs text-neutral-400 transition-colors duration-300"
-          style={{ backgroundColor: 'rgba(11, 12, 14, 0.98)' }}
+      {/* Mobile nav bar row - streamlined for all views */}
+      <div
+        className={`flex md:hidden border-t px-4 py-2 justify-around text-xs transition-colors duration-300 ${
+          useLoggedOutMenu
+            ? 'border-slate-200 bg-white/95 text-slate-600'
+            : 'border-neutral-850 bg-[rgba(11,12,14,0.98)] text-neutral-400'
+        }`}
+      >
+        <button
+          onClick={() => setCurrentView('landing')}
+          className={`flex flex-col items-center gap-1 py-1 ${
+            currentView === 'landing'
+              ? useLoggedOutMenu ? 'text-cyan-600 font-semibold' : 'text-cyan-400 font-medium'
+              : useLoggedOutMenu ? 'text-slate-500' : 'text-neutral-400'
+          }`}
         >
+          <Home className="h-4 w-4" />
+          <span>{t('nav_home')}</span>
+        </button>
+
+        <button
+          onClick={() => setCurrentView('home')}
+          className={`flex flex-col items-center gap-1 py-1 ${
+            currentView === 'home'
+              ? useLoggedOutMenu ? 'text-cyan-600 font-semibold' : 'text-cyan-400 font-medium'
+              : useLoggedOutMenu ? 'text-slate-500' : 'text-neutral-400'
+          }`}
+        >
+          <LayoutGrid className="h-4 w-4" />
+          <span>{t('nav_wall')}</span>
+        </button>
+
+        {!isLoggedOut && (
           <button
-            onClick={() => setCurrentView('landing')}
+            onClick={() => {
+              if (currentUser?.profileId) {
+                navigateToProfile(currentUser.profileId);
+              } else if (activeProfile?.id) {
+                navigateToProfile(activeProfile.id);
+              } else if (selectedCreatorId) {
+                navigateToProfile(selectedCreatorId);
+              } else {
+                navigateToProfile('creator-ashwini');
+              }
+            }}
             className={`flex flex-col items-center gap-1 py-1 ${
-              currentView === 'landing' ? 'text-cyan-400 font-medium' : 'text-neutral-400'
+              currentView === 'profile'
+                ? useLoggedOutMenu ? 'text-cyan-600 font-semibold' : 'text-cyan-400 font-medium'
+                : useLoggedOutMenu ? 'text-slate-500' : 'text-neutral-400'
             }`}
           >
-            <Home className="h-4 w-4" />
-            <span>{t('nav_home')}</span>
+            <User className="h-4 w-4" />
+            <span>{t('nav_profile')}</span>
           </button>
+        )}
 
-          <button
-            onClick={() => setCurrentView('home')}
-            className={`flex flex-col items-center gap-1 py-1 ${
-              currentView === 'home' ? 'text-cyan-400 font-medium' : 'text-neutral-400'
-            }`}
-          >
-            <LayoutGrid className="h-4 w-4" />
-            <span>{t('nav_wall')}</span>
-          </button>
+        <button
+          onClick={() => setCurrentView('discover')}
+          className={`flex flex-col items-center gap-1 py-1 ${
+            currentView === 'discover'
+              ? useLoggedOutMenu ? 'text-cyan-600 font-medium' : 'text-cyan-400 font-medium'
+              : useLoggedOutMenu ? 'text-slate-600' : 'text-neutral-400'
+          }`}
+        >
+          <Compass className="h-4 w-4" />
+          <span>{t('nav_discover')}</span>
+        </button>
 
-          <button
-            onClick={() => setCurrentView('discover')}
-            className={`flex flex-col items-center gap-1 py-1 ${
-              currentView === 'discover' ? 'text-cyan-400 font-medium' : 'text-neutral-400'
-            }`}
-          >
-            <Compass className="h-4 w-4" />
-            <span>{t('nav_discover')}</span>
-          </button>
-
-          <button
-            onClick={() => setCurrentView('circles')}
-            className={`flex flex-col items-center gap-1 py-1 ${
-              currentView === 'circles' || currentView === 'circle-detail'
-                ? 'text-cyan-400 font-medium'
-                : 'text-neutral-400'
-            }`}
-          >
-            <Users className="h-4 w-4" />
-            <span>{t('nav_circles')}</span>
-          </button>
-
-          <button
-            onClick={() => openChatWithAdmin()}
-            className="flex flex-col items-center gap-1 py-1 text-neutral-400 hover:text-cyan-400"
-          >
-            <MessageCircle className="h-4 w-4" />
-            <span>{t('nav_chat')}</span>
-          </button>
-
-          {activeProfile ? (
+        {!useLoggedOutMenu && (
+          <>
             <button
-              onClick={() => navigateToProfile(activeProfile.id)}
+              onClick={() => setCurrentView('circles')}
               className={`flex flex-col items-center gap-1 py-1 ${
-                currentView === 'profile' ? 'text-cyan-400 font-medium' : 'text-neutral-400'
+                currentView === 'circles' || currentView === 'circle-detail'
+                  ? 'text-cyan-400 font-medium'
+                  : 'text-neutral-400'
               }`}
             >
-              <User className="h-4 w-4" />
-              <span>{t('nav_profile')}</span>
+              <Users className="h-4 w-4" />
+              <span>{t('nav_circles')}</span>
             </button>
-          ) : (
+
             <button
-              onClick={() => setActiveModal('onboarding')}
-              className="flex flex-col items-center gap-1 py-1 text-cyan-400 font-medium"
+              onClick={() => openChatWithAdmin()}
+              className="flex flex-col items-center gap-1 py-1 text-neutral-400 hover:text-cyan-400"
             >
-              <UserCheck className="h-4 w-4" />
-              <span>{t('nav_signup')}</span>
+              <MessageCircle className="h-4 w-4" />
+              <span>{t('nav_chat')}</span>
             </button>
-          )}
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </header>
   );
 };

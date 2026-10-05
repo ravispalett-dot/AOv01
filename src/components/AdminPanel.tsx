@@ -34,13 +34,13 @@ export const AdminPanel: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'verifications' | 'creators' | 'posts' | 'circles'>('verifications');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Dashboard Stats matching user request
-  const totalUsers = 1245;
-  const totalCreators = 1120;
-  const verifiedCount = creators.filter((c) => c.verificationStatus === 'verified').length + 85;
-  const primeCount = creators.filter((c) => c.tier === 'prime').length + 44;
+  // Dashboard Stats matching active application data
+  const totalUsers = creators.length;
+  const totalCreators = creators.length;
+  const verifiedCount = creators.filter((c) => c.verificationStatus === 'verified').length;
+  const primeCount = creators.filter((c) => c.tier === 'prime').length;
   const pendingVerifications = verifications.filter((v) => v.status === 'pending');
-  const reportsCount = 3;
+  const reportsCount = 0;
 
   const filteredCreators = creators.filter(
     (c) =>

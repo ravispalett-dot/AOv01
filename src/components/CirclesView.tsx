@@ -321,8 +321,24 @@ export const CirclesView: React.FC = () => {
         </div>
 
         {/* Circles Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredCircles.map((circle) => {
+        {filteredCircles.length === 0 ? (
+          <div className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-12 text-center space-y-3">
+            <Users className="mx-auto h-10 w-10 text-neutral-600 mb-2" />
+            <h3 className="font-display font-bold text-white text-base">No creative circles yet</h3>
+            <p className="text-xs text-neutral-400 max-w-sm mx-auto">
+              Circles gather artists by discipline and region. Create the first circle to connect with other creators!
+            </p>
+            <button
+              onClick={() => setActiveModal('create-circle')}
+              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-5 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-md active:scale-95"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>Create First Circle</span>
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredCircles.map((circle) => {
             return (
               <div
                 key={circle.id}
@@ -374,6 +390,7 @@ export const CirclesView: React.FC = () => {
             );
           })}
         </div>
+      )}
       </div>
     </div>
   );

@@ -38,33 +38,43 @@ import {
   RotateCw,
   Upload,
   Crop,
+  Copy,
+  Share2,
+  Plus,
+  ExternalLink,
+  CheckCheck,
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
+import { OceanWavesCanvas } from './OceanWavesCanvas';
+import { MembershipSeal } from './seals/MembershipSeal';
 
 // User Type Options
-const USER_TYPES: { type: UserType; title: string; desc: string; icon: any }[] = [
+export const USER_TYPES: { type: UserType; title: string; desc: string; icon: any; circlesBadge: string }[] = [
   {
     type: 'Art Explorer',
     title: 'Art Explorer',
-    desc: 'Collector, patron or curator exploring works',
+    desc: 'Multi-discipline collector & curator. Auto-enrolled into 3 regional circles per discipline (1 disc = 3 circles, 3 discs = 9 circles).',
+    circlesBadge: 'Multi-Discipline · 3 Circles per Discipline',
     icon: Compass,
   },
   {
     type: 'Art Student',
     title: 'Art Student',
-    desc: 'Student or apprentice developing skills',
+    desc: 'Apprentice developing craft in a single discipline. Auto-enrolled into 3 regional circles by default.',
+    circlesBadge: 'Single Discipline · 3 Default Circles',
     icon: GraduationCap,
   },
   {
     type: 'Professional Artist',
     title: 'Professional Artist',
-    desc: 'Active creator, performer, educator, or industry professional',
+    desc: 'Active creator & performer in a single discipline. Auto-enrolled into 3 regional circles by default.',
+    circlesBadge: 'Single Discipline · 3 Default Circles',
     icon: Award,
   },
 ];
 
 // Profile Type Options
-const PROFILE_TYPES: { type: ProfileType; title: string; desc: string; emoji: string; icon: any }[] = [
+export const PROFILE_TYPES: { type: ProfileType; title: string; desc: string; emoji: string; icon: any }[] = [
   {
     type: 'Individual',
     title: 'Individual',
@@ -118,42 +128,46 @@ export const ART_DISCIPLINES: {
   accentBg: string;
   accentText: string;
 }[] = [
-  { category: 'Music', name: 'Music', subtitle: 'Vocals, instruments, scoring', icon: Music, accentBg: 'bg-violet-500/10 dark:bg-violet-500/15', accentText: 'text-violet-500 dark:text-violet-400' },
-  { category: 'Visual Art', name: 'Visual Art', subtitle: 'Painting, sculpture, sketching', icon: Palette, accentBg: 'bg-rose-500/10 dark:bg-rose-500/15', accentText: 'text-rose-500 dark:text-rose-400' },
-  { category: 'Photography', name: 'Photography', subtitle: 'Portraits, documentary, aerial', icon: Camera, accentBg: 'bg-cyan-500/10 dark:bg-cyan-500/15', accentText: 'text-cyan-500 dark:text-cyan-400' },
-  { category: 'Writing', name: 'Writing', subtitle: 'Poetry, fiction, literature', icon: PenTool, accentBg: 'bg-amber-500/10 dark:bg-amber-500/15', accentText: 'text-amber-500 dark:text-amber-400' },
-  { category: 'Dance', name: 'Dance', subtitle: 'Classical, contemporary, street', icon: Activity, accentBg: 'bg-fuchsia-500/10 dark:bg-fuchsia-500/15', accentText: 'text-fuchsia-500 dark:text-fuchsia-400' },
-  { category: 'Film', name: 'Film', subtitle: 'Cinema, directing, cinematography', icon: Film, accentBg: 'bg-orange-500/10 dark:bg-orange-500/15', accentText: 'text-orange-500 dark:text-orange-400' },
-  { category: 'Makup Artist', name: 'Makup Artist', subtitle: 'Bridal, editorial, SFX & stage', icon: Sparkles, accentBg: 'bg-pink-500/10 dark:bg-pink-500/15', accentText: 'text-pink-500 dark:text-pink-400' },
-  { category: 'Cheff', name: 'Cheff', subtitle: 'Culinary arts, gastronomy, pastry', icon: Utensils, accentBg: 'bg-emerald-500/10 dark:bg-emerald-500/15', accentText: 'text-emerald-500 dark:text-emerald-400' },
-  { category: 'Digital/IT', name: 'Digital/IT', subtitle: 'Creative tech, GenAI, Web3, code', icon: Laptop, accentBg: 'bg-sky-500/10 dark:bg-sky-500/15', accentText: 'text-sky-500 dark:text-sky-400' },
-  { category: 'Content Creator', name: 'Content Creator', subtitle: 'Vlogs, podcasts, live streams', icon: Video, accentBg: 'bg-red-500/10 dark:bg-red-500/15', accentText: 'text-red-500 dark:text-red-400' },
-  { category: 'Theatre', name: 'Theatre', subtitle: 'Acting, stagecraft, dramatics', icon: Users, accentBg: 'bg-indigo-500/10 dark:bg-indigo-500/15', accentText: 'text-indigo-500 dark:text-indigo-400' },
-  { category: 'Craft', name: 'Craft', subtitle: 'Handicraft, pottery, weaving', icon: Scissors, accentBg: 'bg-yellow-500/10 dark:bg-yellow-500/15', accentText: 'text-yellow-600 dark:text-yellow-400' },
-  { category: 'Design', name: 'Design', subtitle: 'Fashion, graphic, industrial', icon: Layers, accentBg: 'bg-teal-500/10 dark:bg-teal-500/15', accentText: 'text-teal-500 dark:text-teal-400' },
-  { category: 'Other', name: 'Other', subtitle: 'Custom or multidisciplinary art', icon: HelpCircle, accentBg: 'bg-neutral-500/10 dark:bg-neutral-500/15', accentText: 'text-neutral-500 dark:text-neutral-400' },
+  { category: 'Music', name: 'Music', subtitle: 'Vocals, instruments, scoring', icon: Music, accentBg: 'bg-violet-50', accentText: 'text-violet-600' },
+  { category: 'Visual Art', name: 'Visual Art', subtitle: 'Painting, sculpture, sketching', icon: Palette, accentBg: 'bg-rose-50', accentText: 'text-rose-600' },
+  { category: 'Photography', name: 'Photography', subtitle: 'Portraits, documentary, aerial', icon: Camera, accentBg: 'bg-cyan-50', accentText: 'text-cyan-600' },
+  { category: 'Writing', name: 'Writing', subtitle: 'Poetry, fiction, literature', icon: PenTool, accentBg: 'bg-amber-50', accentText: 'text-amber-600' },
+  { category: 'Dance', name: 'Dance', subtitle: 'Classical, contemporary, street', icon: Activity, accentBg: 'bg-fuchsia-50', accentText: 'text-fuchsia-600' },
+  { category: 'Film', name: 'Film', subtitle: 'Cinema, directing, cinematography', icon: Film, accentBg: 'bg-orange-50', accentText: 'text-orange-600' },
+  { category: 'Makup Artist', name: 'Makup Artist', subtitle: 'Bridal, editorial, SFX & stage', icon: Sparkles, accentBg: 'bg-pink-50', accentText: 'text-pink-600' },
+  { category: 'Cheff', name: 'Cheff', subtitle: 'Culinary arts, gastronomy, pastry', icon: Utensils, accentBg: 'bg-emerald-50', accentText: 'text-emerald-600' },
+  { category: 'Digital/IT', name: 'Digital/IT', subtitle: 'Creative tech, GenAI, Web3, code', icon: Laptop, accentBg: 'bg-sky-50', accentText: 'text-sky-600' },
+  { category: 'Content Creator', name: 'Content Creator', subtitle: 'Vlogs, podcasts, live streams', icon: Video, accentBg: 'bg-red-50', accentText: 'text-red-600' },
+  { category: 'Theatre', name: 'Theatre', subtitle: 'Acting, stagecraft, dramatics', icon: Users, accentBg: 'bg-indigo-50', accentText: 'text-indigo-600' },
+  { category: 'Craft', name: 'Craft', subtitle: 'Handicraft, pottery, weaving', icon: Scissors, accentBg: 'bg-yellow-50', accentText: 'text-yellow-700' },
+  { category: 'Design', name: 'Design', subtitle: 'Fashion, graphic, industrial', icon: Layers, accentBg: 'bg-teal-50', accentText: 'text-teal-600' },
+  { category: 'Other', name: 'Other', subtitle: 'Custom or multidisciplinary art', icon: HelpCircle, accentBg: 'bg-slate-100', accentText: 'text-slate-600' },
 ];
 
 // Clean empty profile avatar placeholder (neutral SVG silhouette thumbnail)
 const EMPTY_PROFILE_THUMBNAIL =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160' width='160' height='160'%3E%3Crect width='160' height='160' fill='%23181d28' rx='32'/%3E%3Ccircle cx='80' cy='62' r='28' fill='%23475569'/%3E%3Cpath d='M36 136c0-24.3 19.7-44 44-44s44 19.7 44 44' fill='%23475569'/%3E%3C/svg%3E";
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160' width='160' height='160'%3E%3Crect width='160' height='160' fill='%23f1f5f9' rx='32'/%3E%3Ccircle cx='80' cy='62' r='28' fill='%2394a3b8'/%3E%3Cpath d='M36 136c0-24.3 19.7-44 44-44s44 19.7 44 44' fill='%2394a3b8'/%3E%3C/svg%3E";
 
 const STAGES = [
   { number: 1, label: 'Identity', title: 'Creative Identity' },
   { number: 2, label: 'Discipline', title: 'Art Discipline' },
   { number: 3, label: 'Location', title: 'Location (India)' },
   { number: 4, label: 'Verification', title: 'Mobile Verification' },
+  { number: 5, label: 'Studio Pass', title: 'Creator Pass & Launch' },
 ];
 
 export const OnboardingModal: React.FC = () => {
-  const { setActiveModal, completeOnboarding, activeModal, currentUser, showToast, setCurrentView } = useApp();
+  const { setActiveModal, completeOnboarding, activeModal, currentUser, showToast, setCurrentView, setSelectedCreatorId } = useApp();
+
+  // Step 5 link copied state
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Steps:
   // 1: Name, Gender, Profile Photo (Empty thumbnail / Upload with 1:1 Crop), User Type, Profile Type & Email ID
   // 2: Art Discipline (1 selection only; if "Other", mandatory input asking for the discipline)
   // 3: Location Details (Country fixed to India, State dropdown, District dropdown, City/Village text)
-  // 4: Mobile & OTP Verification (Mandatory mobile OTP verification - Avatar option removed)
-  // 5: Confirmation & Launch
+  // 4: Mobile & OTP Verification (Mandatory mobile OTP verification)
+  // 5: Dedicated Full-Bleed Confirmation & Launch Studio
   const [step, setStep] = useState<number>(1);
 
   // Field: Name, Gender & Email ID
@@ -174,7 +188,8 @@ export const OnboardingModal: React.FC = () => {
   // Field: Profile Type (Individual, Music Band / Ensemble, Art School, Organization, Public Figure, Art Group)
   const [profileType, setProfileType] = useState<ProfileType>('Individual');
 
-  // Field: Art Discipline - RESTRICTED TO EXACTLY ONE SELECTION ONLY
+  // Field: Art Discipline - Multiple selections allowed for Art Explorer, single selection for Artists/Students
+  const [selectedDisciplines, setSelectedDisciplines] = useState<CreativeCategory[]>(['Music']);
   const [selectedDiscipline, setSelectedDiscipline] = useState<CreativeCategory>('Music');
   const [otherDiscipline, setOtherDiscipline] = useState('');
 
@@ -262,7 +277,7 @@ export const OnboardingModal: React.FC = () => {
     }
   }, [countdown]);
 
-  // Whenever the onboarding modal is opened (e.g. user clicks Signup after logout), ALWAYS reset to Stage 1
+  // Whenever the onboarding flow is opened, always reset to Stage 1
   useEffect(() => {
     if (activeModal === 'onboarding') {
       setStep(1);
@@ -292,11 +307,70 @@ export const OnboardingModal: React.FC = () => {
     setActiveModal(null);
     setStep(1);
     setCurrentView('profile');
+    if (currentUser?.profileId) {
+      setSelectedCreatorId(currentUser.profileId);
+    }
+  };
+
+  const handleLaunchProfile = () => {
+    setActiveModal(null);
+    setCurrentView('profile');
+    if (currentUser?.profileId) {
+      setSelectedCreatorId(currentUser.profileId);
+    }
+    showToast(`Welcome to your artist studio, ${name || 'Creator'}!`);
+  };
+
+  const handlePublishFirstCreation = () => {
+    setActiveModal('create-creation');
+    setCurrentView('profile');
+    if (currentUser?.profileId) {
+      setSelectedCreatorId(currentUser.profileId);
+    }
+    showToast('Upload your first masterpiece to your portfolio!');
+  };
+
+  const handleExploreCircles = () => {
+    setActiveModal(null);
+    setCurrentView('circles');
+    showToast(`Exploring circles in ${state}, India!`);
+  };
+
+  const handleExploreWall = () => {
+    setActiveModal(null);
+    setCurrentView('home');
+    showToast('Browsing creative works on the AO Wall!');
+  };
+
+  const handleCopyProfileLink = () => {
+    const handleName = (name || 'creator').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const url = `${window.location.origin}/#profile-${handleName}`;
+    navigator.clipboard?.writeText(url).then(() => {
+      setCopiedLink(true);
+      showToast('Artist profile link copied to clipboard!');
+      setTimeout(() => setCopiedLink(false), 2500);
+    }).catch(() => {
+      setCopiedLink(true);
+      showToast('Link: ' + url);
+      setTimeout(() => setCopiedLink(false), 2500);
+    });
+  };
+
+  const handleSharePass = () => {
+    const handleName = (name || 'creator').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const url = `${window.location.origin}/#profile-${handleName}`;
+    if (navigator.share) {
+      navigator.share({
+        title: `${name} · ArtistOcean Digital Creator Pass`,
+        text: `Check out ${name}'s verified creator profile and artworks on ArtistOcean!`,
+        url,
+      }).catch(() => {});
+    } else {
+      handleCopyProfileLink();
+    }
   };
 
   if (activeModal !== 'onboarding') return null;
-
-  const isLoggedOut = !currentUser;
 
   // Handle Send Mobile OTP
   const handleSendOtp = () => {
@@ -322,7 +396,6 @@ export const OnboardingModal: React.FC = () => {
       return;
     }
 
-    // Accepts matching generated OTP or universal testing code 1234
     if (code === generatedOtp || code === '1234') {
       setIsMobileVerified(true);
       setOtpError('');
@@ -338,9 +411,16 @@ export const OnboardingModal: React.FC = () => {
       return;
     }
 
+    const isMultipleDisciplines = userType === 'Art Explorer';
+    const finalCategories: CreativeCategory[] = isMultipleDisciplines
+      ? selectedDisciplines
+      : [selectedDiscipline];
+
     const effectiveDisciplineName =
       selectedDiscipline === 'Other' && otherDiscipline.trim()
         ? otherDiscipline.trim()
+        : isMultipleDisciplines
+        ? selectedDisciplines.join(', ')
         : selectedDiscipline;
 
     const finalBio =
@@ -354,8 +434,8 @@ export const OnboardingModal: React.FC = () => {
       userType,
       profileType,
       gender: gender || 'Prefer not to say',
-      categories: [selectedDiscipline],
-      primaryCategory: selectedDiscipline,
+      categories: finalCategories,
+      primaryCategory: finalCategories[0] || 'Visual Art',
       mobileNumber: `${countryCode} ${mobileNumber.trim()}`,
       country: 'India',
       state: state.trim() || 'Karnataka',
@@ -370,6 +450,19 @@ export const OnboardingModal: React.FC = () => {
     showToast(`Welcome to Artistocean, ${name}! Your artist profile is ready.`);
   };
 
+  // Computed meta values for discipline and pass details
+  const disciplineMeta = ART_DISCIPLINES.find((d) => d.name === selectedDiscipline) || ART_DISCIPLINES[0];
+  const DisciplineIcon = disciplineMeta?.icon || Palette;
+  const cleanMobileSuffix = mobileNumber.replace(/\D/g, '').slice(-4) || '2026';
+  const stateCode = (state.slice(0, 2) || 'IN').toUpperCase();
+  const memberId = `AO-${stateCode}-2026-${cleanMobileSuffix}`;
+  const displayDiscipline =
+    userType === 'Art Explorer'
+      ? selectedDisciplines.join(', ')
+      : selectedDiscipline === 'Other' && otherDiscipline.trim()
+      ? `${otherDiscipline} (Other)`
+      : selectedDiscipline;
+
   const currentStageTitle =
     step === 1
       ? 'Stage 01 · Creative Identity'
@@ -379,1038 +472,1322 @@ export const OnboardingModal: React.FC = () => {
       ? 'Stage 03 · Regional Location'
       : step === 4
       ? 'Stage 04 · Mobile Verification'
-      : 'Profile Launch';
+      : 'Stage 05 · Official Creator Pass & Studio Launch';
 
   return (
-    <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-white text-slate-900 min-h-screen flex flex-col font-sans selection:bg-cyan-100 selection:text-cyan-950 animate-in fade-in duration-300">
+      {/* ================= LIVE OCEAN BACKGROUND (Logged-Out State Aesthetics) ================= */}
+      <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+        <img
+          src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2000&q=80"
+          alt="Ocean reflection surface"
+          className="h-full w-full object-cover object-center scale-105 opacity-20 mix-blend-multiply transition-opacity duration-300"
+        />
+
+        {/* Real Fluid Animated Waves Canvas */}
+        <OceanWavesCanvas />
+
+        {/* Depth Scrims for text contrast and seamless fade into background */}
         <div
-          className={`relative w-full max-w-2xl rounded-3xl border shadow-2xl my-6 overflow-hidden transition-all ${
-            isLoggedOut
-              ? 'bg-white border-slate-200 text-slate-900 shadow-slate-300/60'
-              : 'bg-[#111520] border-[#222838] text-neutral-100 shadow-black/90 ring-1 ring-white/[0.06]'
-          }`}
-        >
-          {/* Top Stage Progress Bar (Percentage indicator) */}
-          {step <= 4 && (
-            <div className="w-full h-1 bg-neutral-800/40 relative overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-cyan-500 via-sky-400 to-cyan-400 transition-all duration-300 ease-out"
-                style={{ width: `${(step / 4) * 100}%` }}
-              />
-            </div>
-          )}
+          className="absolute inset-0 transition-colors duration-300"
+          style={{
+            background: 'linear-gradient(to bottom, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.85) 60%, #ffffff 100%)',
+          }}
+        />
+        <div
+          className="absolute inset-0 transition-colors duration-300"
+          style={{
+            background: 'radial-gradient(ellipse at center, rgba(14, 165, 233, 0.12), transparent, rgba(255, 255, 255, 0.95))',
+          }}
+        />
 
-          {/* Modal Header */}
-          <div className="px-6 sm:px-8 pt-5 pb-4 border-b border-inherit flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <ArtistOceanLogo isDark={!isLoggedOut} size="sm" showText={false} />
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
-                    {currentStageTitle}
-                  </span>
-                  {step <= 4 && (
-                    <span className="text-[10px] text-neutral-400 dark:text-neutral-500">
-                      · Step {step} of 4
-                    </span>
-                  )}
-                </div>
-                <h2 className={`font-display text-base sm:text-lg font-bold tracking-tight ${isLoggedOut ? 'text-slate-900' : 'text-white'}`}>
-                  {step === 1 && 'Establish Your Creative Identity'}
-                  {step === 2 && 'Select Your Art Discipline'}
-                  {step === 3 && 'Specify Your Location in India'}
-                  {step === 4 && 'Mobile & OTP Verification'}
-                  {step === 5 && 'Artist Profile Published'}
-                </h2>
-              </div>
-            </div>
+        {/* Luminous Ambient Light Glow */}
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[380px] rounded-full blur-[140px] pointer-events-none z-0 bg-sky-400/20" />
+      </div>
 
-            <button
-              onClick={handleCloseModal}
-              className="rounded-xl p-2 text-neutral-400 hover:text-white hover:bg-neutral-800/40 transition-colors"
-              title="Close modal"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+      {/* ================= FULL-BLEED STICKY TOP NAVIGATION BAR ================= */}
+      <header className="sticky top-0 z-40 w-full px-6 sm:px-10 py-4 bg-white/90 backdrop-blur-md border-b border-slate-200/90 flex items-center justify-between shadow-xs">
+        {/* Zone 1: Brand & Kicker */}
+        <div className="flex items-center gap-3">
+          <ArtistOceanLogo isDark={false} size="sm" showText={true} />
+          <span className="hidden sm:inline-block text-slate-300">·</span>
+          <span className="hidden sm:inline-block text-xs font-semibold uppercase tracking-wider text-cyan-800 font-mono">
+            {step === 5 ? 'Registration Confirmed' : 'Creator Registration'}
+          </span>
+        </div>
 
-          {/* Standardized 4-Stage Progress Tracker Bar */}
-          {step <= 4 && (
-            <div className={`px-6 sm:px-8 py-3 border-b border-inherit ${isLoggedOut ? 'bg-slate-50/70' : 'bg-[#0d1018]'}`}>
-              <div className="grid grid-cols-4 gap-2 text-xs">
-                {STAGES.map((s) => {
-                  const isCurrent = step === s.number;
-                  const isPast = step > s.number;
-
-                  return (
-                    <button
-                      key={s.number}
-                      type="button"
-                      onClick={() => {
-                        // Allow navigating back to completed steps
-                        if (isPast) setStep(s.number);
-                      }}
-                      disabled={!isPast && !isCurrent}
-                      className={`flex items-center gap-2 transition-all text-left ${
-                        isCurrent
-                          ? 'opacity-100 font-bold'
-                          : isPast
-                          ? 'opacity-85 hover:opacity-100 cursor-pointer'
-                          : 'opacity-40 cursor-not-allowed'
-                      }`}
-                    >
-                      <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-all ${
-                          isPast
-                            ? 'bg-emerald-500 text-neutral-950 shadow-xs'
-                            : isCurrent
-                            ? 'bg-cyan-500 text-neutral-950 ring-2 ring-cyan-500/40 shadow-xs'
-                            : isLoggedOut
-                            ? 'bg-slate-200 text-slate-600'
-                            : 'bg-neutral-800 text-neutral-400'
-                        }`}
-                      >
-                        {isPast ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : s.number}
-                      </span>
-                      <div className="min-w-0 hidden sm:block">
-                        <div className={`text-[11px] truncate leading-tight ${
-                          isCurrent
-                            ? isLoggedOut ? 'text-slate-900 font-bold' : 'text-white font-bold'
-                            : isLoggedOut ? 'text-slate-600' : 'text-neutral-400'
-                        }`}>
-                          {s.label}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Modal Body */}
-          <div className="p-6 sm:p-8 max-h-[72vh] overflow-y-auto space-y-6">
-            {/* ================= STAGE 1: Name, Gender, Profile Photo, User Type, Profile Type, Email ID ================= */}
-            {step === 1 && (
-              <div className="space-y-6 animate-in fade-in duration-150">
-                {/* Section Header */}
-                <div className="border-b border-inherit pb-3">
-                  <h3 className={`text-sm font-bold uppercase tracking-wider ${isLoggedOut ? 'text-slate-800' : 'text-neutral-200'}`}>
-                    1. Profile Image & Personal Identity
-                  </h3>
-                  <p className={`text-xs mt-0.5 ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    Upload a portrait and set your foundational identity details.
-                  </p>
-                </div>
-
-                {/* Profile Photo Upload & 1:1 Cropping Card */}
-                <div
-                  className={`p-4 sm:p-5 rounded-2xl border transition-all ${
-                    isLoggedOut ? 'bg-slate-50/80 border-slate-200' : 'bg-[#0c0f17] border-[#222838]'
+        {/* Zone 2: 5-Stage Breadcrumbs / Tracker */}
+        <div className="hidden lg:flex items-center gap-1.5 text-xs font-medium">
+          {STAGES.map((s) => {
+            const isCurrent = step === s.number;
+            const isPast = step > s.number;
+            return (
+              <button
+                key={s.number}
+                type="button"
+                onClick={() => {
+                  if (isPast) setStep(s.number);
+                }}
+                disabled={!isPast && !isCurrent}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-all ${
+                  isCurrent
+                    ? 'bg-slate-900 text-white font-bold shadow-xs'
+                    : isPast
+                    ? 'text-slate-600 hover:text-slate-900 cursor-pointer hover:bg-slate-100/70'
+                    : 'text-slate-400 cursor-not-allowed opacity-60'
+                }`}
+              >
+                <span
+                  className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
+                    isPast
+                      ? 'bg-emerald-600 text-white'
+                      : isCurrent
+                      ? 'bg-cyan-400 text-neutral-950'
+                      : 'bg-slate-200 text-slate-500'
                   }`}
                 >
-                  <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
-                    {/* Empty Thumbnail or Cropped 1:1 Preview */}
-                    <div className="relative group shrink-0">
-                      {isCustomPhoto ? (
-                        <>
-                          <img
-                            src={avatar}
-                            alt="Profile preview"
-                            className="h-20 w-20 rounded-2xl object-cover border-2 border-cyan-400 shadow-md transition-all group-hover:scale-105 aspect-square"
-                          />
-                          <button
-                            type="button"
-                            onClick={handleOpenCropForCurrent}
-                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1"
-                            title="Crop / Adjust 1:1"
-                          >
-                            <Crop className="h-4 w-4 text-cyan-400" />
-                            <span>Crop 1:1</span>
-                          </button>
-                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-[9px] font-bold px-1.5 py-0.2 rounded-full shadow-xs">
-                            1:1
-                          </span>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className={`h-20 w-20 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-1.5 transition-all group-hover:scale-105 ${
-                            isLoggedOut
-                              ? 'border-slate-300 bg-slate-100/90 text-slate-400 hover:border-cyan-500 hover:text-cyan-600 hover:bg-cyan-50/50'
-                              : 'border-neutral-700 bg-[#141824] text-neutral-400 hover:border-cyan-500 hover:text-cyan-400 hover:bg-[#191f2e]'
-                          }`}
-                          title="Click to browse and upload photo"
-                        >
-                          <User className="h-7 w-7 opacity-60" />
-                          <span className="text-[9px] font-bold uppercase tracking-wider text-neutral-400">
-                            Upload
-                          </span>
-                        </button>
-                      )}
-                    </div>
+                  {isPast ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : s.number}
+                </span>
+                <span>{s.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
-                    {/* Actions & File Upload Info */}
-                    <div className="flex-1 text-center sm:text-left space-y-2">
-                      <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
-                        <input
-                          type="file"
-                          ref={fileInputRef}
-                          accept="image/*"
-                          onChange={handleImageUpload}
-                          className="hidden"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-4 py-2 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95"
-                        >
-                          <Upload className="h-3.5 w-3.5" />
-                          <span>Browse & Upload</span>
-                        </button>
+        {/* Zone 3: Exit Affordance */}
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-semibold text-slate-500">
+            {step === 5 ? 'Stage 5 of 5 · Ready' : `Step ${step} of 4`}
+          </span>
+          <button
+            type="button"
+            onClick={step === 5 ? handleLaunchProfile : handleCloseModal}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white/80 hover:bg-white transition-colors cursor-pointer shadow-xs active:scale-95"
+            title={step === 5 ? 'Launch profile and exit' : 'Close and exit'}
+          >
+            <span>{step === 5 ? 'Launch' : 'Exit'}</span>
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </header>
 
-                        <button
-                          type="button"
-                          onClick={handleOpenCropForCurrent}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-900/90 hover:bg-neutral-800 hover:border-cyan-500 px-3.5 py-2 text-xs font-semibold text-neutral-200 transition-all active:scale-95"
-                          title="Open 1:1 Crop Tool"
-                        >
-                          <Crop className="h-3.5 w-3.5 text-cyan-400" />
-                          <span>Crop (1:1 Ratio)</span>
-                        </button>
+      {/* ================= FULL-BLEED PROGRESS INDICATOR ================= */}
+      <div className="w-full h-1 bg-slate-100 overflow-hidden relative z-40">
+        <div
+          className="h-full bg-gradient-to-r from-cyan-500 via-sky-400 to-indigo-500 transition-all duration-400 ease-out"
+          style={{ width: `${(step / 5) * 100}%` }}
+        />
+      </div>
 
-                        {isCustomPhoto && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
-                            <Check className="h-3 w-3 stroke-[3]" />
-                            1:1 Photo Ready
-                          </span>
-                        )}
-                      </div>
+      {/* ================= STAGES 1 TO 4 CONTENT WRAPPER ================= */}
+      {step <= 4 && (
+        <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 relative z-10">
+          {/* Section Header with Logged-Out Aesthetics */}
+          <div className="border-b border-slate-200/80 pb-6 text-center sm:text-left">
+            <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs mb-3 border border-cyan-300/80 bg-white/90 text-cyan-900 shadow-md shadow-cyan-100/60 backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full animate-pulse bg-cyan-600" />
+              <span className="font-semibold">{currentStageTitle}</span>
+            </div>
 
-                      <p className={`text-[11px] leading-relaxed ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                        {isCustomPhoto
-                          ? 'Custom photo uploaded. Click Crop (1:1 Ratio) anytime to adjust the zoom or rotation.'
-                          : 'Empty profile thumbnail. Upload your photo and crop to a fixed 1:1 square ratio.'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
+            <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
+              {step === 1 && (
+                <>
+                  Your Creative Identity.{' '}
+                  <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                    Begin in the ocean.
+                  </span>
+                </>
+              )}
+              {step === 2 && (
+                <>
+                  Select Your Discipline.{' '}
+                  <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                    Define your craft.
+                  </span>
+                </>
+              )}
+              {step === 3 && (
+                <>
+                  Specify Your Location.{' '}
+                  <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                    Connect across India.
+                  </span>
+                </>
+              )}
+              {step === 4 && (
+                <>
+                  Mobile Authentication.{' '}
+                  <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                    Activate your pass.
+                  </span>
+                </>
+              )}
+            </h1>
 
-                {/* Form Fields: Name & Gender */}
-                <div className="space-y-4">
-                  {/* Field: Full Name */}
-                  <div>
-                    <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${isLoggedOut ? 'text-slate-700' : 'text-neutral-300'}`}>
-                      Full Name / Artist Moniker <span className="text-cyan-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <User className="absolute left-3.5 top-3 h-4 w-4 text-neutral-400" />
-                      <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="e.g. Maya Shankar / The Ocean Trio"
-                        required
-                        className={`w-full rounded-xl border pl-10 pr-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all ${
-                          isLoggedOut
-                            ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400'
-                            : 'border-[#232a3b] bg-[#0c0f17] text-white placeholder:text-neutral-500'
-                        }`}
+            <p className="text-xs sm:text-sm text-slate-600 mt-2 font-normal leading-relaxed">
+              {step === 1 && 'Upload your portrait, choose your art persona, and set your profile details.'}
+              {step === 2 && 'Pick the discipline that defines your creations. (Art Explorers may select multiple)'}
+              {step === 3 && 'Your territory connects you automatically with local and state creative circles.'}
+              {step === 4 && 'Authenticate your 10-digit mobile number with SMS OTP to activate your creator pass.'}
+            </p>
+          </div>
+
+        {/* ================= STAGE 1: Identity ================= */}
+        {step === 1 && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* 1. Profile Photo Upload & 1:1 Cropping Card */}
+            <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                Profile Portrait (Fixed 1:1 Square Ratio)
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center gap-5">
+                {/* Empty Thumbnail or Cropped 1:1 Preview */}
+                <div className="relative group shrink-0">
+                  {isCustomPhoto ? (
+                    <>
+                      <img
+                        src={avatar}
+                        alt="Profile preview"
+                        className="h-20 w-20 rounded-2xl object-cover border-2 border-slate-300 shadow-sm transition-all group-hover:scale-105 aspect-square bg-white"
                       />
-                    </div>
-                  </div>
-
-                  {/* Field: Gender (Female, Male, Non-Binary, Prefer not to say) */}
-                  <div>
-                    <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${isLoggedOut ? 'text-slate-700' : 'text-neutral-300'}`}>
-                      Gender <span className="text-cyan-500">*</span>
-                    </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {[
-                        { value: 'Female', label: 'Female' },
-                        { value: 'Male', label: 'Male' },
-                        { value: 'Non-Binary', label: 'Non-Binary' },
-                        { value: 'Prefer not to say', label: 'Prefer not to say' },
-                      ].map((item) => {
-                        const isSelected = gender === item.value;
-                        return (
-                          <button
-                            key={item.value}
-                            type="button"
-                            onClick={() => setGender(item.value as any)}
-                            className={`py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all text-center ${
-                              isSelected
-                                ? isLoggedOut
-                                  ? 'border-cyan-500 bg-cyan-50 text-cyan-950 shadow-sm ring-1 ring-cyan-500/30 font-bold'
-                                  : 'border-cyan-500 bg-cyan-500/20 text-cyan-200 shadow-sm ring-1 ring-cyan-500/30 font-bold'
-                                : isLoggedOut
-                                ? 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
-                                : 'border-[#222838] bg-[#0c0f16] hover:bg-[#151a26] text-neutral-300'
-                            }`}
-                          >
-                            {item.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                      <button
+                        type="button"
+                        onClick={handleOpenCropForCurrent}
+                        className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                        title="Crop / Adjust 1:1"
+                      >
+                        <Crop className="h-4 w-4 text-cyan-400" />
+                        <span>Crop 1:1</span>
+                      </button>
+                      <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-[9px] font-bold px-1.5 py-0.2 rounded-full shadow-xs">
+                        1:1
+                      </span>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="h-20 w-20 rounded-2xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-1.5 transition-all hover:border-cyan-500 hover:text-cyan-700 hover:bg-cyan-50/40 text-slate-400 cursor-pointer shadow-xs"
+                      title="Click to browse and upload photo"
+                    >
+                      <User className="h-7 w-7 opacity-60" />
+                      <span className="text-[9px] font-bold uppercase tracking-wider">
+                        Upload
+                      </span>
+                    </button>
+                  )}
                 </div>
 
-                {/* Section Header: Role & Structure */}
-                <div className="border-b border-inherit pb-2 pt-2">
-                  <h3 className={`text-sm font-bold uppercase tracking-wider ${isLoggedOut ? 'text-slate-800' : 'text-neutral-200'}`}>
-                    2. Role & Profile Structure
-                  </h3>
-                </div>
-
-                {/* Field: User Type (Art Explorer, Art Student, Professional Artist) */}
-                <div>
-                  <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${isLoggedOut ? 'text-slate-700' : 'text-neutral-300'}`}>
-                    User Type <span className="text-cyan-500">*</span>
-                  </label>
-                  <p className={`text-xs mb-2.5 ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    Select how you engage with the creative ecosystem:
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {USER_TYPES.map((item) => {
-                      const Icon = item.icon;
-                      const isSelected = userType === item.type;
-                      return (
-                        <button
-                          key={item.type}
-                          type="button"
-                          onClick={() => setUserType(item.type)}
-                          className={`flex flex-col text-left p-3.5 rounded-2xl border transition-all ${
-                            isSelected
-                              ? isLoggedOut
-                                ? 'border-cyan-500 bg-cyan-50/80 text-cyan-950 shadow-sm ring-1 ring-cyan-500/30'
-                                : 'border-cyan-500 bg-cyan-500/15 text-cyan-200 shadow-md ring-1 ring-cyan-500/30'
-                              : isLoggedOut
-                              ? 'border-slate-200 bg-slate-50/60 hover:bg-slate-100 text-slate-700'
-                              : 'border-[#222838] bg-[#0c0f16] hover:bg-[#151a26] text-neutral-300'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between mb-1.5">
-                            <div
-                              className={`p-1.5 rounded-lg ${
-                                isSelected
-                                  ? 'bg-cyan-500 text-neutral-950'
-                                  : isLoggedOut
-                                  ? 'bg-slate-200 text-slate-700'
-                                  : 'bg-neutral-800 text-neutral-400'
-                              }`}
-                            >
-                              <Icon className="h-4 w-4" />
-                            </div>
-                            {isSelected && <Check className="h-4 w-4 text-cyan-500 stroke-[3]" />}
-                          </div>
-                          <span className="font-bold text-xs">{item.title}</span>
-                          <span
-                            className={`text-[11px] mt-1 leading-snug ${
-                              isSelected
-                                ? isLoggedOut
-                                  ? 'text-cyan-800'
-                                  : 'text-neutral-300'
-                                : isLoggedOut
-                                ? 'text-slate-500'
-                                : 'text-neutral-400'
-                            }`}
-                          >
-                            {item.desc}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Field: Profile Type */}
-                <div>
-                  <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${isLoggedOut ? 'text-slate-700' : 'text-neutral-300'}`}>
-                    Profile Type <span className="text-cyan-500">*</span>
-                  </label>
-                  <p className={`text-xs mb-2.5 ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    Choose the category that represents your account structure:
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {PROFILE_TYPES.map((item) => {
-                      const Icon = item.icon;
-                      const isSelected = profileType === item.type;
-                      return (
-                        <button
-                          key={item.type}
-                          type="button"
-                          onClick={() => setProfileType(item.type)}
-                          className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition-all ${
-                            isSelected
-                              ? isLoggedOut
-                                ? 'border-cyan-500 bg-cyan-50/80 text-cyan-950 shadow-sm'
-                                : 'border-cyan-500 bg-cyan-500/15 text-cyan-200 shadow-sm'
-                              : isLoggedOut
-                              ? 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
-                              : 'border-[#222838] bg-[#0c0f16] hover:bg-[#151a26] text-neutral-300'
-                          }`}
-                        >
-                          <span className="text-base shrink-0 leading-none select-none mt-0.5">{item.emoji}</span>
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold truncate">{item.title}</div>
-                            <div className={`text-[10px] leading-tight line-clamp-2 mt-0.5 ${isSelected ? 'opacity-90' : 'opacity-65'}`}>
-                              {item.desc}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Email ID ONLY (Password completely omitted) */}
-                <div className="pt-2 border-t border-inherit">
-                  <div className="flex items-center justify-between mb-1">
-                    <label className={`block text-xs font-bold uppercase tracking-wider ${isLoggedOut ? 'text-slate-700' : 'text-neutral-300'}`}>
-                      Email ID <span className="text-cyan-500">*</span>
-                    </label>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-medium">
-                      Passwordless Login
-                    </span>
-                  </div>
-                  <p className={`text-[11px] mb-2 ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    Used for creator notifications & passwordless sign in. No password required.
-                  </p>
-                  <div className="relative">
-                    <Mail className="absolute left-3.5 top-3 h-4 w-4 text-neutral-400" />
+                {/* Actions & File Upload Info */}
+                <div className="flex-1 text-center sm:text-left space-y-2">
+                  <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
                     <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="artist@artistocean.com"
-                      required
-                      className={`w-full rounded-xl border pl-10 pr-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all ${
-                        isLoggedOut
-                          ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400'
-                          : 'border-[#232a3b] bg-[#0c0f17] text-white placeholder:text-neutral-500'
-                      }`}
+                      type="file"
+                      ref={fileInputRef}
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="hidden"
                     />
-                  </div>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-4 py-2 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>Browse & Upload</span>
+                    </button>
 
-                {/* Step 1 Actions */}
-                <div className="pt-4 flex justify-end border-t border-inherit">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!name.trim()) {
-                        showToast('Please enter your full name or artist moniker');
-                        return;
-                      }
-                      if (!gender) {
-                        showToast('Please select your gender');
-                        return;
-                      }
-                      if (!email.trim() || !email.includes('@')) {
-                        showToast('Please enter a valid email address');
-                        return;
-                      }
-                      setStep(2);
-                    }}
-                    className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-6 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-md active:scale-95"
-                  >
-                    <span>Continue to Art Discipline</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={handleOpenCropForCurrent}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all active:scale-95 cursor-pointer shadow-xs"
+                      title="Open 1:1 Crop Tool"
+                    >
+                      <Crop className="h-3.5 w-3.5 text-cyan-600" />
+                      <span>Crop (1:1 Ratio)</span>
+                    </button>
+
+                    {isCustomPhoto && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                        <Check className="h-3 w-3 stroke-[3] text-emerald-600" />
+                        1:1 Photo Ready
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="text-[11px] leading-relaxed text-slate-500">
+                    {isCustomPhoto
+                      ? 'Custom photo uploaded. Click Crop (1:1 Ratio) anytime to adjust the zoom or rotation.'
+                      : 'Upload your portrait photo and crop it into a clean 1:1 square for your artist credentials.'}
+                  </p>
                 </div>
               </div>
-            )}
+            </div>
 
-            {/* ================= STAGE 2: Art Discipline (If 'Other', asks what discipline is) ================= */}
-            {step === 2 && (
-              <div className="space-y-6 animate-in fade-in duration-150">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <h3 className={`text-sm font-bold uppercase tracking-wider ${isLoggedOut ? 'text-slate-800' : 'text-neutral-200'}`}>
-                      Select Your Art Discipline <span className="text-cyan-500">*</span>
-                    </h3>
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
-                      1 Selection Only
-                    </span>
-                  </div>
-                  <p className={`text-xs ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    Choose the primary craft that defines your artistic presence on Artistocean:
-                  </p>
+            {/* 2. Personal Information Fields */}
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                  Full Name / Artist Moniker <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Maya Shankar / The Ocean Trio"
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                  />
                 </div>
+              </div>
 
-                {/* Disciplines Grid - Single Selection Only */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {ART_DISCIPLINES.map((item) => {
-                    const Icon = item.icon;
-                    const isSelected = selectedDiscipline === item.category;
-
+              {/* Gender Selector */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                  Gender <span className="text-rose-500">*</span>
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {[
+                    { value: 'Female', label: 'Female' },
+                    { value: 'Male', label: 'Male' },
+                    { value: 'Non-Binary', label: 'Non-Binary' },
+                    { value: 'Prefer not to say', label: 'Prefer not to say' },
+                  ].map((item) => {
+                    const isSelected = gender === item.value;
                     return (
                       <button
-                        key={item.category}
+                        key={item.value}
                         type="button"
-                        onClick={() => setSelectedDiscipline(item.category)}
-                        className={`flex flex-col text-left p-3.5 rounded-2xl border transition-all relative ${
+                        onClick={() => setGender(item.value as any)}
+                        className={`py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all text-center cursor-pointer ${
                           isSelected
-                            ? isLoggedOut
-                              ? 'border-cyan-500 bg-cyan-50 text-cyan-950 shadow-sm ring-2 ring-cyan-500/40'
-                              : 'border-cyan-500 bg-cyan-500/20 text-cyan-200 shadow-md ring-2 ring-cyan-500/50'
-                            : isLoggedOut
-                            ? 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
-                            : 'border-[#222838] bg-[#0c0f16] hover:bg-[#151a26] text-neutral-300'
+                            ? 'border-cyan-500 bg-cyan-50/80 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-500/20'
+                            : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                         }`}
                       >
-                        <div className="flex items-center justify-between mb-2">
-                          <div className={`p-2 rounded-xl ${item.accentBg} ${item.accentText}`}>
-                            <Icon className="h-4 w-4" />
-                          </div>
-                          {isSelected && (
-                            <div className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500 text-neutral-950 shadow-xs">
-                              <Check className="h-3 w-3 stroke-[3]" />
-                            </div>
-                          )}
-                        </div>
-
-                        <span className="font-bold text-xs">{item.name}</span>
-                        <span
-                          className={`text-[10px] mt-0.5 truncate ${
-                            isSelected
-                              ? isLoggedOut
-                                ? 'text-cyan-800'
-                                : 'text-neutral-200 font-medium'
-                              : isLoggedOut
-                              ? 'text-slate-500'
-                              : 'text-neutral-400'
-                          }`}
-                        >
-                          {item.subtitle}
-                        </span>
+                        {item.label}
                       </button>
                     );
                   })}
                 </div>
+              </div>
 
-                {/* Requirement: If 'Other' is selected, ask in a field what the discipline is */}
-                {selectedDiscipline === 'Other' && (
-                  <div
-                    className={`p-4 sm:p-5 rounded-2xl border animate-in fade-in slide-in-from-top-2 duration-200 ${
-                      isLoggedOut
-                        ? 'border-cyan-400/80 bg-cyan-50/90 text-slate-900 shadow-xs'
-                        : 'border-cyan-500/50 bg-cyan-950/30 text-white shadow-md'
-                    }`}
-                  >
-                    <label className="block text-xs font-bold uppercase tracking-wider mb-1.5">
-                      Specify Your Art Discipline <span className="text-cyan-500">*</span>
-                    </label>
-                    <p className={`text-[11px] mb-2 ${isLoggedOut ? 'text-slate-600' : 'text-neutral-300'}`}>
-                      Since you selected "Other", please specify your unique or multidisciplinary craft:
-                    </p>
-                    <input
-                      type="text"
-                      value={otherDiscipline}
-                      onChange={(e) => setOtherDiscipline(e.target.value)}
-                      placeholder="e.g. Puppetry, Sand Art, Calligraphy, Stand-up Comedy, Glassblowing..."
-                      required
-                      className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-cyan-500 transition-colors ${
-                        isLoggedOut
-                          ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400'
-                          : 'border-[#232a3b] bg-[#0c0f17] text-white placeholder:text-neutral-500'
-                      }`}
-                    />
-                  </div>
-                )}
-
-                {/* Step 2 Actions */}
-                <div className="pt-4 flex items-center justify-between border-t border-inherit">
-                  <button
-                    type="button"
-                    onClick={() => setStep(1)}
-                    className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
-                      isLoggedOut ? 'text-slate-600 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
-                    }`}
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                    <span>Back to Identity</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (selectedDiscipline === 'Other' && !otherDiscipline.trim()) {
-                        showToast('Please specify what your art discipline is');
-                        return;
-                      }
-                      setStep(3);
-                    }}
-                    className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-6 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-md active:scale-95"
-                  >
-                    <span>Continue to Location</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
+              {/* Email Address */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                  Email Address <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="artist@artistocean.com"
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                  />
                 </div>
               </div>
-            )}
+            </div>
 
-            {/* ================= STAGE 3: Location Details (Country: India, State Dropdown, District Dropdown, City/Village Text) ================= */}
-            {step === 3 && (
-              <div className="space-y-6 animate-in fade-in duration-150">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <h3 className={`text-sm font-bold uppercase tracking-wider ${isLoggedOut ? 'text-slate-800' : 'text-neutral-200'}`}>
-                      Regional Location Details <span className="text-cyan-500">*</span>
-                    </h3>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 font-bold uppercase">
-                      Mandatory Fields
-                    </span>
-                  </div>
-                  <p className={`text-xs ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    Select your State and District so local circles and regional creative maps can connect you with nearby creators:
-                  </p>
-                </div>
-
-                {/* Field: Country (Always selected to India) */}
-                <div>
-                  <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${isLoggedOut ? 'text-slate-700' : 'text-neutral-300'}`}>
-                    Country <span className="text-cyan-500">*</span>
-                  </label>
-                  <div
-                    className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
-                      isLoggedOut
-                        ? 'border-slate-300 bg-slate-100 text-slate-800'
-                        : 'border-[#232a3b] bg-[#0c0f17] text-white'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Globe2 className="h-4 w-4 text-cyan-500 shrink-0" />
-                      <span className="text-sm">🇮🇳 India</span>
-                    </div>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 font-bold">
-                      Fixed to India
-                    </span>
-                  </div>
-                </div>
-
-                {/* Grid: State & District Dropdowns */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {/* Field: State (Dropdown) */}
-                  <div>
-                    <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${isLoggedOut ? 'text-slate-700' : 'text-neutral-300'}`}>
-                      State / Union Territory <span className="text-cyan-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <MapPin className="absolute left-3.5 top-3 h-4 w-4 text-neutral-400 pointer-events-none" />
-                      <select
-                        value={state}
-                        onChange={(e) => handleStateChange(e.target.value)}
-                        required
-                        className={`w-full rounded-xl border pl-10 pr-8 py-2.5 text-xs font-semibold focus:outline-none focus:border-cyan-500 transition-colors appearance-none cursor-pointer ${
-                          isLoggedOut
-                            ? 'border-slate-300 bg-white text-slate-900'
-                            : 'border-[#232a3b] bg-[#0c0f17] text-white'
-                        }`}
-                      >
-                        {ALL_INDIAN_STATES.map((s) => (
-                          <option key={s} value={s} className="bg-neutral-900 text-white">
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-neutral-400">
-                        ▼
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Field: District (Dropdown based on selected state) */}
-                  <div>
-                    <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${isLoggedOut ? 'text-slate-700' : 'text-neutral-300'}`}>
-                      District <span className="text-cyan-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <MapPin className="absolute left-3.5 top-3 h-4 w-4 text-neutral-400 pointer-events-none" />
-                      <select
-                        value={district}
-                        onChange={(e) => setDistrict(e.target.value)}
-                        required
-                        className={`w-full rounded-xl border pl-10 pr-8 py-2.5 text-xs font-semibold focus:outline-none focus:border-cyan-500 transition-colors appearance-none cursor-pointer ${
-                          isLoggedOut
-                            ? 'border-slate-300 bg-white text-slate-900'
-                            : 'border-[#232a3b] bg-[#0c0f17] text-white'
-                        }`}
-                      >
-                        {availableDistricts.map((d) => (
-                          <option key={d} value={d} className="bg-neutral-900 text-white">
-                            {d}
-                          </option>
-                        ))}
-                      </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-neutral-400">
-                        ▼
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Field: City / Village Name (Mandatory text input) */}
-                <div>
-                  <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${isLoggedOut ? 'text-slate-700' : 'text-neutral-300'}`}>
-                    City / Town / Village Name <span className="text-cyan-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <MapPin className="absolute left-3.5 top-3 h-4 w-4 text-neutral-400" />
-                    <input
-                      type="text"
-                      value={cityVillage}
-                      onChange={(e) => setCityVillage(e.target.value)}
-                      placeholder="e.g. Indiranagar, Bengaluru / Udupi / Mysuru / Pune..."
-                      required
-                      className={`w-full rounded-xl border pl-10 pr-4 py-2.5 text-xs focus:outline-none focus:border-cyan-500 transition-colors ${
-                        isLoggedOut
-                          ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400'
-                          : 'border-[#232a3b] bg-[#0c0f17] text-white placeholder:text-neutral-500'
-                      }`}
-                    />
-                  </div>
-                  <p className={`text-[10px] mt-1 ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    Specify your exact town, city locality, or village for the Artistocean regional network.
-                  </p>
-                </div>
-
-                {/* Step 3 Actions */}
-                <div className="pt-4 flex items-center justify-between border-t border-inherit">
-                  <button
-                    type="button"
-                    onClick={() => setStep(2)}
-                    className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
-                      isLoggedOut ? 'text-slate-600 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
-                    }`}
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                    <span>Back to Discipline</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!state.trim() || !district.trim() || !cityVillage.trim()) {
-                        showToast('Please fill in all mandatory location fields (State, District, City/Village)');
-                        return;
-                      }
-                      setStep(4);
-                    }}
-                    className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-6 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-md active:scale-95"
-                  >
-                    <span>Continue to Mobile & OTP</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* ================= STAGE 4: Mobile & OTP Verification ONLY ================= */}
-            {step === 4 && (
-              <div className="space-y-6 animate-in fade-in duration-150">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <h3 className={`text-sm font-bold uppercase tracking-wider ${isLoggedOut ? 'text-slate-800' : 'text-neutral-200'}`}>
-                      Mobile & OTP Verification <span className="text-cyan-500">*</span>
-                    </h3>
-                    {isMobileVerified ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        Verified via OTP
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-amber-500 font-bold uppercase font-mono">
-                        OTP Verification Required
-                      </span>
-                    )}
-                  </div>
-                  <p className={`text-xs ${isLoggedOut ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    Authenticate your artist presence with a verified Indian mobile number:
-                  </p>
-                </div>
-
-                {/* Mobile OTP Box */}
-                <div
-                  className={`p-5 sm:p-6 rounded-2xl border transition-all ${
-                    isMobileVerified
-                      ? isLoggedOut
-                        ? 'bg-emerald-50/70 border-emerald-300'
-                        : 'bg-emerald-950/20 border-emerald-500/40'
-                      : isLoggedOut
-                      ? 'bg-slate-50/80 border-slate-200'
-                      : 'bg-[#0c0f17] border-[#222838]'
-                  }`}
-                >
-                  <label className={`block text-xs font-bold uppercase tracking-wider mb-2 ${isLoggedOut ? 'text-slate-700' : 'text-neutral-300'}`}>
-                    Indian Mobile Number (+91) <span className="text-cyan-500">*</span>
-                  </label>
-
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <div className="flex gap-2 flex-1">
-                      <div
-                        className={`flex items-center px-3.5 py-2.5 rounded-xl border text-xs font-semibold shrink-0 select-none ${
-                          isLoggedOut ? 'border-slate-300 bg-white text-slate-800' : 'border-[#232a3b] bg-[#121622] text-white'
-                        }`}
-                      >
-                        🇮🇳 +91
-                      </div>
-
-                      <div className="relative flex-1">
-                        <Phone className="absolute left-3.5 top-3 h-4 w-4 text-neutral-400" />
-                        <input
-                          type="tel"
-                          maxLength={10}
-                          value={mobileNumber}
-                          disabled={isMobileVerified}
-                          onChange={(e) => {
-                            const val = e.target.value.replace(/\D/g, '');
-                            setMobileNumber(val);
-                            setIsMobileVerified(false);
-                          }}
-                          placeholder="98765 43210 (10 digits)"
-                          required
-                          className={`w-full rounded-xl border pl-10 pr-4 py-2.5 text-xs focus:outline-none focus:border-cyan-500 transition-colors ${
-                            isMobileVerified
-                              ? 'border-emerald-500/50 bg-emerald-500/5 text-emerald-400 font-medium'
-                              : isLoggedOut
-                              ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400'
-                              : 'border-[#232a3b] bg-[#121622] text-white placeholder:text-neutral-500'
-                          }`}
-                        />
-                      </div>
-                    </div>
-
-                    {!isMobileVerified && (
+            {/* 3. Role & Profile Structure */}
+            <div className="space-y-4 pt-2">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                  Creative Persona / Role <span className="text-rose-500">*</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {USER_TYPES.map((u) => {
+                    const isSelected = userType === u.type;
+                    const Icon = u.icon;
+                    return (
                       <button
+                        key={u.type}
                         type="button"
-                        onClick={handleSendOtp}
-                        disabled={countdown > 0}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition-all shrink-0 ${
-                          countdown > 0
-                            ? 'bg-neutral-800 text-neutral-400 cursor-not-allowed'
-                            : 'bg-cyan-500 hover:bg-cyan-400 text-neutral-950 shadow-sm active:scale-95'
+                        onClick={() => {
+                          setUserType(u.type);
+                          if (u.type !== 'Art Explorer') {
+                            // Enforce single discipline for Art Student and Professional Artist
+                            setSelectedDisciplines([selectedDiscipline]);
+                          }
+                        }}
+                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                          isSelected
+                            ? 'border-cyan-500 bg-cyan-50/80 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-500/30'
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-700'
                         }`}
                       >
-                        {otpSent ? <RotateCw className="h-3.5 w-3.5" /> : <KeyRound className="h-3.5 w-3.5" />}
-                        <span>{countdown > 0 ? `Resend (${countdown}s)` : otpSent ? 'Resend OTP' : 'Send OTP'}</span>
+                        <div>
+                          <div className="flex items-center gap-2 mb-1.5">
+                            <Icon className={`h-4 w-4 ${isSelected ? 'text-cyan-700' : 'text-slate-500'}`} />
+                            <span className="text-xs font-bold">{u.title}</span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 leading-snug">{u.desc}</p>
+                        </div>
+                        <div className="mt-2.5 pt-2 border-t border-slate-200/60 flex items-center gap-1.5 text-[10px] text-cyan-800 font-semibold">
+                          <Users className="h-3 w-3 text-cyan-600" />
+                          <span>{u.circlesBadge}</span>
+                        </div>
                       </button>
-                    )}
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                  Profile Entity Type <span className="text-rose-500">*</span>
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {PROFILE_TYPES.map((p) => {
+                    const isSelected = profileType === p.type;
+                    return (
+                      <button
+                        key={p.type}
+                        type="button"
+                        onClick={() => setProfileType(p.type)}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? 'border-cyan-500 bg-cyan-50/80 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-500/30'
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <span className="text-sm">{p.emoji}</span>
+                          <span className="text-xs font-semibold">{p.title}</span>
+                        </div>
+                        <p className="text-[10px] text-slate-500 line-clamp-1">{p.desc}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Stage 1 Actions */}
+            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+              <span className="text-xs text-slate-400">Step 1 of 4</span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!name.trim()) {
+                    showToast('Please enter your full name / moniker');
+                    return;
+                  }
+                  if (!gender) {
+                    showToast('Please specify your gender');
+                    return;
+                  }
+                  if (!email.trim()) {
+                    showToast('Please enter your email address');
+                    return;
+                  }
+                  setStep(2);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-7 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <span>Next: Art Discipline</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ================= STAGE 2: Art Discipline ================= */}
+        {step === 2 && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Live Discipline & Circle Calculation Rule Banner */}
+            <div
+              className={`p-4 sm:p-5 rounded-2xl border ${
+                userType === 'Art Explorer'
+                  ? 'border-cyan-300/80 bg-cyan-50/70 text-cyan-950'
+                  : 'border-slate-200 bg-slate-50/80 text-slate-800'
+              } flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs`}
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+                  {userType === 'Art Explorer' ? (
+                    <>
+                      <Sparkles className="h-4 w-4 text-cyan-700" />
+                      <span className="text-cyan-900 font-extrabold">Art Explorer · Multi-Discipline Capabilities Enabled</span>
+                    </>
+                  ) : (
+                    <>
+                      <Award className="h-4 w-4 text-slate-600" />
+                      <span className="text-slate-900 font-extrabold">{userType} · Single Discipline Focus Only</span>
+                    </>
+                  )}
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
+                  {userType === 'Art Explorer' ? (
+                    <>
+                      As an <strong>Art Explorer</strong>, you can select multiple disciplines. For each discipline you choose, <strong>3 circles</strong> (National, State, and District) will be automatically added. Selecting <strong>1 discipline adds 3 circles</strong>; selecting <strong>3 disciplines adds 9 circles</strong>.
+                    </>
+                  ) : (
+                    <>
+                      As an <strong>{userType}</strong>, you can only select <strong>one discipline</strong>. You will have <strong>exactly 3 circles added by default</strong> (National, State, and District).
+                    </>
+                  )}
+                </p>
+              </div>
+
+              <div className="shrink-0 flex items-center gap-2.5">
+                <div className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 shadow-2xs text-center min-w-[90px]">
+                  <div className="text-[10px] uppercase font-bold text-slate-500">Disciplines</div>
+                  <div className="text-sm font-black text-slate-900">
+                    {userType === 'Art Explorer' ? selectedDisciplines.length : 1}
                   </div>
+                </div>
+                <div className="px-4 py-2 rounded-xl bg-cyan-500 text-neutral-950 shadow-sm text-center font-bold min-w-[100px]">
+                  <div className="text-[10px] uppercase text-neutral-900/80">Default Circles</div>
+                  <div className="text-sm font-black">
+                    {userType === 'Art Explorer' ? selectedDisciplines.length * 3 : 3} Circles
+                  </div>
+                </div>
+              </div>
+            </div>
 
-                  {/* OTP Input Section once OTP is sent */}
-                  {otpSent && !isMobileVerified && (
-                    <div className="mt-4 pt-4 border-t border-inherit animate-in fade-in duration-200">
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-2">
-                        <div className="flex items-center gap-1.5 text-xs">
-                          <KeyRound className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
-                          <span className={isLoggedOut ? 'text-slate-700 font-semibold' : 'text-neutral-200 font-semibold'}>
-                            Enter 4-digit Mobile OTP
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-mono text-cyan-500 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
-                            Demo OTP: <strong>{generatedOtp || '1234'}</strong>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const code = generatedOtp || '1234';
-                              setOtpCode(code);
-                              handleVerifyOtp(code);
-                            }}
-                            className="text-[11px] font-semibold text-cyan-500 hover:underline"
-                          >
-                            Auto-fill & Verify
-                          </button>
-                        </div>
+            {/* Disciplines Selection Grid */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {ART_DISCIPLINES.map((d) => {
+                const categoryName = d.name as CreativeCategory;
+                const isSelected =
+                  userType === 'Art Explorer'
+                    ? selectedDisciplines.includes(categoryName)
+                    : selectedDiscipline === categoryName;
+                const Icon = d.icon;
+                const selectionOrder = userType === 'Art Explorer' ? selectedDisciplines.indexOf(categoryName) + 1 : 0;
+
+                return (
+                  <button
+                    key={d.name}
+                    type="button"
+                    onClick={() => {
+                      if (userType === 'Art Explorer') {
+                        if (selectedDisciplines.includes(categoryName)) {
+                          if (selectedDisciplines.length > 1) {
+                            const updated = selectedDisciplines.filter((item) => item !== categoryName);
+                            setSelectedDisciplines(updated);
+                            setSelectedDiscipline(updated[0]);
+                          } else {
+                            showToast('Art Explorers must keep at least 1 discipline selected');
+                          }
+                        } else {
+                          const updated = [...selectedDisciplines, categoryName];
+                          setSelectedDisciplines(updated);
+                          setSelectedDiscipline(categoryName);
+                        }
+                      } else {
+                        // Art Student or Professional Artist: Strictly 1 discipline
+                        setSelectedDiscipline(categoryName);
+                        setSelectedDisciplines([categoryName]);
+                      }
+                    }}
+                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer relative ${
+                      isSelected
+                        ? 'border-cyan-500 bg-cyan-50/80 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-500/30'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <div className={`p-2 rounded-xl ${d.accentBg}`}>
+                        <Icon className={`h-4 w-4 ${d.accentText}`} />
                       </div>
-
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          maxLength={4}
-                          value={otpCode}
-                          onChange={(e) => {
-                            setOtpCode(e.target.value.replace(/\D/g, ''));
-                            setOtpError('');
-                          }}
-                          placeholder="e.g. 5832"
-                          className={`w-36 rounded-xl border px-3 py-2 text-center text-sm font-mono tracking-widest font-bold focus:outline-none focus:border-cyan-500 ${
-                            isLoggedOut
-                              ? 'border-slate-300 bg-white text-slate-900'
-                              : 'border-[#232a3b] bg-[#121622] text-white'
-                          }`}
-                        />
-
-                        <button
-                          type="button"
-                          onClick={() => handleVerifyOtp()}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-5 py-2 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95"
-                        >
-                          <ShieldCheck className="h-4 w-4" />
-                          <span>Verify OTP</span>
-                        </button>
-                      </div>
-
-                      {otpError && (
-                        <p className="text-xs text-rose-500 font-medium mt-1.5">{otpError}</p>
+                      {isSelected && (
+                        <div className="flex items-center gap-1">
+                          {userType === 'Art Explorer' && selectedDisciplines.length > 1 && (
+                            <span className="text-[10px] font-bold text-cyan-800 bg-cyan-100 px-1.5 py-0.5 rounded-md">
+                              #{selectionOrder}
+                            </span>
+                          )}
+                          <div className="h-5 w-5 rounded-full bg-cyan-500 flex items-center justify-center text-neutral-950">
+                            <Check className="h-3 w-3 stroke-[3]" />
+                          </div>
+                        </div>
                       )}
                     </div>
-                  )}
-
-                  {isMobileVerified && (
-                    <div className="mt-3 flex items-center justify-between text-xs text-emerald-600 dark:text-emerald-400">
-                      <span className="flex items-center gap-1.5 font-medium">
-                        <CheckCircle2 className="h-4 w-4" />
-                        Mobile verification successful (+91 {mobileNumber})
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setIsMobileVerified(false)}
-                        className="text-[11px] text-neutral-400 hover:underline"
-                      >
-                        Change Number
-                      </button>
+                    <div className="text-xs font-bold text-slate-900 leading-tight">{d.name}</div>
+                    <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{d.subtitle}</p>
+                    <div className="mt-2 text-[10px] font-semibold text-cyan-800">
+                      +3 Circles (Country, State, District)
                     </div>
-                  )}
-                </div>
-
-                {/* Step 4 Actions */}
-                <div className="pt-4 flex items-center justify-between border-t border-inherit">
-                  <button
-                    type="button"
-                    onClick={() => setStep(3)}
-                    className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
-                      isLoggedOut ? 'text-slate-600 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
-                    }`}
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                    <span>Back to Location</span>
                   </button>
+                );
+              })}
+            </div>
 
-                  <button
-                    type="button"
-                    onClick={handleFinishSignup}
-                    className={`inline-flex items-center gap-2 rounded-xl px-7 py-2.5 text-xs font-bold transition-all shadow-lg active:scale-95 ${
-                      isMobileVerified
-                        ? 'bg-cyan-500 hover:bg-cyan-400 text-neutral-950 shadow-cyan-500/25'
-                        : 'bg-neutral-800 text-neutral-400 border border-neutral-700 hover:border-cyan-500 hover:text-cyan-400'
-                    }`}
-                  >
-                    <span>{isMobileVerified ? 'Complete Registration' : 'Verify Mobile OTP to Complete'}</span>
-                    <CheckCircle2 className="h-4 w-4" />
-                  </button>
-                </div>
+            {/* Custom Other Discipline Input */}
+            {selectedDiscipline === 'Other' && (
+              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2 animate-in fade-in">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Please specify your art discipline <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={otherDiscipline}
+                  onChange={(e) => setOtherDiscipline(e.target.value)}
+                  placeholder="e.g. Calligraphy, Sound Art, Performance Art"
+                  required
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                />
               </div>
             )}
 
-            {/* ================= STAGE 5: Success & Profile Launch ================= */}
-            {step === 5 && (
-              <div className="py-4 text-center space-y-6 animate-in fade-in zoom-in-95 duration-200">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 shadow-lg shadow-cyan-950/40">
-                  <Sparkles className="h-8 w-8" />
+            {/* Optional Art Style */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                Specific Creative Sub-Style or Genre (Optional)
+              </label>
+              <input
+                type="text"
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="e.g. Contemporary Indian Folk, Carnatic Fusion, Documentary Street"
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+              />
+            </div>
+
+            {/* Stage 2 Actions */}
+            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Identity</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedDiscipline === 'Other' && !otherDiscipline.trim()) {
+                    showToast('Please specify your creative discipline');
+                    return;
+                  }
+                  setStep(3);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-7 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <span>Next: Location Details</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ================= STAGE 3: Location Details (India) ================= */}
+        {step === 3 && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            <div className="space-y-4">
+              {/* Country Field (Fixed to India) */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                  Country
+                </label>
+                <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-sm font-medium">
+                  <span className="text-base">🇮🇳</span>
+                  <span>India (Fixed Territory for Cultural Registry)</span>
+                </div>
+              </div>
+
+              {/* State & District Dropdowns */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    State / Union Territory <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={state}
+                    onChange={(e) => handleStateChange(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  >
+                    {ALL_INDIAN_STATES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
-                  <h3 className={`font-display text-2xl font-bold tracking-tight ${isLoggedOut ? 'text-slate-900' : 'text-white'}`}>
-                    Welcome to Artistocean, {name}!
-                  </h3>
-                  <p className={`text-xs max-w-md mx-auto mt-1 ${isLoggedOut ? 'text-slate-600' : 'text-neutral-400'}`}>
-                    Your creator identity has been published with verified mobile contact in {state}, India.
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    District <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  >
+                    {availableDistricts.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* City or Village Input */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                  City / Village / Neighborhood <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <MapPin className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={cityVillage}
+                    onChange={(e) => setCityVillage(e.target.value)}
+                    placeholder="e.g. Indiranagar, Bengaluru / Bandra, Mumbai"
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Regional Circle Auto-Enrollment Preview */}
+            <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50/90 space-y-3.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <div className="flex items-center gap-2 text-cyan-900 text-xs font-bold uppercase tracking-wider">
+                  <Users className="h-4 w-4 text-cyan-700" />
+                  <span>
+                    {userType === 'Art Explorer'
+                      ? `${selectedDisciplines.length * 3} Circles Automatically Unlocked (${selectedDisciplines.length} Disciplines × 3 Regional Levels)`
+                      : `3 Circles Automatically Unlocked for ${selectedDiscipline}`}
+                  </span>
+                </div>
+                <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200 inline-flex items-center gap-1">
+                  <Check className="h-3 w-3 text-emerald-600 stroke-[3]" />
+                  Auto-Enrolled Default
+                </span>
+              </div>
+
+              {userType === 'Art Explorer' ? (
+                <>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    As an <strong>Art Explorer</strong> with <strong>{selectedDisciplines.length} discipline{selectedDisciplines.length > 1 ? 's' : ''}</strong> selected ({selectedDisciplines.join(', ')}), you will be enrolled into <strong>{selectedDisciplines.length * 3} regional circles</strong> (3 per discipline: National, State, and District):
                   </p>
-                </div>
 
-                {/* Summary Card */}
-                <div
-                  className={`max-w-md mx-auto rounded-3xl border p-5 text-left transition-all ${
-                    isLoggedOut ? 'bg-slate-50 border-slate-200 shadow-sm' : 'bg-[#0c0f16] border-[#222838] shadow-md'
-                  }`}
-                >
-                  <div className="flex items-center gap-4 mb-4">
-                    <img
-                      src={avatar}
-                      alt={name}
-                      className="h-16 w-16 rounded-2xl object-cover border-2 border-cyan-400 shrink-0 shadow-sm aspect-square"
+                  <div className="space-y-3 pt-1 max-h-72 overflow-y-auto pr-1">
+                    {selectedDisciplines.map((discName) => {
+                      const discMeta = ART_DISCIPLINES.find((d) => d.name === discName) || ART_DISCIPLINES[0];
+                      const DiscIcon = discMeta.icon;
+                      return (
+                        <div key={discName} className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-2">
+                          <div className="flex items-center justify-between text-xs font-bold text-slate-900">
+                            <div className="flex items-center gap-2">
+                              <div className={`p-1 rounded-lg ${discMeta.accentBg}`}>
+                                <DiscIcon className={`h-3.5 w-3.5 ${discMeta.accentText}`} />
+                              </div>
+                              <span>{discName}</span>
+                            </div>
+                            <span className="text-[11px] text-cyan-700 font-semibold font-mono">+3 Circles</span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-700">
+                            <div className="p-2 rounded-lg bg-slate-50 border border-slate-200/80 font-medium flex items-center gap-1.5">
+                              <span className="text-[10px] font-bold text-slate-400">1.</span>
+                              <span className="truncate">India → {discName} Circle</span>
+                            </div>
+                            <div className="p-2 rounded-lg bg-slate-50 border border-slate-200/80 font-medium flex items-center gap-1.5">
+                              <span className="text-[10px] font-bold text-slate-400">2.</span>
+                              <span className="truncate">{state} → {discName} Circle</span>
+                            </div>
+                            <div className="p-2 rounded-lg bg-slate-50 border border-slate-200/80 font-medium flex items-center gap-1.5">
+                              <span className="text-[10px] font-bold text-slate-400">3.</span>
+                              <span className="truncate">{district} → {discName} Chapter</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    As an <strong>{userType}</strong> focusing on <strong>{selectedDiscipline}</strong>, you have exactly 3 circles added by default:
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-700 pt-1">
+                    <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs font-medium space-y-0.5">
+                      <div className="text-[10px] font-bold uppercase text-slate-400">National Level</div>
+                      <div className="text-slate-900 font-semibold truncate">India → {selectedDiscipline} Circle</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs font-medium space-y-0.5">
+                      <div className="text-[10px] font-bold uppercase text-slate-400">State Level</div>
+                      <div className="text-slate-900 font-semibold truncate">{state} → {selectedDiscipline} Circle</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs font-medium space-y-0.5">
+                      <div className="text-[10px] font-bold uppercase text-slate-400">District Level</div>
+                      <div className="text-slate-900 font-semibold truncate">{district} → {selectedDiscipline} Chapter</div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Stage 3 Actions */}
+            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Discipline</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!cityVillage.trim()) {
+                    showToast('Please enter your city, village, or neighborhood');
+                    return;
+                  }
+                  setStep(4);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-7 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <span>Next: Mobile Verification</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ================= STAGE 4: Mobile Verification (OTP) ================= */}
+        {step === 4 && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-5">
+              <div className="flex items-center gap-2.5 text-slate-800 text-xs font-bold uppercase tracking-wider">
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                <span>10-Digit Mobile Number Verification</span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                  Mobile Number (India) <span className="text-rose-500">*</span>
+                </label>
+                <div className="flex gap-2">
+                  <span className="inline-flex items-center px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-slate-700 text-sm font-semibold">
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    maxLength={10}
+                    value={mobileNumber}
+                    onChange={(e) => {
+                      setMobileNumber(e.target.value.replace(/\D/g, ''));
+                      setIsMobileVerified(false);
+                      setOtpSent(false);
+                    }}
+                    placeholder="9876543210"
+                    disabled={isMobileVerified}
+                    className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                  />
+                  {!isMobileVerified && (
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      disabled={countdown > 0}
+                      className="rounded-xl bg-cyan-500 hover:bg-cyan-400 px-5 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-sm disabled:opacity-60 cursor-pointer"
+                    >
+                      {otpSent ? (countdown > 0 ? `Resend (${countdown}s)` : 'Resend OTP') : 'Send OTP'}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* OTP Input Block */}
+              {otpSent && !isMobileVerified && (
+                <div className="p-4 rounded-xl border border-cyan-200 bg-cyan-50/60 space-y-3 animate-in fade-in">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-cyan-950">
+                      Enter 4-Digit Code sent to +91 {mobileNumber}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const code = generatedOtp || '1234';
+                        setOtpCode(code);
+                        handleVerifyOtp(code);
+                      }}
+                      className="text-[11px] font-bold text-cyan-700 hover:underline cursor-pointer"
+                    >
+                      Auto-fill Demo Code
+                    </button>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      maxLength={4}
+                      value={otpCode}
+                      onChange={(e) => {
+                        setOtpCode(e.target.value.replace(/\D/g, ''));
+                        setOtpError('');
+                      }}
+                      placeholder="e.g. 5832"
+                      className="w-36 rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-sm font-mono tracking-widest font-bold text-slate-900 focus:outline-none focus:border-cyan-500"
                     />
-                    <div>
-                      <h4 className={`font-bold text-base leading-tight ${isLoggedOut ? 'text-slate-900' : 'text-white'}`}>
-                        {name}
-                      </h4>
-                      <div className="flex items-center gap-1.5 mt-1.5">
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
-                          {userType}
-                        </span>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                          {profileType}
-                        </span>
-                      </div>
-                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleVerifyOtp()}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-5 py-2 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      <span>Verify Code</span>
+                    </button>
                   </div>
 
-                  <div className={`space-y-2 text-xs pt-3.5 border-t border-inherit ${isLoggedOut ? 'text-slate-600' : 'text-neutral-300'}`}>
-                    <div className="flex items-center gap-2">
-                      <Palette className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
-                      <span>
-                        <strong className="font-semibold">Discipline:</strong>{' '}
-                        {selectedDiscipline === 'Other' && otherDiscipline.trim()
-                          ? `${otherDiscipline} (Other)`
-                          : selectedDiscipline}
-                      </span>
-                    </div>
-                    {gender && (
-                      <div className="flex items-center gap-2">
-                        <User className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
-                        <span>
-                          <strong className="font-semibold">Gender:</strong> {gender}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2">
-                      <MapPin className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
-                      <span>
-                        <strong className="font-semibold">Location:</strong> {cityVillage}, {district}, {state}, India
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Mail className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
-                      <span>
-                        <strong className="font-semibold">Email ID:</strong> {email || 'artist@artistocean.com'}
-                      </span>
-                    </div>
-                    {mobileNumber && (
-                      <div className="flex items-center gap-2">
-                        <Phone className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                        <span className="flex items-center gap-1.5">
-                          <strong className="font-semibold">Mobile:</strong> +91 {mobileNumber}
-                          <span className="text-[10px] text-emerald-500 font-bold bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20">
-                            Verified ✓
-                          </span>
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                  {otpError && <p className="text-xs text-rose-600 font-medium">{otpError}</p>}
                 </div>
+              )}
 
-                {/* Action */}
-                <div className="pt-2">
+              {/* Verified Success State */}
+              {isMobileVerified && (
+                <div className="flex items-center justify-between text-xs text-emerald-800 bg-emerald-50 px-4 py-3 rounded-xl border border-emerald-200 font-medium">
+                  <span className="flex items-center gap-2 font-bold">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    Mobile number verified successfully (+91 {mobileNumber})
+                  </span>
                   <button
                     type="button"
-                    onClick={handleCloseModal}
-                    className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-8 py-3 text-xs font-bold text-neutral-950 transition-all shadow-lg shadow-cyan-500/25 active:scale-95"
+                    onClick={() => {
+                      setIsMobileVerified(false);
+                      setOtpSent(false);
+                    }}
+                    className="text-[11px] text-slate-500 hover:underline cursor-pointer"
                   >
-                    <span>Explore Artistocean Now</span>
-                    <ArrowRight className="h-4 w-4" />
+                    Change Number
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Stage 4 Actions */}
+            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setStep(3)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Location</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleFinishSignup}
+                disabled={!isMobileVerified}
+                className={`inline-flex items-center gap-2 rounded-xl px-7 py-2.5 text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer ${
+                  isMobileVerified
+                    ? 'bg-cyan-500 hover:bg-cyan-400 text-neutral-950 shadow-cyan-500/25'
+                    : 'bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300'
+                }`}
+              >
+                <span>{isMobileVerified ? 'Complete Registration & Issue Pass' : 'Verify Mobile OTP to Complete'}</span>
+                <CheckCircle2 className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+      </main>
+      )}
+
+      {/* ================= STAGE 5: CONFIRMATION & STUDIO LAUNCH PAGE ================= */}
+      {/* Follows Frontend-Design standards & Logged-out state aesthetics:
+          Zero-pill discipline for metadata, museum-grade credential card,
+          single dominant visual focal anchor, authentic unboxed separators,
+          and clear launch pathways. */}
+      {step === 5 && (
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-14 space-y-10 relative z-10 animate-in fade-in duration-300">
+          {/* Hero Welcome & Celebration Herald */}
+          <div className="text-center space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs border border-emerald-300/80 bg-white/95 text-emerald-900 shadow-md shadow-emerald-100/60 backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full animate-pulse bg-emerald-600" />
+              <span className="font-semibold uppercase tracking-wider text-[11px]">
+                Registration Confirmed · Official Artist Pass Issued
+              </span>
+            </div>
+
+            <h1 className="font-display text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.12]">
+              Welcome to the Ocean,{' '}
+              <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                {name || 'Creator'}
+              </span>
+              .
+            </h1>
+
+            <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto font-normal leading-relaxed">
+              Your creator credentials are authenticated and your regional presence is activated. You are now officially enrolled in India's dedicated cultural arts network.
+            </p>
+
+            {/* 4-Stage Verification Milestone Ribbon (Unboxed zero-pill text with separators) */}
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                <span>01. Creative Identity ({name})</span>
+              </span>
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                <span>02. Art Discipline ({displayDiscipline})</span>
+              </span>
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                <span>03. Territory ({cityVillage ? `${cityVillage}, ` : ''}{district}, {state})</span>
+              </span>
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                <span>04. Mobile OTP (+91 {cleanMobileSuffix})</span>
+              </span>
+            </div>
+          </div>
+
+          {/* Two-Column Master Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Left Column: Digital Creator Pass & Verification Record (5 cols) */}
+            <div className="lg:col-span-5 space-y-6">
+              {/* THE DIGITAL CREATOR PASS (Prestigious Alabaster / Ink Credential Card) */}
+              <div className="relative overflow-hidden rounded-3xl border-2 border-slate-200/90 bg-gradient-to-br from-slate-50 via-white to-slate-50 p-6 sm:p-7 shadow-lg shadow-slate-200/60 text-slate-900 ring-1 ring-slate-900/[0.04]">
+                {/* Ambient Watermark Wave Patterning */}
+                <div
+                  className="absolute inset-0 pointer-events-none opacity-20"
+                  style={{
+                    backgroundImage: 'radial-gradient(#0891b2 1.2px, transparent 1.2px)',
+                    backgroundSize: '16px 16px',
+                  }}
+                />
+
+                {/* Pass Card Top Bar */}
+                <div className="relative z-10 flex items-center justify-between pb-4 border-b border-slate-200">
+                  <div className="flex items-center gap-2.5">
+                    <ArtistOceanLogo isDark={false} size="sm" showText={false} />
+                    <div>
+                      <div className="text-[10px] uppercase font-bold tracking-widest text-cyan-700">
+                        ArtistOcean
+                      </div>
+                      <div className="text-xs font-semibold text-slate-800">
+                        Digital Creator Pass
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[11px] font-bold tracking-wider text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-300 shadow-2xs">
+                      {memberId}
+                    </span>
+                    <MembershipSeal tier="basic" size="sm" title="Artistocean Basic Seal · Initial Registered Plan" />
+                  </div>
+                </div>
+
+                {/* Pass Main Content */}
+                <div className="relative z-10 pt-5 pb-4 space-y-4">
+                  <div className="flex items-start gap-4">
+                    <div className="relative shrink-0">
+                      <img
+                        src={avatar}
+                        alt={name}
+                        className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-2 border-slate-300 shadow-md aspect-square bg-slate-100"
+                      />
+                      <div className="absolute -bottom-2 -right-1 drop-shadow-md">
+                        <MembershipSeal tier="basic" size="xs" />
+                      </div>
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                          <ShieldCheck className="h-3 w-3 text-emerald-600" />
+                          <span>OTP AUTHENTICATED</span>
+                        </div>
+                        <div className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-300">
+                          <span>🟢 BASIC SEAL</span>
+                        </div>
+                      </div>
+                      <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
+                        {name || 'Independent Artist'}
+                      </h3>
+                      <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                        <span className="text-cyan-800 font-semibold">{userType}</span>
+                        <span className="text-slate-400">·</span>
+                        <span className="text-slate-600">{profileType}</span>
+                      </div>
+                      {gender && (
+                        <div className="text-[11px] text-slate-500">
+                          Gender: {gender}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Core Details Grid */}
+                  <div className="pt-3 border-t border-slate-200 space-y-2 text-xs">
+                    <div className="flex items-center gap-2 text-slate-700">
+                      <DisciplineIcon className="h-4 w-4 text-cyan-600 shrink-0" />
+                      <span className="truncate">
+                        <strong className="text-slate-900 font-semibold">Discipline:</strong> {displayDiscipline}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-slate-700">
+                      <MapPin className="h-4 w-4 text-rose-500 shrink-0" />
+                      <span className="truncate">
+                        <strong className="text-slate-900 font-semibold">Territory:</strong> {cityVillage ? `${cityVillage}, ` : ''}{district}, {state}, India
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-slate-700">
+                      <Phone className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span className="truncate">
+                        <strong className="text-slate-900 font-semibold">Mobile:</strong> +91 {mobileNumber}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-slate-700">
+                      <Mail className="h-4 w-4 text-amber-600 shrink-0" />
+                      <span className="truncate">
+                        <strong className="text-slate-900 font-semibold">Email:</strong> {email || 'artist@artistocean.com'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pass Card Footer & Quick Affordances */}
+                <div className="relative z-10 pt-4 border-t border-slate-200 flex items-center justify-between gap-2">
+                  <div className="text-[11px] text-slate-500 font-mono">
+                    VALID · LIFETIME ID
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopyProfileLink}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 transition-all active:scale-95 cursor-pointer"
+                    >
+                      {copiedLink ? <CheckCheck className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5 text-cyan-700" />}
+                      <span>{copiedLink ? 'Copied' : 'Copy Link'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleSharePass}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 border border-cyan-300 text-cyan-900 transition-all active:scale-95 cursor-pointer"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      <span>Share</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Certificate of Membership Record */}
+              <div className="p-5 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-md space-y-3 text-xs shadow-xs">
+                <div className="flex items-center justify-between text-slate-600 border-b border-slate-200 pb-2">
+                  <span className="font-semibold uppercase tracking-wider text-[11px] text-slate-800">Official Cultural Record</span>
+                  <span className="font-mono text-[11px] text-cyan-700 font-bold">AO-REG-IN</span>
+                </div>
+                <div className="space-y-1.5 text-slate-700">
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Registry Member:</span>
+                    <span className="font-semibold text-slate-900">{name || 'Independent Artist'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Classification:</span>
+                    <span className="font-medium text-slate-900">{userType}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Territory Jurisdiction:</span>
+                    <span className="font-medium text-slate-900">{state}, India</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Issuing Authority:</span>
+                    <span className="font-medium text-slate-900">Artistocean Cultural Registry</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Authentication:</span>
+                    <span className="font-bold text-emerald-700">OTP Verified · Active</span>
+                  </div>
+                  <div className="flex justify-between items-center pt-1.5 border-t border-slate-100">
+                    <span className="text-slate-500">Initial Membership Plan:</span>
+                    <span className="font-bold text-emerald-800 flex items-center gap-1.5">
+                      <MembershipSeal tier="basic" size="xs" />
+                      <span>BASIC Plan (₹0 / forever)</span>
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">Prime Upgrade:</span>
+                    <span className="text-cyan-800 font-semibold text-[11px]">
+                      Eligible on pay (₹499/yr) for Prime Seal
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Platform Unlocks & Launch Pathways (7 cols) */}
+            <div className="lg:col-span-7 space-y-6">
+              {/* Platform Unlocks Box */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold uppercase tracking-wider text-slate-800">Platform Unlocks Active</span>
+                  <span className="text-emerald-700 font-semibold">3 of 3 Provisioned</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* Unlock 1 */}
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-white/85 backdrop-blur-md space-y-1.5 shadow-2xs">
+                    <div className="flex items-center gap-2 text-cyan-700">
+                      <Users className="h-4 w-4" />
+                      <span className="text-[11px] font-bold uppercase">3 Circles</span>
+                    </div>
+                    <div className="text-xs font-bold text-slate-900 leading-tight">
+                      {state} & {district}
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-snug">
+                      Enrolled in National, State, and District creative chapters.
+                    </p>
+                  </div>
+
+                  {/* Unlock 2 */}
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-white/85 backdrop-blur-md space-y-1.5 shadow-2xs">
+                    <div className="flex items-center gap-2 text-amber-700">
+                      <Compass className="h-4 w-4" />
+                      <span className="text-[11px] font-bold uppercase">AO Wall</span>
+                    </div>
+                    <div className="text-xs font-bold text-slate-900 leading-tight">
+                      Live for Discovery
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-snug">
+                      Indexed for art explorers and curators across India.
+                    </p>
+                  </div>
+
+                  {/* Unlock 3 */}
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-white/85 backdrop-blur-md space-y-1.5 shadow-2xs">
+                    <div className="flex items-center gap-2 text-emerald-700">
+                      <Sparkles className="h-4 w-4" />
+                      <span className="text-[11px] font-bold uppercase">Studio Hub</span>
+                    </div>
+                    <div className="text-xs font-bold text-slate-900 leading-tight">
+                      Portfolio Space
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-snug">
+                      Ready to host artworks, soundscapes, and creative posts.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Launch Pathways Section */}
+              <div className="space-y-4 pt-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800">
+                    Launch Pathways — Choose Where to Begin
+                  </h3>
+                  <span className="text-xs text-slate-500">Next Action</span>
+                </div>
+
+                {/* Primary Hero CTA: Enter Artist Profile */}
+                <button
+                  type="button"
+                  onClick={handleLaunchProfile}
+                  className="w-full flex items-center justify-between p-6 sm:p-7 rounded-3xl bg-cyan-500 hover:bg-cyan-400 text-neutral-950 font-bold transition-all shadow-xl shadow-cyan-500/25 active:scale-[0.99] text-left group cursor-pointer"
+                >
+                  <div className="space-y-1 pr-4">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-cyan-950/80">
+                      Recommended First Step
+                    </div>
+                    <h4 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-neutral-950 leading-tight">
+                      Enter My Artist Studio & Profile
+                    </h4>
+                    <p className="text-xs sm:text-sm text-neutral-900/80 font-medium">
+                      Review your live profile, customize your portfolio banner, and explore your creator settings.
+                    </p>
+                  </div>
+                  <div className="h-12 w-12 rounded-2xl bg-neutral-950 flex items-center justify-center shrink-0 shadow-md group-hover:scale-105 transition-transform">
+                    <ArrowRight className="h-6 w-6 text-cyan-400 group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </button>
+
+                {/* Secondary Pathways Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Secondary 1: Publish First Creation */}
+                  <button
+                    type="button"
+                    onClick={handlePublishFirstCreation}
+                    className="p-5 rounded-3xl border border-slate-200 bg-white/90 hover:bg-slate-50 hover:border-cyan-400 transition-all text-left group active:scale-[0.99] cursor-pointer space-y-2.5 shadow-xs"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="p-2 rounded-xl bg-cyan-50 text-cyan-700">
+                        <Plus className="h-5 w-5" />
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-cyan-600 group-hover:translate-x-1 transition-all" />
+                    </div>
+                    <div>
+                      <div className="text-base font-bold text-slate-900">Publish First Creation</div>
+                      <p className="text-xs text-slate-500 mt-1 leading-snug">
+                        Upload an artwork, audio track, or visual craft directly to your portfolio.
+                      </p>
+                    </div>
+                  </button>
+
+                  {/* Secondary 2: Explore Circles */}
+                  <button
+                    type="button"
+                    onClick={handleExploreCircles}
+                    className="p-5 rounded-3xl border border-slate-200 bg-white/90 hover:bg-slate-50 hover:border-cyan-400 transition-all text-left group active:scale-[0.99] cursor-pointer space-y-2.5 shadow-xs"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="p-2 rounded-xl bg-amber-50 text-amber-700">
+                        <Compass className="h-5 w-5" />
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-1 transition-all" />
+                    </div>
+                    <div>
+                      <div className="text-base font-bold text-slate-900">Explore {state} Circles</div>
+                      <p className="text-xs text-slate-500 mt-1 leading-snug">
+                        Connect with fellow creators, discussions, and cultural happenings in your region.
+                      </p>
+                    </div>
                   </button>
                 </div>
               </div>
-            )}
+
+              {/* Bottom Safety Valve & Navigation Utilities */}
+              <div className="pt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="inline-flex items-center gap-1.5 hover:text-slate-900 transition-colors cursor-pointer"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  <span>Review or adjust registration details</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleExploreWall}
+                  className="inline-flex items-center gap-1.5 text-cyan-700 hover:text-cyan-800 font-semibold transition-colors cursor-pointer"
+                >
+                  <span>Browse All-India AO Wall</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        </main>
+      )}
 
       {/* 1:1 Fixed Aspect Ratio Profile Photo Cropper Modal */}
       <ProfilePhotoCropModal
@@ -1419,6 +1796,6 @@ export const OnboardingModal: React.FC = () => {
         onCropComplete={handleCropComplete}
         onClose={() => setCropModalOpen(false)}
       />
-    </>
+    </div>
   );
 };

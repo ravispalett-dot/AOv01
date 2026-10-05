@@ -144,7 +144,57 @@ export const generate3RegionalCircles = (params: {
 };
 
 /**
- * Helper to get the 3 regional circles for any creator profile
+ * Generates all regional circles for a creator based on userType and disciplines.
+ * - If userType is 'Art Explorer': generates 3 circles per discipline (1 national, 1 state, 1 district).
+ *   e.g. 1 discipline = 3 circles, 2 disciplines = 6 circles, 3 disciplines = 9 circles.
+ * - If userType is 'Art Student' or 'Professional Artist': generates exactly 3 circles for the single selected discipline.
+ */
+export const generateRegionalCirclesForUser = (params: {
+  categories: CreativeCategory[];
+  userType?: string;
+  artStyle?: string;
+  country?: string;
+  state?: string;
+  region?: string;
+  district?: string;
+  locality?: string;
+  creatorId?: string;
+  creatorName?: string;
+}): RegionalCircle[] => {
+  const effectiveCategories = params.categories && params.categories.length > 0
+    ? params.categories
+    : ['Visual Art' as CreativeCategory];
+
+  const allCircles: RegionalCircle[] = [];
+  const seenIds = new Set<string>();
+
+  for (const cat of effectiveCategories) {
+    const circles = generate3RegionalCircles({
+      category: cat,
+      artStyle: params.artStyle,
+      country: params.country,
+      state: params.state,
+      region: params.region,
+      district: params.district,
+      locality: params.locality,
+      creatorId: params.creatorId,
+      creatorName: params.creatorName,
+    });
+
+    for (const c of circles) {
+      if (!seenIds.has(c.id)) {
+        seenIds.add(c.id);
+        allCircles.push(c);
+      }
+    }
+  }
+
+  return allCircles;
+};
+
+/**
+ * Helper to get all regional circles for any creator profile.
+ * Supports primary discipline + any additional art disciplines added by user.
  */
 export const getCreatorRegionalCircles = (creator: CreatorProfile | null): RegionalCircle[] => {
   if (!creator) {
@@ -157,8 +207,13 @@ export const getCreatorRegionalCircles = (creator: CreatorProfile | null): Regio
     });
   }
 
-  return generate3RegionalCircles({
-    category: creator.primaryCategory,
+  const categories = creator.categories && creator.categories.length > 0
+    ? creator.categories
+    : [creator.primaryCategory || 'Music'];
+
+  return generateRegionalCirclesForUser({
+    categories,
+    userType: creator.userType,
     artStyle: creator.artStyle,
     country: creator.country || 'India',
     state: creator.state || creator.region,
