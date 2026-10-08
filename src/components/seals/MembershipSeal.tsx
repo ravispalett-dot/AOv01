@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
-import { CreatorTier } from '../../types';
+import { CreatorTier, UserType } from '../../types';
 import primeSealJpg from '../../assets/seals/prime-seal.jpg';
 import basicSealJpg from '../../assets/seals/basic-seal.jpg';
+import artExplorerPrimeJpg from '../../assets/seals/art-explorer-prime.jpg';
+import artExplorerBasicJpg from '../../assets/seals/art-explorer-basic.jpg';
+import verifiedUserBadgeJpg from '../../assets/seals/verified-user-badge.jpg';
 
 export interface MembershipSealProps {
-  tier: CreatorTier | 'basic' | 'prime';
+  tier: CreatorTier | 'basic' | 'prime' | 'verified-user';
+  userType?: UserType | 'Art Explorer' | 'Art Student' | 'Professional Artist' | string;
+  isExplorer?: boolean;
+  sealType?: 'art-explorer' | 'creator' | 'verified-user';
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | number;
   className?: string;
   showLabel?: boolean;
@@ -25,6 +31,9 @@ const sizeMap: Record<string, number> = {
 
 export const MembershipSeal: React.FC<MembershipSealProps> = ({
   tier,
+  userType,
+  isExplorer = false,
+  sealType,
   size = 'md',
   className = '',
   showLabel = false,
@@ -33,18 +42,36 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
   onClick,
   title,
 }) => {
+  const isVerifiedUser = sealType === 'verified-user' || tier === 'verified-user';
   const isPrime = tier === 'prime';
+  const isArtExplorer = isExplorer || sealType === 'art-explorer' || userType === 'Art Explorer';
   const dimension = typeof size === 'number' ? size : sizeMap[size] || 64;
   const [useFallbackSrc, setUseFallbackSrc] = useState(false);
 
   // Exclusively JPG format images
-  const primarySrc = isPrime ? primeSealJpg : basicSealJpg;
-  const fallbackSrc = isPrime ? '/seals/prime-seal.jpg' : '/seals/basic-seal.jpg';
+  const primarySrc = isVerifiedUser
+    ? verifiedUserBadgeJpg
+    : isPrime
+    ? (isArtExplorer ? artExplorerPrimeJpg : primeSealJpg)
+    : (isArtExplorer ? artExplorerBasicJpg : basicSealJpg);
+
+  const fallbackSrc = isVerifiedUser
+    ? '/ARTISTOCEAN Verified User Badge.jpg'
+    : isPrime
+    ? (isArtExplorer ? '/Art Explorer-Prime.jpg' : '/seals/prime-seal.jpg')
+    : (isArtExplorer ? '/art-explorer-Basic.jpg' : '/seals/basic-seal.jpg');
+
   const currentSrc = useFallbackSrc ? fallbackSrc : primarySrc;
 
-  const defaultTitle = isPrime
-    ? 'Artistocean Prime Member Seal · Verified Prime Plan (Click to view privileges)'
-    : 'Artistocean Basic Seal · Initial Registered Plan (Click to Upgrade to Prime)';
+  const defaultTitle = isVerifiedUser
+    ? 'Artist Ocean Verified User Badge · Authenticated Cultural Patron'
+    : isPrime
+    ? (isArtExplorer
+        ? 'Artistocean Art Explorer Prime Seal · Verified Prime Patron (Click to view privileges)'
+        : 'Artistocean Prime Member Seal · Verified Prime Plan (Click to view privileges)')
+    : (isArtExplorer
+        ? 'Artistocean Art Explorer Basic Seal · Initial Registered Patron (Click to Upgrade to Prime)'
+        : 'Artistocean Basic Seal · Initial Registered Plan (Click to Upgrade to Prime)');
 
   const sealImg = (
     <div
@@ -57,7 +84,13 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
     >
       <img
         src={currentSrc}
-        alt={isPrime ? 'Artistocean Prime Seal' : 'Artistocean Basic Seal'}
+        alt={
+          isVerifiedUser
+            ? 'Artist Ocean Verified User Badge'
+            : isPrime
+            ? (isArtExplorer ? 'Artistocean Art Explorer Prime Seal' : 'Artistocean Prime Seal')
+            : (isArtExplorer ? 'Artistocean Art Explorer Basic Seal' : 'Artistocean Basic Seal')
+        }
         width={dimension}
         height={dimension}
         className="w-full h-full object-contain drop-shadow-md transition-all duration-300 rounded-full"
@@ -69,7 +102,7 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
           }
         }}
       />
-      {isPrime && (
+      {isPrime && !isVerifiedUser && (
         <span
           className="absolute inset-0 rounded-full pointer-events-none opacity-40 ring-2 ring-amber-400/60 animate-pulse"
           aria-hidden="true"
@@ -179,6 +212,26 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
         </span>
       </div>
     </div>
+  );
+};
+
+export const VerifiedUserBadge: React.FC<{
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | number;
+  className?: string;
+  interactive?: boolean;
+  onClick?: () => void;
+  title?: string;
+}> = ({ size = 'md', className = '', interactive = false, onClick, title }) => {
+  return (
+    <MembershipSeal
+      tier="basic"
+      sealType="verified-user"
+      size={size}
+      className={className}
+      interactive={interactive}
+      onClick={onClick}
+      title={title || 'Artist Ocean Verified User Badge · Authenticated Cultural Patron'}
+    />
   );
 };
 

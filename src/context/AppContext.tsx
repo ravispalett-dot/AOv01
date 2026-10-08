@@ -261,11 +261,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : CURRENT_USER;
   });
 
+  const DEFAULT_FOLLOWED_ARTISTS = [
+    'creator-ravi',
+    'creator-natya',
+    'creator-dhwani',
+    'creator-ngma',
+    'creator-chitrakaara',
+  ];
+
   const [followedCreatorIds, setFollowedCreatorIds] = useState<string[]>(() => {
-    const savedUser = localStorage.getItem('artistocean_current_user');
-    if (!savedUser) return [];
     const saved = localStorage.getItem('artistocean_followed');
-    return saved ? JSON.parse(saved) : [];
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {
+        // fallback
+      }
+    }
+    return DEFAULT_FOLLOWED_ARTISTS;
   });
 
   const [joinedCircleIds, setJoinedCircleIds] = useState<string[]>(() => {
@@ -291,12 +305,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Art Explorer state
   const [events, setEvents] = useState<ArtEvent[]>(() => {
     const saved = localStorage.getItem('artistocean_events');
-    return saved ? JSON.parse(saved) : INITIAL_EVENTS;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {
+        // fallback
+      }
+    }
+    return INITIAL_EVENTS;
   });
 
   const [attendingEventIds, setAttendingEventIds] = useState<string[]>(() => {
     const saved = localStorage.getItem('artistocean_attending_events');
-    return saved ? JSON.parse(saved) : [];
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {
+        // fallback
+      }
+    }
+    return ['event-biennale-2025', 'event-raga-fusion-2025'];
   });
 
   const [savedCreationIds, setSavedCreationIds] = useState<string[]>(() => {
@@ -452,16 +482,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const isFollowing = (creatorId: string) => {
-    if (!currentUser) return false;
     return followedCreatorIds.includes(creatorId);
   };
 
   const toggleFollow = (creatorId: string) => {
-    if (!currentUser) {
-      setActiveModal('login');
-      showToast('Please sign in or create an account to follow artists.');
-      return;
-    }
     const isNowFollowing = !followedCreatorIds.includes(creatorId);
     setFollowedCreatorIds((prev) =>
       isNowFollowing ? [...prev, creatorId] : prev.filter((id) => id !== creatorId)
@@ -482,7 +506,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
     );
 
-    showToast(isNowFollowing ? 'Followed creator' : 'Unfollowed creator');
+    showToast(isNowFollowing ? '✨ Followed artist' : 'Unfollowed artist');
   };
 
   const toggleLikePost = (postId: string) => {

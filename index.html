@@ -14,6 +14,27 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600;1,700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <script>
+      // Gracefully ignore Vite development HMR WebSocket transport errors in preview iframe environments
+      window.addEventListener('error', function (e) {
+        if (
+          e?.message?.includes('createWebSocketModuleRunnerTransport') ||
+          (typeof e?.filename === 'string' && e.filename.includes('@vite/client')) ||
+          e?.message?.includes('WebSocket')
+        ) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        if (
+          e?.reason?.message?.includes?.('WebSocket') ||
+          (typeof e?.reason?.stack === 'string' && e.reason.stack.includes('@vite/client'))
+        ) {
+          e.preventDefault();
+        }
+      });
+    </script>
   </head>
   <body class="text-neutral-100 antialiased selection:bg-cyan-500 selection:text-black" style="background-color: #0b0c0e;">
     <div id="root"></div>

@@ -29,9 +29,9 @@ export const INITIAL_CREATORS: CreatorProfile[] = [
   {
     id: 'creator-ashwini',
     userId: 'user-ashwini',
-    name: 'Ashwini H.S.',
-    artistName: 'Ashwini H.S.',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+    name: 'Arvind Anand',
+    artistName: 'Arvind Anand',
+    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=80',
     bio: 'Art enthusiast, gallery patron & heritage collector exploring contemporary Indian visual arts and folk movements.',
     experienceYears: 5,
     primaryCategory: 'Visual Art',

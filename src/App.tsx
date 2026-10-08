@@ -27,9 +27,11 @@ import { ChatModal } from './components/ChatModal';
 import { LoginModal } from './components/LoginModal';
 
 const AppContent: React.FC = () => {
-  const { currentView, toastMessage, currentUser, isArtExplorer } = useApp();
-  const isLightMode = !currentUser || isArtExplorer;
-  const canvasColor = isLightMode ? '#ffffff' : '#0b0c0e';
+  const { currentView, toastMessage, currentUser, activeProfile, creators, selectedCreatorId } = useApp();
+  const viewingCreator = creators.find((c) => c.id === selectedCreatorId) || activeProfile;
+  const isArtExplorerProfile = currentView === 'profile' && viewingCreator?.userType === 'Art Explorer';
+  const isLightMode = !currentUser || isArtExplorerProfile;
+  const canvasColor = isArtExplorerProfile ? '#eaedf0' : (isLightMode ? '#ffffff' : '#002063');
 
   useEffect(() => {
     document.documentElement.style.setProperty('--canvas-bg', canvasColor);
