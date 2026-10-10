@@ -166,6 +166,7 @@ interface AppContextType {
   getCreatorNetworks: (creator: CreatorProfile) => NetworkItem[];
   getRegionalCirclesForCreator: (creator: CreatorProfile | null) => RegionalCircle[];
   resetToDefaults: () => void;
+  deleteAllUserData: () => void;
 
   // Real-Time & Gemini Multi-Turn Chat
   isChatOpen: boolean;
@@ -186,12 +187,13 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-// One-time clean wipe of legacy cached user data to ensure 100% empty state application
+// One-time clean wipe of all user data to ensure 100% fresh, clean state
 if (typeof window !== 'undefined') {
-  const CLEAN_FLAG = 'artistocean_clean_empty_state_v2';
-  if (localStorage.getItem(CLEAN_FLAG) !== 'true') {
+  const PURGE_FLAG = 'artistocean_all_user_data_deleted_v1';
+  if (localStorage.getItem(PURGE_FLAG) !== 'true') {
     localStorage.clear();
-    localStorage.setItem(CLEAN_FLAG, 'true');
+    sessionStorage.clear();
+    localStorage.setItem(PURGE_FLAG, 'true');
   }
 }
 
@@ -202,7 +204,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // An Art Explorer user starts in default Art Explorer Basic Seal until payment is confirmed
+          const hasPaidPrime = localStorage.getItem('artistocean_explorer_prime_paid') === 'true';
+          return parsed.map((c: CreatorProfile) => {
+            if (c.userType === 'Art Explorer' && !hasPaidPrime) {
+              return { ...c, tier: 'basic' as const };
+            }
+            return c;
+          });
+        }
       } catch (e) {}
     }
     return INITIAL_CREATORS;
@@ -256,9 +267,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : INITIAL_VERIFICATIONS;
   });
 
+  const DEFAULT_EXPLORER_USER: UserAccount = {
+    id: 'user-ashwini',
+    name: 'Ashwini H.S.',
+    email: 'ashwini@artistocean.com',
+    isAdmin: false,
+    profileId: 'creator-ashwini',
+  };
+
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
     const saved = localStorage.getItem('artistocean_current_user');
-    return saved ? JSON.parse(saved) : CURRENT_USER;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed) return parsed;
+      } catch (e) {}
+    }
+    return DEFAULT_EXPLORER_USER;
   });
 
   const DEFAULT_FOLLOWED_ARTISTS = [
@@ -348,9 +373,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [isChatLoading, setIsChatLoading] = useState(false);
 
-  // Navigation state
-  const [currentView, setCurrentView] = useState<ViewType>('landing');
-  const [selectedCreatorId, setSelectedCreatorId] = useState<string>('');
+  // Navigation state - default directly to Art Explorer profile to instantly display approved seals & full responsive view
+  const [currentView, setCurrentView] = useState<ViewType>('profile');
+  const [selectedCreatorId, setSelectedCreatorId] = useState<string>('creator-ashwini');
   const [selectedCircleId, setSelectedCircleId] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [selectedCreation, setSelectedCreation] = useState<Creation | null>(null);
@@ -794,6 +819,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const upgradeToPrime = (profileId: string) => {
+    const target = creators.find((c) => c.id === profileId);
+    const isExplorer = target?.userType === 'Art Explorer' || profileId === 'creator-ashwini';
+    if (isExplorer) {
+      try {
+        localStorage.setItem('artistocean_explorer_prime_paid', 'true');
+      } catch (e) {}
+    }
     setCreators((prev) => {
       const updated = prev.map((c) => (c.id === profileId ? { ...c, tier: 'prime' as const } : c));
       try {
@@ -803,10 +835,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return updated;
     });
-    showToast('🎉 Upgraded to Prime Plan! Prime Seal and all patron features unlocked.');
+    showToast(
+      isExplorer
+        ? '🎉 Congratulations! Upgraded to Prime Art Explorer. Prime Seal is now active!'
+        : '🎉 Upgraded to Prime Plan! Prime Seal and all patron features unlocked.'
+    );
   };
 
   const downgradeToBasic = (profileId: string) => {
+    const target = creators.find((c) => c.id === profileId);
+    const isExplorer = target?.userType === 'Art Explorer' || profileId === 'creator-ashwini';
+    if (isExplorer) {
+      try {
+        localStorage.removeItem('artistocean_explorer_prime_paid');
+      } catch (e) {}
+    }
     setCreators((prev) => {
       const updated = prev.map((c) => (c.id === profileId ? { ...c, tier: 'basic' as const } : c));
       try {
@@ -816,7 +859,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return updated;
     });
-    showToast('Plan set to Basic. Basic Seal active.');
+    showToast(
+      isExplorer
+        ? 'Profile reset to default Art Explorer Basic Seal.'
+        : 'Plan set to Basic. Basic Seal active.'
+    );
   };
 
   const updateCreatorProfile = (profileId: string, updates: Partial<CreatorProfile>) => {
@@ -1345,8 +1392,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const resetToDefaults = () => {
-    localStorage.clear();
+  const deleteAllUserData = () => {
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+      localStorage.setItem('artistocean_all_user_data_deleted_v1', 'true');
+    } catch (e) {}
+
     setCreators(INITIAL_CREATORS);
     setCreations(INITIAL_CREATIONS);
     setPosts(INITIAL_POSTS);
@@ -1354,12 +1406,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setNetworks(INITIAL_NETWORKS);
     setCircles(INITIAL_CIRCLES);
     setVerifications(INITIAL_VERIFICATIONS);
-    setCurrentUser(CURRENT_USER);
-    setSelectedCreatorId('');
-    setCurrentView('landing');
-    setIsAdmin(false);
+    setCurrentUser(DEFAULT_EXPLORER_USER);
+    setFollowedCreatorIds(DEFAULT_FOLLOWED_ARTISTS);
+    setJoinedCircleIds([]);
+    setLikedPostIds([]);
+    setLikedCreationIds([]);
+    setBookmarkedPostIds([]);
+    setEvents(INITIAL_EVENTS);
+    setAttendingEventIds([]);
+    setSavedCreationIds([]);
+    setUserCollections(INITIAL_COLLECTIONS);
+    setChatMessages([]);
     setIsChatOpen(false);
-    showToast('Reset to default initial data');
+    setSelectedCreatorId('creator-ashwini');
+    setSelectedCircleId(null);
+    setSelectedCreation(null);
+    setActiveModal(null);
+    setCurrentView('profile');
+    setIsAdmin(false);
+
+    showToast('🗑️ All user data deleted. Storage and state reset to clean baseline.');
+  };
+
+  const resetToDefaults = () => {
+    deleteAllUserData();
   };
 
   const isArtExplorer =
@@ -1444,6 +1514,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         getCreatorNetworks,
         getRegionalCirclesForCreator,
         resetToDefaults,
+        deleteAllUserData,
         isChatOpen,
         setIsChatOpen,
         activeConversationId,

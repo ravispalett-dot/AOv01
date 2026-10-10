@@ -611,7 +611,7 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
 
   return (
     <div className="min-h-screen py-8 bg-slate-50 text-slate-900 transition-colors duration-300">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-6">
         {/* ================================================================= */}
         {/* TOP HEADER: Page Title & Search Bar                              */}
         {/* ================================================================= */}

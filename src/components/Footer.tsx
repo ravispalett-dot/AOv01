@@ -1,9 +1,9 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { ShieldAlert, RefreshCw } from 'lucide-react';
+import { ShieldAlert, RefreshCw, Trash2 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
-  const { setCurrentView, setIsAdmin, resetToDefaults, isArtExplorer, currentUser } = useApp();
+  const { setCurrentView, setIsAdmin, resetToDefaults, deleteAllUserData, isArtExplorer, currentUser } = useApp();
   const isLightMode = !currentUser || isArtExplorer;
 
   return (
@@ -15,7 +15,7 @@ export const Footer: React.FC = () => {
       }`}
       style={{ backgroundColor: isLightMode ? '#ffffff' : 'var(--canvas-bg, #0b0c0e)' }}
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
             <span className={`font-display font-bold text-base ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
@@ -57,8 +57,20 @@ export const Footer: React.FC = () => {
               <span>Admin Console</span>
             </button>
             <button
+              onClick={() => {
+                if (window.confirm('Delete all user data and clear all storage?')) {
+                  deleteAllUserData();
+                }
+              }}
+              className={`${isLightMode ? 'text-rose-500 hover:text-rose-700' : 'text-rose-400 hover:text-rose-300'} transition-colors flex items-center gap-1 cursor-pointer`}
+              title="Delete all user data and clear all client storage"
+            >
+              <Trash2 className="h-3 w-3" />
+              <span>Delete All User Data</span>
+            </button>
+            <button
               onClick={resetToDefaults}
-              className={`${isLightMode ? 'text-slate-400 hover:text-slate-600' : 'text-neutral-500 hover:text-neutral-300'} transition-colors flex items-center gap-1`}
+              className={`${isLightMode ? 'text-slate-400 hover:text-slate-600' : 'text-neutral-500 hover:text-neutral-300'} transition-colors flex items-center gap-1 cursor-pointer`}
               title="Reset state to initial sample data"
             >
               <RefreshCw className="h-3 w-3" />

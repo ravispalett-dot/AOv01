@@ -77,7 +77,7 @@ export const LandingPage: React.FC = () => {
           }`}
         />
 
-        <div className="relative z-10 mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
+        <div className="relative z-10 w-full px-4 text-center sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div
             className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs mb-8 backdrop-blur-md shadow-md ${
               isLoggedOut
@@ -118,15 +118,11 @@ export const LandingPage: React.FC = () => {
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
               onClick={() => {
-                if (isArtExplorer) {
-                  navigateToProfile('creator-ashwini');
-                } else {
-                  setActiveModal('onboarding');
-                }
+                navigateToProfile('creator-ashwini');
               }}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-7 py-3.5 text-sm font-bold text-neutral-950 transition-all hover:bg-cyan-400 hover:shadow-xl hover:shadow-cyan-500/25 active:scale-[0.98]"
             >
-              <span>{isArtExplorer ? 'View My Explorer Profile' : 'Create Your Profile'}</span>
+              <span>View Art Explorer Profile & Approved Seals</span>
               <ArrowRight className="h-4 w-4" />
             </button>
 
@@ -157,7 +153,7 @@ export const LandingPage: React.FC = () => {
             : 'bg-[#0a0d14] border-[#1d2333]'
         }`}
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-cyan-500 bg-cyan-500/10 border border-cyan-500/20 mb-2.5">
@@ -243,7 +239,7 @@ export const LandingPage: React.FC = () => {
 
       {/* Why Artistocean? Section */}
       <section className="py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-white">
               Why Artistocean?
@@ -327,7 +323,7 @@ export const LandingPage: React.FC = () => {
 
       {/* Featured Creators Strip */}
       <section className="border-t border-neutral-850 bg-neutral-900/30 py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-10">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-cyan-400">
@@ -375,7 +371,7 @@ export const LandingPage: React.FC = () => {
 
       {/* 5-Minute Journey Banner */}
       <section className="py-20 border-t border-neutral-850">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 text-center">
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 text-center">
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mb-4">
             The 5-Minute Journey to Your Live Profile
           </h2>

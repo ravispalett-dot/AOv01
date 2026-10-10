@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <title>Artistocean — Your Creative Identity. All in one ocean.</title>
     <meta name="description" content="Build your artist profile, showcase your creations, and connect with creators around the world." />
     <meta property="og:title" content="Artistocean — Your Creative Identity. All in one ocean." />
@@ -16,24 +19,50 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <script>
       // Gracefully ignore Vite development HMR WebSocket transport errors in preview iframe environments
-      window.addEventListener('error', function (e) {
-        if (
-          e?.message?.includes('createWebSocketModuleRunnerTransport') ||
-          (typeof e?.filename === 'string' && e.filename.includes('@vite/client')) ||
-          e?.message?.includes('WebSocket')
-        ) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-        }
-      }, true);
-      window.addEventListener('unhandledrejection', function (e) {
-        if (
-          e?.reason?.message?.includes?.('WebSocket') ||
-          (typeof e?.reason?.stack === 'string' && e.reason.stack.includes('@vite/client'))
-        ) {
-          e.preventDefault();
-        }
-      });
+      (function () {
+        var isViteHmrError = function (arg) {
+          if (!arg) return false;
+          var str = '';
+          try {
+            str = ((arg && arg.stack) || '') + ' ' + ((arg && arg.message) || '') + ' ' + String(arg);
+          } catch (e) {
+            str = String(arg);
+          }
+          return (
+            str.indexOf('createWebSocketModuleRunnerTransport') !== -1 ||
+            str.indexOf('@vite/client') !== -1 ||
+            str.indexOf('WebSocket') !== -1
+          );
+        };
+
+        window.addEventListener(
+          'error',
+          function (e) {
+            if (
+              isViteHmrError(e.error) ||
+              isViteHmrError(e.message) ||
+              (typeof e.filename === 'string' && e.filename.indexOf('@vite/client') !== -1)
+            ) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              return true;
+            }
+          },
+          true
+        );
+
+        window.addEventListener(
+          'unhandledrejection',
+          function (e) {
+            if (isViteHmrError(e.reason)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              return true;
+            }
+          },
+          true
+        );
+      })();
     </script>
   </head>
   <body class="text-neutral-100 antialiased selection:bg-cyan-500 selection:text-black" style="background-color: #0b0c0e;">

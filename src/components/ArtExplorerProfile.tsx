@@ -7,6 +7,14 @@ import basicSealJpg from '../assets/seals/art-explorer-basic.jpg';
 import primeSealJpg from '../assets/seals/art-explorer-prime.jpg';
 import verifiedUserBadgeJpg from '../assets/seals/verified-user-badge.jpg';
 import verifiedUserBadgePng from '../assets/seals/verified-user-badge.png';
+import basicArtExplorerJpg from '../assets/seals/basic-art-explorer.jpg';
+import verifiedJpg from '../assets/seals/verified.jpg';
+
+// Cache-busting helper to ensure browsers immediately fetch approved immutable seal images
+const getSealUrl = (src: string): string => {
+  if (!src) return '';
+  return `${src}${src.includes('?') ? '&' : '?'}v=immut_seal_20261009`;
+};
 import {
   Compass,
   Heart,
@@ -67,6 +75,10 @@ import {
   CalendarDays,
   CalendarPlus,
   Tag,
+  CreditCard,
+  Smartphone,
+  Building,
+  RefreshCw,
 } from 'lucide-react';
 
 const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
@@ -116,6 +128,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     showToast,
     setCurrentView,
     upgradeToPrime,
+    downgradeToBasic,
     updateCreatorProfile,
   } = useApp();
 
@@ -129,8 +142,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   // High-Resolution Seal & Verified Badge Inspector Modal (Exclusively JPEG)
   const [sealInspectorModal, setSealInspectorModal] = useState<'basic' | 'prime' | 'verified-user' | null>(null);
 
-  const explorerMobile = creator.mobileNumber?.replace(/\D/g, '').slice(-10) || (creator.id === 'creator-ashwini' ? '9980154321' : '9845012345');
-  const isPrime = creator.tier === 'prime';
+  // Dynamically resolve live creator state from context so upgrades instantly reflect in seal change
+  const liveCreator = creators.find((c) => c.id === creator.id) || creator;
+  const explorerMobile = liveCreator.mobileNumber?.replace(/\D/g, '').slice(-10) || (liveCreator.id === 'creator-ashwini' ? '9980154321' : '9845012345');
+  const isPrime = liveCreator.tier === 'prime';
 
   const handleWhatsAppClick = () => {
     if (!isPrime) {
@@ -156,17 +171,38 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     showToast(`Phone number copied: +91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)}`);
   };
 
+  // Dedicated Art Explorer Payment & Upgrade Modal state
+  const [explorerPaymentModalOpen, setExplorerPaymentModalOpen] = useState(false);
+  const [explorerPaymentMethod, setExplorerPaymentMethod] = useState<'upi' | 'card' | 'netbanking'>('upi');
+  const [explorerUpiId, setExplorerUpiId] = useState('patron@okhdfcbank');
+  const [explorerCardNumber, setExplorerCardNumber] = useState('4242 •••• •••• 4242');
+  const [explorerCardExpiry, setExplorerCardExpiry] = useState('12/28');
+  const [explorerCardCvv, setExplorerCardCvv] = useState('888');
+  const [explorerBank, setExplorerBank] = useState('HDFC Bank');
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [paymentSuccess, setPaymentSuccess] = useState(false);
+
+  const handleProcessPayment = () => {
+    setIsProcessingPayment(true);
+    setTimeout(() => {
+      setIsProcessingPayment(false);
+      upgradeToPrime(liveCreator.id);
+      setPaymentSuccess(true);
+    }, 1100);
+  };
+
   const handleUpgradeFromExplorerGate = () => {
-    upgradeToPrime(creator.id);
     setExplorerPrimeModalOpen(false);
-    showToast(`🎉 Congratulations! ${creator.name} upgraded to Prime! Direct WhatsApp & Phone contacts are now unlocked.`);
+    setPaymentSuccess(false);
+    setExplorerPaymentModalOpen(true);
   };
 
   const handleUpgradeFromGate = handleUpgradeFromExplorerGate;
 
   const handleOpenFullPrimeModal = () => {
     setExplorerPrimeModalOpen(false);
-    setActiveModal('prime');
+    setPaymentSuccess(false);
+    setExplorerPaymentModalOpen(true);
   };
 
   // Onboarding credentials display mode: 'table' | 'text' (simple table or simple alt text method)
@@ -498,67 +534,94 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
         {/* Ambient background glow */}
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] rounded-full blur-[130px] pointer-events-none z-0 bg-sky-400/20" />
 
-        {/* Unified Art Explorer Profile Card (Merged into One Cohesive Card) */}
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Unified Art Explorer Profile Card (Full browser responsive) */}
+        <div className="relative z-10 w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div className="rounded-3xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-xl shadow-slate-200/60 p-6 sm:p-8 lg:p-9">
             <div className="w-full flex flex-col justify-between space-y-6">
               <div className="space-y-4">
-                  {/* 1. Header Identity & Portrait Row */}
-                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-6">
-                    {/* Onboarding Page 1: 1:1 Cropped Profile Portrait with Badges */}
-                    <div className="relative shrink-0 mx-auto sm:mx-0">
-                      <div className="relative">
-                        <img
-                          src={creator.avatar}
-                          alt={creator.name}
-                          className="h-32 w-32 sm:h-36 sm:w-36 md:h-40 md:w-40 aspect-square rounded-3xl object-cover ring-4 ring-white shadow-xl shadow-slate-300/50 border border-slate-200/80"
-                        />
-                        {/* Visual Membership Seal Badge (JPEG) */}
-                        <div
-                          className="absolute -bottom-2.5 -right-2.5 cursor-pointer transition-transform hover:scale-110 active:scale-95 drop-shadow-lg"
-                          onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                          title={
-                            isPrime
-                              ? 'Art Explorer Prime Seal Active · Click to inspect full 1200×1200 JPEG'
-                              : 'Art Explorer Basic Seal Active · Click to inspect full 1200×1200 JPEG'
-                          }
-                        >
-                          <MembershipSeal tier={creator.tier} isExplorer={true} userType="Art Explorer" size="sm" interactive={false} />
-                        </div>
-                        {/* Official Artist Ocean Verified User Badge Tag */}
-                        <button
-                          type="button"
-                          onClick={() => setSealInspectorModal('verified-user')}
-                          className="absolute -top-2 -left-2 flex items-center gap-1.5 bg-gradient-to-r from-emerald-800 to-emerald-700 hover:from-emerald-700 hover:to-emerald-600 text-white text-[10px] font-bold pl-1.5 pr-2.5 py-0.5 rounded-full shadow-md ring-2 ring-white cursor-pointer transition-transform hover:scale-105 active:scale-95"
-                          title="Artist Ocean Verified User · Click to inspect official JPEG credential"
-                        >
+                  {/* 1. Header Identity & Portrait Row + Right Column (Edit Profile & Seals Rectangle Box) */}
+                  <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+                    {/* Left Column: Portrait + Identity Information */}
+                    <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-6 flex-1 min-w-0">
+                      {/* Onboarding Page 1: 1:1 Cropped Profile Portrait with Badges */}
+                      <div className="relative shrink-0 mx-auto sm:mx-0">
+                        <div className="relative">
                           <img
-                            src={verifiedUserBadgeJpg}
-                            alt="Artist Ocean Verified User Badge"
-                            className="h-4 w-4 rounded-full object-contain border border-emerald-400"
+                            src={liveCreator.avatar || creator.avatar}
+                            alt={liveCreator.name || creator.name}
+                            className="h-32 w-32 sm:h-36 sm:w-36 md:h-40 md:w-40 aspect-square rounded-3xl object-cover ring-4 ring-white shadow-xl shadow-slate-300/50 border border-slate-200/80"
                           />
-                          <span className="font-display tracking-wider">VERIFIED USER</span>
-                        </button>
+                          {/* Visual Seal Emblem on Avatar: dynamically switches between Basic Logo and Prime Seal */}
+                          <div
+                            className="absolute -bottom-2.5 -right-2.5 drop-shadow-xl cursor-pointer transition-transform hover:scale-110 active:scale-95 z-10"
+                            onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                            title={
+                              isPrime
+                                ? 'Art Explorer Prime Seal Active · Click to inspect official credential'
+                                : 'Art Explorer Basic Logo Active · Click to inspect official credential'
+                            }
+                          >
+                            <img
+                              src={getSealUrl(isPrime ? primeSealJpg : basicArtExplorerJpg)}
+                              alt={isPrime ? 'Art Explorer Prime Seal' : 'Art Explorer Basic Logo'}
+                              className="h-11 w-11 sm:h-13 sm:w-13 object-contain rounded-full bg-white ring-2 ring-white drop-shadow-md select-none"
+                            />
+                            {isPrime && (
+                              <span className="absolute -bottom-0.5 -right-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[10px] font-black shadow-xs ring-1 ring-white">
+                                ★
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="min-w-0 flex-1 text-center sm:text-left space-y-1.5">
+                        {/* Moniker & Full Name */}
+                        <div className="pt-1">
+                          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:gap-3">
+                            <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                              <span className="bg-gradient-to-r from-slate-900 via-slate-800 to-cyan-950 bg-clip-text text-transparent">
+                                {creator.artistName || creator.name}
+                              </span>
+                            </h1>
+
+                            {/* Prominent Art Explorer Designation Tag */}
+                            <span className="inline-flex items-center px-3.5 py-1 rounded-full text-base sm:text-lg font-black text-cyan-950 bg-cyan-100 border border-cyan-300 shadow-2xs tracking-wide">
+                              {registeredUserType}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Location & Membership Metadata */}
+                        <div className="pt-0.5 flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-xs text-slate-600">
+                          <span className="flex items-center gap-1.5 font-medium text-slate-700">
+                            <MapPin className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
+                            <span>
+                              {[creator.locality, creator.district, creator.state, creator.country]
+                                .filter(Boolean)
+                                .join(', ')}
+                            </span>
+                          </span>
+                          <span aria-hidden="true" className="text-slate-300">·</span>
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                            <span>Patron since {creator.joinedAt || '2024'}</span>
+                          </span>
+                        </div>
+
+                        {/* Bio */}
+                        <p className="pt-0.5 text-xs text-slate-600 line-clamp-2 leading-relaxed italic border-l-2 border-cyan-400 pl-2.5 my-1 text-left sm:text-left">
+                          "{creator.bio ||
+                            'Art enthusiast, gallery patron & heritage collector exploring contemporary Indian visual arts, acoustic folk rhythms, and local stagecraft.'}"
+                        </p>
                       </div>
                     </div>
 
-                    <div className="min-w-0 flex-1 text-center sm:text-left space-y-1.5">
-                      {/* Editorial Kicker & Edit Profile Action */}
-                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs font-semibold text-cyan-800 tracking-wide">
-                        <span className="h-2 w-2 rounded-full bg-cyan-500 animate-pulse" />
-                        <span className="font-mono uppercase tracking-wider text-[11px] font-bold">Creative Identity & Verified Credentials</span>
-                        <span aria-hidden="true" className="text-slate-300">·</span>
-                        <button
-                          type="button"
-                          onClick={() => setSealInspectorModal('verified-user')}
-                          className="inline-flex items-center gap-1.5 text-[11px] text-emerald-800 font-bold bg-emerald-50 hover:bg-emerald-100 px-2.5 py-0.5 rounded-lg border border-emerald-300 transition-colors cursor-pointer"
-                          title="Official Artist Ocean Verified User Credential"
-                        >
-                          <img src={verifiedUserBadgeJpg} alt="" className="h-3.5 w-3.5 rounded-full object-contain" />
-                          <span>Artist Ocean Verified User</span>
-                        </button>
-
-                        {canEditCard1 && (
+                    {/* Right Column: Edit Profile Action & Rectangle Box with Both Seals */}
+                    <div className="shrink-0 flex flex-col items-center lg:items-end gap-3 self-center lg:self-start w-full sm:w-auto">
+                      {/* Edit Profile Action */}
+                      {canEditCard1 && (
+                        <div className="flex items-center justify-center lg:justify-end w-full">
                           <button
                             type="button"
                             onClick={() => {
@@ -569,354 +632,96 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 if (el) el.scrollIntoView({ behavior: 'smooth' });
                               }, 100);
                             }}
-                            className="inline-flex items-center gap-1 text-xs font-bold text-cyan-700 hover:text-cyan-800 bg-cyan-50 hover:bg-cyan-100 px-2.5 py-1 rounded-xl border border-cyan-200 shadow-2xs transition-all ml-auto cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-cyan-700 hover:text-cyan-800 bg-cyan-50 hover:bg-cyan-100 px-2.5 py-1 rounded-xl border border-cyan-200 shadow-2xs transition-all cursor-pointer active:scale-95"
                             title="Edit Profile Information in My Profile tab"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                             <span>Edit Profile</span>
                           </button>
-                        )}
-                      </div>
+                        </div>
+                      )}
 
-                    {/* Moniker & Full Name with Very Prominent Readable Seal & Tier Badge */}
-                    <div className="pt-1">
-                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:gap-3">
-                        <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
-                          <span className="bg-gradient-to-r from-slate-900 via-slate-800 to-cyan-950 bg-clip-text text-transparent">
-                            {creator.artistName || creator.name}
-                          </span>
-                        </h1>
-
-                        {/* Official Prime / Basic Seal Medallion in JPEG Format */}
-                        <div
-                          className="inline-flex items-center cursor-pointer transition-transform hover:scale-105 active:scale-95 drop-shadow-md"
-                          onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                          title={
-                            isPrime
-                              ? 'Artistocean Art Explorer Prime Seal · Click to inspect full 1200×1200 JPEG'
-                              : 'Artistocean Art Explorer Basic Seal · Click to inspect full 1200×1200 JPEG'
-                          }
-                        >
-                          <MembershipSeal tier={creator.tier} isExplorer={true} userType="Art Explorer" size="md" interactive={false} />
+                      {/* Rectangle Box with Both Logos (Changes dynamically to Prime Seal upon upgrade) */}
+                      <div className={`w-full sm:w-auto rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between sm:justify-start gap-4 sm:gap-5 md:gap-6 transition-all duration-300 ${
+                        isPrime
+                          ? 'bg-gradient-to-r from-amber-50/90 via-amber-100/50 to-amber-50/90 border-2 border-amber-300/90 shadow-md shadow-amber-200/50'
+                          : 'bg-slate-100/90 border border-slate-200/90'
+                      }`}>
+                        {/* Both Logos in exact original JPG format */}
+                        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                          <div
+                            onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                            className="cursor-pointer transition-transform hover:scale-105 active:scale-95 relative group"
+                            title={isPrime ? 'Art Explorer Prime Seal Active · Click to inspect' : 'Art Explorer Basic Seal Active (Default Plan) · Click to inspect'}
+                          >
+                            <img
+                              src={getSealUrl(isPrime ? primeSealJpg : basicArtExplorerJpg)}
+                              alt={isPrime ? 'Artist Ocean Art Explorer Prime Seal' : 'Artist Ocean Art Explorer Basic Seal'}
+                              className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 object-contain drop-shadow-sm select-none"
+                            />
+                            {isPrime && (
+                              <span className="absolute -top-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-xs font-black shadow-md ring-2 ring-white">
+                                ★
+                              </span>
+                            )}
+                          </div>
+                          <div
+                            onClick={() => setSealInspectorModal('verified-user')}
+                            className="cursor-pointer transition-transform hover:scale-105 active:scale-95 relative group"
+                            title="Artist Ocean Verified User Badge · Click to inspect"
+                          >
+                            <img
+                              src={getSealUrl(verifiedJpg)}
+                              alt="Artist Ocean Verified User Badge"
+                              className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 object-contain drop-shadow-sm select-none"
+                            />
+                            <span className="absolute -top-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white text-xs font-bold shadow-md ring-2 ring-white">
+                              ✓
+                            </span>
+                          </div>
                         </div>
 
-                        {/* Official Artist Ocean Verified User Badge (From Reference) */}
-                        <button
-                          type="button"
-                          onClick={() => setSealInspectorModal('verified-user')}
-                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-300/90 bg-gradient-to-r from-emerald-50 via-white to-emerald-50 hover:bg-emerald-100 text-emerald-950 text-xs font-bold transition-all shadow-2xs hover:scale-105 active:scale-95 cursor-pointer"
-                          title="Official Artist Ocean Verified User Badge · Click to inspect full 1200×1200 JPEG"
-                        >
-                          <img
-                            src={verifiedUserBadgeJpg}
-                            alt="Artist Ocean Verified User"
-                            className="h-5 w-5 rounded-full object-contain border border-emerald-400 shadow-2xs"
-                          />
-                          <span className="font-display uppercase tracking-wider text-[11px] font-extrabold text-emerald-900">
-                            Verified User
-                          </span>
-                        </button>
-
-                        {/* Prominent High-Contrast Tier Pill Badge */}
-                        <button
-                          type="button"
-                          onClick={() => setActiveModal('prime')}
-                          className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer hover:scale-105 active:scale-95 ${
-                            isPrime
-                              ? 'border-amber-400 bg-amber-100/90 hover:bg-amber-200/90 text-amber-950 shadow-amber-200'
-                              : 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 shadow-emerald-100'
-                          }`}
-                          title="Click to view plan details or upgrade"
-                        >
-                          <span className={`h-2.5 w-2.5 rounded-full ${isPrime ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
-                          <span>{isPrime ? '🔵 PRIME SEAL · ACTIVE' : '🟢 BASIC SEAL · UPGRADE'}</span>
-                        </button>
+                        {/* Prime Benefits & Upgrade */}
+                        <div className="flex flex-col items-start gap-2.5 pr-1">
+                          <div className="text-left leading-tight">
+                            <span className="block text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
+                              {isPrime ? 'Prime Active' : 'Basic Seal'}
+                            </span>
+                            <span className={`block text-xs sm:text-sm font-bold tracking-tight ${isPrime ? 'text-amber-800' : 'text-slate-600'}`}>
+                              {isPrime ? 'Prime Seal Active' : 'Default Plan'}
+                            </span>
+                          </div>
+                          {isPrime ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveSecondaryTab('prime');
+                                setTimeout(() => {
+                                  const el = document.getElementById('prime-membership-section') || document.querySelector('nav');
+                                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                                }, 100);
+                              }}
+                              className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-black shadow-xs transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
+                            >
+                              <Crown className="h-3.5 w-3.5 mr-1 fill-slate-950" />
+                              Prime Details
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPaymentSuccess(false);
+                                setExplorerPaymentModalOpen(true);
+                              }}
+                              className="inline-flex items-center justify-center px-5 py-2 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-xs sm:text-sm font-bold italic shadow-xs transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
+                            >
+                              Upgrade
+                            </button>
+                          )}
+                        </div>
                       </div>
-
-                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1 text-xs text-slate-500 font-medium mt-1">
-                        <span className="font-semibold text-slate-700">Full Name: {creator.name}</span>
-                        <span aria-hidden="true" className="text-slate-300">·</span>
-                        <span className="text-cyan-800 font-bold">{registeredUserType}</span>
-                        <span aria-hidden="true" className="text-slate-300">·</span>
-                        <span className="text-slate-600">{registeredProfileType} Entity</span>
-                      </div>
-                    </div>
-
-                    {/* Location & Membership Metadata */}
-                    <div className="pt-0.5 flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-xs text-slate-600">
-                      <span className="flex items-center gap-1.5 font-medium text-slate-700">
-                        <MapPin className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
-                        <span>
-                          {[creator.locality, creator.district, creator.state, creator.country]
-                            .filter(Boolean)
-                            .join(', ')}
-                        </span>
-                      </span>
-                      <span aria-hidden="true" className="text-slate-300">·</span>
-                      <span className="flex items-center gap-1.5 text-slate-500">
-                        <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                        <span>Patron since {creator.joinedAt || '2024'}</span>
-                      </span>
-                    </div>
-
-                    {/* Bio */}
-                    <p className="pt-0.5 text-xs text-slate-600 line-clamp-2 leading-relaxed italic border-l-2 border-cyan-400 pl-2.5 my-1 text-left sm:text-left">
-                      "{creator.bio ||
-                        'Art enthusiast, gallery patron & heritage collector exploring contemporary Indian visual arts, acoustic folk rhythms, and local stagecraft.'}"
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* ========================================================= */}
-              {/* PATRON CREDENTIALS & OFFICIAL JPEG SEALS (MAIN CARD)       */}
-              {/* ========================================================= */}
-              <div className="pt-2 border-t border-slate-100/90 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <div className="h-6 w-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs shadow-2xs">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                    </div>
-                    <span className="font-display font-extrabold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
-                      Patron Credentials & Official Membership Seals
-                    </span>
-                    <span className="text-[10px] font-mono text-emerald-800 bg-emerald-100 font-bold px-2 py-0.5 rounded-full border border-emerald-300">
-                      1200×1200 JPEG
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-                    >
-                      <Eye className="h-3 w-3 text-slate-500" />
-                      <span>Inspect Official Seals</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveSecondaryTab('prime');
-                        setTimeout(() => {
-                          const el = document.getElementById('prime-membership-section');
-                          if (el) el.scrollIntoView({ behavior: 'smooth' });
-                        }, 100);
-                      }}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-lg border border-amber-300 transition-colors cursor-pointer"
-                    >
-                      <Crown className="h-3 w-3 text-amber-700 fill-amber-500" />
-                      <span>My Prime Tab →</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* 3 Authentic High-Resolution JPEG Seal Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {/* 1. Verified User Badge */}
-                  <div
-                    onClick={() => setSealInspectorModal('verified-user')}
-                    className="p-3.5 rounded-2xl border border-emerald-200/90 bg-gradient-to-b from-white to-emerald-50/30 hover:border-emerald-400 hover:shadow-md transition-all cursor-pointer group flex items-center gap-3.5 shadow-2xs"
-                    title="Click to inspect official 1200×1200 JPEG Verified User Badge"
-                  >
-                    <div className="relative h-14 w-14 shrink-0 rounded-full bg-white p-1 shadow-sm border border-emerald-200 group-hover:scale-105 transition-transform">
-                      <img
-                        src={verifiedUserBadgeJpg}
-                        alt="Artist Ocean Verified User Badge"
-                        className="h-full w-full object-contain rounded-full"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/ARTISTOCEAN Verified User Badge.jpg';
-                        }}
-                      />
-                      <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white text-[9px] font-bold ring-1 ring-white">
-                        ✓
-                      </span>
-                    </div>
-                    <div className="min-w-0 flex-1 text-left">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs font-extrabold font-display uppercase tracking-wider text-emerald-950 block truncate">
-                          Verified User Badge
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-emerald-700 font-semibold block">
-                        Official Platform Badge
-                      </span>
-                      <span className="text-[10px] font-mono text-slate-400 block">
-                        1200×1200 JPEG Asset
-                      </span>
                     </div>
                   </div>
-
-                  {/* 2. Art Explorer Basic Seal */}
-                  <div
-                    onClick={() => setSealInspectorModal('basic')}
-                    className={`p-3.5 rounded-2xl border transition-all cursor-pointer group flex items-center gap-3.5 shadow-2xs ${
-                      !isPrime
-                        ? 'border-emerald-300 bg-gradient-to-b from-white to-emerald-50/40 ring-1 ring-emerald-300/40 hover:border-emerald-400'
-                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
-                    }`}
-                    title="Click to inspect official 1200×1200 JPEG Basic Seal"
-                  >
-                    <div className="relative h-14 w-14 shrink-0 rounded-full bg-white p-1 shadow-sm border border-slate-200 group-hover:scale-105 transition-transform">
-                      <img
-                        src={basicSealJpg}
-                        alt="Art Explorer Basic Seal"
-                        className="h-full w-full object-contain rounded-full"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/art-explorer-Basic.jpg';
-                        }}
-                      />
-                      {!isPrime && (
-                        <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white text-[9px] font-bold ring-1 ring-white">
-                          ✓
-                        </span>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1 text-left">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs font-extrabold font-display uppercase tracking-wider text-slate-900 block truncate">
-                          Basic Seal
-                        </span>
-                        {!isPrime ? (
-                          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">
-                            Active
-                          </span>
-                        ) : (
-                          <span className="text-[9px] font-medium px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">
-                            Registered
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-slate-600 font-semibold block">
-                        {!isPrime ? 'Currently Active Tier' : 'Standard Member Tier'}
-                      </span>
-                      <span className="text-[10px] font-mono text-slate-400 block">
-                        1200×1200 JPEG Asset
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* 3. Art Explorer Prime Seal */}
-                  <div
-                    onClick={() => setSealInspectorModal('prime')}
-                    className={`p-3.5 rounded-2xl border transition-all cursor-pointer group flex items-center gap-3.5 shadow-2xs ${
-                      isPrime
-                        ? 'border-amber-400 bg-gradient-to-b from-white to-amber-50/50 ring-1 ring-amber-400/40 hover:border-amber-500'
-                        : 'border-amber-200/90 bg-gradient-to-b from-white to-amber-50/20 hover:border-amber-300 hover:bg-amber-50/40'
-                    }`}
-                    title="Click to inspect official 1200×1200 JPEG Prime Seal"
-                  >
-                    <div className="relative h-14 w-14 shrink-0 rounded-full bg-white p-1 shadow-sm border border-amber-300 group-hover:scale-105 transition-transform">
-                      <img
-                        src={primeSealJpg}
-                        alt="Art Explorer Prime Seal"
-                        className="h-full w-full object-contain rounded-full drop-shadow-sm"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/Art Explorer-Prime.jpg';
-                        }}
-                      />
-                      {isPrime ? (
-                        <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-white text-[9px] font-bold ring-1 ring-white">
-                          ★
-                        </span>
-                      ) : (
-                        <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold border border-amber-300 ring-1 ring-white">
-                          ★
-                        </span>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1 text-left">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs font-extrabold font-display uppercase tracking-wider text-slate-900 block truncate">
-                          Prime Seal
-                        </span>
-                        {isPrime ? (
-                          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-300">
-                            Active
-                          </span>
-                        ) : (
-                          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-2xs">
-                            Upgrade
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-amber-800 font-semibold block">
-                        {isPrime ? 'Verified Prime Member' : 'Direct WhatsApp & Phone'}
-                      </span>
-                      <span className="text-[10px] font-mono text-slate-400 block">
-                        1200×1200 JPEG Asset
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Prime Membership & Privileges Snapshot Banner */}
-                <div className="p-3.5 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-50/80 via-yellow-50/40 to-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="cursor-pointer transition-transform hover:scale-105 active:scale-95 shrink-0"
-                      onClick={() => setSealInspectorModal('prime')}
-                      title="Inspect Prime Seal in 1200×1200 JPEG"
-                    >
-                      <img
-                        src={primeSealJpg}
-                        alt="Art Explorer Prime Seal"
-                        className="h-10 w-10 rounded-full object-contain drop-shadow-md border border-amber-300"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/Art Explorer-Prime.jpg';
-                        }}
-                      />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-display font-extrabold text-xs text-slate-900 uppercase tracking-wide">
-                          Prime Membership & Privileges
-                        </span>
-                        {isPrime ? (
-                          <span className="text-[9px] font-bold px-2 py-0.2 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-                            🔵 Prime Active
-                          </span>
-                        ) : (
-                          <span className="text-[9px] font-bold px-2 py-0.2 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                            🟢 Basic Registered
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-slate-600 mt-0.5">
-                        {isPrime
-                          ? 'Unmasked phone calling, 1-click WhatsApp messaging, 0% platform commissions, priority directory search, and verified gold Prime seal active.'
-                          : 'Upgrade to Prime to unlock direct WhatsApp chat, unmasked telephone numbers, 0% commission fees, and priority circle indexing.'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveSecondaryTab('prime');
-                        setTimeout(() => {
-                          const el = document.getElementById('prime-membership-section');
-                          if (el) el.scrollIntoView({ behavior: 'smooth' });
-                        }, 100);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                    >
-                      <span>Open My Prime Tab</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                    {!isPrime && (
-                      <button
-                        type="button"
-                        onClick={() => setActiveModal('prime')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-black transition-all shadow-xs cursor-pointer active:scale-95"
-                      >
-                        <Crown className="h-3.5 w-3.5 fill-slate-950" />
-                        <span>Upgrade · ₹1,499/yr</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
               </div>
 
               {/* 2. CONSOLIDATED ACTION BUTTONS BAR */}
@@ -974,23 +779,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   </button>
 
                   <button
-                    onClick={() => setCurrentView('discover')}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-3.5 py-2 text-xs font-bold text-neutral-950 transition-all hover:shadow-md hover:shadow-cyan-500/20 active:scale-[0.98] cursor-pointer"
-                  >
-                    <Compass className="h-3.5 w-3.5" />
-                    <span>Directory</span>
-                  </button>
-
-                  <button
-                    onClick={scrollToWorkspace}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
-                    title="View AO Wall Feed"
-                  >
-                    <Flame className="h-3.5 w-3.5 text-cyan-700" />
-                    <span>AO Wall</span>
-                  </button>
-
-                  <button
                     onClick={copyProfileLink}
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
                     title="Share Explorer Card"
@@ -1025,32 +813,100 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       {/* ========================================================================= */}
       <nav
         aria-label="Art Explorer Secondary Navigation"
-        className="w-full border-b border-slate-200 bg-slate-50/90 backdrop-blur-md py-3.5 sticky top-16 z-20 shadow-xs"
+        className="w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-md py-3 sticky top-16 z-20 shadow-xs"
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar scroll-smooth">
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
+          <div className="flex items-center gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-slate-100/80 border border-slate-200/70 overflow-x-auto no-scrollbar scroll-smooth">
             {[
-              { id: 'circles' as const, label: 'My Circles' },
-              { id: 'artists' as const, label: 'My Artists' },
-              { id: 'prime' as const, label: 'My Prime' },
-              { id: 'social' as const, label: 'My Social' },
-              { id: 'events' as const, label: 'My Events' },
-              { id: 'tools' as const, label: 'My Tools' },
-              { id: 'profile' as const, label: 'My Profile' },
+              {
+                id: 'circles' as const,
+                label: 'My Circles',
+                icon: Users,
+                count: explorerCircles.length,
+              },
+              {
+                id: 'artists' as const,
+                label: 'My Artists',
+                icon: Palette,
+                count: followedCreators.length,
+              },
+              {
+                id: 'prime' as const,
+                label: 'My Prime',
+                icon: Crown,
+                badge: isPrime ? 'Prime' : undefined,
+              },
+              {
+                id: 'social' as const,
+                label: 'My Social',
+                icon: MessageSquare,
+              },
+              {
+                id: 'events' as const,
+                label: 'My Events',
+                icon: CalendarDays,
+                count: events.length,
+              },
+              {
+                id: 'tools' as const,
+                label: 'My Tools',
+                icon: Sparkles,
+              },
+              {
+                id: 'profile' as const,
+                label: 'My Profile',
+                icon: User,
+              },
             ].map((tab) => {
               const isActive = activeSecondaryTab === tab.id;
+              const Icon = tab.icon;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveSecondaryTab(tab.id)}
-                  className={`h-11 px-3 sm:px-4 flex-1 min-w-[120px] md:min-w-0 flex items-center justify-center text-center rounded-[8px] transition-all duration-200 cursor-pointer select-none whitespace-nowrap ${
+                  className={`group relative flex-1 min-w-[125px] md:min-w-0 py-2.5 px-3 sm:px-4 rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer select-none whitespace-nowrap ${
                     isActive
-                      ? 'bg-[#0078B8] text-white font-bold italic shadow-md shadow-[#0078B8]/30 ring-1 ring-white/20'
-                      : 'bg-[#B5B5B5] text-white font-semibold italic hover:bg-[#9E9E9E]'
+                      ? 'bg-white text-slate-900 shadow-sm border border-slate-200/90 font-bold scale-[1.01]'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/70 font-medium'
                   }`}
                 >
+                  <Icon
+                    className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
+                      isActive
+                        ? 'text-cyan-600 stroke-[2.25]'
+                        : 'text-slate-400 group-hover:text-slate-600 stroke-[1.75]'
+                    }`}
+                  />
                   <span className="truncate">{tab.label}</span>
+                  {tab.count !== undefined && (
+                    <span
+                      className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono transition-colors ${
+                        isActive
+                          ? 'bg-cyan-100 text-cyan-800'
+                          : 'bg-slate-200/80 text-slate-600 group-hover:bg-slate-300/80'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                  {tab.badge && (
+                    <span
+                      className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider font-mono transition-colors ${
+                        isActive
+                          ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                          : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 inset-x-4 h-0.5 rounded-full bg-cyan-600"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -1059,9 +915,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       </nav>
 
       {/* ========================================================================= */}
-      {/* DYNAMIC CONTENT AREA (Loads Selected Tab Page)                           */}
+      {/* DYNAMIC CONTENT AREA (Loads Selected Tab Page - Full Browser Responsive) */}
       {/* ========================================================================= */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 py-8">
         <div className="transition-all duration-300 ease-in-out">
           {/* TAB 1: MY CIRCLES */}
           {activeSecondaryTab === 'circles' && (
@@ -1168,8 +1024,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   })}
                 </div>
 
-                {/* The Circle Cards Grid (Responsive 1/2/3 Columns) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                {/* The Circle Cards Grid (Responsive 1/2/3/4 Columns) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                   {displayedCircles.map((circle) => {
                     const isCountry = circle.hierarchyLevel === 'country';
                     const isState = circle.hierarchyLevel === 'state';
@@ -1843,7 +1699,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 {filteredFollowedCreators.length > 0 ? (
                   artistsViewMode === 'grid' ? (
                     /* GRID VIEW */
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 pt-2">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 pt-2">
                       {filteredFollowedCreators.map((artist) => {
                         const artistCreations = creations.filter((cr) => cr.creatorId === artist.id);
                         const isArtistPrime = artist.tier === 'prime';
@@ -2318,17 +2174,21 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 {/* Header */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                   <div className="flex items-center gap-3.5">
-                    {/* Prominent Showcase Seal in JPEG format */}
+                    {/* Seal displayed in tab "My Prime" - changes from Basic to Prime when upgraded */}
                     <div
                       className="cursor-pointer transition-transform hover:scale-105 active:scale-95 shrink-0 drop-shadow-md"
                       onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
                       title={
                         isPrime
-                          ? 'Artistocean Art Explorer Prime Seal · Click to inspect full 1200×1200 JPEG'
-                          : 'Artistocean Art Explorer Basic Seal · Click to inspect full 1200×1200 JPEG'
+                          ? 'Art Explorer Prime Seal · Click to inspect official credential'
+                          : 'Art Explorer Basic Logo · Click to inspect official credential'
                       }
                     >
-                      <MembershipSeal tier={creator.tier} isExplorer={true} userType="Art Explorer" size="lg" />
+                      <img
+                        src={getSealUrl(isPrime ? primeSealJpg : basicArtExplorerJpg)}
+                        alt={isPrime ? 'Art Explorer Prime Seal' : 'Art Explorer Basic Logo'}
+                        className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 object-contain select-none"
+                      />
                     </div>
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -2343,14 +2203,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         ) : (
                           <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-900 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-300">
                             <ShieldCheck className="h-4 w-4 text-emerald-700" />
-                            <span>🟢 Basic Seal Active</span>
+                            <span>🟢 Art Explorer Basic · Active Plan</span>
                           </span>
                         )}
                       </div>
                       <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
                         {isPrime
                           ? `Verified Prime Plan is active for ${creator.name}. Direct WhatsApp inquiries, unmasked calling, 0% platform commission, priority directory ranking, and your verified Prime Seal are unlocked.`
-                          : `Your profile is registered in the Basic Plan. Upgrade to Prime to unlock direct WhatsApp patron inquiries, unmasked phone calling, priority ranking in city & national feeds, and the verified Prime Seal.`}
+                          : `Your profile is registered in the Basic Plan with the Art Explorer Basic Logo. Upgrade to Prime to unlock direct WhatsApp patron inquiries, unmasked phone calling, priority ranking in city & national feeds, and the verified Prime Seal.`}
                       </p>
                     </div>
                   </div>
@@ -2363,27 +2223,40 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all shadow-2xs cursor-pointer"
                     >
                       <Eye className="h-3.5 w-3.5 text-slate-500" />
-                      <span>Inspect Official Seal</span>
+                      <span>Inspect {isPrime ? 'Prime Seal' : 'Basic Logo'}</span>
                     </button>
 
                     {isPrime ? (
-                      <button
-                        type="button"
-                        onClick={() => setActiveModal('prime')}
-                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition-all shadow-2xs cursor-pointer"
-                      >
-                        <Sparkles className="h-4 w-4 text-amber-600" />
-                        <span>Prime Active · Manage Plan</span>
-                      </button>
+                      <div className="inline-flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-100 text-amber-950 text-xs font-black shadow-xs">
+                          <Crown className="h-4 w-4 fill-amber-700 text-amber-700" />
+                          <span>Prime Active</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            downgradeToBasic(liveCreator.id);
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold transition-all cursor-pointer"
+                          title="Switch back to default Art Explorer Basic Seal"
+                        >
+                          <span>Reset to Basic Seal (Demo)</span>
+                        </button>
+                      </div>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => setActiveModal('prime')}
-                        className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 px-4 py-2.5 text-xs font-black shadow-md shadow-amber-300/40 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-                      >
-                        <Crown className="h-4 w-4 fill-slate-950" />
-                        <span>Upgrade to Prime · ₹1,499/yr</span>
-                      </button>
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPaymentSuccess(false);
+                            setExplorerPaymentModalOpen(true);
+                          }}
+                          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 px-4 py-2.5 text-xs font-black shadow-md shadow-amber-300/40 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                        >
+                          <Crown className="h-4 w-4 fill-slate-950" />
+                          <span>Upgrade to Prime (₹499/yr)</span>
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -2543,11 +2416,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     {!isPrime && (
                       <button
                         type="button"
-                        onClick={() => setActiveModal('prime')}
+                        onClick={() => {
+                          setPaymentSuccess(false);
+                          setExplorerPaymentModalOpen(true);
+                        }}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-all shadow-xs cursor-pointer"
                       >
                         <Crown className="h-3.5 w-3.5 fill-slate-950" />
-                        <span>Unlock All Privileges</span>
+                        <span>Unlock Prime Privileges (₹499/yr)</span>
                       </button>
                     )}
                   </div>
@@ -2558,17 +2434,43 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <tr>
                           <th className="py-3 px-4">Privilege & Feature</th>
                           <th className="py-3 px-4 text-center">Basic Plan (Free)</th>
-                          <th className="py-3 px-4 text-center bg-amber-50/50 text-amber-900">Prime Plan (₹1,499/yr)</th>
+                          <th className="py-3 px-4 text-center bg-amber-50/50 text-amber-900">Prime Plan (₹499/yr)</th>
                           <th className="py-3 px-4 text-center">Your Current Status</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-slate-700">
                         <tr>
                           <td className="py-3 px-4 font-semibold text-slate-900">Official Membership Seal</td>
-                          <td className="py-3 px-4 text-center text-slate-500">🟢 Basic Seal (1200×1200 JPEG)</td>
-                          <td className="py-3 px-4 text-center font-bold text-amber-900 bg-amber-50/30">🔵 Prime Seal (1200×1200 JPEG)</td>
+                          <td className="py-3 px-4 text-center text-slate-700">
+                            <div className="inline-flex items-center gap-1.5 justify-center">
+                              <img
+                                src={getSealUrl(basicArtExplorerJpg)}
+                                alt="Art Explorer Basic Seal"
+                                className="h-5 w-5 object-contain inline"
+                              />
+                              <span className="font-semibold text-emerald-800">Art Explorer Basic Seal</span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-center font-bold text-amber-900 bg-amber-50/30">
+                            <div className="inline-flex items-center gap-1.5 justify-center">
+                              <img
+                                src={getSealUrl(primeSealJpg)}
+                                alt="Art Explorer Prime Seal"
+                                className="h-5 w-5 object-contain inline"
+                              />
+                              <span>🔵 Art Explorer Prime Seal (1200×1200 JPEG)</span>
+                            </div>
+                          </td>
                           <td className="py-3 px-4 text-center">
-                            <span className="font-bold text-emerald-700">✓ Unlocked ({isPrime ? 'Prime' : 'Basic'})</span>
+                            {isPrime ? (
+                              <span className="font-bold text-amber-900 bg-amber-100 px-2.5 py-1 rounded-full border border-amber-300 inline-flex items-center gap-1 text-xs">
+                                ★ Prime Seal Active
+                              </span>
+                            ) : (
+                              <span className="font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full border border-emerald-300 inline-flex items-center gap-1 text-xs">
+                                ✓ Basic Seal Active
+                              </span>
+                            )}
                           </td>
                         </tr>
                         <tr>
@@ -2695,7 +2597,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           title="Click to inspect full 1200×1200 JPEG Prime Seal"
                         >
                           <img
-                            src={primeSealJpg}
+                            src={getSealUrl(primeSealJpg)}
                             alt="Art Explorer Prime Seal"
                             className="h-full w-full object-contain rounded-full drop-shadow-lg"
                             onError={(e) => {
@@ -2745,27 +2647,34 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         {!isPrime && (
                           <button
                             type="button"
-                            onClick={() => setActiveModal('prime')}
+                            onClick={() => {
+                              setPaymentSuccess(false);
+                              setExplorerPaymentModalOpen(true);
+                            }}
                             className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-black shadow-xs transition-all cursor-pointer active:scale-95"
                           >
                             <Crown className="h-3.5 w-3.5 fill-slate-950" />
-                            <span>Upgrade to Prime · ₹1,499/yr</span>
+                            <span>Pay ₹499 & Upgrade to Prime Seal</span>
                           </button>
                         )}
                       </div>
                     </div>
 
-                    {/* 2. Basic Seal Card */}
+                    {/* 2. Basic Seal Card - Art Explorer Basic Logo */}
                     <div
                       className={`p-5 rounded-2xl border transition-all flex flex-col justify-between text-center relative group shadow-sm ${
                         !isPrime
                           ? 'border-emerald-300 bg-gradient-to-b from-emerald-50/60 via-white to-emerald-50/20 ring-1 ring-emerald-300/40'
-                          : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-md'
+                          : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-md opacity-90'
                       }`}
                     >
-                      {!isPrime && (
+                      {!isPrime ? (
                         <span className="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
                           Active On Profile
+                        </span>
+                      ) : (
+                        <span className="absolute top-3 right-3 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                          Initial Tier (Upgraded)
                         </span>
                       )}
 
@@ -2773,15 +2682,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <div
                           onClick={() => setSealInspectorModal('basic')}
                           className="relative h-28 w-28 sm:h-32 sm:w-32 my-2 cursor-pointer transition-transform group-hover:scale-105 active:scale-95"
-                          title="Click to inspect full 1200×1200 JPEG Basic Seal"
+                          title="Click to inspect Art Explorer Basic Seal"
                         >
                           <img
-                            src={basicSealJpg}
+                            src={getSealUrl(basicArtExplorerJpg)}
                             alt="Art Explorer Basic Seal"
-                            className="h-full w-full object-contain rounded-full drop-shadow-md"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = '/art-explorer-Basic.jpg';
-                            }}
+                            className="h-full w-full object-contain drop-shadow-md select-none"
                           />
                           {!isPrime && (
                             <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white text-xs font-bold shadow-md ring-2 ring-white">
@@ -2793,15 +2699,15 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <h4 className="font-display font-extrabold text-sm sm:text-base text-slate-900 uppercase tracking-wide mt-2">
                           Art Explorer Basic Seal
                         </h4>
-                        <span className="text-xs font-bold text-slate-700 mt-0.5">
-                          {!isPrime ? '🟢 Registered Patron Tier · Active' : 'Standard Registered Plan'}
+                        <span className="text-xs font-bold text-emerald-800 mt-0.5">
+                          {!isPrime ? '🟢 Default Registered Patron Tier · Active' : 'Default Registered Seal (Upgraded to Prime)'}
                         </span>
                         <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
                           Assigned upon registration. Includes full Pan-India, State, and District circle enrollments and event RSVPs.
                         </p>
 
-                        <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-mono text-slate-700 font-semibold">
-                          <span>1200×1200 JPEG · Official Master</span>
+                        <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-mono text-emerald-850 font-semibold">
+                          <span>Official Original Artwork · 1200 × 1200 JPEG</span>
                         </div>
                       </div>
 
@@ -2813,13 +2719,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            <span>Inspect Full JPEG</span>
+                            <span>Inspect Logo</span>
                           </button>
                           <a
-                            href={basicSealJpg}
-                            download="Art-Explorer-Basic-Seal-1200x1200.jpg"
+                            href={basicArtExplorerJpg}
+                            download="Art-Explorer-Basic-Logo.jpg"
                             className="inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors"
-                            title="Download Official 1200×1200 JPEG Basic Seal"
+                            title="Download Official Art Explorer Basic Logo (.jpg)"
                           >
                             <Download className="h-3.5 w-3.5" />
                           </a>
@@ -2840,11 +2746,11 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           title="Click to inspect full 1200×1200 JPEG Verified User Badge"
                         >
                           <img
-                            src={verifiedUserBadgeJpg}
+                            src={getSealUrl(verifiedJpg)}
                             alt="Artist Ocean Verified User Badge"
                             className="h-full w-full object-contain rounded-full drop-shadow-md"
                             onError={(e) => {
-                              (e.target as HTMLImageElement).src = '/ARTISTOCEAN Verified User Badge.jpg';
+                              (e.target as HTMLImageElement).src = '/verified.jpg';
                             }}
                           />
                           <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white text-xs font-bold shadow-md ring-2 ring-white">
@@ -3749,7 +3655,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </button>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
                       {filteredEvents.map((ev) => {
                         const isAttending = isAttendingEvent(ev.id);
                         const catStyle = getCatBadge(ev.category);
@@ -4474,7 +4380,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               title="Click to inspect official Artist Ocean Verified User Badge (JPEG)"
                             >
                               <img
-                                src={verifiedUserBadgeJpg}
+                                src={getSealUrl(verifiedJpg)}
                                 alt="Artist Ocean Verified User"
                                 className="h-5 w-5 rounded-full object-contain border border-emerald-400 shadow-2xs group-hover:scale-110 transition-transform"
                               />
@@ -4505,7 +4411,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               title="Click to inspect official JPEG seal"
                             >
                               <img
-                                src={isPrime ? primeSealJpg : basicSealJpg}
+                                src={getSealUrl(isPrime ? primeSealJpg : basicArtExplorerJpg)}
                                 alt={isPrime ? 'Prime Seal' : 'Basic Seal'}
                                 className="h-5 w-5 rounded-full object-contain border border-slate-300 shadow-2xs group-hover:scale-110 transition-transform"
                               />
@@ -4568,7 +4474,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         onClick={() => setSealInspectorModal('verified-user')}
                         className="inline-flex items-center gap-1.5 text-emerald-800 font-bold hover:underline cursor-pointer"
                       >
-                        <img src={verifiedUserBadgeJpg} alt="" className="h-4 w-4 rounded-full object-contain" />
+                        <img src={getSealUrl(verifiedJpg)} alt="" className="h-4 w-4 rounded-full object-contain" />
                         <span>Artist Ocean Verified User Badge (Official JPEG)</span>
                       </button>
                     </div>
@@ -4579,7 +4485,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
                         className="inline-flex items-center gap-1.5 text-cyan-900 font-bold hover:underline cursor-pointer"
                       >
-                        <img src={isPrime ? primeSealJpg : basicSealJpg} alt="" className="h-4 w-4 rounded-full object-contain" />
+                        <img src={getSealUrl(isPrime ? primeSealJpg : basicArtExplorerJpg)} alt="" className="h-4 w-4 rounded-full object-contain" />
                         <span>{isPrime ? 'Prime Seal (1200×1200 JPEG)' : 'Basic Seal (1200×1200 JPEG)'}</span>
                       </button>
                     </div>
@@ -4658,7 +4564,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     >
                       <div className="relative h-18 w-18 mb-2.5">
                         <img
-                          src={verifiedUserBadgeJpg}
+                          src={getSealUrl(verifiedJpg)}
                           alt="Artist Ocean Verified User"
                           className="h-full w-full object-contain rounded-full shadow-md group-hover:scale-105 transition-transform"
                         />
@@ -4693,7 +4599,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     >
                       <div className="relative h-18 w-18 mb-2.5">
                         <img
-                          src={basicSealJpg}
+                          src={getSealUrl(basicArtExplorerJpg)}
                           alt="Art Explorer Basic Seal"
                           className="h-full w-full object-contain rounded-full shadow-md group-hover:scale-105 transition-transform"
                         />
@@ -4730,7 +4636,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     >
                       <div className="relative h-18 w-18 mb-2.5">
                         <img
-                          src={primeSealJpg}
+                          src={getSealUrl(primeSealJpg)}
                           alt="Art Explorer Prime Seal"
                           className="h-full w-full object-contain rounded-full shadow-md group-hover:scale-105 transition-transform"
                         />
@@ -4956,7 +4862,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 px-5 py-3 text-xs sm:text-sm font-bold text-neutral-950 transition-all shadow-lg shadow-amber-500/25 active:scale-[0.98] cursor-pointer"
               >
                 <Sparkles className="h-4 w-4 fill-neutral-950" />
-                <span>Upgrade Profile to Prime for ₹499/year</span>
+                <span>Pay ₹499 & Upgrade to Prime Seal</span>
               </button>
 
               <div className="flex items-center gap-2">
@@ -4964,11 +4870,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   type="button"
                   onClick={() => {
                     setExplorerPrimeModalOpen(false);
-                    setActiveModal('prime');
+                    setPaymentSuccess(false);
+                    setExplorerPaymentModalOpen(true);
                   }}
                   className="flex-1 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  View All Prime Benefits
+                  Pay ₹499 Online
                 </button>
                 <button
                   type="button"
@@ -4979,6 +4886,350 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* ART EXPLORER PAYMENT & PRIME SEAL UPGRADE CHECKOUT MODAL        */}
+      {/* ============================================================== */}
+      {explorerPaymentModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isProcessingPayment) {
+              setExplorerPaymentModalOpen(false);
+            }
+          }}
+        >
+          <div className="relative w-full max-w-xl rounded-3xl border border-amber-300/80 bg-white p-6 sm:p-7 shadow-2xl text-slate-900 my-6 space-y-5 animate-in zoom-in-95 duration-150">
+            {/* Header */}
+            <div className="flex items-start justify-between border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-600 text-white shadow-lg shadow-amber-500/20">
+                  <Crown className="h-6 w-6" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900">
+                      {paymentSuccess ? 'Prime Art Explorer Activated' : 'Upgrade to Prime Art Explorer'}
+                    </h3>
+                  </div>
+                  <p className="text-xs text-amber-800 font-medium">
+                    {paymentSuccess
+                      ? 'Payment confirmed · Official Art Explorer Prime Seal is now active'
+                      : 'Complete secure ₹499 payment to upgrade your seal to Prime'}
+                  </p>
+                </div>
+              </div>
+
+              {!isProcessingPayment && (
+                <button
+                  type="button"
+                  onClick={() => setExplorerPaymentModalOpen(false)}
+                  className="rounded-xl p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              )}
+            </div>
+
+            {/* If Payment Succeeded */}
+            {paymentSuccess ? (
+              <div className="py-6 text-center space-y-4 animate-in zoom-in-95 duration-200">
+                <div className="relative mx-auto inline-block">
+                  <div className="h-32 w-32 sm:h-36 sm:w-36 rounded-full bg-gradient-to-tr from-amber-200 via-amber-100 to-amber-300 p-2 shadow-xl shadow-amber-400/30">
+                    <img
+                      src={getSealUrl(primeSealJpg)}
+                      alt="Art Explorer Prime Seal"
+                      className="h-full w-full object-contain drop-shadow-md select-none rounded-full"
+                    />
+                  </div>
+                  <span className="absolute -top-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-amber-500 text-slate-950 font-black shadow-lg ring-2 ring-white">
+                    ★
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <span>Payment of ₹499.00 Confirmed</span>
+                  </div>
+                  <h4 className="text-lg sm:text-xl font-display font-black text-slate-900">
+                    🎉 Welcome to Prime Art Explorer!
+                  </h4>
+                  <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                    Your profile seal has been upgraded from the <strong>Art Explorer Basic Seal</strong> to the prestigious <strong>Art Explorer Prime Seal</strong>.
+                  </p>
+                </div>
+
+                {/* Receipt Details Box */}
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-left text-xs space-y-1.5 font-mono">
+                  <div className="flex justify-between text-slate-500 text-[11px]">
+                    <span>Receipt No:</span>
+                    <span className="font-bold text-slate-900">AO-PRIME-EXP-2026</span>
+                  </div>
+                  <div className="flex justify-between text-slate-500 text-[11px]">
+                    <span>Patron Name:</span>
+                    <span className="font-bold text-slate-900">{creator.name}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-500 text-[11px]">
+                    <span>Seal Status:</span>
+                    <span className="font-bold text-amber-700">Art Explorer Prime Seal (Active)</span>
+                  </div>
+                  <div className="flex justify-between text-slate-500 text-[11px]">
+                    <span>Privileges:</span>
+                    <span className="font-bold text-emerald-700">WhatsApp & Phone Contacts Unlocked</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setExplorerPaymentModalOpen(false)}
+                  className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+                >
+                  View My Profile with Prime Seal
+                </button>
+              </div>
+            ) : (
+              /* If Payment Form Step */
+              <div className="space-y-5 animate-in fade-in duration-150">
+                {/* Visual Transition: Basic Seal -> Prime Seal */}
+                <div className="p-4 rounded-2xl border border-amber-200 bg-gradient-to-r from-slate-50 via-amber-50/50 to-amber-100/60">
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 text-center sm:text-left">
+                    Seal Upgrade Preview
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    {/* Basic Seal */}
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 p-1 bg-white rounded-2xl border border-slate-200 shadow-2xs">
+                        <img
+                          src={getSealUrl(basicArtExplorerJpg)}
+                          alt="Art Explorer Basic Seal"
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                      <div className="text-left">
+                        <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                          Current Default
+                        </span>
+                        <div className="text-xs font-bold text-slate-900 mt-0.5">
+                          Art Explorer Basic Seal
+                        </div>
+                        <div className="text-[10px] text-slate-500">Free Registered Plan</div>
+                      </div>
+                    </div>
+
+                    {/* Arrow */}
+                    <div className="flex flex-col items-center justify-center shrink-0 text-amber-600 px-1">
+                      <ArrowRight className="h-5 w-5 animate-pulse" />
+                      <span className="text-[9px] font-bold uppercase mt-0.5">Pay & Upgrade</span>
+                    </div>
+
+                    {/* Prime Seal */}
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 p-1 bg-gradient-to-tr from-amber-100 to-amber-200 rounded-2xl border-2 border-amber-400 shadow-md">
+                        <img
+                          src={getSealUrl(primeSealJpg)}
+                          alt="Art Explorer Prime Seal"
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                      <div className="text-left">
+                        <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-slate-950">
+                          After Payment
+                        </span>
+                        <div className="text-xs font-extrabold text-amber-950 mt-0.5">
+                          Art Explorer Prime Seal
+                        </div>
+                        <div className="text-[10px] text-amber-800 font-semibold">Official Prime Status</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Payment Method Selector */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-800">Choose Payment Method</label>
+                    <span className="text-[11px] font-mono font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300">
+                      Amount: ₹499 / Year
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setExplorerPaymentMethod('upi')}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        explorerPaymentMethod === 'upi'
+                          ? 'border-amber-500 bg-amber-50/80 ring-2 ring-amber-400 text-slate-900 shadow-2xs'
+                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Smartphone className="h-4 w-4 mb-1 text-amber-600" />
+                      <div className="text-xs font-bold">UPI / QR</div>
+                      <div className="text-[10px] text-slate-500">GPay, PhonePe, Paytm</div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setExplorerPaymentMethod('card')}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        explorerPaymentMethod === 'card'
+                          ? 'border-amber-500 bg-amber-50/80 ring-2 ring-amber-400 text-slate-900 shadow-2xs'
+                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      <CreditCard className="h-4 w-4 mb-1 text-amber-600" />
+                      <div className="text-xs font-bold">Card</div>
+                      <div className="text-[10px] text-slate-500">Debit / Credit</div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setExplorerPaymentMethod('netbanking')}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        explorerPaymentMethod === 'netbanking'
+                          ? 'border-amber-500 bg-amber-50/80 ring-2 ring-amber-400 text-slate-900 shadow-2xs'
+                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Building className="h-4 w-4 mb-1 text-amber-600" />
+                      <div className="text-xs font-bold">Net Banking</div>
+                      <div className="text-[10px] text-slate-500">All Indian Banks</div>
+                    </button>
+                  </div>
+
+                  {/* Method Details */}
+                  {explorerPaymentMethod === 'upi' && (
+                    <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/90 space-y-2 text-xs">
+                      <div className="flex items-center justify-between text-slate-700 font-medium">
+                        <span>Virtual Payment Address (VPA) / UPI ID:</span>
+                        <span className="text-[10px] text-emerald-700 font-bold bg-emerald-100 px-2 py-0.5 rounded-full">
+                          Auto-verified
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        value={explorerUpiId}
+                        onChange={(e) => setExplorerUpiId(e.target.value)}
+                        placeholder="username@upi"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-amber-500"
+                      />
+                      <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                        <QrCode className="h-3.5 w-3.5 text-amber-600" />
+                        <span>Instant payment authorization via simulated UPI gateway</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {explorerPaymentMethod === 'card' && (
+                    <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/90 space-y-2.5 text-xs">
+                      <div>
+                        <span className="text-slate-600 text-[11px] block mb-1">Card Number</span>
+                        <input
+                          type="text"
+                          value={explorerCardNumber}
+                          onChange={(e) => setExplorerCardNumber(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-amber-500"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <span className="text-slate-600 text-[11px] block mb-1">Expiry Date</span>
+                          <input
+                            type="text"
+                            value={explorerCardExpiry}
+                            onChange={(e) => setExplorerCardExpiry(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-amber-500"
+                          />
+                        </div>
+                        <div>
+                          <span className="text-slate-600 text-[11px] block mb-1">CVV</span>
+                          <input
+                            type="password"
+                            value={explorerCardCvv}
+                            onChange={(e) => setExplorerCardCvv(e.target.value)}
+                            maxLength={4}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-amber-500"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {explorerPaymentMethod === 'netbanking' && (
+                    <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/90 space-y-2 text-xs">
+                      <span className="text-slate-600 text-[11px] block">Select Your Bank:</span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank'].map((bank) => (
+                          <button
+                            key={bank}
+                            type="button"
+                            onClick={() => setExplorerBank(bank)}
+                            className={`p-2 rounded-xl border text-left text-xs font-semibold cursor-pointer transition-colors ${
+                              explorerBank === bank
+                                ? 'border-amber-500 bg-amber-100 text-amber-950 font-bold'
+                                : 'border-slate-200 bg-white text-slate-700'
+                            }`}
+                          >
+                            {bank}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Price Breakdown */}
+                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Art Explorer Prime Annual Plan:</span>
+                    <span>₹499.00</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>GST (18% included):</span>
+                    <span>₹0.00</span>
+                  </div>
+                  <div className="pt-1.5 border-t border-slate-200 flex justify-between font-bold text-slate-900 text-sm">
+                    <span>Total Due Today:</span>
+                    <span className="text-amber-700 font-mono">₹499.00</span>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="pt-2 flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setExplorerPaymentModalOpen(false)}
+                    disabled={isProcessingPayment}
+                    className="flex-1 py-3 text-xs font-semibold rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleProcessPayment}
+                    disabled={isProcessingPayment}
+                    className="flex-2 py-3 px-5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    {isProcessingPayment ? (
+                      <>
+                        <RefreshCw className="h-4 w-4 animate-spin text-slate-950" />
+                        <span>Processing Payment of ₹499...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4 fill-slate-950" />
+                        <span>Pay ₹499 & Activate Prime Seal</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -5102,11 +5353,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 <div>
                   <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900">
                     {sealInspectorModal === 'verified-user' && 'Official Artist Ocean Verified User Badge'}
-                    {sealInspectorModal === 'basic' && 'Art Explorer Basic Seal (Official JPEG)'}
+                    {sealInspectorModal === 'basic' && 'Art Explorer Basic Logo (Official Vector SVG)'}
                     {sealInspectorModal === 'prime' && 'Art Explorer Prime Seal (Official JPEG)'}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    High-resolution JPEG credential asset displayed as it is
+                    {sealInspectorModal === 'basic'
+                      ? 'High-resolution cryptographic vector SVG credential displayed as it is'
+                      : 'High-resolution JPEG credential asset displayed as it is'}
                   </p>
                 </div>
               </div>
@@ -5131,7 +5384,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
-                <img src={verifiedUserBadgeJpg} alt="" className="h-4 w-4 rounded-full object-contain" />
+                <img src={getSealUrl(verifiedJpg)} alt="" className="h-4 w-4 rounded-full object-contain" />
                 <span>Verified User Badge</span>
               </button>
 
@@ -5144,8 +5397,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
-                <img src={basicSealJpg} alt="" className="h-4 w-4 rounded-full object-contain" />
-                <span>Basic Seal</span>
+                <img src={getSealUrl(basicArtExplorerJpg)} alt="" className="h-4 w-4 rounded-full object-contain" />
+                <span>Art Explorer Basic</span>
               </button>
 
               <button
@@ -5157,7 +5410,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
-                <img src={primeSealJpg} alt="" className="h-4 w-4 rounded-full object-contain" />
+                <img src={getSealUrl(primeSealJpg)} alt="" className="h-4 w-4 rounded-full object-contain" />
                 <span>Prime Seal</span>
               </button>
             </div>
@@ -5166,19 +5419,19 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             <div className="flex flex-col items-center justify-center p-4 sm:p-6 rounded-2xl bg-slate-50 border border-slate-200">
               <div className="relative max-w-[280px] sm:max-w-[340px] aspect-square rounded-2xl overflow-hidden shadow-xl border border-slate-300 bg-white p-2">
                 <img
-                  src={
+                  src={getSealUrl(
                     sealInspectorModal === 'verified-user'
-                      ? verifiedUserBadgeJpg
+                      ? verifiedJpg
                       : sealInspectorModal === 'prime'
                       ? primeSealJpg
-                      : basicSealJpg
-                  }
+                      : basicArtExplorerJpg
+                  )}
                   alt={
                     sealInspectorModal === 'verified-user'
                       ? 'Artist Ocean Verified User Badge'
                       : sealInspectorModal === 'prime'
                       ? 'Art Explorer Prime Seal'
-                      : 'Art Explorer Basic Seal'
+                      : 'Art Explorer Basic Logo'
                   }
                   className="h-full w-full object-contain transition-all"
                   loading="eager"
@@ -5208,7 +5461,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     ? 'Official Reference Asset'
                     : sealInspectorModal === 'prime'
                     ? 'Official Prime Seal'
-                    : 'Official Basic Seal'}
+                    : 'Official Art Explorer Basic Seal'}
                 </span>
               </div>
             </div>
@@ -5217,14 +5470,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-1.5 text-xs text-slate-700">
               <div className="font-bold text-slate-900 uppercase tracking-wide text-[11px]">
                 {sealInspectorModal === 'verified-user' && 'Verified User Patron Status on Artist Ocean:'}
-                {sealInspectorModal === 'basic' && 'Art Explorer Basic Tier Details:'}
+                {sealInspectorModal === 'basic' && 'Art Explorer Basic Seal Tier Details:'}
                 {sealInspectorModal === 'prime' && 'Art Explorer Prime Tier Privileges:'}
               </div>
               <p className="leading-relaxed">
                 {sealInspectorModal === 'verified-user' &&
                   'The official Artist Ocean Verified User Badge authenticates cultural patrons, gallery collectors, and art explorers. It signifies an OTP-verified identity, enrollment in pre-assigned regional circles, and direct communication privileges with registered artists.'}
                 {sealInspectorModal === 'basic' &&
-                  'The Art Explorer Basic Seal is assigned upon registration. It includes full access to Pan-India, State, and District regional circles, event RSVP confirmations, saved bookmarks, and a verified profile presence.'}
+                  'The Art Explorer Basic Seal is assigned by default upon registration. It includes full access to Pan-India, State, and District regional circles, event RSVP confirmations, saved bookmarks, and a verified profile presence.'}
                 {sealInspectorModal === 'prime' &&
                   'The Art Explorer Prime Seal unlocks unmasked phone numbers, direct WhatsApp messaging with artists, priority ranking in city discovery feeds, zero commission on transactions, and a prominent gold Prime seal.'}
               </p>
@@ -5237,12 +5490,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   type="button"
                   onClick={() => {
                     setSealInspectorModal(null);
-                    setActiveModal('prime');
+                    setPaymentSuccess(false);
+                    setExplorerPaymentModalOpen(true);
                   }}
                   className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs shadow-md shadow-amber-300/40 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
                 >
                   <Crown className="h-4 w-4 fill-slate-950" />
-                  <span>Upgrade to Prime · ₹1,499/yr</span>
+                  <span>Pay ₹499 & Upgrade to Prime Seal</span>
                 </button>
               )}
 
@@ -5250,20 +5504,20 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 <a
                   href={
                     sealInspectorModal === 'verified-user'
-                      ? verifiedUserBadgeJpg
+                      ? verifiedJpg
                       : sealInspectorModal === 'prime'
                       ? primeSealJpg
-                      : basicSealJpg
+                      : basicArtExplorerJpg
                   }
                   download={
                     sealInspectorModal === 'verified-user'
                       ? 'Artist-Ocean-Verified-User-Badge-1200x1200.jpg'
                       : sealInspectorModal === 'prime'
                       ? 'Art-Explorer-Prime-Seal-1200x1200.jpg'
-                      : 'Art-Explorer-Basic-Seal-1200x1200.jpg'
+                      : 'Art-Explorer-Basic-Logo-1200x1200.jpg'
                   }
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
-                  title="Download official 1200×1200 JPEG"
+                  title="Download asset"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Download JPEG Asset</span>

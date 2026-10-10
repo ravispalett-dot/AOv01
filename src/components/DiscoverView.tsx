@@ -817,7 +817,7 @@ export const DiscoverView: React.FC = () => {
         isLightMode ? 'bg-slate-50 text-slate-900' : 'bg-[#090b10] text-neutral-100'
       }`}
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4">
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-4">
         {/* ================================================================= */}
         {/* COMPACT TOP HEADER: Clean Title & Quick View / Sort Controls      */}
         {/* ================================================================= */}

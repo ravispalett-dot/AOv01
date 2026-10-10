@@ -56,12 +56,13 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
     : (isArtExplorer ? artExplorerBasicJpg : basicSealJpg);
 
   const fallbackSrc = isVerifiedUser
-    ? '/ARTISTOCEAN Verified User Badge.jpg'
+    ? '/verified.jpg'
     : isPrime
-    ? (isArtExplorer ? '/Art Explorer-Prime.jpg' : '/seals/prime-seal.jpg')
-    : (isArtExplorer ? '/art-explorer-Basic.jpg' : '/seals/basic-seal.jpg');
+    ? (isArtExplorer ? '/seals/art-explorer-prime.jpg' : '/seals/prime-seal.jpg')
+    : (isArtExplorer ? '/seals/art-explorer-basic.jpg' : '/seals/basic-seal.jpg');
 
-  const currentSrc = useFallbackSrc ? fallbackSrc : primarySrc;
+  const baseSrc = useFallbackSrc ? fallbackSrc : primarySrc;
+  const currentSrc = baseSrc ? `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}v=immut_seal_20261009` : '';
 
   const defaultTitle = isVerifiedUser
     ? 'Artist Ocean Verified User Badge · Authenticated Cultural Patron'

@@ -29,6 +29,7 @@ export const AdminPanel: React.FC = () => {
     deleteCircle,
     navigateToProfile,
     resetToDefaults,
+    deleteAllUserData,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'verifications' | 'creators' | 'posts' | 'circles'>('verifications');
@@ -54,7 +55,7 @@ export const AdminPanel: React.FC = () => {
       className="min-h-screen text-neutral-100 py-10 transition-colors duration-300"
       style={{ backgroundColor: 'var(--canvas-bg, #002063)' }}
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-800 pb-6">
           <div className="flex items-center gap-3">
@@ -71,13 +72,27 @@ export const AdminPanel: React.FC = () => {
             </div>
           </div>
 
-          <button
-            onClick={resetToDefaults}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900 px-3.5 py-2 text-xs font-semibold text-neutral-300 hover:text-white hover:border-neutral-700"
-          >
-            <RefreshCw className="h-3.5 w-3.5 text-neutral-400" />
-            <span>Reset Demo Data</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                if (window.confirm('Delete all user data, clear all storage, and reset to baseline?')) {
+                  deleteAllUserData();
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-900/60 bg-rose-950/40 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:text-white hover:bg-rose-900/60 transition-colors cursor-pointer"
+              title="Delete all user data and clear all storage"
+            >
+              <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+              <span>Delete All User Data</span>
+            </button>
+            <button
+              onClick={resetToDefaults}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900 px-3.5 py-2 text-xs font-semibold text-neutral-300 hover:text-white hover:border-neutral-700 cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5 text-neutral-400" />
+              <span>Reset Demo Data</span>
+            </button>
+          </div>
         </div>
 
         {/* Metric Cards (Screen 15 Specifications) */}

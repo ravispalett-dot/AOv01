@@ -107,7 +107,7 @@ export const CirclesView: React.FC = () => {
         </div>
 
         {/* Content Container */}
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-8">
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 pt-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             {/* Left Column: About & Rules */}
             <div className="lg:col-span-4 space-y-6">
@@ -282,7 +282,7 @@ export const CirclesView: React.FC = () => {
       className="min-h-screen text-neutral-100 py-10 transition-colors duration-300"
       style={{ backgroundColor: 'var(--canvas-bg, #002063)' }}
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>

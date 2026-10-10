@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Creation, Post, CreativeCategory } from '../types';
+import { Creation, Post, CreativeCategory, CreatorProfile as CreatorProfileData } from '../types';
 import { ArtExplorerProfile } from './ArtExplorerProfile';
 import { MembershipSeal } from './seals/MembershipSeal';
 import {
@@ -54,10 +54,12 @@ const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' 
   </svg>
 );
 
-export const CreatorProfile: React.FC = () => {
+interface ArtistCreatorProfileProps {
+  creator: CreatorProfileData;
+}
+
+const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator }) => {
   const {
-    creators,
-    selectedCreatorId,
     activeProfile,
     isFollowing,
     toggleFollow,
@@ -87,77 +89,6 @@ export const CreatorProfile: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'showcase' | 'posts' | 'networks' | 'circles'>('showcase');
   const [commentInput, setCommentInput] = useState<{ [postId: string]: string }>({});
-
-  React.useEffect(() => {
-    if (!currentUser) {
-      setActiveModal('login');
-      setCurrentView('landing');
-      showToast('Please sign in or create an account to view artist profiles.');
-    }
-  }, [currentUser, setActiveModal, setCurrentView, showToast]);
-
-  if (!currentUser) {
-    return (
-      <div className="min-h-[75vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="max-w-md w-full rounded-2xl border border-slate-200 bg-white p-8 space-y-4 shadow-xl text-slate-900">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-600">
-            <User className="h-7 w-7" />
-          </div>
-          <h2 className="font-display text-xl font-bold text-slate-900">
-            Sign In to View Artist Profiles
-          </h2>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            Artist profiles, showcases, networks, and creative discographies are exclusive to the Artistocean community. Sign in or create your free account to continue.
-          </p>
-          <div className="pt-2 flex flex-col gap-2.5">
-            <button
-              type="button"
-              onClick={() => setActiveModal('login')}
-              className="w-full py-3 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-neutral-950 shadow-md transition-all active:scale-[0.98]"
-            >
-              Sign In to Artistocean
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveModal('onboarding')}
-              className="w-full py-2.5 rounded-xl text-xs font-semibold border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors"
-            >
-              Create New Artist Profile (Free)
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const creator = creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
-
-  // If no creator exists in the application yet, show clean empty state
-  if (!creator) {
-    return (
-      <div className="min-h-[75vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 mb-4 shadow-lg">
-          <User className="h-8 w-8" />
-        </div>
-        <h2 className="font-display text-2xl font-bold text-white mb-2">No Profile Found</h2>
-        <p className="text-neutral-400 text-xs sm:text-sm max-w-md mb-6">
-          There are no registered creator profiles yet. Create your artist profile or sign up to get started!
-        </p>
-        <button
-          onClick={() => setActiveModal('onboarding')}
-          className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-6 py-3 text-xs sm:text-sm font-bold text-neutral-950 hover:bg-cyan-400 transition-all shadow-md active:scale-95"
-        >
-          <Sparkles className="h-4 w-4" />
-          <span>Create First Artist Profile</span>
-        </button>
-      </div>
-    );
-  }
-
-  // If this profile belongs to an Art Explorer, render the dedicated Art Explorer Profile
-  if (creator.userType === 'Art Explorer') {
-    return <ArtExplorerProfile creator={creator} />;
-  }
 
   const isOwnProfile = activeProfile?.id === creator.id || currentUser?.profileId === creator.id || currentUser?.id === creator.userId;
   const canEditCard1 = Boolean(currentUser) && (isOwnProfile || Boolean(currentUser?.isAdmin));
@@ -347,8 +278,8 @@ export const CreatorProfile: React.FC = () => {
       style={{ backgroundColor: 'var(--canvas-bg, #002063)' }}
     >
       {/* Profile Header Canvas */}
-      <div className="relative border-b border-neutral-850 bg-gradient-to-b from-neutral-900 to-neutral-950 pt-10 pb-8">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="relative border-b border-neutral-855 bg-gradient-to-b from-neutral-900 to-neutral-950 pt-10 pb-8">
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
             {/* Identity cluster with prominent large profile photo */}
             <div className="flex flex-col sm:flex-row items-start gap-7">
@@ -1189,7 +1120,7 @@ export const CreatorProfile: React.FC = () => {
 
       {/* Tabs Navigation */}
       <div className="border-b border-neutral-850 bg-neutral-950/70 backdrop-blur-sm sticky top-16 z-30">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div className="flex items-center gap-2 py-3 overflow-x-auto">
             <button
               onClick={() => setActiveTab('showcase')}
@@ -1243,7 +1174,7 @@ export const CreatorProfile: React.FC = () => {
       </div>
 
       {/* Main Content Sections */}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 pt-8">
         {/* TAB 1: 🎨 SHOWCASE */}
         {activeTab === 'showcase' && (
           <div>
@@ -1949,4 +1880,44 @@ export const CreatorProfile: React.FC = () => {
       )}
     </div>
   );
+};
+
+export const CreatorProfile: React.FC = () => {
+  const {
+    creators,
+    selectedCreatorId,
+    activeProfile,
+    setActiveModal,
+  } = useApp();
+
+  const creator = creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
+
+  // If no creator exists in the application yet, show clean empty state
+  if (!creator) {
+    return (
+      <div className="min-h-[75vh] flex flex-col items-center justify-center p-6 text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 mb-4 shadow-lg">
+          <User className="h-8 w-8" />
+        </div>
+        <h2 className="font-display text-2xl font-bold text-white mb-2">No Profile Found</h2>
+        <p className="text-neutral-400 text-xs sm:text-sm max-w-md mb-6">
+          There are no registered creator profiles yet. Create your artist profile or sign up to get started!
+        </p>
+        <button
+          onClick={() => setActiveModal('onboarding')}
+          className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-6 py-3 text-xs sm:text-sm font-bold text-neutral-950 hover:bg-cyan-400 transition-all shadow-md active:scale-95"
+        >
+          <Sparkles className="h-4 w-4" />
+          <span>Create First Artist Profile</span>
+        </button>
+      </div>
+    );
+  }
+
+  // If this profile belongs to an Art Explorer, render the dedicated Art Explorer Profile
+  if (creator.userType === 'Art Explorer') {
+    return <ArtExplorerProfile creator={creator} />;
+  }
+
+  return <ArtistCreatorProfileView creator={creator} />;
 };

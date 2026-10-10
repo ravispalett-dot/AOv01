@@ -18,16 +18,19 @@ import {
 } from 'lucide-react';
 
 export const PrimeModal: React.FC = () => {
-  const { activeModal, setActiveModal, activeProfile, upgradeToPrime, downgradeToBasic, showToast } = useApp();
+  const { activeModal, setActiveModal, activeProfile, creators, selectedCreatorId, upgradeToPrime, downgradeToBasic, showToast } = useApp();
   const [activeTab, setActiveTab] = useState<'tier' | 'analytics'>('tier');
   const [paymentStep, setPaymentStep] = useState<'overview' | 'checkout' | 'success'>('overview');
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'upi' | 'card' | 'netbanking'>('upi');
-  const [upiId, setUpiId] = useState('creator@okhdfcbank');
+  const [upiId, setUpiId] = useState('patron@okhdfcbank');
   const [isProcessing, setIsProcessing] = useState(false);
 
   if (activeModal !== 'prime') return null;
 
-  const isPrime = activeProfile?.tier === 'prime';
+  const targetProfileId = activeProfile?.id || selectedCreatorId || 'creator-ashwini';
+  const targetCreator = creators.find((c) => c.id === targetProfileId) || activeProfile;
+  const isPrime = targetCreator?.tier === 'prime';
+  const isArtExplorer = targetCreator?.userType === 'Art Explorer' || targetProfileId === 'creator-ashwini';
 
   const handleStartCheckout = () => {
     setPaymentStep('checkout');
@@ -38,21 +41,18 @@ export const PrimeModal: React.FC = () => {
     setIsProcessing(true);
     setTimeout(() => {
       setIsProcessing(false);
-      if (activeProfile) {
-        upgradeToPrime(activeProfile.id);
-      }
+      upgradeToPrime(targetProfileId);
       setPaymentStep('success');
       setTimeout(() => {
         setPaymentStep('overview');
-      }, 2500);
-    }, 1200);
+        setActiveModal(null);
+      }, 1800);
+    }, 900);
   };
 
   const handleDowngrade = () => {
-    if (activeProfile) {
-      downgradeToBasic(activeProfile.id);
-      showToast('Profile returned to Basic Plan with Basic Seal.');
-    }
+    downgradeToBasic(targetProfileId);
+    showToast('Profile returned to Basic Plan with Basic Seal.');
   };
 
   return (
@@ -132,17 +132,17 @@ export const PrimeModal: React.FC = () => {
             {/* Seal Upgrade Visual banner */}
             <div className="p-4 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-neutral-900 to-cyan-500/10 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <MembershipSeal tier="prime" size="lg" />
+                <MembershipSeal tier="prime" userType={isArtExplorer ? 'Art Explorer' : targetCreator?.userType} isExplorer={isArtExplorer} size="lg" />
                 <div>
                   <div className="text-xs font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span>Prime Seal Activation</span>
+                    <span>{isArtExplorer ? 'Art Explorer Prime Seal Activation' : 'Prime Seal Activation'}</span>
                   </div>
                   <p className="text-xs text-neutral-300 mt-0.5">
-                    For <strong className="text-white">{activeProfile?.artistName || 'Creator'}</strong>
+                    For <strong className="text-white">{targetCreator?.name || targetCreator?.artistName || 'Patron'}</strong>
                   </p>
                   <p className="text-[11px] text-neutral-400">
-                    Unlocks verified badge, unmasked phone calling, & WhatsApp patron messaging.
+                    Unlocks official Prime Seal, unmasked phone calling, & direct WhatsApp artist messaging.
                   </p>
                 </div>
               </div>
@@ -251,14 +251,14 @@ export const PrimeModal: React.FC = () => {
         {paymentStep === 'success' && (
           <div className="py-8 text-center space-y-4 animate-in zoom-in-95 duration-200">
             <div className="mx-auto flex justify-center">
-              <MembershipSeal tier="prime" size="xl" />
+              <MembershipSeal tier="prime" userType={isArtExplorer ? 'Art Explorer' : targetCreator?.userType} isExplorer={isArtExplorer} size="xl" />
             </div>
             <div className="space-y-1">
               <h3 className="text-xl font-black text-white font-display">
                 🎉 Congratulations! You are now a Prime Member!
               </h3>
               <p className="text-xs text-neutral-300 max-w-md mx-auto">
-                The <strong>Prime Seal</strong> is now permanently applied next to your artist profile and all discovery listings.
+                The <strong>{isArtExplorer ? 'Art Explorer Prime Seal' : 'Prime Seal'}</strong> is now permanently applied next to your profile and all discovery listings.
               </p>
             </div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-bold">
@@ -283,9 +283,9 @@ export const PrimeModal: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
-                      <MembershipSeal tier="basic" size="sm" />
+                      <MembershipSeal tier="basic" userType={isArtExplorer ? 'Art Explorer' : targetCreator?.userType} isExplorer={isArtExplorer} size="sm" />
                       <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-                        🟢 Basic Seal
+                        {isArtExplorer ? '🟢 Art Explorer Basic Seal' : '🟢 Basic Seal'}
                       </span>
                     </div>
                     {!isPrime ? (
@@ -360,10 +360,10 @@ export const PrimeModal: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
-                      <MembershipSeal tier="prime" size="sm" />
+                      <MembershipSeal tier="prime" userType={isArtExplorer ? 'Art Explorer' : targetCreator?.userType} isExplorer={isArtExplorer} size="sm" />
                       <span className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">
                         <Sparkles className="h-3 w-3" />
-                        🔵 Prime Seal
+                        {isArtExplorer ? '🔵 Art Explorer Prime Seal' : '🔵 Prime Seal'}
                       </span>
                     </div>
                     {isPrime ? (

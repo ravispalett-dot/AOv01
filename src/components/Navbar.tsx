@@ -16,6 +16,7 @@ import {
   LogIn,
   Globe,
   Check,
+  Trash2,
 } from 'lucide-react';
 import { HeaderSearchBar } from './HeaderSearchBar';
 import { SUPPORTED_LANGUAGES } from '../translations/languages';
@@ -38,6 +39,7 @@ export const Navbar: React.FC = () => {
     setLanguage,
     t,
     selectedCreatorId,
+    deleteAllUserData,
   } = useApp();
 
   const [isPersonaMenuOpen, setIsPersonaMenuOpen] = useState(false);
@@ -61,7 +63,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/90 bg-white/95 backdrop-blur-md text-slate-800 shadow-2xs transition-colors duration-200">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
         {/* Zone 1: Artist Ocean Brand Logo to reach main screen */}
         <div className="flex items-center">
           <button
@@ -79,7 +81,7 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* Zone 2: Navigation Links & Search Bar */}
-        <div className="flex items-center gap-4 sm:gap-6 flex-1 justify-center max-w-3xl mx-2 sm:mx-4">
+        <div className="flex items-center gap-4 sm:gap-6 flex-1 justify-center max-w-4xl mx-2 sm:mx-6">
           <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium shrink-0">
             <button
               onClick={() => setCurrentView('landing')}
@@ -107,31 +109,29 @@ export const Navbar: React.FC = () => {
               {t('nav_wall')}
             </button>
 
-            {/* Profile link shown only when logged in */}
-            {!isLoggedOut && (
-              <button
-                onClick={() => {
-                  if (currentUser?.profileId) {
-                    navigateToProfile(currentUser.profileId);
-                  } else if (activeProfile?.id) {
-                    navigateToProfile(activeProfile.id);
-                  } else if (selectedCreatorId) {
-                    navigateToProfile(selectedCreatorId);
-                  } else {
-                    navigateToProfile('creator-ashwini');
-                  }
-                }}
-                className={`transition-colors flex items-center gap-1.5 ${
-                  currentView === 'profile' && !isAdmin
-                    ? 'text-cyan-700 font-semibold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-                title="View Profile"
-              >
-                <User className="h-4 w-4" />
-                {t('nav_profile')}
-              </button>
-            )}
+            {/* Profile link */}
+            <button
+              onClick={() => {
+                if (currentUser?.profileId) {
+                  navigateToProfile(currentUser.profileId);
+                } else if (activeProfile?.id) {
+                  navigateToProfile(activeProfile.id);
+                } else if (selectedCreatorId) {
+                  navigateToProfile(selectedCreatorId);
+                } else {
+                  navigateToProfile('creator-ashwini');
+                }
+              }}
+              className={`transition-colors flex items-center gap-1.5 ${
+                currentView === 'profile' && !isAdmin
+                  ? 'text-cyan-700 font-semibold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+              title="View Profile"
+            >
+              <User className="h-4 w-4" />
+              {t('nav_profile')}
+            </button>
 
             <button
               onClick={() => setCurrentView('discover')}
@@ -443,6 +443,27 @@ export const Navbar: React.FC = () => {
                           <div className="text-[11px] text-slate-400">View public landing & profiles</div>
                         </div>
                       </button>
+
+                      <div className="pt-1 mt-1 border-t border-slate-100">
+                        <button
+                          onClick={() => {
+                            if (window.confirm('Delete all user data and reset to fresh baseline?')) {
+                              deleteAllUserData();
+                              setIsPersonaMenuOpen(false);
+                            }
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-rose-700 hover:bg-rose-50 transition-colors text-left cursor-pointer"
+                          title="Delete all user data and clear storage"
+                        >
+                          <div>
+                            <div className="font-semibold text-rose-600 flex items-center gap-1.5">
+                              <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                              Delete All User Data
+                            </div>
+                            <div className="text-[11px] text-rose-400">Clear cache, storage & all records</div>
+                          </div>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}

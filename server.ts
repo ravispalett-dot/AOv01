@@ -17,6 +17,15 @@ async function startServer() {
 
   app.use(express.json());
 
+  // Anti-cache headers to ensure browsers and reverse proxies always fetch fresh updates
+  app.use((req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    res.setHeader('Surrogate-Control', 'no-store');
+    next();
+  });
+
   // Gemini Chat Proxy Endpoint
   app.post('/api/chat', async (req, res) => {
     try {

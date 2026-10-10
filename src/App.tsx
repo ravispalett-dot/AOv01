@@ -47,7 +47,7 @@ const AppContent: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen flex flex-col font-sans transition-colors duration-300 ${
+      className={`min-h-screen w-full flex flex-col font-sans transition-colors duration-300 ${
         isLightMode
           ? 'text-slate-900 selection:bg-cyan-100 selection:text-cyan-950'
           : 'text-neutral-100 selection:bg-cyan-500 selection:text-black'
@@ -58,7 +58,7 @@ const AppContent: React.FC = () => {
       <Navbar />
 
       {/* Main View Router */}
-      <main className="flex-1" style={{ backgroundColor: canvasColor }}>
+      <main className="flex-1 w-full" style={{ backgroundColor: canvasColor }}>
         {currentView === 'landing' && <LandingPage />}
         {currentView === 'home' && <HomeFeed />}
         {currentView === 'profile' && <CreatorProfile />}
