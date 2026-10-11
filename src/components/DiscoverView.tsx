@@ -27,6 +27,7 @@ import {
   Award,
   Filter,
   Check,
+  Sparkles,
 } from 'lucide-react';
 
 type SortOption = 'popular' | 'newest' | 'experience' | 'name';
@@ -47,6 +48,7 @@ export const DiscoverView: React.FC = () => {
     activeProfile,
     isArtExplorer,
     showToast,
+    switchUserPersona,
   } = useApp();
 
   const isLightMode = !currentUser || isArtExplorer;
@@ -1116,8 +1118,62 @@ export const DiscoverView: React.FC = () => {
             )}
 
             {/* CREATOR DIRECTORY: GRID OR LIST VIEW */}
-            {filteredCreators.length === 0 ? (
-              /* Empty State */
+            {creators.length === 0 ? (
+              /* Completely Clean / 0 Users State */
+              <div
+                className={`rounded-2xl border p-10 text-center space-y-3 shadow-xs ${
+                  isLightMode
+                    ? 'bg-white border-slate-200 text-slate-800'
+                    : 'bg-[#131722] border-[#222838] text-white'
+                }`}
+              >
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-600 border border-cyan-500/20 shadow-xs">
+                  <Sparkles className="h-7 w-7" />
+                </div>
+                <div className="max-w-md mx-auto space-y-1">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-100/80 text-cyan-800 text-[11px] font-bold">
+                    All Users Deleted · Ready for Testing
+                  </span>
+                  <h3 className={`font-display font-bold text-base mt-2 ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
+                    No Creators in Directory
+                  </h3>
+                  <p className={`text-xs leading-relaxed ${isLightMode ? 'text-slate-500' : 'text-neutral-400'}`}>
+                    All user accounts have been cleared. Create your artist profile via the onboarding process or recreate sample personas to test.
+                  </p>
+                </div>
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal('onboarding')}
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors shadow-xs cursor-pointer"
+                  >
+                    Create Your Profile (Free)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchUserPersona('ashwini')}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-cyan-300 bg-cyan-50 hover:bg-cyan-100 text-cyan-950 transition-colors shadow-2xs cursor-pointer"
+                  >
+                    🎨 Recreate Art Explorer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchUserPersona('pooja')}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-950 transition-colors shadow-2xs cursor-pointer"
+                  >
+                    🎓 Recreate Art Student
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchUserPersona('ravi')}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 transition-colors shadow-2xs cursor-pointer"
+                  >
+                    🎵 Recreate Professional Artist
+                  </button>
+                </div>
+              </div>
+            ) : filteredCreators.length === 0 ? (
+              /* Empty Search Results */
               <div
                 className={`rounded-2xl border p-10 text-center space-y-3 shadow-xs ${
                   isLightMode

@@ -19,9 +19,10 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
     isArtExplorer,
     setActiveModal,
     showToast,
+    currentView,
   } = useApp();
   const following = currentUser ? isFollowing(creator.id) : false;
-  const isLightMode = !currentUser || isArtExplorer;
+  const isLightMode = !currentUser || isArtExplorer || currentView === 'landing' || currentView === 'profile';
 
   const handleProfileClick = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();

@@ -30,6 +30,7 @@ export const AdminPanel: React.FC = () => {
     navigateToProfile,
     resetToDefaults,
     deleteAllUserData,
+    showToast,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'verifications' | 'creators' | 'posts' | 'circles'>('verifications');
@@ -75,9 +76,8 @@ export const AdminPanel: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
-                if (window.confirm('Delete all user data, clear all storage, and reset to baseline?')) {
-                  deleteAllUserData();
-                }
+                deleteAllUserData();
+                showToast('All user data deleted. Clean baseline ready.');
               }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-rose-900/60 bg-rose-950/40 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:text-white hover:bg-rose-900/60 transition-colors cursor-pointer"
               title="Delete all user data and clear all storage"

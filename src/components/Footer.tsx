@@ -3,8 +3,8 @@ import { useApp } from '../context/AppContext';
 import { ShieldAlert, RefreshCw, Trash2 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
-  const { setCurrentView, setIsAdmin, resetToDefaults, deleteAllUserData, isArtExplorer, currentUser } = useApp();
-  const isLightMode = !currentUser || isArtExplorer;
+  const { currentView, setCurrentView, setIsAdmin, resetToDefaults, deleteAllUserData, isArtExplorer, currentUser, showToast } = useApp();
+  const isLightMode = !currentUser || isArtExplorer || currentView === 'landing' || currentView === 'profile';
 
   return (
     <footer
@@ -58,9 +58,8 @@ export const Footer: React.FC = () => {
             </button>
             <button
               onClick={() => {
-                if (window.confirm('Delete all user data and clear all storage?')) {
-                  deleteAllUserData();
-                }
+                deleteAllUserData();
+                showToast('All user data deleted. Clean baseline ready.');
               }}
               className={`${isLightMode ? 'text-rose-500 hover:text-rose-700' : 'text-rose-400 hover:text-rose-300'} transition-colors flex items-center gap-1 cursor-pointer`}
               title="Delete all user data and clear all client storage"

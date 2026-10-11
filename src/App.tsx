@@ -29,9 +29,11 @@ import { LoginModal } from './components/LoginModal';
 const AppContent: React.FC = () => {
   const { currentView, toastMessage, currentUser, activeProfile, creators, selectedCreatorId } = useApp();
   const viewingCreator = creators.find((c) => c.id === selectedCreatorId) || activeProfile;
-  const isArtExplorerProfile = currentView === 'profile' && viewingCreator?.userType === 'Art Explorer';
-  const isLightMode = !currentUser || isArtExplorerProfile;
-  const canvasColor = isArtExplorerProfile ? '#eaedf0' : (isLightMode ? '#ffffff' : '#002063');
+  const isProfileView = currentView === 'profile';
+  const isLandingView = currentView === 'landing';
+  const isHomeView = currentView === 'home';
+  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView;
+  const canvasColor = isProfileView ? '#eaedf0' : (isLightMode ? '#ffffff' : '#002063');
 
   useEffect(() => {
     document.documentElement.style.setProperty('--canvas-bg', canvasColor);

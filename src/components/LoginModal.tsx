@@ -40,6 +40,16 @@ const PRESET_ACCOUNTS = [
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
   },
   {
+    name: 'Pooja Hegde',
+    handle: 'Pooja Hegde',
+    role: 'Art Student / Apprentice',
+    mobile: '9845112233',
+    persona: 'pooja' as const,
+    badge: '🎓 Art Student',
+    icon: '🎓',
+    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
+  },
+  {
     name: 'Platform Administrator',
     handle: 'Staff Admin',
     role: 'Platform Staff & Content Reviewer',
@@ -52,10 +62,19 @@ const PRESET_ACCOUNTS = [
 ];
 
 export const LoginModal: React.FC = () => {
-  const { activeModal, setActiveModal, switchUserPersona, showToast, currentUser } = useApp();
+  const {
+    activeModal,
+    setActiveModal,
+    switchUserPersona,
+    loginAsCreator,
+    showToast,
+    currentUser,
+    creators,
+    deleteAllUserData,
+  } = useApp();
 
   const [mobileNumber, setMobileNumber] = useState('9845012345');
-  const [selectedPersona, setSelectedPersona] = useState<'ravi' | 'ashwini' | 'admin'>('ravi');
+  const [selectedPersona, setSelectedPersona] = useState<'ravi' | 'ashwini' | 'pooja' | 'admin'>('ravi');
   const [step, setStep] = useState<'number' | 'otp'>('number');
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '']);
   const [demoCode, setDemoCode] = useState('1234');
@@ -134,7 +153,7 @@ export const LoginModal: React.FC = () => {
   };
 
   // Immediate fast login with dummy OTP (one click from either step)
-  const handleInstantDummyLogin = (personaOverride?: 'ravi' | 'ashwini' | 'admin', mobileOverride?: string) => {
+  const handleInstantDummyLogin = (personaOverride?: 'ravi' | 'ashwini' | 'pooja' | 'admin', mobileOverride?: string) => {
     const targetPersona = personaOverride || selectedPersona;
     const targetMobile = mobileOverride || cleanMobileDigits || '9845012345';
     setIsLoading(true);
@@ -147,6 +166,8 @@ export const LoginModal: React.FC = () => {
         showToast('Logged in as Ravi Shankar V. (Ravispalette) via Dummy OTP');
       } else if (targetPersona === 'ashwini') {
         showToast('Logged in as Ashwini H.S. (Art Explorer) via Dummy OTP');
+      } else if (targetPersona === 'pooja') {
+        showToast('Logged in as Pooja Hegde (Art Student) via Dummy OTP');
       } else {
         showToast('Logged in as Platform Admin via Dummy OTP');
       }
@@ -232,24 +253,35 @@ export const LoginModal: React.FC = () => {
     setTimeout(() => {
       setIsLoading(false);
 
-      // Determine persona
-      let personaToUse = selectedPersona;
-      if (cleanMobileDigits === '9845012345' || cleanMobileDigits.startsWith('98450')) {
-        personaToUse = 'ravi';
-      } else if (cleanMobileDigits === '9980154321' || cleanMobileDigits.startsWith('99801')) {
-        personaToUse = 'ashwini';
-      } else if (cleanMobileDigits === '9800000001' || cleanMobileDigits.startsWith('98000')) {
-        personaToUse = 'admin';
+      // Check if any creator exists with this mobile number in the recreated database
+      const existingCreator = creators.find(
+        (c) => c.mobileNumber?.replace(/\D/g, '') === cleanMobileDigits
+      );
+
+      if (existingCreator) {
+        loginAsCreator(existingCreator.id);
+        setActiveModal(null);
+        return;
       }
 
-      switchUserPersona(personaToUse);
-
-      if (personaToUse === 'ravi') {
-        showToast('Logged in as Ravi Shankar V. (Ravispalette) via Mobile OTP');
-      } else if (personaToUse === 'ashwini') {
+      // Check preset persona mappings
+      if (cleanMobileDigits === '9980154321' || selectedPersona === 'ashwini') {
+        switchUserPersona('ashwini');
         showToast('Logged in as Ashwini H.S. (Art Explorer) via Mobile OTP');
-      } else {
+      } else if (cleanMobileDigits === '9845112233' || selectedPersona === 'pooja') {
+        switchUserPersona('pooja');
+        showToast('Logged in as Pooja Hegde (Art Student) via Mobile OTP');
+      } else if (cleanMobileDigits === '9845012345' || selectedPersona === 'ravi') {
+        switchUserPersona('ravi');
+        showToast('Logged in as Ravi Shankar V. (Professional Artist) via Mobile OTP');
+      } else if (cleanMobileDigits === '9800000001' || selectedPersona === 'admin') {
+        switchUserPersona('admin');
         showToast('Logged in as Platform Admin via Mobile OTP');
+      } else {
+        // If mobile is not yet registered, route to Onboarding with mobile number prefilled
+        setActiveModal('onboarding');
+        showToast(`Mobile +91 ${formattedDisplayNumber} verified! Please create your profile.`);
+        return;
       }
 
       setActiveModal(null);
@@ -707,6 +739,18 @@ export const LoginModal: React.FC = () => {
                 Create your artist profile (free)
               </button>
             </p>
+            <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  deleteAllUserData();
+                  setActiveModal(null);
+                }}
+                className="text-[11px] font-medium text-rose-500 hover:text-rose-700 hover:underline"
+              >
+                🗑️ Delete All Users (Reset Database for Testing)
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Creation, Post, CreativeCategory, CreatorProfile as CreatorProfileData } from '../types';
 import { ArtExplorerProfile } from './ArtExplorerProfile';
+import { ArtStudentProfile } from './ArtStudentProfile';
+import { ProfessionalArtistProfile } from './ProfessionalArtistProfile';
 import { MembershipSeal } from './seals/MembershipSeal';
 import {
   Share2,
@@ -1888,36 +1890,126 @@ export const CreatorProfile: React.FC = () => {
     selectedCreatorId,
     activeProfile,
     setActiveModal,
+    switchUserPersona,
   } = useApp();
 
   const creator = creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
 
-  // If no creator exists in the application yet, show clean empty state
+  // If no creator exists in the application yet, show clean recreate and test console
   if (!creator) {
     return (
-      <div className="min-h-[75vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 mb-4 shadow-lg">
-          <User className="h-8 w-8" />
+      <div className="min-h-[80vh] flex flex-col items-center justify-center px-4 py-12 text-center max-w-4xl mx-auto">
+        <div className="w-full rounded-3xl border border-slate-200/80 bg-white/95 shadow-xl shadow-slate-200/60 p-6 sm:p-10 text-slate-900 transition-all">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-tr from-cyan-600 to-teal-500 text-white shadow-lg shadow-cyan-600/30 mb-5">
+            <Sparkles className="h-8 w-8" />
+          </div>
+
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-semibold mb-3">
+            <span className="h-2 w-2 rounded-full bg-cyan-500 animate-pulse" />
+            All Users Deleted · Ready for Testing
+          </div>
+
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
+            Workspace Cleared for Recreation
+          </h2>
+          <p className="text-slate-600 text-xs sm:text-sm max-w-lg mx-auto mb-8 leading-relaxed">
+            All user profiles and accounts have been reset. You can now build your own profile from scratch or test each persona with the approved Art Explorer standard.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-left max-w-3xl mx-auto mb-6">
+            {/* Option 1: Recreate Art Explorer */}
+            <button
+              onClick={() => switchUserPersona('ashwini')}
+              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-cyan-400 bg-slate-50/60 hover:bg-cyan-50/40 transition-all text-left shadow-2xs group cursor-pointer"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-2xl">🎨</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800">
+                  Master Standard
+                </span>
+              </div>
+              <h3 className="font-bold text-sm text-slate-900 group-hover:text-cyan-700 transition-colors">
+                Recreate Art Explorer
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
+                Ashwini H.S. profile with Approved Basic & Prime Seals, Patron Mode, Circles, and Wall.
+              </p>
+              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-cyan-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                <span>Recreate Persona</span>
+                <ArrowRight className="h-3 w-3" />
+              </div>
+            </button>
+
+            {/* Option 2: Recreate Art Student */}
+            <button
+              onClick={() => switchUserPersona('pooja')}
+              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 bg-slate-50/60 hover:bg-indigo-50/40 transition-all text-left shadow-2xs group cursor-pointer"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-2xl">🎓</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">
+                  Master Standard
+                </span>
+              </div>
+              <h3 className="font-bold text-sm text-slate-900 group-hover:text-indigo-700 transition-colors">
+                Recreate Art Student
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
+                Pooja Hegde profile with Apprentice Credentials, Portfolio, Studio Wall & Mentor info.
+              </p>
+              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-indigo-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                <span>Recreate Persona</span>
+                <ArrowRight className="h-3 w-3" />
+              </div>
+            </button>
+
+            {/* Option 3: Recreate Professional Artist */}
+            <button
+              onClick={() => switchUserPersona('ravi')}
+              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-amber-400 bg-slate-50/60 hover:bg-amber-50/40 transition-all text-left shadow-2xs group cursor-pointer"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-2xl">🎵</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                  Master Standard
+                </span>
+              </div>
+              <h3 className="font-bold text-sm text-slate-900 group-hover:text-amber-700 transition-colors">
+                Recreate Professional Artist
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
+                Ravi Shankar V. (Ravispalette) with Verified status, Creations, Services, Exhibitions.
+              </p>
+              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-amber-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                <span>Recreate Persona</span>
+                <ArrowRight className="h-3 w-3" />
+              </div>
+            </button>
+          </div>
+
+          {/* Primary Action: Full Custom Profile Creation */}
+          <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button
+              onClick={() => setActiveModal('onboarding')}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-6 py-3 text-xs sm:text-sm font-bold text-white transition-all shadow-md shadow-cyan-600/25 active:scale-95 cursor-pointer"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>Create Custom User & Profile (4 Steps)</span>
+            </button>
+
+            <button
+              onClick={() => setActiveModal('login')}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-5 py-3 text-xs sm:text-sm font-semibold text-slate-800 transition-all shadow-xs cursor-pointer"
+            >
+              <Phone className="h-4 w-4 text-slate-600" />
+              <span>Sign In via Mobile OTP</span>
+            </button>
+          </div>
         </div>
-        <h2 className="font-display text-2xl font-bold text-white mb-2">No Profile Found</h2>
-        <p className="text-neutral-400 text-xs sm:text-sm max-w-md mb-6">
-          There are no registered creator profiles yet. Create your artist profile or sign up to get started!
-        </p>
-        <button
-          onClick={() => setActiveModal('onboarding')}
-          className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-6 py-3 text-xs sm:text-sm font-bold text-neutral-950 hover:bg-cyan-400 transition-all shadow-md active:scale-95"
-        >
-          <Sparkles className="h-4 w-4" />
-          <span>Create First Artist Profile</span>
-        </button>
       </div>
     );
   }
 
-  // If this profile belongs to an Art Explorer, render the dedicated Art Explorer Profile
-  if (creator.userType === 'Art Explorer') {
-    return <ArtExplorerProfile creator={creator} />;
-  }
-
-  return <ArtistCreatorProfileView creator={creator} />;
+  // Unified Master Standard Profile across ALL user types (Art Explorer, Art Student, Professional Artist)
+  return <ArtExplorerProfile creator={creator} />;
 };

@@ -9,6 +9,8 @@ import verifiedUserBadgeJpg from '../assets/seals/verified-user-badge.jpg';
 import verifiedUserBadgePng from '../assets/seals/verified-user-badge.png';
 import basicArtExplorerJpg from '../assets/seals/basic-art-explorer.jpg';
 import verifiedJpg from '../assets/seals/verified.jpg';
+import basicSealGenericJpg from '../assets/seals/basic-seal.jpg';
+import primeSealGenericJpg from '../assets/seals/prime-seal.jpg';
 
 // Cache-busting helper to ensure browsers immediately fetch approved immutable seal images
 const getSealUrl = (src: string): string => {
@@ -79,6 +81,11 @@ import {
   Smartphone,
   Building,
   RefreshCw,
+  GraduationCap,
+  School,
+  Briefcase,
+  BookOpen,
+  Star,
 } from 'lucide-react';
 
 const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
@@ -147,6 +154,24 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const explorerMobile = liveCreator.mobileNumber?.replace(/\D/g, '').slice(-10) || (liveCreator.id === 'creator-ashwini' ? '9980154321' : '9845012345');
   const isPrime = liveCreator.tier === 'prime';
 
+  const isExplorer = (liveCreator.userType || creator.userType) === 'Art Explorer';
+  const isStudent = (liveCreator.userType || creator.userType) === 'Art Student';
+  const isArtist = (liveCreator.userType || creator.userType) === 'Professional Artist';
+
+  const basicSealToUse = isExplorer ? basicArtExplorerJpg : basicSealGenericJpg;
+  const primeSealToUse = isExplorer ? primeSealJpg : primeSealGenericJpg;
+
+  const myCreations = creations.filter((cr) => cr.creatorId === creator.id);
+  const myPosts = posts.filter((p) => p.creatorId === creator.id);
+
+  // Showcase state for creators/students/artists
+  const [showcaseSubTab, setShowcaseSubTab] = useState<'creations' | 'artists'>(
+    isExplorer ? 'artists' : 'creations'
+  );
+  const [showcaseCategoryFilter, setShowcaseCategoryFilter] = useState<string>('all');
+  const [showcaseSearchQuery, setShowcaseSearchQuery] = useState<string>('');
+  const [showcaseViewMode, setShowcaseViewMode] = useState<'grid' | 'table'>('grid');
+
   const handleWhatsAppClick = () => {
     if (!isPrime) {
       setExplorerPrimeTrigger('whatsapp');
@@ -154,7 +179,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       showToast('Prime Feature: Direct WhatsApp contact requires upgrading to Prime.');
       return;
     }
-    const text = encodeURIComponent(`Hi ${creator.name}, I saw your art explorer profile on Artistocean and would love to connect!`);
+    const text = encodeURIComponent(`Hi ${creator.name}, I saw your art profile on Artistocean and would love to connect!`);
     window.open(`https://wa.me/91${explorerMobile}?text=${text}`, '_blank');
   };
 
@@ -557,13 +582,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
                             title={
                               isPrime
-                                ? 'Art Explorer Prime Seal Active · Click to inspect official credential'
-                                : 'Art Explorer Basic Logo Active · Click to inspect official credential'
+                                ? `${registeredUserType} Prime Seal Active · Click to inspect official credential`
+                                : `${registeredUserType} Basic Seal Active · Click to inspect official credential`
                             }
                           >
                             <img
-                              src={getSealUrl(isPrime ? primeSealJpg : basicArtExplorerJpg)}
-                              alt={isPrime ? 'Art Explorer Prime Seal' : 'Art Explorer Basic Logo'}
+                              src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                              alt={isPrime ? `${registeredUserType} Prime Seal` : `${registeredUserType} Basic Seal`}
                               className="h-11 w-11 sm:h-13 sm:w-13 object-contain rounded-full bg-white ring-2 ring-white drop-shadow-md select-none"
                             />
                             {isPrime && (
@@ -585,9 +610,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               </span>
                             </h1>
 
-                            {/* Prominent Art Explorer Designation Tag */}
-                            <span className="inline-flex items-center px-3.5 py-1 rounded-full text-base sm:text-lg font-black text-cyan-950 bg-cyan-100 border border-cyan-300 shadow-2xs tracking-wide">
-                              {registeredUserType}
+                            {/* Prominent Designation Tag with Persona Icon */}
+                            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-base sm:text-lg font-black text-cyan-950 bg-cyan-100 border border-cyan-300 shadow-2xs tracking-wide">
+                              {isStudent && <GraduationCap className="h-5 w-5 text-cyan-800" />}
+                              {isArtist && <Palette className="h-5 w-5 text-cyan-800" />}
+                              {isExplorer && <Compass className="h-5 w-5 text-cyan-800" />}
+                              <span>{registeredUserType}</span>
                             </span>
                           </div>
                         </div>
@@ -602,10 +630,34 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 .join(', ')}
                             </span>
                           </span>
+                          {isStudent && (
+                            <>
+                              <span aria-hidden="true" className="text-slate-300">·</span>
+                              <span className="flex items-center gap-1.5 font-medium text-slate-700">
+                                <School className="h-3.5 w-3.5 text-cyan-700 shrink-0" />
+                                <span>Chitrakala Parishath · BFA Apprentice</span>
+                              </span>
+                            </>
+                          )}
+                          {isArtist && (
+                            <>
+                              <span aria-hidden="true" className="text-slate-300">·</span>
+                              <span className="flex items-center gap-1.5 font-medium text-slate-700">
+                                <Sparkles className="h-3.5 w-3.5 text-cyan-700 shrink-0" />
+                                <span>{creator.artStyle || 'Kannada Folk / Fusion'} · {creator.experienceYears || 8}+ Years</span>
+                              </span>
+                            </>
+                          )}
                           <span aria-hidden="true" className="text-slate-300">·</span>
                           <span className="flex items-center gap-1.5 text-slate-500">
                             <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                            <span>Patron since {creator.joinedAt || '2024'}</span>
+                            <span>
+                              {isStudent
+                                ? `Apprentice since ${creator.joinedAt || '2024'}`
+                                : isArtist
+                                ? `Master Practitioner since ${creator.joinedAt || '2024'}`
+                                : `Patron since ${creator.joinedAt || '2024'}`}
+                            </span>
                           </span>
                         </div>
 
@@ -652,11 +704,11 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <div
                             onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
                             className="cursor-pointer transition-transform hover:scale-105 active:scale-95 relative group"
-                            title={isPrime ? 'Art Explorer Prime Seal Active · Click to inspect' : 'Art Explorer Basic Seal Active (Default Plan) · Click to inspect'}
+                            title={isPrime ? `${registeredUserType} Prime Seal Active · Click to inspect` : `${registeredUserType} Basic Seal Active (Default Plan) · Click to inspect`}
                           >
                             <img
-                              src={getSealUrl(isPrime ? primeSealJpg : basicArtExplorerJpg)}
-                              alt={isPrime ? 'Artist Ocean Art Explorer Prime Seal' : 'Artist Ocean Art Explorer Basic Seal'}
+                              src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                              alt={isPrime ? `${registeredUserType} Prime Seal` : `${registeredUserType} Basic Seal`}
                               className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 object-contain drop-shadow-sm select-none"
                             />
                             {isPrime && (
@@ -688,7 +740,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               {isPrime ? 'Prime Active' : 'Basic Seal'}
                             </span>
                             <span className={`block text-xs sm:text-sm font-bold tracking-tight ${isPrime ? 'text-amber-800' : 'text-slate-600'}`}>
-                              {isPrime ? 'Prime Seal Active' : 'Default Plan'}
+                              {isPrime ? `${registeredUserType} Prime Seal Active` : `${registeredUserType} Default Plan`}
                             </span>
                           </div>
                           {isPrime ? (
@@ -826,9 +878,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               },
               {
                 id: 'artists' as const,
-                label: 'My Artists',
+                label: isExplorer ? 'My Artists' : 'My Showcase',
                 icon: Palette,
-                count: followedCreators.length,
+                count: isExplorer ? followedCreators.length : myCreations.length,
               },
               {
                 id: 'prime' as const,
@@ -840,6 +892,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 id: 'social' as const,
                 label: 'My Social',
                 icon: MessageSquare,
+                count: myPosts.length || posts.length,
               },
               {
                 id: 'events' as const,
@@ -1500,11 +1553,336 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             </div>
           )}
 
-          {/* TAB 2: MY ARTISTS */}
+          {/* TAB 2: MY SHOWCASE & PORTFOLIO / MY ARTISTS */}
           {activeSecondaryTab === 'artists' && (
             <div id="my-artists-section" className="space-y-8 animate-in fade-in duration-300">
-              {/* Main Container */}
-              <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs space-y-6">
+              {/* If creator has both creations and followed creators, show sub-tab switcher */}
+              {myCreations.length > 0 && followedCreators.length > 0 && (
+                <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200 text-xs font-bold w-fit">
+                  <button
+                    type="button"
+                    onClick={() => setShowcaseSubTab('creations')}
+                    className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer ${
+                      showcaseSubTab === 'creations'
+                        ? 'bg-white text-slate-900 shadow-sm border border-slate-200/90 font-bold'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    My Creations & Portfolio ({myCreations.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowcaseSubTab('artists')}
+                    className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer ${
+                      showcaseSubTab === 'artists'
+                        ? 'bg-white text-slate-900 shadow-sm border border-slate-200/90 font-bold'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Artists I Follow ({followedCreators.length})
+                  </button>
+                </div>
+              )}
+
+              {/* SECTION A: CREATOR SHOWCASE (FOR ART STUDENT / PROFESSIONAL ARTIST / ANY CREATOR WITH WORKS) */}
+              {!isExplorer && showcaseSubTab === 'creations' ? (
+                <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs space-y-6">
+                  {/* Header */}
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div className="flex items-center gap-3.5">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#0078B8] to-cyan-600 text-white shadow-md shadow-[#0078B8]/20">
+                        <Palette className="h-6 w-6" />
+                      </span>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h2 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight">
+                            {isStudent ? 'Studio Showcase & Apprentice Portfolio' : 'Master Portfolio & Original Works'}
+                          </h2>
+                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-900 border border-cyan-200">
+                            {myCreations.length} {myCreations.length === 1 ? 'Work' : 'Works'}
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                          {isStudent
+                            ? 'BFA studio experiments, tempera murals, printmaking on bark paper, and botanical pigment studies'
+                            : 'Original musical compositions, acoustic recordings, commissioned works, and gallery exhibitions'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      {isOwnProfile && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveModal('create-creation')}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition-all shadow-md shadow-cyan-600/20 cursor-pointer active:scale-95"
+                        >
+                          <Plus className="h-4 w-4" />
+                          <span>Add New Creation</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setActiveSecondaryTab('circles')}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95"
+                      >
+                        <Globe2 className="h-3.5 w-3.5 text-slate-600" />
+                        <span>Regional Circles</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Filter Toolbar */}
+                  <div className="space-y-3.5 pt-1">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                      {/* Search */}
+                      <div className="relative flex-1 max-w-md">
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                        <input
+                          type="text"
+                          placeholder="Search works by title, style, or medium..."
+                          value={showcaseSearchQuery}
+                          onChange={(e) => setShowcaseSearchQuery(e.target.value)}
+                          className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50/80 focus:bg-white focus:border-[#0078B8] focus:ring-2 focus:ring-[#0078B8]/10 text-xs text-slate-900 transition-all placeholder:text-slate-400"
+                        />
+                        {showcaseSearchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setShowcaseSearchQuery('')}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-full"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* View Mode Toggle */}
+                      <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => setShowcaseViewMode('grid')}
+                          className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                            showcaseViewMode === 'grid'
+                              ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <LayoutGrid className="h-3.5 w-3.5" />
+                          <span>Grid</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowcaseViewMode('table')}
+                          className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                            showcaseViewMode === 'table'
+                              ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <List className="h-3.5 w-3.5" />
+                          <span>Table</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Category Filter Pills */}
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                      {['all', 'Music', 'Visual Art', 'Photography', 'Film', 'Craft', 'Dance', 'Theatre'].map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setShowcaseCategoryFilter(cat)}
+                          className={`px-3 py-1 rounded-xl text-xs font-semibold shrink-0 transition-all cursor-pointer ${
+                            showcaseCategoryFilter === cat
+                              ? 'bg-cyan-600 text-white font-bold shadow-xs'
+                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          }`}
+                        >
+                          {cat === 'all' ? 'All Disciplines' : cat}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Creations Display */}
+                  {myCreations.filter((cr) => {
+                    const matchesCategory = showcaseCategoryFilter === 'all' || cr.category === showcaseCategoryFilter;
+                    const matchesQuery = !showcaseSearchQuery || cr.title.toLowerCase().includes(showcaseSearchQuery.toLowerCase()) || cr.style.toLowerCase().includes(showcaseSearchQuery.toLowerCase()) || cr.description.toLowerCase().includes(showcaseSearchQuery.toLowerCase());
+                    return matchesCategory && matchesQuery;
+                  }).length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-10 text-center space-y-3">
+                      <Palette className="h-10 w-10 text-slate-400 mx-auto" />
+                      <h3 className="font-bold text-slate-800 text-sm">No creations found</h3>
+                      <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                        {myCreations.length === 0
+                          ? 'This creator has not uploaded any creations yet. Upload your first studio artwork or composition!'
+                          : 'No creations matching your current category and search filter.'}
+                      </p>
+                      {isOwnProfile && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveModal('create-creation')}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-600 text-white text-xs font-bold shadow-xs hover:bg-cyan-500 transition-all cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Upload First Work</span>
+                        </button>
+                      )}
+                    </div>
+                  ) : showcaseViewMode === 'grid' ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                      {myCreations
+                        .filter((cr) => {
+                          const matchesCategory = showcaseCategoryFilter === 'all' || cr.category === showcaseCategoryFilter;
+                          const matchesQuery = !showcaseSearchQuery || cr.title.toLowerCase().includes(showcaseSearchQuery.toLowerCase()) || cr.style.toLowerCase().includes(showcaseSearchQuery.toLowerCase()) || cr.description.toLowerCase().includes(showcaseSearchQuery.toLowerCase());
+                          return matchesCategory && matchesQuery;
+                        })
+                        .map((cr) => (
+                          <div
+                            key={cr.id}
+                            className="group rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs hover:shadow-md hover:border-cyan-300 transition-all flex flex-col"
+                          >
+                            {/* Thumbnail */}
+                            <div className="relative aspect-video sm:aspect-4/3 w-full overflow-hidden bg-slate-100">
+                              <img
+                                src={cr.mediaUrl}
+                                alt={cr.title}
+                                className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300 cursor-pointer"
+                                onClick={() => setSelectedCreation(cr)}
+                              />
+                              <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-xs text-white text-[10px] font-bold">
+                                {cr.mediaType === 'audio' ? '🎵 Audio' : cr.mediaType === 'video' ? '🎬 Video' : '🖼️ Visual'}
+                              </span>
+                              <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-cyan-600 text-white text-[10px] font-bold">
+                                {cr.category}
+                              </span>
+                              {cr.mediaType === 'audio' && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleAudioToggle(cr.id);
+                                  }}
+                                  className="absolute bottom-2.5 right-2.5 h-9 w-9 rounded-full bg-cyan-600 text-white flex items-center justify-center shadow-lg hover:scale-110 active:scale-95 transition-all cursor-pointer"
+                                  title="Play preview track"
+                                >
+                                  {playingAudioId === cr.id ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
+                                </button>
+                              )}
+                            </div>
+
+                            {/* Info */}
+                            <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+                              <div>
+                                <div className="text-[11px] font-mono font-bold text-cyan-700 uppercase tracking-wider">
+                                  {cr.style}
+                                </div>
+                                <h3
+                                  onClick={() => setSelectedCreation(cr)}
+                                  className="font-bold text-sm text-slate-900 group-hover:text-cyan-700 transition-colors line-clamp-1 cursor-pointer mt-0.5"
+                                >
+                                  {cr.title}
+                                </h3>
+                                <p className="text-xs text-slate-500 line-clamp-2 mt-1 leading-relaxed">
+                                  {cr.description}
+                                </p>
+                              </div>
+
+                              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleLikeCreation(cr.id)}
+                                  className={`flex items-center gap-1.5 transition-colors cursor-pointer ${
+                                    likedCreationIds.includes(cr.id)
+                                      ? 'text-rose-600 font-bold'
+                                      : 'text-slate-500 hover:text-rose-600'
+                                  }`}
+                                >
+                                  <Heart className={`h-3.5 w-3.5 ${likedCreationIds.includes(cr.id) ? 'fill-rose-600' : ''}`} />
+                                  <span>{(cr.likesCount || 0) + (likedCreationIds.includes(cr.id) ? 1 : 0)}</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedCreation(cr)}
+                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-cyan-700 hover:text-cyan-800 cursor-pointer"
+                                >
+                                  <span>Inspect</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  ) : (
+                    /* Table View */
+                    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                      <table className="w-full text-left text-xs border-collapse">
+                        <thead>
+                          <tr className="bg-slate-100/80 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                            <th className="py-2.5 px-4">Artwork / Title</th>
+                            <th className="py-2.5 px-4">Category & Style</th>
+                            <th className="py-2.5 px-4">Type</th>
+                            <th className="py-2.5 px-4 text-center">Likes</th>
+                            <th className="py-2.5 px-4 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {myCreations
+                            .filter((cr) => {
+                              const matchesCategory = showcaseCategoryFilter === 'all' || cr.category === showcaseCategoryFilter;
+                              const matchesQuery = !showcaseSearchQuery || cr.title.toLowerCase().includes(showcaseSearchQuery.toLowerCase()) || cr.style.toLowerCase().includes(showcaseSearchQuery.toLowerCase()) || cr.description.toLowerCase().includes(showcaseSearchQuery.toLowerCase());
+                              return matchesCategory && matchesQuery;
+                            })
+                            .map((cr) => (
+                              <tr key={cr.id} className="hover:bg-slate-50/70 transition-colors">
+                                <td className="py-3 px-4 flex items-center gap-3">
+                                  <img
+                                    src={cr.mediaUrl}
+                                    alt={cr.title}
+                                    className="h-10 w-10 rounded-lg object-cover shrink-0 cursor-pointer"
+                                    onClick={() => setSelectedCreation(cr)}
+                                  />
+                                  <div className="min-w-0">
+                                    <div
+                                      onClick={() => setSelectedCreation(cr)}
+                                      className="font-bold text-slate-900 truncate hover:text-cyan-700 cursor-pointer"
+                                    >
+                                      {cr.title}
+                                    </div>
+                                    <div className="text-[11px] text-slate-400 line-clamp-1">{cr.description}</div>
+                                  </div>
+                                </td>
+                                <td className="py-3 px-4">
+                                  <span className="font-semibold text-slate-800">{cr.category}</span>
+                                  <span className="text-[10px] text-slate-400 block">{cr.style}</span>
+                                </td>
+                                <td className="py-3 px-4 font-mono text-[11px] text-slate-600">
+                                  {cr.mediaType}
+                                </td>
+                                <td className="py-3 px-4 text-center font-bold text-slate-700">
+                                  {(cr.likesCount || 0) + (likedCreationIds.includes(cr.id) ? 1 : 0)}
+                                </td>
+                                <td className="py-3 px-4 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedCreation(cr)}
+                                    className="px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-800 text-[11px] font-bold cursor-pointer"
+                                  >
+                                    Inspect
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                /* SECTION B: ARTISTS I FOLLOW (DEFAULT FOR ART EXPLORER OR WHEN 'ARTISTS' SUB-TAB SELECTED) */
+                <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs space-y-6">
                 {/* Header */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                   <div className="flex items-center gap-3.5">
@@ -2163,6 +2541,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   </div>
                 )}
               </div>
+            )}
             </div>
           )}
 
@@ -3863,33 +4242,435 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
           {/* TAB 6: MY TOOLS */}
           {activeSecondaryTab === 'tools' && (
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-8 sm:p-14 text-center shadow-xs animate-in fade-in duration-300">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0078B8]/10 text-[#0078B8] mb-4">
-                <LayoutGrid className="h-7 w-7" />
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight font-display mb-1.5">
-                My Tools Page
-              </h2>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200/80 mb-3">
-                <Sparkles className="h-3.5 w-3.5 text-[#0078B8]" />
-                <span>Content Coming Soon</span>
-              </div>
-              <p className="text-sm text-slate-500 max-w-md mx-auto">
-                Explorer analytics, curator curation kit, artwork bookmarks, and digital certificate manager.
-              </p>
-              <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto text-left">
-                <div className="p-4 rounded-xl border border-slate-100 bg-slate-50/70">
-                  <span className="text-xs font-bold text-slate-700 block mb-1">Curation Folders</span>
-                  <span className="text-xs text-slate-500">Organize saved artworks, high-res inspiration boards, and private wishlists.</span>
+            <div id="my-tools-section" className="space-y-8 animate-in fade-in duration-300">
+              {/* Main Container */}
+              <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs space-y-8">
+                {/* Header */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#0078B8] to-cyan-600 text-white shadow-md shadow-[#0078B8]/20">
+                      {isStudent ? <School className="h-6 w-6" /> : isArtist ? <Briefcase className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight">
+                          {isStudent
+                            ? 'Academic Apprentice Suite & Student Tools'
+                            : isArtist
+                            ? 'Studio Business & Commission Services Suite'
+                            : 'Patron Discovery & Cultural Collector Tools'}
+                        </h2>
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-900 border border-cyan-200">
+                          {registeredUserType} Tools
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                        {isStudent
+                          ? 'Curriculum syllabus trackers, 1-on-1 mentor critiques, studio logbooks, and classical reference studies'
+                          : isArtist
+                          ? 'Custom commission booking desk, service rate cards, artist manifesto, and authenticity vault'
+                          : 'Heritage art radar, curation wishlist folders, digital certificate vault, and regional travel logs'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSecondaryTab('profile');
+                        setTimeout(() => {
+                          const el = document.getElementById('onboarding-credentials-section');
+                          if (el) el.scrollIntoView({ behavior: 'smooth' });
+                        }, 100);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-all shadow-2xs cursor-pointer"
+                    >
+                      <User className="h-3.5 w-3.5 text-slate-600" />
+                      <span>My Profile & KYC</span>
+                    </button>
+                  </div>
                 </div>
-                <div className="p-4 rounded-xl border border-slate-100 bg-slate-50/70">
-                  <span className="text-xs font-bold text-slate-700 block mb-1">Certificate Vault</span>
-                  <span className="text-xs text-slate-500">Blockchain-verified authenticity certificates for acquired art pieces.</span>
-                </div>
-                <div className="p-4 rounded-xl border border-slate-100 bg-slate-50/70">
-                  <span className="text-xs font-bold text-slate-700 block mb-1">Explorer Insights</span>
-                  <span className="text-xs text-slate-500">Discipline engagement stats, regional travel footprint, and interaction trends.</span>
-                </div>
+
+                {/* SUITE CONTENT BASED ON USER PERSONA */}
+                {isStudent ? (
+                  /* ======================================================== */
+                  /* ART STUDENT TOOLS: ACADEMIC APPRENTICE SUITE             */
+                  /* ======================================================== */
+                  <div className="space-y-6">
+                    {/* Section 1: Syllabus & Studio Submissions */}
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                          <BookOpen className="h-4 w-4 text-cyan-700" />
+                          <span>Curriculum Modules & Studio Submissions (BFA Painting)</span>
+                        </h3>
+                        <span className="text-[11px] font-mono text-cyan-800 font-bold bg-cyan-50 px-2 py-0.5 rounded border border-cyan-200">
+                          Semester 4 / Year 2
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        {[
+                          {
+                            title: 'Tempera Murals & Binders',
+                            credits: '4 Credits',
+                            status: 'Approved',
+                            statusColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                            desc: 'Egg yolk emulsion on wild mulberry bark paper with natural gum arabic.',
+                          },
+                          {
+                            title: 'Lithography on Limestone',
+                            credits: '3 Credits',
+                            status: 'In Review',
+                            statusColor: 'bg-amber-50 text-amber-800 border-amber-200',
+                            desc: 'Hand-pulled prints analyzing botanical leaf geometry and natural dyes.',
+                          },
+                          {
+                            title: 'Botanical Pigment Extraction',
+                            credits: '3 Credits',
+                            status: 'Submitted',
+                            statusColor: 'bg-cyan-50 text-cyan-800 border-cyan-200',
+                            desc: 'Testing indigo fermentation, pomegranate rind yellow, and madder root red.',
+                          },
+                          {
+                            title: 'Classical Proportions & Gesso',
+                            credits: '2 Credits',
+                            status: 'Active Study',
+                            statusColor: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+                            desc: 'Traditional Mysore gesso relief modeling with 24kt gold foil gilding.',
+                          },
+                        ].map((mod, i) => (
+                          <div key={i} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-cyan-300 transition-all shadow-2xs space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-mono text-slate-500 font-bold">{mod.credits}</span>
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${mod.statusColor}`}>
+                                {mod.status}
+                              </span>
+                            </div>
+                            <h4 className="font-bold text-xs text-slate-900 leading-snug">{mod.title}</h4>
+                            <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">{mod.desc}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Section 2: Mentor Consultation Request Desk */}
+                    <div className="p-5 sm:p-6 rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/40 via-white to-cyan-50/30 space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-indigo-100">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
+                            <GraduationCap className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-sm text-slate-900">
+                              Master Mentor Consultation & Critique Desk
+                            </h4>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Request 1-on-1 portfolio review and technique critique from senior practitioners
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-800 bg-indigo-100 px-2.5 py-1 rounded-full border border-indigo-200 w-fit">
+                          <span>Faculty Mentor: Prof. Anand Murthy</span>
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Critique Focus Area</label>
+                          <select className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-indigo-500">
+                            <option>Tempera Pigment Durability & Glazing</option>
+                            <option>Limestone Lithography Contrast Balance</option>
+                            <option>Portfolio Curation for Gallery Shows</option>
+                            <option>Traditional Mysore Gesso Restoration</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Target Consultation Week</label>
+                          <select className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-indigo-500">
+                            <option>Next Available Session (Friday 4:00 PM)</option>
+                            <option>Mid-Term Evaluation (Next Month)</option>
+                            <option>Exhibition Pre-Jury Review</option>
+                          </select>
+                        </div>
+
+                        <div className="flex items-end">
+                          <button
+                            type="button"
+                            onClick={() => showToast('✨ Mentor critique session requested! Notification sent to faculty mentor.')}
+                            className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/20 transition-all cursor-pointer active:scale-95 text-center"
+                          >
+                            Book Critique Session
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Section 3: Studio Practice Logbook */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+                        <h4 className="font-bold text-xs text-slate-900 flex items-center gap-2">
+                          <Clock className="h-4 w-4 text-cyan-700" />
+                          <span>Weekly Studio Practice Log (18.5 / 24 hrs logged)</span>
+                        </h4>
+                        <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                          <div className="bg-cyan-600 h-2 rounded-full" style={{ width: '77%' }} />
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-center text-xs pt-1">
+                          <div className="p-2 rounded-xl bg-white border border-slate-200">
+                            <span className="font-mono font-bold text-slate-900 block">6.5 hrs</span>
+                            <span className="text-[10px] text-slate-500">Tempera Studio</span>
+                          </div>
+                          <div className="p-2 rounded-xl bg-white border border-slate-200">
+                            <span className="font-mono font-bold text-slate-900 block">7.0 hrs</span>
+                            <span className="text-[10px] text-slate-500">Lithography</span>
+                          </div>
+                          <div className="p-2 rounded-xl bg-white border border-slate-200">
+                            <span className="font-mono font-bold text-slate-900 block">5.0 hrs</span>
+                            <span className="text-[10px] text-slate-500">Natural Dyes</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+                        <h4 className="font-bold text-xs text-slate-900 flex items-center gap-2">
+                          <Award className="h-4 w-4 text-amber-600" />
+                          <span>Student Accomplishments & Awards</span>
+                        </h4>
+                        <div className="space-y-2 text-xs">
+                          <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+                            <div>
+                              <span className="font-bold text-slate-900 block">CKP Annual Student Showcase 2024</span>
+                              <span className="text-[10px] text-slate-500">First Prize in Lithographic Printmaking</span>
+                            </div>
+                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Gold</span>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+                            <div>
+                              <span className="font-bold text-slate-900 block">Karnataka State Youth Kala Award</span>
+                              <span className="text-[10px] text-slate-500">Special Mention for Heritage Pigment Studies</span>
+                            </div>
+                            <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">Certificate</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : isArtist ? (
+                  /* ======================================================== */
+                  /* PROFESSIONAL ARTIST TOOLS: STUDIO BUSINESS & SERVICES    */
+                  /* ======================================================== */
+                  <div className="space-y-6">
+                    {/* Section 1: Custom Artwork & Commission Desk */}
+                    <div className="p-5 sm:p-6 rounded-2xl border border-amber-200/90 bg-gradient-to-br from-amber-50/50 via-white to-orange-50/30 space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-100">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-600 text-white shadow-xs">
+                            <Briefcase className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-bold text-sm text-slate-900">
+                                Commission & Custom Artwork Inquiry Desk
+                              </h4>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                ● Accepting Inquiries
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Direct inquiry channel for gallery acquisitions, original scores, live performances, and bespoke commissions
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="text-xs font-bold text-amber-900 bg-amber-100 px-3 py-1 rounded-full border border-amber-300 w-fit">
+                          Turnaround: 2-4 Weeks
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Commission Type</label>
+                          <select className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-amber-500">
+                            <option>Original Musical Composition / Score</option>
+                            <option>Live Folk Fusion Acoustic Concert</option>
+                            <option>Studio Song Arranging & Production</option>
+                            <option>Masterclass / Folk Music Workshop</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Estimated Budget Range</label>
+                          <select className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-amber-500">
+                            <option>₹25,000 – ₹50,000 (Acoustic Tracks)</option>
+                            <option>₹50,000 – ₹1,50,000 (Full Production)</option>
+                            <option>₹1,50,000+ (Festival / Feature Score)</option>
+                          </select>
+                        </div>
+
+                        <div className="flex items-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isOwnProfile) {
+                                showToast('Commission preferences updated in your creator desk.');
+                              } else {
+                                openChatWithCreator(creator.id);
+                              }
+                            }}
+                            className="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow-md shadow-amber-600/20 transition-all cursor-pointer active:scale-95 text-center"
+                          >
+                            {isOwnProfile ? 'Manage Commission Settings' : 'Inquire for Commission'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Section 2: Services Rate Cards */}
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                          <Tag className="h-4 w-4 text-cyan-700" />
+                          <span>Professional Services & Standard Rates</span>
+                        </h3>
+                        <span className="text-[11px] font-mono text-slate-500">Verified Pricing Schedule</span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        {[
+                          {
+                            title: 'Live Acoustic Performance',
+                            price: '₹35,000 / Show',
+                            desc: '90-minute live Kannada folk & classical acoustic set with 3-piece troupe. Perfect for cultural galas and heritage events.',
+                            features: ['Vocals, Sitar & Flute', 'Full Sound Balancing', 'Custom Track Selection'],
+                          },
+                          {
+                            title: 'Studio Composition & Production',
+                            price: '₹60,000 / Track',
+                            desc: 'Complete original track composition, studio recording, live instrument tracking, and multi-track mixing.',
+                            features: ['Commercial Rights Included', 'High-Res 24-bit Masters', '2 Revision Rounds'],
+                          },
+                          {
+                            title: 'Guild Folk Masterclass',
+                            price: '₹15,000 / Session',
+                            desc: '3-hour masterclass exploring regional rhythm meters, traditional tanpura tuning, and indigenous lyric prosody.',
+                            features: ['Hands-on Guidance', 'Student Certificate', 'Study Sheet Handouts'],
+                          },
+                        ].map((srv, i) => (
+                          <div key={i} className="p-5 rounded-2xl border border-slate-200 bg-white hover:border-amber-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+                            <div className="space-y-2">
+                              <span className="font-bold text-sm text-slate-900 block">{srv.title}</span>
+                              <div className="text-base font-extrabold text-amber-900 font-mono">{srv.price}</div>
+                              <p className="text-xs text-slate-500 leading-relaxed">{srv.desc}</p>
+                              <div className="pt-2 border-t border-slate-100 space-y-1">
+                                {srv.features.map((f, j) => (
+                                  <div key={j} className="text-[11px] text-slate-600 flex items-center gap-1.5">
+                                    <Check className="h-3 w-3 text-emerald-600 shrink-0" />
+                                    <span>{f}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isOwnProfile) {
+                                  showToast('Rate card settings open in Creator Portal.');
+                                } else {
+                                  openChatWithCreator(creator.id);
+                                }
+                              }}
+                              className="w-full py-2 px-3 rounded-xl border border-slate-200 hover:border-amber-400 bg-slate-50 hover:bg-amber-50 text-slate-800 text-xs font-bold transition-all text-center cursor-pointer"
+                            >
+                              {isOwnProfile ? 'Edit Rate' : 'Book Service'}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Section 3: Artist Statement & Creative Philosophy */}
+                    <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
+                      <h4 className="font-bold text-xs text-slate-900 flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-cyan-700" />
+                        <span>Artist Statement & Aesthetic Philosophy</span>
+                      </h4>
+                      <p className="text-xs text-slate-600 leading-relaxed italic border-l-2 border-cyan-400 pl-3">
+                        "Music is not merely sound in time; it is memory distilled into rhythm. My work explores the deep historical echoes of Karnataka folk poetry—interweaving centuries-old Vachanas with modular analog acoustic resonances that honor our ancestors while speaking clearly to contemporary listeners."
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] text-slate-500 font-medium">
+                        <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Roots: Malenadu Folklore</span>
+                        <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Medium: Acoustic Tanpura & Sitar</span>
+                        <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Influence: Allama Prabhu & Shishunala Sharif</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  /* ======================================================== */
+                  /* ART EXPLORER TOOLS: PATRON DISCOVERY & COLLECTOR SUITE   */
+                  /* ======================================================== */
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="p-5 rounded-2xl border border-slate-200 bg-white hover:border-cyan-300 hover:shadow-md transition-all space-y-2.5">
+                        <div className="h-10 w-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+                          <Compass className="h-5 w-5" />
+                        </div>
+                        <h4 className="font-bold text-sm text-slate-900">Heritage Art Radar</h4>
+                        <p className="text-xs text-slate-500 leading-relaxed">
+                          Discover classical and folk art traditions across Karnataka, India, and verified regional master workshops.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setCurrentView('discover')}
+                          className="pt-2 text-xs font-bold text-cyan-700 hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>Explore Radar</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      <div className="p-5 rounded-2xl border border-slate-200 bg-white hover:border-cyan-300 hover:shadow-md transition-all space-y-2.5">
+                        <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                          <FolderPlus className="h-5 w-5" />
+                        </div>
+                        <h4 className="font-bold text-sm text-slate-900">Curation Wishlists & Vault</h4>
+                        <p className="text-xs text-slate-500 leading-relaxed">
+                          Curate private inspiration boards, bookmarked creations, and certificates of authenticity for acquired works.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setActiveSecondaryTab('artists')}
+                          className="pt-2 text-xs font-bold text-amber-700 hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>View Vault</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      <div className="p-5 rounded-2xl border border-slate-200 bg-white hover:border-cyan-300 hover:shadow-md transition-all space-y-2.5">
+                        <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
+                          <Globe2 className="h-5 w-5" />
+                        </div>
+                        <h4 className="font-bold text-sm text-slate-900">Regional Guild Directory</h4>
+                        <p className="text-xs text-slate-500 leading-relaxed">
+                          Direct connections to artisan clusters in your 3 regional circles (National, State, and District).
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setActiveSecondaryTab('circles')}
+                          className="pt-2 text-xs font-bold text-indigo-700 hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>Open Guilds</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}

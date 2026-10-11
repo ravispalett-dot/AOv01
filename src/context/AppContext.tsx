@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import {
   CreatorProfile,
   Creation,
@@ -26,6 +26,9 @@ import {
   INITIAL_CIRCLES,
   INITIAL_VERIFICATIONS,
   CURRENT_USER,
+  SAMPLE_PROFILES,
+  SAMPLE_CREATIONS,
+  SAMPLE_POSTS,
 } from '../data/initialData';
 import { INITIAL_EVENTS } from '../data/initialEvents';
 import { INITIAL_COLLECTIONS } from '../data/initialCollections';
@@ -67,11 +70,18 @@ interface AppContextType {
   showToast: (msg: string) => void;
   wallSearchQuery: string;
   setWallSearchQuery: (query: string) => void;
+  returnToPreviousPage: () => void;
+  previousPageBeforeAuth: {
+    view: ViewType;
+    creatorId: string;
+    circleId: string | null;
+  };
 
   // Auth / Persona
   currentUser: UserAccount | null;
   activeProfile: CreatorProfile | null;
-  switchUserPersona: (type: 'ravi' | 'ashwini' | 'new' | 'admin' | 'guest') => void;
+  switchUserPersona: (type: 'ravi' | 'ashwini' | 'pooja' | 'new' | 'admin' | 'guest') => void;
+  loginAsCreator: (creatorId: string) => void;
   isAdmin: boolean;
   setIsAdmin: (val: boolean) => void;
   isArtExplorer: boolean;
@@ -189,7 +199,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 // One-time clean wipe of all user data to ensure 100% fresh, clean state
 if (typeof window !== 'undefined') {
-  const PURGE_FLAG = 'artistocean_all_user_data_deleted_v1';
+  const PURGE_FLAG = 'artistocean_delete_all_users_clean_slate_v6';
   if (localStorage.getItem(PURGE_FLAG) !== 'true') {
     localStorage.clear();
     sessionStorage.clear();
@@ -205,7 +215,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // An Art Explorer user starts in default Art Explorer Basic Seal until payment is confirmed
           const hasPaidPrime = localStorage.getItem('artistocean_explorer_prime_paid') === 'true';
           return parsed.map((c: CreatorProfile) => {
             if (c.userType === 'Art Explorer' && !hasPaidPrime) {
@@ -267,14 +276,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : INITIAL_VERIFICATIONS;
   });
 
-  const DEFAULT_EXPLORER_USER: UserAccount = {
-    id: 'user-ashwini',
-    name: 'Ashwini H.S.',
-    email: 'ashwini@artistocean.com',
-    isAdmin: false,
-    profileId: 'creator-ashwini',
-  };
-
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
     const saved = localStorage.getItem('artistocean_current_user');
     if (saved) {
@@ -283,16 +284,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (parsed) return parsed;
       } catch (e) {}
     }
-    return DEFAULT_EXPLORER_USER;
+    return null;
   });
-
-  const DEFAULT_FOLLOWED_ARTISTS = [
-    'creator-ravi',
-    'creator-natya',
-    'creator-dhwani',
-    'creator-ngma',
-    'creator-chitrakaara',
-  ];
 
   const [followedCreatorIds, setFollowedCreatorIds] = useState<string[]>(() => {
     const saved = localStorage.getItem('artistocean_followed');
@@ -304,7 +297,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // fallback
       }
     }
-    return DEFAULT_FOLLOWED_ARTISTS;
+    return [];
   });
 
   const [joinedCircleIds, setJoinedCircleIds] = useState<string[]>(() => {
@@ -351,7 +344,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // fallback
       }
     }
-    return ['event-biennale-2025', 'event-raga-fusion-2025'];
+    return [];
   });
 
   const [savedCreationIds, setSavedCreationIds] = useState<string[]>(() => {
@@ -373,15 +366,55 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [isChatLoading, setIsChatLoading] = useState(false);
 
-  // Navigation state - default directly to Art Explorer profile to instantly display approved seals & full responsive view
-  const [currentView, setCurrentView] = useState<ViewType>('profile');
-  const [selectedCreatorId, setSelectedCreatorId] = useState<string>('creator-ashwini');
+  // Navigation state - starts on landing / clean state with recreate options
+  const [currentView, setCurrentView] = useState<ViewType>('landing');
+  const [selectedCreatorId, setSelectedCreatorId] = useState<string>('');
   const [selectedCircleId, setSelectedCircleId] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [selectedCreation, setSelectedCreation] = useState<Creation | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [wallSearchQuery, setWallSearchQuery] = useState<string>('');
+
+  // Store page/view state before onboarding or login was triggered
+  const [previousPageBeforeAuth, setPreviousPageBeforeAuth] = useState<{
+    view: ViewType;
+    creatorId: string;
+    circleId: string | null;
+  }>({
+    view: 'landing',
+    creatorId: '',
+    circleId: null,
+  });
+
+  const prevModalRef = useRef<ModalType>(null);
+  useEffect(() => {
+    // When opening an auth or onboarding modal from null (i.e. user was browsing a page)
+    if (
+      (activeModal === 'onboarding' || activeModal === 'login') &&
+      prevModalRef.current === null
+    ) {
+      setPreviousPageBeforeAuth({
+        view: currentView,
+        creatorId: selectedCreatorId,
+        circleId: selectedCircleId,
+      });
+    }
+    prevModalRef.current = activeModal;
+  }, [activeModal, currentView, selectedCreatorId, selectedCircleId]);
+
+  // Return to the previous page that triggered onboarding or signup
+  const returnToPreviousPage = () => {
+    setActiveModal(null);
+    setCurrentView(previousPageBeforeAuth.view);
+    if (previousPageBeforeAuth.creatorId) {
+      setSelectedCreatorId(previousPageBeforeAuth.creatorId);
+    }
+    if (previousPageBeforeAuth.circleId) {
+      setSelectedCircleId(previousPageBeforeAuth.circleId);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Language & i18n state
   const [currentLanguage, setCurrentLanguageState] = useState<string>(() => {
@@ -482,11 +515,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [activeProfile?.id]);
 
   const navigateToProfile = (creatorId: string) => {
-    if (!currentUser) {
-      setActiveModal('login');
-      showToast('Please sign in or create an account to view artist profiles.');
-      return;
-    }
     setSelectedCreatorId(creatorId);
     setCurrentView('profile');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1143,36 +1171,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return getCreatorRegionalCircles(creator);
   };
 
-  const switchUserPersona = (type: 'ravi' | 'ashwini' | 'new' | 'admin' | 'guest') => {
+  const switchUserPersona = (type: 'ravi' | 'ashwini' | 'pooja' | 'new' | 'admin' | 'guest') => {
     if (type === 'ravi') {
       const raviProfile: CreatorProfile = {
-        id: 'creator-ravi',
-        userId: 'user-ravi',
-        name: 'Ravi Shankar V.',
-        artistName: 'Ravispalette',
-        avatar: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
-        bio: 'Music Composer & Lyricist rooted in Bengaluru.',
-        experienceYears: 8,
-        primaryCategory: 'Music',
-        categories: ['Music'],
-        artStyle: 'Kannada Folk / Fusion',
-        creatorType: 'independent',
-        userType: 'Professional Artist',
-        profileType: 'Individual',
-        country: 'India',
-        state: 'Karnataka',
-        district: 'Bangalore',
-        region: 'Karnataka',
-        locality: 'Bangalore',
-        tier: 'basic',
-        verificationStatus: 'verified',
-        isFeatured: true,
-        joinedAt: '2024-01-01',
-        stats: { followersCount: 0, followingCount: 0, creationsCount: 0, profileViews: 0 },
+        ...SAMPLE_PROFILES.ravi,
+        mobileNumber: '9845012345',
+        stats: { followersCount: 420, followingCount: 86, creationsCount: 2, profileViews: 3820 },
       };
       if (!creators.some((c) => c.id === 'creator-ravi')) {
         setCreators((prev) => [raviProfile, ...prev]);
       }
+      // Populate Ravi creations & posts for testing if empty
+      setCreations((prev) => {
+        const existing = prev.filter((cr) => cr.creatorId === 'creator-ravi');
+        if (existing.length === 0) {
+          const raviCreations = SAMPLE_CREATIONS.filter((cr) => cr.creatorId === 'creator-ravi');
+          return [...prev, ...raviCreations];
+        }
+        return prev;
+      });
+      setPosts((prev) => {
+        const existing = prev.filter((p) => p.creatorId === 'creator-ravi');
+        if (existing.length === 0) {
+          const raviPosts = SAMPLE_POSTS.filter((p) => p.creatorId === 'creator-ravi');
+          return [...prev, ...raviPosts];
+        }
+        return prev;
+      });
       setCurrentUser({
         id: 'user-ravi',
         name: 'Ravi Shankar V.',
@@ -1185,38 +1210,74 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setJoinedCircleIds(raviCircles);
       localStorage.setItem('artistocean_joined_circles', JSON.stringify(raviCircles));
       setIsAdmin(false);
-      showToast('Switched to Ravi Shankar V. (Ravispalette)');
+      setCurrentView('profile');
+      showToast('Switched to Ravi Shankar V. (Professional Artist)');
+    } else if (type === 'pooja') {
+      const poojaProfile: CreatorProfile = {
+        ...SAMPLE_PROFILES.pooja,
+        mobileNumber: '9845112233',
+        stats: { followersCount: 340, followingCount: 65, creationsCount: 2, profileViews: 1890 },
+      };
+      if (!creators.some((c) => c.id === 'creator-pooja')) {
+        setCreators((prev) => [poojaProfile, ...prev]);
+      }
+      // Populate Pooja creations & posts for testing if empty
+      setCreations((prev) => {
+        const existing = prev.filter((cr) => cr.creatorId === 'creator-pooja');
+        if (existing.length === 0) {
+          const poojaCreations = SAMPLE_CREATIONS.filter((cr) => cr.creatorId === 'creator-pooja');
+          return [...prev, ...poojaCreations];
+        }
+        return prev;
+      });
+      setPosts((prev) => {
+        const existing = prev.filter((p) => p.creatorId === 'creator-pooja');
+        if (existing.length === 0) {
+          const poojaPosts = SAMPLE_POSTS.filter((p) => p.creatorId === 'creator-pooja');
+          return [...prev, ...poojaPosts];
+        }
+        return prev;
+      });
+      setCurrentUser({
+        id: 'user-pooja',
+        name: 'Pooja Hegde',
+        email: 'pooja@artistocean.com',
+        isAdmin: false,
+        profileId: 'creator-pooja',
+      });
+      setSelectedCreatorId('creator-pooja');
+      const poojaCircles = getCreatorRegionalCircles(poojaProfile).map((c) => c.id);
+      setJoinedCircleIds(poojaCircles);
+      localStorage.setItem('artistocean_joined_circles', JSON.stringify(poojaCircles));
+      setIsAdmin(false);
+      setCurrentView('profile');
+      showToast('Switched to Pooja Hegde (Art Student)');
     } else if (type === 'ashwini') {
       const ashwiniProfile: CreatorProfile = {
-        id: 'creator-ashwini',
-        userId: 'user-ashwini',
-        name: 'Ashwini H.S.',
-        artistName: 'Ashwini H.S.',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
-        bio: 'Art enthusiast, gallery patron & heritage collector exploring contemporary Indian visual arts.',
-        experienceYears: 5,
-        primaryCategory: 'Visual Art',
-        categories: ['Visual Art', 'Music', 'Photography'],
-        artStyle: 'Patron Mode',
-        creatorType: 'independent',
-        userType: 'Art Explorer',
-        profileType: 'Individual',
-        gender: 'Female',
-        email: 'ashwini@artistocean.com',
-        country: 'India',
-        state: 'Karnataka',
-        district: 'Bengaluru',
-        region: 'Karnataka',
-        locality: 'Bengaluru',
-        tier: 'basic',
-        verificationStatus: 'verified',
-        isFeatured: true,
-        joinedAt: '2024-01-01',
-        stats: { followersCount: 0, followingCount: 0, creationsCount: 0, profileViews: 0 },
+        ...SAMPLE_PROFILES.ashwini,
+        mobileNumber: '9980154321',
+        stats: { followersCount: 180, followingCount: 45, creationsCount: 1, profileViews: 1240 },
       };
       if (!creators.some((c) => c.id === 'creator-ashwini')) {
         setCreators((prev) => [ashwiniProfile, ...prev]);
       }
+      // Populate Ashwini creation & post for testing if empty
+      setCreations((prev) => {
+        const existing = prev.filter((cr) => cr.creatorId === 'creator-ashwini');
+        if (existing.length === 0) {
+          const ashwiniCreations = SAMPLE_CREATIONS.filter((cr) => cr.creatorId === 'creator-ashwini');
+          return [...prev, ...ashwiniCreations];
+        }
+        return prev;
+      });
+      setPosts((prev) => {
+        const existing = prev.filter((p) => p.creatorId === 'creator-ashwini');
+        if (existing.length === 0) {
+          const ashwiniPosts = SAMPLE_POSTS.filter((p) => p.creatorId === 'creator-ashwini');
+          return [...prev, ...ashwiniPosts];
+        }
+        return prev;
+      });
       setCurrentUser({
         id: 'user-ashwini',
         name: 'Ashwini H.S.',
@@ -1255,6 +1316,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Trigger onboarding modal
       setActiveModal('onboarding');
     }
+  };
+
+  const loginAsCreator = (creatorId: string) => {
+    const target = creators.find((c) => c.id === creatorId);
+    if (!target) return;
+    const userAcc: UserAccount = {
+      id: target.userId,
+      name: target.name,
+      email: target.email || `${target.artistName.toLowerCase().replace(/\s+/g, '')}@artistocean.com`,
+      isAdmin: false,
+      profileId: target.id,
+    };
+    setCurrentUser(userAcc);
+    setSelectedCreatorId(target.id);
+    setIsAdmin(false);
+    setCurrentView('profile');
+    showToast(`Logged in as ${target.artistName || target.name}`);
   };
 
   const toggleFeatureCreator = (creatorId: string) => {
@@ -1396,36 +1474,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       localStorage.clear();
       sessionStorage.clear();
-      localStorage.setItem('artistocean_all_user_data_deleted_v1', 'true');
+      localStorage.setItem('artistocean_delete_all_users_clean_slate_v6', 'true');
     } catch (e) {}
 
-    setCreators(INITIAL_CREATORS);
-    setCreations(INITIAL_CREATIONS);
-    setPosts(INITIAL_POSTS);
-    setSocialLinks(INITIAL_SOCIAL_LINKS);
-    setNetworks(INITIAL_NETWORKS);
-    setCircles(INITIAL_CIRCLES);
-    setVerifications(INITIAL_VERIFICATIONS);
-    setCurrentUser(DEFAULT_EXPLORER_USER);
-    setFollowedCreatorIds(DEFAULT_FOLLOWED_ARTISTS);
+    setCreators([]);
+    setCreations([]);
+    setPosts([]);
+    setSocialLinks([]);
+    setNetworks([]);
+    setCircles([]);
+    setVerifications([]);
+    setCurrentUser(null);
+    setFollowedCreatorIds([]);
     setJoinedCircleIds([]);
     setLikedPostIds([]);
     setLikedCreationIds([]);
     setBookmarkedPostIds([]);
-    setEvents(INITIAL_EVENTS);
+    setEvents([]);
     setAttendingEventIds([]);
     setSavedCreationIds([]);
-    setUserCollections(INITIAL_COLLECTIONS);
+    setUserCollections([]);
     setChatMessages([]);
     setIsChatOpen(false);
-    setSelectedCreatorId('creator-ashwini');
+    setSelectedCreatorId('');
     setSelectedCircleId(null);
     setSelectedCreation(null);
     setActiveModal(null);
-    setCurrentView('profile');
+    setCurrentView('landing');
     setIsAdmin(false);
 
-    showToast('🗑️ All user data deleted. Storage and state reset to clean baseline.');
+    showToast('🗑️ All users deleted! Database is completely empty. You can now recreate and test.');
   };
 
   const resetToDefaults = () => {
@@ -1457,6 +1535,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSelectedCreation,
         toastMessage,
         showToast,
+        returnToPreviousPage,
+        previousPageBeforeAuth,
         currentUser,
         activeProfile,
         switchUserPersona,
@@ -1515,6 +1595,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         getRegionalCirclesForCreator,
         resetToDefaults,
         deleteAllUserData,
+        loginAsCreator,
         isChatOpen,
         setIsChatOpen,
         activeConversationId,

@@ -1,11 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 
-export const OceanWavesCanvas: React.FC = () => {
-  const { currentUser } = useApp();
+export const OceanWavesCanvas: React.FC<{ className?: string; forceLightMode?: boolean }> = ({ className, forceLightMode }) => {
+  const { currentUser, currentView, isArtExplorer } = useApp();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const isLoggedOut = !currentUser;
-  const canvasBg = isLoggedOut ? '#ffffff' : '#0b0c0e';
+  const isLight = Boolean(forceLightMode || currentView === 'landing' || currentView === 'profile' || isArtExplorer || !currentUser);
+  const isLoggedOut = isLight;
+  const canvasBg = isLight ? '#ffffff' : '#0b0c0e';
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -202,7 +203,7 @@ export const OceanWavesCanvas: React.FC = () => {
     <canvas
       ref={canvasRef}
       style={{ backgroundColor: canvasBg }}
-      className="absolute inset-0 h-full w-full pointer-events-none opacity-80 transition-colors duration-300"
+      className={`absolute inset-0 h-full w-full pointer-events-none opacity-80 transition-colors duration-300 ${className || ''}`}
     />
   );
 };
