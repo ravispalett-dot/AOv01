@@ -16,9 +16,70 @@ import {
   ShieldCheck,
   UserCheck,
   Layers,
-  ChevronRight,
+  MapPin,
 } from 'lucide-react';
 import { getCreatorRegionalCircles } from '../utils/circleUtils';
+
+/**
+ * Extracts and formats geographic location & hierarchy level for any circle.
+ * Ensures the MapPin button has high-contrast, fully visible text across all views.
+ */
+export const getCircleGeoBadges = (circle: Circle): { location: string; level: string } => {
+  let location = '';
+  let level = '';
+
+  const rc = circle as any;
+  if (rc.hierarchyLevel === 'country' || rc.levelLabel === 'India (Default)') {
+    location = 'Pan-India';
+    level = 'National Network';
+  } else if (rc.hierarchyLevel === 'state' || rc.levelLabel === 'State Circle') {
+    level = 'State Circle';
+  } else if (rc.hierarchyLevel === 'district' || rc.levelLabel === 'District Circle') {
+    level = 'District Chapter';
+  }
+
+  if (!location && circle.name.includes('→')) {
+    const parts = circle.name.split('→');
+    const locCandidate = parts[0]?.trim();
+    if (locCandidate) {
+      location = locCandidate;
+    }
+  }
+
+  if (!location) {
+    const text = `${circle.name} ${circle.description || ''}`.toLowerCase();
+    if (text.includes('bangalore') || text.includes('bengaluru')) location = 'Bangalore';
+    else if (text.includes('mysuru') || text.includes('mysore')) location = 'Mysore';
+    else if (text.includes('mumbai') || text.includes('bombay')) location = 'Mumbai';
+    else if (text.includes('pune')) location = 'Pune';
+    else if (text.includes('mangaluru') || text.includes('udupi')) location = 'Mangalore';
+    else if (text.includes('karnataka')) location = 'Karnataka';
+    else if (text.includes('maharashtra')) location = 'Maharashtra';
+    else if (text.includes('tamil nadu') || text.includes('chennai')) location = 'Tamil Nadu';
+    else if (text.includes('kerala') || text.includes('kochi')) location = 'Kerala';
+    else if (text.includes('kolkata') || text.includes('bengal')) location = 'Kolkata';
+    else if (text.includes('delhi')) location = 'Delhi NCR';
+    else if (text.includes('rajasthan') || text.includes('jaipur')) location = 'Rajasthan';
+    else if (text.includes('india') || text.includes('national')) location = 'Pan-India';
+    else location = 'India';
+  }
+
+  if (!level) {
+    if (location === 'Pan-India' || location.toLowerCase() === 'india') {
+      level = 'National Network';
+    } else if (
+      ['Karnataka', 'Maharashtra', 'Tamil Nadu', 'Kerala', 'Rajasthan', 'Bengal'].some(
+        (s) => location.toLowerCase().includes(s.toLowerCase())
+      )
+    ) {
+      level = 'State Circle';
+    } else {
+      level = 'District Chapter';
+    }
+  }
+
+  return { location, level };
+};
 
 export const CirclesView: React.FC = () => {
   const {
@@ -71,6 +132,19 @@ export const CirclesView: React.FC = () => {
     return 'Ravi Shankar V.';
   }, [currentUser, activeProfile, creators]);
 
+  // Active user's disciplines selected during onboarding or added in profile
+  const userDisciplines = useMemo<CreativeCategory[]>(() => {
+    if (!activeArtist) return ['Visual Art', 'Music'];
+    const cats: CreativeCategory[] = [];
+    if (activeArtist.categories && Array.isArray(activeArtist.categories) && activeArtist.categories.length > 0) {
+      cats.push(...activeArtist.categories);
+    } else if (activeArtist.primaryCategory) {
+      cats.push(activeArtist.primaryCategory);
+    }
+    const unique = Array.from(new Set(cats.filter(Boolean)));
+    return unique.length > 0 ? unique : ['Visual Art'];
+  }, [activeArtist]);
+
   // Compute this artist's circles (preseeded regional circles and any joined/created circles)
   const artistRegionalCircles = activeArtist ? getCreatorRegionalCircles(activeArtist) : [];
   const artistOwnCircles = circles.filter(
@@ -86,11 +160,30 @@ export const CirclesView: React.FC = () => {
     ])
   );
 
-  // If a circle is actively selected, show Circle Detail View
-  const activeCircle = circles.find((c) => c.id === selectedCircleId);
+  // Combined list of circles for directory display:
+  // Shows ONLY circles belonging to disciplines selected in profile during onboarding or added in profile
+  const combinedCircles = useMemo(() => {
+    const map = new Map<string, Circle>();
+    // Artist regional circles first (e.g. Bangalore, Karnataka, India) for user's disciplines
+    for (const c of artistRegionalCircles) {
+      if (userDisciplines.includes(c.category)) {
+        map.set(c.id, c);
+      }
+    }
+    // Then preseeded context circles that match the user's selected/profile disciplines
+    for (const c of circles) {
+      if (userDisciplines.includes(c.category) && !map.has(c.id)) {
+        map.set(c.id, c);
+      }
+    }
+    return Array.from(map.values());
+  }, [artistRegionalCircles, circles, userDisciplines]);
 
-  // Filter circles
-  const filteredCircles = circles.filter(
+  // If a circle is actively selected, show Circle Detail View
+  const activeCircle = combinedCircles.find((c) => c.id === selectedCircleId);
+
+  // Filter circles: if category is 'All', show all userDisciplines circles; otherwise filter to selected discipline
+  const filteredCircles = combinedCircles.filter(
     (c) => selectedCategory === 'All' || c.category === selectedCategory
   );
 
@@ -123,7 +216,7 @@ export const CirclesView: React.FC = () => {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/60 to-slate-950/20" />
 
-          <div className="absolute top-6 left-4 sm:left-8 right-4 sm:right-8 flex items-center justify-between gap-3 flex-wrap">
+          <div className="absolute top-6 left-4 sm:left-8 z-10">
             <button
               onClick={() => setSelectedCircleId(null)}
               className="inline-flex items-center gap-2 rounded-xl bg-white/90 px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:bg-white transition-all hover:scale-[1.02] active:scale-[0.98]"
@@ -131,34 +224,30 @@ export const CirclesView: React.FC = () => {
               <ArrowLeft className="h-4 w-4" />
               <span>Back to all circles</span>
             </button>
-
-            {/* Breadcrumb text prefix with artist name */}
-            <nav className="flex items-center gap-1.5 text-xs text-white/90 bg-black/50 backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/20 shadow-sm" aria-label="Breadcrumb">
-              <button
-                type="button"
-                onClick={() => setCurrentView(currentUser ? 'home' : 'landing')}
-                className="text-white/80 hover:text-cyan-200 hover:underline transition-colors cursor-pointer"
-              >
-                Home
-              </button>
-              <ChevronRight className="h-3 w-3 text-white/50 shrink-0" />
-              <button
-                type="button"
-                onClick={() => setSelectedCircleId(null)}
-                className="text-cyan-200 hover:underline transition-colors cursor-pointer"
-              >
-                "{artistDisplayName}" Creative Circles
-              </button>
-              <ChevronRight className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
-              <span className="font-bold text-white truncate max-w-[240px]">{activeCircle.name}</span>
-            </nav>
           </div>
 
           <div className="absolute bottom-6 left-4 sm:left-8 right-4 sm:right-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-xs text-cyan-300 font-semibold uppercase tracking-wider mb-1">
-                <span>{activeCircle.category} Circle</span>
-                <span>·</span>
+              {/* Visual Geographic & Discipline Badging */}
+              <div className="flex items-center gap-2 flex-wrap mb-2">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950/90 border border-slate-700/80 px-3 py-1 text-xs font-bold text-white shadow-md backdrop-blur-md cursor-default"
+                >
+                  <MapPin className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                  <span className="text-white font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                    {getCircleGeoBadges(activeCircle).location}
+                  </span>
+                </button>
+                <span className="inline-flex items-center gap-1 rounded-lg bg-cyan-950/80 border border-cyan-500/40 px-2.5 py-1 text-xs font-semibold text-cyan-300 backdrop-blur-md">
+                  {getCircleGeoBadges(activeCircle).level}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg bg-white/20 border border-white/30 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-md">
+                  {activeCircle.category} Discipline
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-cyan-200 font-medium tracking-wide mb-1">
                 <span>Created by {activeCircle.creatorName}</span>
               </div>
               <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white">
@@ -356,29 +445,6 @@ export const CirclesView: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 py-10 transition-colors duration-300">
       <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-8">
-        {/* Breadcrumb text prefix with artist name: must read as "{artistDisplayName}" Creative Circles */}
-        <nav className="flex items-center gap-2 text-xs text-slate-500 font-medium" aria-label="Breadcrumb">
-          <button
-            type="button"
-            onClick={() => setCurrentView(currentUser ? 'home' : 'landing')}
-            className="text-slate-500 hover:text-cyan-700 hover:underline transition-colors cursor-pointer"
-          >
-            Home
-          </button>
-          <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-          <button
-            type="button"
-            onClick={() => setSelectedCircleId(null)}
-            className="text-slate-500 hover:text-cyan-700 hover:underline transition-colors cursor-pointer"
-          >
-            Circles
-          </button>
-          <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-          <span className="font-bold text-slate-900 bg-white border border-slate-200/90 shadow-2xs px-2.5 py-1 rounded-lg">
-            "{artistDisplayName}" Creative Circles
-          </span>
-        </nav>
-
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
           <div>
@@ -395,19 +461,25 @@ export const CirclesView: React.FC = () => {
               <Compass className="h-4 w-4 text-cyan-600" />
               <span>Preseeded Regional Networks</span>
             </div>
-            <button
-              onClick={() => setActiveModal('create-circle')}
-              className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-4 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Create Circle</span>
-            </button>
           </div>
         </div>
 
-        {/* Category Filters Bar */}
+        {/* Category Filters Bar: shows only disciplines selected in profile or added in profile */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-          {['All', 'Music', 'Visual Art', 'Photography', 'Writing', 'Theatre', 'Craft'].map((cat) => (
+          {userDisciplines.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('All')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all shadow-2xs ${
+                selectedCategory === 'All'
+                  ? 'bg-cyan-600 text-white shadow-xs'
+                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80'
+              }`}
+            >
+              All My Disciplines ({userDisciplines.length})
+            </button>
+          )}
+          {userDisciplines.map((cat) => (
             <button
               key={cat}
               type="button"
@@ -418,7 +490,7 @@ export const CirclesView: React.FC = () => {
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80'
               }`}
             >
-              {cat === 'All' ? 'All Disciplines' : cat}
+              {cat}
             </button>
           ))}
         </div>
@@ -427,21 +499,21 @@ export const CirclesView: React.FC = () => {
         {filteredCircles.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center space-y-3 shadow-xs">
             <Users className="mx-auto h-10 w-10 text-slate-400 mb-2" />
-            <h3 className="font-display font-bold text-slate-900 text-base">No creative circles yet</h3>
+            <h3 className="font-display font-bold text-slate-900 text-base">No creative circles in this discipline</h3>
             <p className="text-xs text-slate-600 max-w-sm mx-auto">
-              Circles gather artists by discipline and region. Create the first circle to connect with other creators!
+              Circles are preseeded regional collectives for verified creators across India.
             </p>
             <button
-              onClick={() => setActiveModal('create-circle')}
+              onClick={() => setSelectedCategory('All')}
               className="mt-3 inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-5 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95"
             >
-              <Sparkles className="h-4 w-4" />
-              <span>Create First Circle</span>
+              <span>View All My Disciplines</span>
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredCircles.map((circle) => {
+              const geo = getCircleGeoBadges(circle);
               return (
                 <div
                   key={circle.id}
@@ -449,21 +521,46 @@ export const CirclesView: React.FC = () => {
                 >
                   <div
                     onClick={() => setSelectedCircleId(circle.id)}
-                    className="cursor-pointer relative h-36 w-full overflow-hidden bg-slate-900"
+                    className="cursor-pointer relative h-40 w-full overflow-hidden bg-slate-900"
                   >
                     <img
                       src={circle.coverImage}
                       alt={circle.name}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/30 to-transparent" />
-                    <div className="absolute bottom-3 left-4 flex items-center gap-1.5 text-xs text-white font-semibold">
-                      <Users className="h-3.5 w-3.5 text-cyan-300" />
-                      <span>{circle.memberCount.toLocaleString()} creators</span>
-                    </div>
-                    <span className="absolute top-3 right-3 rounded-md bg-white/90 px-2 py-0.5 text-[10px] font-mono text-slate-800 backdrop-blur-sm shadow-2xs font-medium">
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-slate-950/20" />
+
+                    {/* Geographic Location Button on top left with MapPin (High-contrast, fully visible text) */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedCircleId(circle.id);
+                      }}
+                      className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-lg bg-slate-950/90 hover:bg-black border border-slate-700/80 px-2.5 py-1 text-xs font-bold text-white shadow-md backdrop-blur-md transition-all active:scale-95 z-10 cursor-pointer"
+                      title={`Location: ${geo.location} (${geo.level})`}
+                    >
+                      <MapPin className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                      <span className="text-white font-bold tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                        {geo.location}
+                      </span>
+                    </button>
+
+                    {/* Discipline Badge on top right */}
+                    <span className="absolute top-3 right-3 rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-900 backdrop-blur-md shadow-md border border-slate-200/80 z-10">
                       {circle.category}
                     </span>
+
+                    {/* Bottom overlay metadata: Member count + Region Level */}
+                    <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-white font-semibold z-10">
+                      <div className="flex items-center gap-1.5 drop-shadow-sm">
+                        <Users className="h-3.5 w-3.5 text-cyan-300" />
+                        <span>{circle.memberCount.toLocaleString()} creators</span>
+                      </div>
+                      <span className="rounded-md bg-cyan-950/80 border border-cyan-500/40 px-2 py-0.5 text-[10px] font-medium text-cyan-300 backdrop-blur-xs">
+                        {geo.level}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="p-5 flex-1 flex flex-col justify-between">

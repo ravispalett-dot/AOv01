@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { CreatorProfile, Creation, Post, ArtEvent, Circle, CreativeCategory } from '../types';
+import { CreatorProfile, Creation, Post, ArtEvent, Circle, CreativeCategory, UserType, ProfileType } from '../types';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import { MembershipSeal, VerifiedUserBadge } from './seals/MembershipSeal';
 import basicSealJpg from '../assets/seals/art-explorer-basic.jpg';
@@ -254,9 +254,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     'Cheff',
   ];
 
-  const currentDisciplines = (creator.categories && creator.categories.length > 0
-    ? creator.categories
-    : [creator.primaryCategory || 'Visual Art']) as CreativeCategory[];
+  const currentDisciplines = (liveCreator.categories && liveCreator.categories.length > 0
+    ? liveCreator.categories
+    : [liveCreator.primaryCategory || 'Visual Art']) as CreativeCategory[];
 
   const handleAddDiscipline = (discipline: CreativeCategory) => {
     if (currentDisciplines.includes(discipline)) {
@@ -287,7 +287,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   };
 
   // Regional circles for this explorer (can have multiple disciplines e.g. 3, 6, or 9 circles)
-  const explorerCircles = getRegionalCirclesForCreator(creator);
+  const explorerCircles = getRegionalCirclesForCreator(liveCreator);
   const filteredCircles = activeDisciplineFilter === 'all'
     ? explorerCircles
     : explorerCircles.filter((c) => c.category === activeDisciplineFilter);
@@ -385,44 +385,81 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const canEditCard1 = !isLoggedOut && (isOwnProfile || Boolean(currentUser?.isAdmin) || Boolean(currentUser));
 
   const [isEditingCard1, setIsEditingCard1] = useState(false);
-  const [editFormData, setEditFormData] = useState({
-    name: creator.name || '',
-    artistName: creator.artistName || creator.name || '',
-    bio: creator.bio || '',
-    gender: creator.gender || 'Female',
-    email: creator.email || '',
-    mobileNumber: creator.mobileNumber || '',
-    userType: creator.userType || 'Art Explorer',
-    profileType: creator.profileType || 'Individual',
-    locality: creator.locality || '',
-    district: creator.district || '',
-    state: creator.state || '',
-    country: creator.country || 'India',
+  const [editFormData, setEditFormData] = useState<{
+    name: string;
+    artistName: string;
+    bio: string;
+    gender: string;
+    email: string;
+    mobileNumber: string;
+    userType: UserType;
+    profileType: ProfileType;
+    locality: string;
+    district: string;
+    state: string;
+    country: string;
+    categories: CreativeCategory[];
+    primaryCategory: CreativeCategory;
+  }>({
+    name: liveCreator.name || '',
+    artistName: liveCreator.artistName || liveCreator.name || '',
+    bio: liveCreator.bio || '',
+    gender: liveCreator.gender || 'Female',
+    email: liveCreator.email || '',
+    mobileNumber: liveCreator.mobileNumber || '',
+    userType: liveCreator.userType || 'Art Explorer',
+    profileType: liveCreator.profileType || 'Individual',
+    locality: liveCreator.locality || '',
+    district: liveCreator.district || '',
+    state: liveCreator.state || '',
+    country: liveCreator.country || 'India',
+    categories: (liveCreator.categories && liveCreator.categories.length > 0
+      ? [...liveCreator.categories]
+      : [liveCreator.primaryCategory || 'Visual Art']) as CreativeCategory[],
+    primaryCategory: (liveCreator.primaryCategory || 'Visual Art') as CreativeCategory,
   });
 
   const handleStartEditCard1 = () => {
+    const existingCats = (liveCreator.categories && liveCreator.categories.length > 0
+      ? [...liveCreator.categories]
+      : [liveCreator.primaryCategory || 'Visual Art']) as CreativeCategory[];
     setEditFormData({
-      name: creator.name || '',
-      artistName: creator.artistName || creator.name || '',
-      bio: creator.bio || '',
-      gender: creator.gender || 'Female',
-      email: creator.email || '',
-      mobileNumber: creator.mobileNumber || '',
-      userType: creator.userType || 'Art Explorer',
-      profileType: creator.profileType || 'Individual',
-      locality: creator.locality || '',
-      district: creator.district || '',
-      state: creator.state || '',
-      country: creator.country || 'India',
+      name: liveCreator.name || '',
+      artistName: liveCreator.artistName || liveCreator.name || '',
+      bio: liveCreator.bio || '',
+      gender: liveCreator.gender || 'Female',
+      email: liveCreator.email || '',
+      mobileNumber: liveCreator.mobileNumber || '',
+      userType: liveCreator.userType || 'Art Explorer',
+      profileType: liveCreator.profileType || 'Individual',
+      locality: liveCreator.locality || '',
+      district: liveCreator.district || '',
+      state: liveCreator.state || '',
+      country: liveCreator.country || 'India',
+      categories: existingCats,
+      primaryCategory: (liveCreator.primaryCategory || existingCats[0] || 'Visual Art') as CreativeCategory,
     });
     setIsEditingCard1(true);
   };
 
   const handleSaveCard1Edits = (e: React.FormEvent) => {
     e.preventDefault();
-    updateCreatorProfile(creator.id, editFormData);
+    const isTargetExplorer = (editFormData.userType || liveCreator.userType) === 'Art Explorer';
+    const finalCategories = isTargetExplorer
+      ? (editFormData.categories && editFormData.categories.length > 0
+          ? editFormData.categories
+          : [editFormData.primaryCategory || 'Visual Art'])
+      : [liveCreator.primaryCategory || editFormData.categories?.[0] || 'Visual Art'];
+
+    const finalPrimaryCategory = finalCategories[0] || 'Visual Art';
+
+    updateCreatorProfile(creator.id, {
+      ...editFormData,
+      categories: finalCategories,
+      primaryCategory: finalPrimaryCategory,
+    });
     setIsEditingCard1(false);
-    showToast('✨ Profile and verified credentials updated successfully!');
+    showToast('✨ Profile details, credentials & art disciplines updated successfully!');
   };
 
   const scrollToWorkspace = () => {
@@ -874,22 +911,24 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     )}
                   </button>
 
-                  {/* Biography Quick Action Button */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveSecondaryTab('biography');
-                      setTimeout(() => {
-                        const el = document.getElementById('biography-section') || document.querySelector('nav');
-                        if (el) el.scrollIntoView({ behavior: 'smooth' });
-                      }, 100);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/90 hover:bg-indigo-100 px-3.5 py-2 text-xs font-bold text-indigo-900 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
-                    title="View Artist Biography"
-                  >
-                    <FileText className="h-3.5 w-3.5 text-indigo-700" />
-                    <span>Biography</span>
-                  </button>
+                  {/* Biography Quick Action Button (Hidden for user type 'Art Explorer', retained for other users) */}
+                  {!isExplorer && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSecondaryTab('biography');
+                        setTimeout(() => {
+                          const el = document.getElementById('biography-section') || document.querySelector('nav');
+                          if (el) el.scrollIntoView({ behavior: 'smooth' });
+                        }, 100);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/90 hover:bg-indigo-100 px-3.5 py-2 text-xs font-bold text-indigo-900 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
+                      title="View Artist Biography"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-indigo-700" />
+                      <span>Biography</span>
+                    </button>
+                  )}
 
                   <button
                     onClick={copyProfileLink}
@@ -971,11 +1010,15 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 label: 'My Profile',
                 icon: User,
               },
-              {
-                id: 'biography' as const,
-                label: 'Biography',
-                icon: FileText,
-              },
+              ...(!isExplorer
+                ? [
+                    {
+                      id: 'biography' as const,
+                      label: 'Biography',
+                      icon: FileText,
+                    },
+                  ]
+                : []),
             ].map((tab) => {
               const isActive = activeSecondaryTab === tab.id;
               const Icon = tab.icon;
@@ -1065,16 +1108,18 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   </div>
 
                   <div className="flex items-center gap-2.5">
-                    {/* + Add Additional Art Discipline Button */}
-                    <button
-                      type="button"
-                      onClick={() => setAddDisciplineModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-900 text-xs font-bold transition-all shadow-xs cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
-                      title="Add another Art Discipline to receive 3 new regional circles"
-                    >
-                      <Plus className="h-4 w-4 text-violet-700 stroke-[3]" />
-                      <span>+ Add Art Discipline</span>
-                    </button>
+                    {/* + Add Additional Art Discipline Button (Only for Art Explorer) */}
+                    {isExplorer && (
+                      <button
+                        type="button"
+                        onClick={() => setAddDisciplineModalOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-900 text-xs font-bold transition-all shadow-xs cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+                        title="Add another Art Discipline to receive 3 new regional circles"
+                      >
+                        <Plus className="h-4 w-4 text-violet-700 stroke-[3]" />
+                        <span>+ Add Art Discipline</span>
+                      </button>
+                    )}
 
                     <button
                       type="button"
@@ -4979,13 +5024,139 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </div>
 
                       <div>
-                        <label className="font-bold text-slate-700 block mb-1">Explorer Bio & Statement</label>
+                        <label className="font-bold text-slate-700 block mb-1">
+                          {editFormData.userType === 'Art Explorer' ? 'Explorer Bio & Statement' : 'Artist Bio & Statement'}
+                        </label>
                         <textarea
                           rows={2}
                           value={editFormData.bio}
                           onChange={(e) => setEditFormData({ ...editFormData, bio: e.target.value })}
                           className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-[#0078B8] resize-none"
                         />
+                      </div>
+
+                      {/* Art Disciplines Section (Only Art Explorer can add multiple disciplines) */}
+                      <div className="p-4 rounded-xl border border-cyan-200/90 bg-white/80 shadow-2xs space-y-3">
+                        <div className="flex items-center justify-between flex-wrap gap-2">
+                          <div className="flex items-center gap-2">
+                            <div className="p-1.5 rounded-lg bg-violet-100 text-violet-700">
+                              <Palette className="h-4 w-4" />
+                            </div>
+                            <div>
+                              <label className="font-bold text-slate-800 text-xs block">
+                                Art Disciplines {editFormData.userType === 'Art Explorer' ? '(Multiple Allowed for Art Explorer)' : '(Single Core Discipline)'}
+                              </label>
+                              <p className="text-[11px] text-slate-500">
+                                {editFormData.userType === 'Art Explorer'
+                                  ? 'Art Explorers can add and participate across multiple creative disciplines'
+                                  : 'Only user type "Art Explorer" can add multiple Art Disciplines. Professional Artists and Art Students maintain their verified discipline.'}
+                              </p>
+                            </div>
+                          </div>
+                          {editFormData.userType === 'Art Explorer' && (
+                            <span className="text-[10px] font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200 px-2.5 py-0.5 rounded-full">
+                              {editFormData.categories?.length || 1} Selected
+                            </span>
+                          )}
+                        </div>
+
+                        {editFormData.userType === 'Art Explorer' ? (
+                          <div className="space-y-3 pt-1">
+                            {/* Active Selected Disciplines Chips */}
+                            <div>
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
+                                Active Art Disciplines
+                              </span>
+                              <div className="flex flex-wrap gap-2">
+                                {(editFormData.categories || ['Visual Art']).map((cat) => (
+                                  <span
+                                    key={cat}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-violet-50 text-violet-800 border border-violet-200 text-xs font-semibold shadow-2xs"
+                                  >
+                                    <span>{cat}</span>
+                                    {(editFormData.categories || []).length > 1 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const updated = (editFormData.categories || []).filter((c) => c !== cat);
+                                          setEditFormData({
+                                            ...editFormData,
+                                            categories: updated,
+                                            primaryCategory: updated[0] || 'Visual Art',
+                                          });
+                                        }}
+                                        className="p-0.5 hover:bg-violet-200/80 rounded-md text-violet-600 hover:text-violet-900 transition-colors cursor-pointer"
+                                        title={`Remove ${cat}`}
+                                      >
+                                        <X className="h-3 w-3" />
+                                      </button>
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Available Cultural Disciplines to Add */}
+                            <div>
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
+                                + Click to Add More Art Disciplines
+                              </span>
+                              <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                                {ALL_CULTURAL_DISCIPLINES.map((discipline) => {
+                                  const isSelected = (editFormData.categories || []).includes(discipline);
+                                  return (
+                                    <button
+                                      key={discipline}
+                                      type="button"
+                                      disabled={isSelected}
+                                      onClick={() => {
+                                        const current = editFormData.categories || [];
+                                        if (!current.includes(discipline)) {
+                                          setEditFormData({
+                                            ...editFormData,
+                                            categories: [...current, discipline],
+                                          });
+                                        }
+                                      }}
+                                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+                                        isSelected
+                                          ? 'bg-slate-200/70 text-slate-400 border border-slate-300/50 cursor-not-allowed opacity-60'
+                                          : 'bg-white hover:bg-violet-100 hover:text-violet-900 text-slate-700 border border-slate-300 hover:border-violet-300 shadow-2xs cursor-pointer active:scale-95'
+                                      }`}
+                                    >
+                                      {isSelected ? (
+                                        <span>✓ {discipline}</span>
+                                      ) : (
+                                        <>
+                                          <Plus className="h-3 w-3 text-violet-600" />
+                                          <span>{discipline}</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          /* Non-Art Explorer View: Disciplines Locked to Single Verified Discipline */
+                          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <Lock className="h-4 w-4 text-slate-400 shrink-0" />
+                              <div>
+                                <span className="font-bold text-slate-800 block">
+                                  {creator.primaryCategory || 'Visual Art'}
+                                </span>
+                                <span className="text-[11px] text-slate-500">
+                                  Discipline is bound to verified artist credentials. Multi-discipline selection is exclusively available for Art Explorers.
+                                </span>
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-mono font-bold text-slate-400 bg-slate-200/60 px-2 py-0.5 rounded-full border border-slate-300">
+                              Single Discipline
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex items-center justify-end gap-2 pt-2 border-t border-cyan-200">
@@ -5193,7 +5364,22 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           </td>
                           {canEditCard1 && (
                             <td className="py-3 px-4 text-right">
-                              <span className="text-[10px] font-mono text-slate-400">Preferences</span>
+                              {isExplorer ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    handleStartEditCard1();
+                                    const el = document.getElementById('my-profile-edit-section');
+                                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-100 hover:bg-violet-200 text-violet-800 text-[11px] font-semibold transition-all cursor-pointer"
+                                >
+                                  <Plus className="h-3 w-3 text-violet-700" />
+                                  <span>Add / Edit</span>
+                                </button>
+                              ) : (
+                                <span className="text-[10px] font-mono text-slate-400">Single Discipline</span>
+                              )}
                             </td>
                           )}
                         </tr>
@@ -5348,9 +5534,24 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <span className="font-bold text-slate-500">Regional Location:</span>
                       <span className="text-slate-900">{[creator.locality, creator.district, creator.state, 'India'].filter(Boolean).join(', ')}</span>
                     </div>
-                    <div className="flex flex-wrap justify-between py-1 border-b border-slate-200/60">
+                    <div className="flex flex-wrap items-center justify-between py-1 border-b border-slate-200/60">
                       <span className="font-bold text-slate-500">Art Disciplines:</span>
-                      <span className="text-slate-900">{currentDisciplines.join(', ')}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-slate-900">{currentDisciplines.join(', ')}</span>
+                        {isExplorer && canEditCard1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleStartEditCard1();
+                              const el = document.getElementById('my-profile-edit-section');
+                              if (el) el.scrollIntoView({ behavior: 'smooth' });
+                            }}
+                            className="text-[11px] text-[#0078B8] font-bold hover:underline cursor-pointer"
+                          >
+                            (Edit Disciplines)
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <div className="flex flex-wrap justify-between py-1">
                       <span className="font-bold text-slate-500">Portrait Ratio:</span>
@@ -5533,8 +5734,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             </div>
           )}
 
-          {/* TAB 8: BIOGRAPHY PAGE (Art Student & Professional Artist & All Users) */}
-          {activeSecondaryTab === 'biography' && (
+          {/* TAB 8: BIOGRAPHY PAGE (Art Student & Professional Artist & Other Users, retained; hidden for Art Explorer) */}
+          {activeSecondaryTab === 'biography' && !isExplorer && (
             <div id="biography-section" className="space-y-8 animate-in fade-in duration-300">
               <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 lg:p-9 shadow-xs space-y-8">
                 {/* Header Banner */}
@@ -6356,8 +6557,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
         </div>
       )}
 
-      {/* Modal: Add Additional Art Discipline */}
-      {addDisciplineModalOpen && (
+      {/* Modal: Add Additional Art Discipline (Only for Art Explorer) */}
+      {addDisciplineModalOpen && isExplorer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">

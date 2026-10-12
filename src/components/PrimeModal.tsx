@@ -395,7 +395,7 @@ export const PrimeModal: React.FC = () => {
                     </li>
                     <li className="flex items-center gap-2">
                       <Check className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-                      <span className="font-semibold text-cyan-300">Create & lead Circles</span>
+                      <span className="font-semibold text-cyan-300">Access & connect in pre-seeded regional Circles</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <Check className="h-3.5 w-3.5 text-cyan-400 shrink-0" />

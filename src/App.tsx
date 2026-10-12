@@ -20,7 +20,6 @@ import { VerificationModal } from './components/VerificationModal';
 import { PrimeModal } from './components/PrimeModal';
 import { CreationModal } from './components/CreationModal';
 import { CreateCreationModal } from './components/CreateCreationModal';
-import { CreateCircleModal } from './components/CreateCircleModal';
 import { PostComposerModal } from './components/PostComposerModal';
 import { ShareProfileModal } from './components/ShareProfileModal';
 import { ChatModal } from './components/ChatModal';
@@ -80,7 +79,6 @@ const AppContent: React.FC = () => {
       <PrimeModal />
       <CreationModal />
       <CreateCreationModal />
-      <CreateCircleModal />
       <PostComposerModal />
       <ShareProfileModal />
       <ChatModal />

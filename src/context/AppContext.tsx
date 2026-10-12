@@ -273,7 +273,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const initialMap = new Map(INITIAL_CIRCLES.map((c) => [c.id, c]));
+          const updated = parsed.map((c: Circle) => {
+            const initial = initialMap.get(c.id);
+            if (initial) {
+              return { ...c, coverImage: initial.coverImage, description: initial.description, name: initial.name };
+            }
+            return c;
+          });
+          for (const initCircle of INITIAL_CIRCLES) {
+            if (!updated.some((c) => c.id === initCircle.id)) {
+              updated.push(initCircle);
+            }
+          }
+          return updated;
+        }
       } catch (e) {}
     }
     return INITIAL_CIRCLES;

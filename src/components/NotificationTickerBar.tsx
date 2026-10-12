@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { PushNotification } from '../types';
 import { INITIAL_PUSH_NOTIFICATIONS } from '../data/initialNotifications';
@@ -12,14 +12,9 @@ import {
   ExternalLink,
   X,
   Volume2,
-  CheckCircle2,
   Radio,
   Flame,
-  Globe,
-  ChevronDown,
-  Check,
 } from 'lucide-react';
-import { SUPPORTED_LANGUAGES } from '../translations/languages';
 
 export const NotificationTickerBar: React.FC = () => {
   const {
@@ -29,39 +24,12 @@ export const NotificationTickerBar: React.FC = () => {
     setSelectedCircleId,
     removePushNotification,
     clearAllPushNotifications,
-    currentLanguage,
-    setLanguage,
-    t,
   } = useApp();
 
   const [isPaused, setIsPaused] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [activeCycleIndex, setActiveCycleIndex] = useState(0);
   const [tickerSpeed, setTickerSpeed] = useState<'normal' | 'slow'>('normal');
-  const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
-  const langMenuRef = useRef<HTMLDivElement>(null);
-
-  // Active language option
-  const activeLang = useMemo(() => {
-    return (
-      SUPPORTED_LANGUAGES.find((l) => l.code === currentLanguage) ||
-      SUPPORTED_LANGUAGES[0]
-    );
-  }, [currentLanguage]);
-
-  // Click outside listener for language menu dropdown
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        langMenuRef.current &&
-        !langMenuRef.current.contains(event.target as Node)
-      ) {
-        setIsLanguageMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   // Formatted date strictly matching the reference format: "Sunday, 27 September 2026"
   const formattedDate = useMemo(() => {
@@ -260,110 +228,6 @@ export const NotificationTickerBar: React.FC = () => {
               <span>Speed:</span>
               <span className="text-cyan-700 font-extrabold">{tickerSpeed === 'normal' ? 'Gentle' : '0.5x'}</span>
             </button>
-
-            {/* Language Selection Button (Moved to Header Notification Marquee next to Marquee speed controllers) */}
-            <div className="relative" ref={langMenuRef}>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsLanguageMenuOpen(!isLanguageMenuOpen);
-                }}
-                className="flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:text-cyan-800 bg-white hover:bg-cyan-50/80 border border-slate-200 rounded transition-colors shadow-2xs cursor-pointer"
-                title={`Language / ಭಾಷೆ: ${activeLang.nativeName} (${activeLang.name})`}
-                aria-label="Change Language"
-                aria-expanded={isLanguageMenuOpen}
-              >
-                <Globe className="h-3 w-3 text-cyan-600 shrink-0" />
-                <span className="text-xs leading-none">{activeLang.flag}</span>
-                <span className="hidden sm:inline text-[11px] font-medium">{activeLang.nativeName}</span>
-                <span className="sm:hidden font-mono text-[10px] uppercase font-bold text-cyan-700">
-                  {activeLang.code}
-                </span>
-                <ChevronDown
-                  className={`h-2.5 w-2.5 text-slate-400 transition-transform duration-200 ${
-                    isLanguageMenuOpen ? 'rotate-180 text-cyan-600' : ''
-                  }`}
-                />
-              </button>
-
-              {/* Language Dropdown Menu */}
-              {isLanguageMenuOpen && (
-                <div
-                  className="absolute right-0 top-full mt-1.5 w-72 sm:w-80 rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl shadow-slate-300/60 p-2 z-50 animate-in fade-in zoom-in-95 duration-150"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {/* Header */}
-                  <div className="px-3 py-2 border-b border-slate-100 mb-1 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Globe className="h-4 w-4 text-cyan-600" />
-                      <div>
-                        <h4 className="text-xs font-bold leading-tight text-slate-900">
-                          {t('lang_selector_title')}
-                        </h4>
-                        <p className="text-[10px] text-slate-500">
-                          Regional Indian & Global Communities
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-50 text-cyan-700 font-bold border border-cyan-200">
-                      {SUPPORTED_LANGUAGES.length}
-                    </span>
-                  </div>
-
-                  {/* Languages List */}
-                  <div className="space-y-1 max-h-72 overflow-y-auto pr-0.5 scrollbar-thin">
-                    {SUPPORTED_LANGUAGES.map((lang) => {
-                      const isSelected = lang.code === currentLanguage;
-                      return (
-                        <button
-                          key={lang.code}
-                          type="button"
-                          onClick={() => {
-                            setLanguage(lang.code);
-                            setIsLanguageMenuOpen(false);
-                          }}
-                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-cyan-50 border border-cyan-200 text-cyan-950 font-semibold'
-                              : 'hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-transparent'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="text-base shrink-0 leading-none">{lang.flag}</span>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-bold">{lang.nativeName}</span>
-                                <span
-                                  className={`text-[10px] ${
-                                    isSelected ? 'opacity-90' : 'text-slate-400'
-                                  }`}
-                                >
-                                  ({lang.name})
-                                </span>
-                              </div>
-                              <span
-                                className={`text-[10px] block mt-0.5 ${
-                                  isSelected ? 'text-cyan-700 font-semibold' : 'text-slate-500'
-                                }`}
-                              >
-                                {lang.region}
-                              </span>
-                            </div>
-                          </div>
-
-                          {isSelected && (
-                            <div className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500 text-neutral-950 shrink-0">
-                              <Check className="h-3 w-3 stroke-[3]" />
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
 
             {/* Previous Notification Button */}
             <button

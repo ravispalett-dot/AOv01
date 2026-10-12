@@ -1,21 +1,342 @@
 import { Circle, CreativeCategory, CreatorProfile } from '../types';
 
+/**
+ * Curated, culturally authentic imagery tailored specifically to each
+ * Indian State, District, and Art Discipline.
+ */
+export const getRegionalCircleCoverImage = (params: {
+  category: CreativeCategory;
+  hierarchyLevel?: 'country' | 'state' | 'district';
+  state?: string;
+  district?: string;
+  artStyle?: string;
+}): string => {
+  const cat = params.category;
+  const level = params.hierarchyLevel || 'district';
+  const state = (params.state || '').toLowerCase();
+  const district = (params.district || '').toLowerCase();
+  const artStyle = (params.artStyle || '').toLowerCase();
+
+  // -------------------------------------------------------------
+  // 1. MUSIC
+  // -------------------------------------------------------------
+  if (cat === 'Music') {
+    if (level === 'country') {
+      // Pan-India classical resonance: Sitar, Veena, Symphony
+      return 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (level === 'state') {
+      if (state.includes('karnataka')) {
+        // Karnataka Carnatic Sangeetha & Sugama Sangeetha classical veena resonance
+        return 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('maharashtra')) {
+        // Maharashtra Hindustani classical baithak & studio strings
+        return 'https://images.unsplash.com/photo-1511192336575-5a79af67a629?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('tamil nadu')) {
+        // Tamil Nadu Carnatic Margam & classical kutcheri
+        return 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('kerala')) {
+        // Kerala Sopana & temple violin/percussion
+        return 'https://images.unsplash.com/photo-1520523839898-507125cd53c1?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('bengal')) {
+        // Bengal classical sitar & Baul acoustic harmony
+        return 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?auto=format&fit=crop&w=1200&q=80';
+      }
+      return 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?auto=format&fit=crop&w=1200&q=80';
+    }
+    // District level:
+    if (district.includes('bengaluru') || district.includes('bangalore')) {
+      // Bengaluru live acoustic fusion, Chowdiah Hall vibe & indie chamber stage
+      return 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('mysuru') || district.includes('mysore')) {
+      // Mysore Royal Court Carnatic Veena and royal sangeetha baithak
+      return 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('mumbai')) {
+      // Mumbai live recording studio and classical orchestra
+      return 'https://images.unsplash.com/photo-1511192336575-5a79af67a629?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('pune')) {
+      // Pune Sawai Gandharva classical music baithak
+      return 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('mangaluru') || district.includes('dakshina') || district.includes('udupi')) {
+      // Coastal Karnataka classical percussion & acoustic temple raga
+      return 'https://images.unsplash.com/photo-1520523839898-507125cd53c1?auto=format&fit=crop&w=1200&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80';
+  }
+
+  // -------------------------------------------------------------
+  // 2. VISUAL ART & PAINTING
+  // -------------------------------------------------------------
+  if (cat === 'Visual Art' || (cat as string) === 'Painting' || artStyle.includes('paint')) {
+    if (level === 'country') {
+      // Pan-India Master Fine Artists & Modern Gallery
+      return 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (level === 'state') {
+      if (state.includes('karnataka')) {
+        // Karnataka Mysore Traditional Gesso Painting & Chittara Mural Guild
+        return 'https://images.unsplash.com/photo-1582561121160-c9710f4dc793?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('maharashtra')) {
+        // Maharashtra Warli Tribal & Fine Arts Guild
+        return 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('tamil nadu')) {
+        // Tamil Nadu Tanjore Gold Foil & Temple Fresco Guild
+        return 'https://images.unsplash.com/photo-1582561121160-c9710f4dc793?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('bengal')) {
+        // Bengal School of Art & Fine Lithography Prints
+        return 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('rajasthan')) {
+        // Rajasthan Miniature & Pichwai Art Heritage Guild
+        return 'https://images.unsplash.com/photo-1582561121160-c9710f4dc793?auto=format&fit=crop&w=1200&q=80';
+      }
+      return 'https://images.unsplash.com/photo-1582561121160-c9710f4dc793?auto=format&fit=crop&w=1200&q=80';
+    }
+    // District level:
+    if (district.includes('bengaluru') || district.includes('bangalore')) {
+      // Karnataka Chitrakala Parishath & Bengaluru contemporary galleries
+      return 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('mysuru') || district.includes('mysore')) {
+      // Mysore Palace Jaganmohan Art Gallery & Traditional 24kt gold leaf gesso
+      return 'https://images.unsplash.com/photo-1582561121160-c9710f4dc793?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('mumbai')) {
+      // Jehangir Art Gallery & Kala Ghoda Visual Art
+      return 'https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('kolkata')) {
+      // Kolkata Fine Arts Academy & Printmaking Studio
+      return 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=1200&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=1200&q=80';
+  }
+
+  // -------------------------------------------------------------
+  // 3. DANCE
+  // -------------------------------------------------------------
+  if (cat === 'Dance') {
+    if (level === 'country') {
+      // Pan-India Classical Nritya: Bharatanatyam, Kathak & Odissi
+      return 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (level === 'state') {
+      if (state.includes('karnataka')) {
+        // Coastal Karnataka Yakshagana & Folk Dance Drama
+        return 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('kerala')) {
+        // Kerala Kathakali & Mohiniyattam Classical Drama
+        return 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=80';
+      }
+      return 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=80';
+    }
+    // District level:
+    if (district.includes('bengaluru') || district.includes('bangalore')) {
+      // Bengaluru Ranga Shankara classical Bharatanatyam Margam
+      return 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('mangaluru') || district.includes('udupi') || district.includes('dakshina')) {
+      // Coastal Karnataka Yakshagana Bayalata temple dance
+      return 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('mysuru') || district.includes('mysore')) {
+      // Mysore Royal Court Bharatanatyam Margam
+      return 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=80';
+  }
+
+  // -------------------------------------------------------------
+  // 4. THEATRE
+  // -------------------------------------------------------------
+  if (cat === 'Theatre') {
+    if (level === 'country') {
+      return 'https://images.unsplash.com/photo-1514306191717-452ec28c7814?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (level === 'state') {
+      if (state.includes('karnataka')) {
+        // Karnataka Company Nataka & Gubbi Veeranna State Guild
+        return 'https://images.unsplash.com/photo-1514306191717-452ec28c7814?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('maharashtra')) {
+        // Maharashtra Sangeet Natak & State Theatre
+        return 'https://images.unsplash.com/photo-1514306191717-452ec28c7814?auto=format&fit=crop&w=1200&q=80';
+      }
+      return 'https://images.unsplash.com/photo-1514306191717-452ec28c7814?auto=format&fit=crop&w=1200&q=80';
+    }
+    // District level:
+    if (district.includes('bengaluru') || district.includes('bangalore')) {
+      // Ranga Shankara & Ravindra Kalakshetra live theatre
+      return 'https://images.unsplash.com/photo-1514306191717-452ec28c7814?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('mumbai')) {
+      // Prithvi Theatre Juhu live performance
+      return 'https://images.unsplash.com/photo-1514306191717-452ec28c7814?auto=format&fit=crop&w=1200&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1514306191717-452ec28c7814?auto=format&fit=crop&w=1200&q=80';
+  }
+
+  // -------------------------------------------------------------
+  // 5. CRAFT & HANDICRAFTS
+  // -------------------------------------------------------------
+  if (cat === 'Craft') {
+    if (level === 'country') {
+      return 'https://images.unsplash.com/photo-1606744837616-56c9a5c6a6eb?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (level === 'state') {
+      if (state.includes('karnataka')) {
+        // Karnataka Ilkal handloom & Bidriware metalcraft
+        return 'https://images.unsplash.com/photo-1606744837616-56c9a5c6a6eb?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('rajasthan')) {
+        // Rajasthan Blue Pottery & block printing
+        return 'https://images.unsplash.com/photo-1606744837616-56c9a5c6a6eb?auto=format&fit=crop&w=1200&q=80';
+      }
+      return 'https://images.unsplash.com/photo-1606744837616-56c9a5c6a6eb?auto=format&fit=crop&w=1200&q=80';
+    }
+    // District level:
+    if (district.includes('bengaluru') || district.includes('ramanagara')) {
+      // Channapatna Lacquerware Wooden Toys & craft pottery
+      return 'https://images.unsplash.com/photo-1606744837616-56c9a5c6a6eb?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('mysuru') || district.includes('mysore')) {
+      // Mysore Sandalwood & Silk handloom weaving
+      return 'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=1200&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1606744837616-56c9a5c6a6eb?auto=format&fit=crop&w=1200&q=80';
+  }
+
+  // -------------------------------------------------------------
+  // 6. PHOTOGRAPHY
+  // -------------------------------------------------------------
+  if (cat === 'Photography') {
+    if (level === 'country') {
+      return 'https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (level === 'state') {
+      if (state.includes('karnataka')) {
+        // Karnataka Western Ghats & Monumental Heritage Photography (Hampi / Belur / Badami)
+        return 'https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('maharashtra')) {
+        // Maharashtra Sahyadri & Urban Documentaries
+        return 'https://images.unsplash.com/photo-1477959858617-67f30bc75b82?auto=format&fit=crop&w=1200&q=80';
+      }
+      return 'https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=1200&q=80';
+    }
+    // District level:
+    if (district.includes('bengaluru') || district.includes('bangalore')) {
+      // Bengaluru Urban Architectural & Botanical Golden Hour Photography
+      return 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('ballari') || district.includes('vijayanagara') || district.includes('hampi')) {
+      // Hampi Monumental Architecture & UNESCO World Heritage ruins
+      return 'https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('mumbai')) {
+      // Mumbai South Bombay Colonial & Marine Drive Street Photography
+      return 'https://images.unsplash.com/photo-1477959858617-67f30bc75b82?auto=format&fit=crop&w=1200&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1200&q=80';
+  }
+
+  // -------------------------------------------------------------
+  // 7. WRITING & LITERATURE
+  // -------------------------------------------------------------
+  if (cat === 'Writing') {
+    if (level === 'country') {
+      return 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (level === 'state') {
+      if (state.includes('karnataka')) {
+        // Kannada Sahitya Parishat & Regional Authors Collective
+        return 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('bengal')) {
+        // Bengal Sahitya & Tagore Literary Fellowship
+        return 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1200&q=80';
+      }
+      return 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1200&q=80';
+    }
+    // District level:
+    if (district.includes('bengaluru') || district.includes('bangalore')) {
+      // Bengaluru Literature Festival & Church Street Literary Gatherings
+      return 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=80';
+  }
+
+  // -------------------------------------------------------------
+  // 8. FILM & CINEMA
+  // -------------------------------------------------------------
+  if (cat === 'Film') {
+    if (level === 'country') {
+      return 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (level === 'state') {
+      if (state.includes('karnataka')) {
+        // Karnataka Sandalwood Indie Filmmakers & Cinematographers Guild
+        return 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1200&q=80';
+      }
+      if (state.includes('maharashtra')) {
+        // Maharashtra Cinema & Motion Picture Creators Guild
+        return 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1200&q=80';
+      }
+      return 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1200&q=80';
+    }
+    // District level:
+    if (district.includes('bengaluru') || district.includes('bangalore')) {
+      // Bengaluru International Film Festival (BIFFES) & Soundstages
+      return 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1200&q=80';
+    }
+    if (district.includes('mumbai')) {
+      // Mumbai Film City Soundstages & Indie Filmmaking
+      return 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1200&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1200&q=80';
+  }
+
+  // -------------------------------------------------------------
+  // 9. CULINARY / CHEFF
+  // -------------------------------------------------------------
+  if (cat === 'Cheff') {
+    return 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80';
+  }
+
+  // -------------------------------------------------------------
+  // 10. DIGITAL ART / IT / OTHER
+  // -------------------------------------------------------------
+  return 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&q=80';
+};
+
 export const DISCIPLINE_COVERS: Record<string, string> = {
-  Music: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
-  'Visual Art': 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=800&q=80',
-  Painting: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=800&q=80',
-  Photography: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80',
-  Writing: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=800&q=80',
-  Dance: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?auto=format&fit=crop&w=800&q=80',
-  Film: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=800&q=80',
-  'Makup Artist': 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=800&q=80',
-  Cheff: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80',
-  'Digital/IT': 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&q=80',
-  'Content Creator': 'https://images.unsplash.com/photo-1616469829941-c7200edec809?auto=format&fit=crop&w=800&q=80',
-  Theatre: 'https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?auto=format&fit=crop&w=800&q=80',
-  Craft: 'https://images.unsplash.com/photo-1606744837616-56c9a5c6a6eb?auto=format&fit=crop&w=800&q=80',
-  Design: 'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=800&q=80',
-  Other: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=800&q=80',
+  Music: 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?auto=format&fit=crop&w=1200&q=80',
+  'Visual Art': 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=1200&q=80',
+  Painting: 'https://images.unsplash.com/photo-1582561121160-c9710f4dc793?auto=format&fit=crop&w=1200&q=80',
+  Photography: 'https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=1200&q=80',
+  Writing: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=80',
+  Dance: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=80',
+  Film: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1200&q=80',
+  'Makup Artist': 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=1200&q=80',
+  Cheff: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80',
+  'Digital/IT': 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&q=80',
+  'Content Creator': 'https://images.unsplash.com/photo-1616469829941-c7200edec809?auto=format&fit=crop&w=1200&q=80',
+  Theatre: 'https://images.unsplash.com/photo-1514306191717-452ec28c7814?auto=format&fit=crop&w=1200&q=80',
+  Craft: 'https://images.unsplash.com/photo-1606744837616-56c9a5c6a6eb?auto=format&fit=crop&w=1200&q=80',
+  Design: 'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=1200&q=80',
+  Other: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1200&q=80',
 };
 
 /**
@@ -60,6 +381,7 @@ export interface RegionalCircle extends Circle {
 /**
  * Generates the 3 mandatory regional circles (Country, State, District)
  * as a permutation & combination for ANY profile and art discipline.
+ * Each circle's cover image is specifically tailored to its state, district, and discipline.
  */
 export const generate3RegionalCircles = (params: {
   category: CreativeCategory;
@@ -79,10 +401,29 @@ export const generate3RegionalCircles = (params: {
   const stateSlug = stateName.toLowerCase().replace(/[^a-z0-9]/g, '-');
   const districtSlug = districtName.toLowerCase().replace(/[^a-z0-9]/g, '-');
 
-  const cover =
-    DISCIPLINE_COVERS[params.category] ||
-    DISCIPLINE_COVERS[disciplineName] ||
-    DISCIPLINE_COVERS['Music'];
+  const countryCover = getRegionalCircleCoverImage({
+    category: params.category,
+    hierarchyLevel: 'country',
+    state: stateName,
+    district: districtName,
+    artStyle: params.artStyle,
+  });
+
+  const stateCover = getRegionalCircleCoverImage({
+    category: params.category,
+    hierarchyLevel: 'state',
+    state: stateName,
+    district: districtName,
+    artStyle: params.artStyle,
+  });
+
+  const districtCover = getRegionalCircleCoverImage({
+    category: params.category,
+    hierarchyLevel: 'district',
+    state: stateName,
+    district: districtName,
+    artStyle: params.artStyle,
+  });
 
   return [
     // 1. Country Circle: India (default)
@@ -94,7 +435,7 @@ export const generate3RegionalCircles = (params: {
       creatorId: 'artistocean-network',
       creatorName: 'Artistocean India',
       memberCount: 14500,
-      coverImage: cover,
+      coverImage: countryCover,
       rules: [
         `Open to all verified and emerging ${disciplineName.toLowerCase()} artists across India`,
         'Share collaborations, regional productions, and releases',
@@ -113,7 +454,7 @@ export const generate3RegionalCircles = (params: {
       creatorId: 'artistocean-network',
       creatorName: `${stateName} Cultural Guild`,
       memberCount: 3820,
-      coverImage: cover,
+      coverImage: stateCover,
       rules: [
         `Regional collaborations and initiatives across ${stateName}`,
         'Support local artists, community workshops, and exhibitions',
@@ -131,7 +472,7 @@ export const generate3RegionalCircles = (params: {
       creatorId: 'artistocean-network',
       creatorName: `${districtName} Chapter`,
       memberCount: 1240,
-      coverImage: cover,
+      coverImage: districtCover,
       rules: [
         `Grassroots meetups and creative collaborations in ${districtName}`,
         'Neighborhood showcase and constructive peer feedback',

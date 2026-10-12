@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreativeCategory } from '../types';
+import { DISCIPLINE_COVERS } from '../utils/circleUtils';
 import { X, Users, Sparkles } from 'lucide-react';
 
 export const CreateCircleModal: React.FC = () => {
@@ -9,9 +10,7 @@ export const CreateCircleModal: React.FC = () => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<CreativeCategory>('Music');
-  const [coverImage, setCoverImage] = useState(
-    'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80'
-  );
+  const [coverImage, setCoverImage] = useState(DISCIPLINE_COVERS['Music']);
 
   if (activeModal !== 'create-circle') return null;
 
@@ -77,7 +76,13 @@ export const CreateCircleModal: React.FC = () => {
             </label>
             <select
               value={category}
-              onChange={(e) => setCategory(e.target.value as any)}
+              onChange={(e) => {
+                const newCat = e.target.value as CreativeCategory;
+                setCategory(newCat);
+                if (DISCIPLINE_COVERS[newCat]) {
+                  setCoverImage(DISCIPLINE_COVERS[newCat]);
+                }
+              }}
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 focus:border-cyan-500 focus:bg-white focus:outline-none transition-colors"
             >
               <option value="Music">Music</option>

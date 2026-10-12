@@ -370,11 +370,11 @@ export const ChatModal: React.FC = () => {
                 </button>
                 <button
                   onClick={() =>
-                    sendSuggestedPrompt('How do I create and lead an artistic Circle?')
+                    sendSuggestedPrompt('How do pre-seeded regional Circles work for my discipline?')
                   }
                   className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 whitespace-nowrap"
                 >
-                  Creating Circles
+                  Regional Circles
                 </button>
               </>
             ) : (
