@@ -16,6 +16,7 @@ import {
   ProfileType,
   ArtEvent,
   ArtCollection,
+  PushNotification,
 } from '../types';
 import {
   INITIAL_CREATORS,
@@ -32,6 +33,7 @@ import {
 } from '../data/initialData';
 import { INITIAL_EVENTS } from '../data/initialEvents';
 import { INITIAL_COLLECTIONS } from '../data/initialCollections';
+import { INITIAL_PUSH_NOTIFICATIONS } from '../data/initialNotifications';
 import { getTranslation, SUPPORTED_LANGUAGES } from '../translations/languages';
 import {
   generate3RegionalCircles,
@@ -193,6 +195,12 @@ interface AppContextType {
   currentLanguage: string;
   setLanguage: (langCode: string) => void;
   t: (key: string) => string;
+
+  // Push Notifications (Header running menu ticker)
+  pushNotifications: PushNotification[];
+  addPushNotification: (notification: Omit<PushNotification, 'id' | 'timestamp'>) => void;
+  removePushNotification: (id: string) => void;
+  clearAllPushNotifications: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -375,6 +383,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [wallSearchQuery, setWallSearchQuery] = useState<string>('');
+
+  // Push Notifications state (prioritizing recent pushes)
+  const [pushNotifications, setPushNotifications] = useState<PushNotification[]>(() => {
+    const saved = localStorage.getItem('artistocean_push_notifications');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {}
+    }
+    return INITIAL_PUSH_NOTIFICATIONS;
+  });
+
+  const addPushNotification = (notif: Omit<PushNotification, 'id' | 'timestamp'>) => {
+    const newNotif: PushNotification = {
+      ...notif,
+      id: `push-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: 'Just now',
+      isPriority: notif.isPriority ?? true,
+    };
+    setPushNotifications((prev) => {
+      const updated = [newNotif, ...prev.filter((n) => n.message !== notif.message)];
+      try {
+        localStorage.setItem('artistocean_push_notifications', JSON.stringify(updated.slice(0, 30)));
+      } catch (e) {}
+      return updated;
+    });
+  };
+
+  const removePushNotification = (id: string) => {
+    setPushNotifications((prev) => {
+      const updated = prev.filter((n) => n.id !== id);
+      try {
+        localStorage.setItem('artistocean_push_notifications', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+  };
+
+  const clearAllPushNotifications = () => {
+    setPushNotifications([]);
+    try {
+      localStorage.removeItem('artistocean_push_notifications');
+    } catch (e) {}
+  };
 
   // Store page/view state before onboarding or login was triggered
   const [previousPageBeforeAuth, setPreviousPageBeforeAuth] = useState<{
@@ -631,6 +684,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setPosts([newPost, ...posts]);
+    const authorName = activeProfile?.artistName || activeProfile?.name || currentUser?.name || 'Artist';
+    addPushNotification({
+      title: 'New Community Post',
+      message: `${authorName}: "${text.slice(0, 75)}${text.length > 75 ? '...' : ''}"`,
+      type: 'post',
+      isPriority: true,
+      linkView: 'home',
+      category: 'Feed',
+    });
     showToast('Post published to your feed and profile');
   };
 
@@ -673,6 +735,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setCreations([newCreation, ...creations]);
+
+    const creatorName = activeProfile?.artistName || activeProfile?.name || 'Artist';
+    addPushNotification({
+      title: 'New Artwork Published',
+      message: `${creatorName} released "${newCreation.title}" in ${newCreation.category}`,
+      type: 'creation',
+      isPriority: true,
+      linkView: 'profile',
+      targetId: activeProfile?.id,
+      category: newCreation.category,
+    });
 
     // Update creator creation stats
     if (activeProfile) {
@@ -805,6 +878,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setCircles([newCircle, ...circles]);
     setJoinedCircleIds([...joinedCircleIds, newCircle.id]);
+    addPushNotification({
+      title: 'New Creative Circle Founded',
+      message: `${creatorName} founded "${data.name}" in ${data.category}`,
+      type: 'circle',
+      isPriority: true,
+      linkView: 'circles',
+      category: data.category,
+    });
     showToast(`Circle "${data.name}" created!`);
     return newCircle;
   };
@@ -1610,6 +1691,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         currentLanguage,
         setLanguage,
         t,
+        pushNotifications,
+        addPushNotification,
+        removePushNotification,
+        clearAllPushNotifications,
       }}
     >
       {children}

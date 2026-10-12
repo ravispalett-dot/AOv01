@@ -51,12 +51,18 @@ export const DiscoverView: React.FC = () => {
     switchUserPersona,
   } = useApp();
 
-  const isLightMode = !currentUser || isArtExplorer;
+  // Standardize Artist Explorer page to always be in lighter theme across all types of users
+  const isLightMode = true;
+
+  // STRICT RESTRICTION: Explore Artists Page strictly restricts all other user types to ONLY show "Professional Artists"
+  const professionalArtists = useMemo(() => {
+    return creators.filter((c) => c.userType === 'Professional Artist');
+  }, [creators]);
 
   // Search & Filters State directly mapped to Onboarding data
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CreativeCategory | 'All'>('All');
-  const [selectedUserType, setSelectedUserType] = useState<UserType | 'All'>('All');
+  const [selectedUserType, setSelectedUserType] = useState<UserType | 'All'>('Professional Artist');
   const [selectedProfileType, setSelectedProfileType] = useState<ProfileType | 'All'>('All');
   const [selectedGender, setSelectedGender] = useState<string>('All');
   const [selectedState, setSelectedState] = useState<string>('All States');
@@ -110,11 +116,11 @@ export const DiscoverView: React.FC = () => {
     showToast(`Filtering for ${userLocality}, ${userState}`);
   };
 
-  // Reset all filters
+  // Reset all filters (strictly maintains Professional Artist restriction)
   const resetAllFilters = () => {
     setSearchQuery('');
     setSelectedCategory('All');
-    setSelectedUserType('All');
+    setSelectedUserType('Professional Artist');
     setSelectedProfileType('All');
     setSelectedGender('All');
     setSelectedState('All States');
@@ -128,7 +134,6 @@ export const DiscoverView: React.FC = () => {
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
     selectedCategory !== 'All' ||
-    selectedUserType !== 'All' ||
     selectedProfileType !== 'All' ||
     selectedGender !== 'All' ||
     selectedState !== 'All States' ||
@@ -139,7 +144,6 @@ export const DiscoverView: React.FC = () => {
   const activeFilterCount = [
     searchQuery.trim() !== '',
     selectedCategory !== 'All',
-    selectedUserType !== 'All',
     selectedProfileType !== 'All',
     selectedGender !== 'All',
     selectedState !== 'All States',
@@ -153,6 +157,12 @@ export const DiscoverView: React.FC = () => {
     const cleanQ = searchQuery.trim().toLowerCase();
 
     const result = creators.filter((c) => {
+      // 0. STRICT RESTRICTION: Explore Artists page strictly restricts other user types (Art Student, Art Explorer, etc.)
+      // MUST ONLY show User cards of "Professional Artists".
+      if (c.userType !== 'Professional Artist') {
+        return false;
+      }
+
       // 1. Omnisearch across onboarding text fields
       if (cleanQ) {
         const matchesName = c.name.toLowerCase().includes(cleanQ);
@@ -388,7 +398,7 @@ export const DiscoverView: React.FC = () => {
                   : 'text-neutral-500'
               }`}
             >
-              {creators.length}
+              {professionalArtists.length}
             </span>
           </button>
 
@@ -396,7 +406,7 @@ export const DiscoverView: React.FC = () => {
           {ART_DISCIPLINES.map((disc) => {
             const Icon = disc.icon;
             const isSelected = selectedCategory === disc.category;
-            const count = creators.filter(
+            const count = professionalArtists.filter(
               (c) =>
                 c.primaryCategory === disc.category ||
                 (c.categories && c.categories.includes(disc.category))
@@ -450,85 +460,32 @@ export const DiscoverView: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Creative Persona (from Onboarding USER_TYPES) */}
-      <div className="space-y-1 pt-2.5 border-t border-inherit">
+      {/* 3. Creative Persona: Strictly Restricted to Professional Artists */}
+      <div className="space-y-1.5 pt-2.5 border-t border-inherit">
         <label className={`text-[11px] font-bold uppercase tracking-wider flex items-center justify-between ${
           isLightMode ? 'text-slate-600' : 'text-neutral-400'
         }`}>
           <span className="flex items-center gap-1.5">
-            <User className={`h-3 w-3 ${isLightMode ? 'text-cyan-700' : 'text-cyan-400'}`} />
-            <span>User Role (Onboarding)</span>
+            <Award className={`h-3 w-3 ${isLightMode ? 'text-amber-700' : 'text-amber-400'}`} />
+            <span>Role Restriction</span>
           </span>
-          {selectedUserType !== 'All' && (
-            <button
-              onClick={() => setSelectedUserType('All')}
-              className={`text-[10px] font-medium hover:underline ${
-                isLightMode ? 'text-cyan-700' : 'text-cyan-400'
-              }`}
-            >
-              Reset
-            </button>
-          )}
+          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+            Strictly Enforced
+          </span>
         </label>
-        <div className="grid grid-cols-1 gap-1">
-          <button
-            type="button"
-            onClick={() => setSelectedUserType('All')}
-            className={`px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between transition-all text-xs ${
-              selectedUserType === 'All'
-                ? isLightMode
-                  ? 'bg-cyan-50 text-cyan-950 font-bold border border-cyan-300/90 shadow-2xs'
-                  : 'bg-cyan-500/20 text-cyan-200 font-bold border border-cyan-500/40 shadow-2xs'
-                : isLightMode
-                ? 'hover:bg-slate-100 text-slate-700'
-                : 'hover:bg-[#1a2030] text-neutral-300'
-            }`}
-          >
-            <span>All Roles</span>
-            {selectedUserType === 'All' && (
-              <Check className={`h-3 w-3 ${isLightMode ? 'text-cyan-800' : 'text-cyan-300'}`} />
-            )}
-          </button>
-          {USER_TYPES.map((ut) => {
-            const isSelected = selectedUserType === ut.type;
-            const count = creators.filter((c) => c.userType === ut.type).length;
-            return (
-              <button
-                key={ut.type}
-                type="button"
-                onClick={() => setSelectedUserType(ut.type)}
-                className={`px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between transition-all text-xs ${
-                  isSelected
-                    ? isLightMode
-                      ? 'bg-cyan-50 text-cyan-950 font-bold border border-cyan-300/90 shadow-2xs'
-                      : 'bg-cyan-500/20 text-cyan-200 font-bold border border-cyan-500/40 shadow-2xs'
-                    : isLightMode
-                    ? 'hover:bg-slate-100 text-slate-700'
-                    : 'hover:bg-[#1a2030] text-neutral-300'
-                }`}
-              >
-                <div className="flex items-center gap-1.5 truncate">
-                  {isSelected && (
-                    <Check className={`h-3 w-3 shrink-0 ${isLightMode ? 'text-cyan-800' : 'text-cyan-300'}`} />
-                  )}
-                  <span className="truncate">{ut.title}</span>
-                </div>
-                <span
-                  className={`font-mono text-[10px] px-1.5 py-0.2 rounded ml-1.5 shrink-0 ${
-                    isSelected
-                      ? isLightMode
-                        ? 'bg-cyan-200/70 text-cyan-950 font-bold'
-                        : 'bg-cyan-900/60 text-cyan-200 font-bold'
-                      : isLightMode
-                      ? 'text-slate-400'
-                      : 'text-neutral-500'
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
+        <div className="p-2.5 rounded-xl border border-amber-200 bg-amber-50/70 text-xs space-y-1">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 font-bold text-amber-950">
+              <CheckCircle2 className="h-3.5 w-3.5 text-amber-700 shrink-0" />
+              <span>Professional Artists Only</span>
+            </div>
+            <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-200/80 text-amber-950">
+              {professionalArtists.length}
+            </span>
+          </div>
+          <p className="text-[11px] text-amber-850 leading-snug">
+            This directory strictly restricts other types of users. Art Students and Art Explorers are not shown here.
+          </p>
         </div>
       </div>
 
@@ -539,7 +496,7 @@ export const DiscoverView: React.FC = () => {
         }`}>
           <span className="flex items-center gap-1.5">
             <Building2 className={`h-3 w-3 ${isLightMode ? 'text-cyan-700' : 'text-cyan-400'}`} />
-            <span>Profile Entity Type</span>
+            <span>Entity Type</span>
           </span>
           {selectedProfileType !== 'All' && (
             <button
@@ -573,7 +530,7 @@ export const DiscoverView: React.FC = () => {
           </button>
           {PROFILE_TYPES.map((pt) => {
             const isSelected = selectedProfileType === pt.type;
-            const count = creators.filter((c) => c.profileType === pt.type).length;
+            const count = professionalArtists.filter((c) => c.profileType === pt.type).length;
             return (
               <button
                 key={pt.type}
@@ -666,11 +623,11 @@ export const DiscoverView: React.FC = () => {
               : 'border-[#1d2332] bg-[#0c0f16] text-neutral-200 focus:border-cyan-500'
           }`}
         >
-          <option value="All States" className="bg-white text-slate-900 dark:bg-[#131722] dark:text-neutral-100">
+          <option value="All States" className="bg-white text-slate-900">
             All States (India)
           </option>
           {ALL_INDIAN_STATES.map((st) => (
-            <option key={st} value={st} className="bg-white text-slate-900 dark:bg-[#131722] dark:text-neutral-100">
+            <option key={st} value={st} className="bg-white text-slate-900">
               {st}
             </option>
           ))}
@@ -683,21 +640,17 @@ export const DiscoverView: React.FC = () => {
           disabled={selectedState === 'All States'}
           className={`w-full px-2.5 py-1.5 text-xs rounded-xl border focus:outline-none transition-all ${
             selectedState === 'All States'
-              ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200 dark:bg-[#0c0f16] dark:text-neutral-600 dark:border-[#1d2332]'
+              ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
               : selectedDistrict !== 'All Districts'
-              ? isLightMode
-                ? 'border-cyan-500 bg-cyan-50/70 text-cyan-950 font-semibold ring-1 ring-cyan-500/30'
-                : 'border-cyan-500/70 bg-cyan-950/40 text-cyan-200 font-semibold ring-1 ring-cyan-500/30'
-              : isLightMode
-              ? 'border-slate-300 bg-white text-slate-800 focus:border-cyan-500'
-              : 'border-[#1d2332] bg-[#0c0f16] text-neutral-200 focus:border-cyan-500'
+              ? 'border-cyan-500 bg-cyan-50/70 text-cyan-950 font-semibold ring-1 ring-cyan-500/30'
+              : 'border-slate-300 bg-white text-slate-800 focus:border-cyan-500'
           }`}
         >
-          <option value="All Districts" className="bg-white text-slate-900 dark:bg-[#131722] dark:text-neutral-100">
+          <option value="All Districts" className="bg-white text-slate-900">
             {selectedState === 'All States' ? 'All Districts' : `All Districts in ${selectedState}`}
           </option>
           {availableDistricts.map((dst) => (
-            <option key={dst} value={dst} className="bg-white text-slate-900 dark:bg-[#131722] dark:text-neutral-100">
+            <option key={dst} value={dst} className="bg-white text-slate-900">
               {dst}
             </option>
           ))}
@@ -736,11 +689,11 @@ export const DiscoverView: React.FC = () => {
               : 'border-[#1d2332] bg-[#0c0f16] text-neutral-200 focus:border-cyan-500'
           }`}
         >
-          <option value="All" className="bg-white text-slate-900 dark:bg-[#131722] dark:text-neutral-100">All Genders</option>
-          <option value="Female" className="bg-white text-slate-900 dark:bg-[#131722] dark:text-neutral-100">Female</option>
-          <option value="Male" className="bg-white text-slate-900 dark:bg-[#131722] dark:text-neutral-100">Male</option>
-          <option value="Non-Binary" className="bg-white text-slate-900 dark:bg-[#131722] dark:text-neutral-100">Non-Binary</option>
-          <option value="Prefer not to say" className="bg-white text-slate-900 dark:bg-[#131722] dark:text-neutral-100">Prefer not to say</option>
+          <option value="All" className="bg-white text-slate-900">All Genders</option>
+          <option value="Female" className="bg-white text-slate-900">Female</option>
+          <option value="Male" className="bg-white text-slate-900">Male</option>
+          <option value="Non-Binary" className="bg-white text-slate-900">Non-Binary</option>
+          <option value="Prefer not to say" className="bg-white text-slate-900">Prefer not to say</option>
         </select>
       </div>
 
@@ -825,7 +778,7 @@ export const DiscoverView: React.FC = () => {
         {/* ================================================================= */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-inherit">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="h-2 w-2 rounded-full bg-cyan-500 animate-pulse" />
               <h1
                 className={`font-display text-xl sm:text-2xl font-extrabold tracking-tight ${
@@ -835,15 +788,15 @@ export const DiscoverView: React.FC = () => {
                 Explore Artists
               </h1>
               <span
-                className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full ${
-                  isLightMode ? 'bg-slate-200/80 text-slate-700' : 'bg-neutral-800 text-neutral-300'
+                className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded-full ${
+                  isLightMode ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-neutral-800 text-amber-300'
                 }`}
               >
-                {filteredCreators.length} of {creators.length}
+                {filteredCreators.length} of {professionalArtists.length} Professional Artists
               </span>
             </div>
             <p className={`text-xs mt-0.5 ${isLightMode ? 'text-slate-500' : 'text-neutral-400'}`}>
-              Browse verified practitioners, ensembles & institutions across India by onboarding discipline & location
+              Exclusive directory for verified Professional Artists across India by discipline & location
             </p>
           </div>
 
@@ -923,6 +876,17 @@ export const DiscoverView: React.FC = () => {
                 <List className="h-3.5 w-3.5" />
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* Strictly Restricted Directory Notice */}
+        <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-amber-200 bg-amber-50/70 text-xs text-amber-950 shadow-2xs">
+          <Award className="h-4 w-4 text-amber-700 shrink-0" />
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-bold">Strict Role Restriction:</span>
+            <span className="text-amber-900">
+              This page exclusively showcases user cards of <strong>Professional Artists</strong>. Other user personas (Art Students and Art Explorers) are strictly restricted.
+            </span>
           </div>
         </div>
 
@@ -1118,8 +1082,8 @@ export const DiscoverView: React.FC = () => {
             )}
 
             {/* CREATOR DIRECTORY: GRID OR LIST VIEW */}
-            {creators.length === 0 ? (
-              /* Completely Clean / 0 Users State */
+            {professionalArtists.length === 0 ? (
+              /* Completely Clean / 0 Professional Artists State */
               <div
                 className={`rounded-2xl border p-10 text-center space-y-3 shadow-xs ${
                   isLightMode
@@ -1127,48 +1091,36 @@ export const DiscoverView: React.FC = () => {
                     : 'bg-[#131722] border-[#222838] text-white'
                 }`}
               >
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-600 border border-cyan-500/20 shadow-xs">
-                  <Sparkles className="h-7 w-7" />
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 border border-amber-500/20 shadow-xs">
+                  <Award className="h-7 w-7" />
                 </div>
                 <div className="max-w-md mx-auto space-y-1">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-100/80 text-cyan-800 text-[11px] font-bold">
-                    All Users Deleted · Ready for Testing
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold border border-amber-200">
+                    Strict Directory Restriction Active
                   </span>
                   <h3 className={`font-display font-bold text-base mt-2 ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
-                    No Creators in Directory
+                    No Professional Artists in Directory
                   </h3>
                   <p className={`text-xs leading-relaxed ${isLightMode ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    All user accounts have been cleared. Create your artist profile via the onboarding process or recreate sample personas to test.
+                    The Explore Artists page exclusively showcases <strong>Professional Artists</strong>. Other user personas (Art Students and Art Explorers) are strictly restricted from this directory.
                   </p>
                 </div>
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setActiveModal('onboarding')}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors shadow-xs cursor-pointer"
-                  >
-                    Create Your Profile (Free)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => switchUserPersona('ashwini')}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-cyan-300 bg-cyan-50 hover:bg-cyan-100 text-cyan-950 transition-colors shadow-2xs cursor-pointer"
-                  >
-                    🎨 Recreate Art Explorer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => switchUserPersona('pooja')}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-950 transition-colors shadow-2xs cursor-pointer"
-                  >
-                    🎓 Recreate Art Student
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => switchUserPersona('ravi')}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 transition-colors shadow-2xs cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
                   >
-                    🎵 Recreate Professional Artist
+                    <span>🎵</span>
+                    <span>Recreate Professional Artist (Ravi)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal('onboarding')}
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors shadow-xs cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Register as Professional Artist</span>
                   </button>
                 </div>
               </div>
@@ -1267,8 +1219,9 @@ export const DiscoverView: React.FC = () => {
                               <div className="flex items-center gap-1.5 text-[11px] font-semibold mt-0.5 flex-wrap">
                                 <span className="text-cyan-600">{creator.primaryCategory}</span>
                                 <span className="text-slate-300">·</span>
-                                <span className={isLightMode ? 'text-slate-600' : 'text-neutral-400'}>
-                                  {creator.userType || 'Professional Artist'}
+                                <span className="inline-flex items-center gap-1 text-amber-800 bg-amber-50 border border-amber-200/80 px-2 py-0.2 rounded-md font-bold text-[10px]">
+                                  <Award className="h-3 w-3 text-amber-700" />
+                                  <span>Professional Artist</span>
                                 </span>
                               </div>
 
@@ -1468,11 +1421,10 @@ export const DiscoverView: React.FC = () => {
                             <span className="text-xs font-semibold text-cyan-600">
                               {creator.primaryCategory}
                             </span>
-                            {creator.userType && (
-                              <span className="text-xs text-slate-500">
-                                · {creator.userType}
-                              </span>
-                            )}
+                            <span className="inline-flex items-center gap-1 text-amber-800 bg-amber-50 border border-amber-200/80 px-2 py-0.2 rounded-md font-bold text-[10px]">
+                              <Award className="h-2.5 w-2.5 text-amber-700" />
+                              <span>Professional Artist</span>
+                            </span>
                             {creator.profileType && (
                               <span className="text-[9px] font-medium px-1.5 py-0.2 rounded-md bg-slate-100 text-slate-700">
                                 {creator.profileType}

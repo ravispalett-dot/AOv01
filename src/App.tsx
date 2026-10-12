@@ -32,7 +32,9 @@ const AppContent: React.FC = () => {
   const isProfileView = currentView === 'profile';
   const isLandingView = currentView === 'landing';
   const isHomeView = currentView === 'home';
-  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView;
+  const isDiscoverView = currentView === 'discover';
+  const isCirclesView = currentView === 'circles' || currentView === 'circle-detail';
+  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView;
   const canvasColor = isProfileView ? '#eaedf0' : (isLightMode ? '#ffffff' : '#002063');
 
   useEffect(() => {

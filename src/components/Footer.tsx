@@ -4,7 +4,7 @@ import { ShieldAlert, RefreshCw, Trash2 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   const { currentView, setCurrentView, setIsAdmin, resetToDefaults, deleteAllUserData, isArtExplorer, currentUser, showToast } = useApp();
-  const isLightMode = !currentUser || isArtExplorer || currentView === 'landing' || currentView === 'profile';
+  const isLightMode = !currentUser || isArtExplorer || currentView === 'landing' || currentView === 'profile' || currentView === 'discover' || currentView === 'circles' || currentView === 'circle-detail';
 
   return (
     <footer

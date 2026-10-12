@@ -233,3 +233,15 @@ export interface ArtCollection {
   isPrivate?: boolean;
 }
 
+export interface PushNotification {
+  id: string;
+  title: string;
+  message: string;
+  type: 'breaking' | 'circle' | 'creation' | 'post' | 'verification' | 'event' | 'system';
+  timestamp: string;
+  isPriority?: boolean;
+  linkView?: 'home' | 'discover' | 'circles' | 'profile' | 'admin';
+  targetId?: string;
+  category?: string;
+}
+

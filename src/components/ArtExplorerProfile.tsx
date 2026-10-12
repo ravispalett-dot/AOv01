@@ -86,6 +86,7 @@ import {
   Briefcase,
   BookOpen,
   Star,
+  FileText,
 } from 'lucide-react';
 
 const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
@@ -303,9 +304,52 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const [feedContentType, setFeedContentType] = useState<'all' | 'posts' | 'creations'>('all');
 
   // Secondary Navigation Tabs State
-  type ExplorerSecondaryTab = 'circles' | 'artists' | 'prime' | 'social' | 'events' | 'tools' | 'profile';
+  type ExplorerSecondaryTab = 'circles' | 'artists' | 'prime' | 'social' | 'events' | 'tools' | 'profile' | 'biography';
   const [activeSecondaryTab, setActiveSecondaryTab] = useState<ExplorerSecondaryTab>('circles');
   const [showCirclesFeed, setShowCirclesFeed] = useState<boolean>(true);
+
+  // Biography Tab dedicated editable state
+  const [isEditingBiography, setIsEditingBiography] = useState(false);
+  const [bioEditContent, setBioEditContent] = useState(
+    creator.bio ||
+      (isStudent
+        ? 'Visual Arts apprentice and BFA scholar at Karnataka Chitrakala Parishath, Bangalore. Focused on botanical printmaking, traditional tempera layering on handmade bark paper, and natural pigment extraction from regional flora. Actively collaborating in academic workshops, peer critique circles, and open studio collectives across Karnataka.'
+        : isArtist
+        ? 'Professional composer, acoustic multi-instrumentalist, and sonic archivist with over 8 years of dedicated practice in Bengaluru, India. Blends vintage acoustic sitar, tanpura, and rustic Kannada folk traditions with modular ambient soundscapes. Works extensively with regional theatre productions, indie film scoring, and national collaborative artist circles.'
+        : 'Dedicated cultural patron, gallery collector, and acoustic enthusiast exploring contemporary Indian visual arts, acoustic folk traditions, and regional theatre craft across India.')
+  );
+  const [bioEditTitle, setBioEditTitle] = useState(
+    isStudent
+      ? 'Artist Apprentice & Fine Arts Scholar Biography'
+      : isArtist
+      ? 'Professional Master Practitioner Biography'
+      : 'Cultural Patron & Art Explorer Biography'
+  );
+  const [bioEditPhilosophy, setBioEditPhilosophy] = useState(
+    isStudent
+      ? 'Rooted in heritage craft preservation through contemporary studio experimentation and material sustainability.'
+      : isArtist
+      ? 'Preserving indigenous acoustics through modern experimental recordings, respectful folk collaborations, and authentic regional instrumentation.'
+      : 'Celebrating indigenous creativity and fostering sustainable patronage for grassroots artists across regional guilds.'
+  );
+
+  const handleSaveBiography = () => {
+    updateCreatorProfile(creator.id, {
+      bio: bioEditContent,
+    });
+    setIsEditingBiography(false);
+    showToast('✨ Biography updated successfully!');
+  };
+
+  const handleResetBiographyToSample = () => {
+    const sample = isStudent
+      ? 'Visual Arts apprentice and BFA scholar at Karnataka Chitrakala Parishath, Bangalore. Focused on botanical printmaking, traditional tempera layering on handmade bark paper, and natural pigment extraction from regional flora. Actively collaborating in academic workshops, peer critique circles, and open studio collectives across Karnataka.'
+      : isArtist
+      ? 'Professional composer, acoustic multi-instrumentalist, and sonic archivist with over 8 years of dedicated practice in Bengaluru, India. Blends vintage acoustic sitar, tanpura, and rustic Kannada folk traditions with modular ambient soundscapes. Works extensively with regional theatre productions, indie film scoring, and national collaborative artist circles.'
+      : 'Dedicated cultural patron, gallery collector, and acoustic enthusiast exploring contemporary Indian visual arts, acoustic folk traditions, and regional theatre craft across India.';
+    setBioEditContent(sample);
+    showToast('Sample bio format loaded. Click Save Biography to apply.');
+  };
 
   // My Artists Tab State
   const [artistsSearchQuery, setArtistsSearchQuery] = useState('');
@@ -830,6 +874,23 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     )}
                   </button>
 
+                  {/* Biography Quick Action Button */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveSecondaryTab('biography');
+                      setTimeout(() => {
+                        const el = document.getElementById('biography-section') || document.querySelector('nav');
+                        if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      }, 100);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/90 hover:bg-indigo-100 px-3.5 py-2 text-xs font-bold text-indigo-900 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
+                    title="View Artist Biography"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-indigo-700" />
+                    <span>Biography</span>
+                  </button>
+
                   <button
                     onClick={copyProfileLink}
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
@@ -909,6 +970,11 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 id: 'profile' as const,
                 label: 'My Profile',
                 icon: User,
+              },
+              {
+                id: 'biography' as const,
+                label: 'Biography',
+                icon: FileText,
               },
             ].map((tab) => {
               const isActive = activeSecondaryTab === tab.id;
@@ -5463,6 +5529,281 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <span className="text-xs text-slate-500">Phone masking, verified WhatsApp access, and verified patronage seal.</span>
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 8: BIOGRAPHY PAGE (Art Student & Professional Artist & All Users) */}
+          {activeSecondaryTab === 'biography' && (
+            <div id="biography-section" className="space-y-8 animate-in fade-in duration-300">
+              <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 lg:p-9 shadow-xs space-y-8">
+                {/* Header Banner */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-500/20">
+                      <FileText className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight">
+                          Artist Biography & Profile Portfolio
+                        </h2>
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-200">
+                          {registeredUserType}
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                        Comprehensive artistic journey, creative philosophy, disciplines, and professional credentials
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Edit Toggle & Sample Loader Actions */}
+                  <div className="flex items-center gap-2.5">
+                    {canEditCard1 && !isEditingBiography && (
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingBiography(true)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        <span>Edit Biography</span>
+                      </button>
+                    )}
+                    {canEditCard1 && isEditingBiography && (
+                      <button
+                        type="button"
+                        onClick={handleResetBiographyToSample}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+                        title="Load authentic sample bio format tailored to your user type"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>Load Sample Bio</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Profile Picture & Identity Showcase Card (Linked directly from Main Card) */}
+                <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/50 via-white to-sky-50/30 p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-6">
+                  {/* Profile Picture from Main Card */}
+                  <div className="relative shrink-0">
+                    <img
+                      src={liveCreator.avatar || creator.avatar}
+                      alt={liveCreator.name || creator.name}
+                      className="h-28 w-28 sm:h-32 sm:w-32 md:h-36 md:w-36 aspect-square rounded-2xl object-cover ring-4 ring-white shadow-lg border border-slate-200"
+                    />
+                    <div
+                      className="absolute -bottom-2 -right-2 drop-shadow-md cursor-pointer transition-transform hover:scale-105"
+                      onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                      title="Verified Identity Seal"
+                    >
+                      <img
+                        src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                        alt="Membership Seal"
+                        className="h-10 w-10 object-contain rounded-full bg-white ring-2 ring-white select-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Details */}
+                  <div className="flex-1 min-w-0 text-center sm:text-left space-y-2">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                      <h3 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900">
+                        {creator.artistName || creator.name}
+                      </h3>
+                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-900 border border-cyan-200">
+                        {registeredUserType}
+                      </span>
+                      {creator.verificationStatus === 'verified' && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>Verified Artist</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1 text-xs text-slate-600">
+                      <span className="flex items-center gap-1 font-medium text-slate-700">
+                        <MapPin className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
+                        <span>{[creator.locality, creator.district, creator.state, 'India'].filter(Boolean).join(', ')}</span>
+                      </span>
+                      <span className="text-slate-300">·</span>
+                      <span className="flex items-center gap-1 font-medium text-slate-700">
+                        <Palette className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                        <span>{creator.primaryCategory} ({creator.artStyle || 'Contemporary / Folk'})</span>
+                      </span>
+                      <span className="text-slate-300">·</span>
+                      <span className="flex items-center gap-1 text-slate-500">
+                        <Clock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        <span>{creator.experienceYears || (isStudent ? 2 : 8)}+ Years Active</span>
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-slate-600 italic bg-white/80 p-2.5 rounded-xl border border-indigo-100/80">
+                      "{bioEditPhilosophy}"
+                    </p>
+                  </div>
+                </div>
+
+                {/* EDITABLE BIOGRAPHY CONTENT FORM / DISPLAY */}
+                {isEditingBiography ? (
+                  <div className="p-6 rounded-2xl border-2 border-indigo-300 bg-indigo-50/30 space-y-5 animate-in fade-in duration-200">
+                    <div className="flex items-center justify-between pb-3 border-b border-indigo-200">
+                      <div className="flex items-center gap-2">
+                        <Edit3 className="h-4 w-4 text-indigo-700" />
+                        <h4 className="font-display font-bold text-sm text-indigo-950 uppercase tracking-wide">
+                          Edit Biography & Creative Philosophy
+                        </h4>
+                      </div>
+                      <span className="text-[11px] font-mono text-indigo-700 font-semibold bg-white px-2.5 py-1 rounded-lg border border-indigo-200">
+                        Editing Active
+                      </span>
+                    </div>
+
+                    <div className="space-y-4 text-xs">
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">
+                          Biography Title / Subheading
+                        </label>
+                        <input
+                          type="text"
+                          value={bioEditTitle}
+                          onChange={(e) => setBioEditTitle(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">
+                          Full Biography Statement (Sample Format Provided)
+                        </label>
+                        <textarea
+                          rows={6}
+                          value={bioEditContent}
+                          onChange={(e) => setBioEditContent(e.target.value)}
+                          placeholder="Write your artistic background, educational background, mentorship, techniques, materials, and regional collective affiliations..."
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 leading-relaxed"
+                        />
+                        <span className="text-[10px] text-slate-500 mt-1 block">
+                          Tip: Include your artistic focus, mediums (tempera, sitar, canvas, prints), mentorship, and creative circles.
+                        </span>
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">
+                          Artistic Philosophy & Creative Vision Quote
+                        </label>
+                        <input
+                          type="text"
+                          value={bioEditPhilosophy}
+                          onChange={(e) => setBioEditPhilosophy(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-indigo-200">
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingBiography(false)}
+                        className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSaveBiography}
+                        className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/20 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        <span>Save Biography</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  /* READ-ONLY BIOGRAPHY DISPLAY WITH SAMPLE FORMAT */
+                  <div className="space-y-6">
+                    {/* Primary Bio Article Card */}
+                    <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 space-y-4 shadow-xs">
+                      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100">
+                          {bioEditTitle}
+                        </span>
+                        {canEditCard1 && (
+                          <button
+                            type="button"
+                            onClick={() => setIsEditingBiography(true)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-800 hover:underline cursor-pointer"
+                          >
+                            <Edit3 className="h-3 w-3" />
+                            <span>Edit in Tab</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="prose prose-slate max-w-none text-xs sm:text-sm text-slate-700 leading-relaxed space-y-3 font-normal">
+                        <p>{bioEditContent}</p>
+                      </div>
+
+                      <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          <span>Approved biography format for {registeredUserType} profiles</span>
+                        </div>
+                        <span className="font-mono text-[11px] text-slate-400">
+                          Artistocean Cultural Registry
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Structural Highlights Grid (Disciplines, Circles & Career Phase) */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {/* 1. Disciplines & Mediums */}
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-2">
+                        <div className="flex items-center gap-2 text-indigo-700">
+                          <Palette className="h-4 w-4" />
+                          <h4 className="font-display font-bold text-xs uppercase tracking-wide text-slate-900">
+                            Discipline Focus
+                          </h4>
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed">
+                          Primary: <strong className="text-slate-900">{creator.primaryCategory}</strong>
+                          <br />
+                          Specialization: <span className="text-slate-700">{creator.artStyle || 'Heritage & Experimental Fusion'}</span>
+                        </p>
+                      </div>
+
+                      {/* 2. Educational & Career Phase */}
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-2">
+                        <div className="flex items-center gap-2 text-indigo-700">
+                          {isStudent ? <School className="h-4 w-4" /> : <Briefcase className="h-4 w-4" />}
+                          <h4 className="font-display font-bold text-xs uppercase tracking-wide text-slate-900">
+                            {isStudent ? 'Academic Affiliation' : 'Practitioner Stage'}
+                          </h4>
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed">
+                          {isStudent
+                            ? 'BFA Scholar at Chitrakala Parishath Bengaluru'
+                            : `${creator.experienceYears || 8}+ Years Independent & Commissioned Practice`}
+                        </p>
+                      </div>
+
+                      {/* 3. Regional Circles Presence */}
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-2">
+                        <div className="flex items-center gap-2 text-indigo-700">
+                          <Users className="h-4 w-4" />
+                          <h4 className="font-display font-bold text-xs uppercase tracking-wide text-slate-900">
+                            Regional Collective
+                          </h4>
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed">
+                          Enrolled in <strong className="text-slate-900">{explorerCircles.length} Circles</strong> across National, State & District networks.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
