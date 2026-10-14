@@ -11,6 +11,7 @@ import basicArtExplorerJpg from '../assets/seals/basic-art-explorer.jpg';
 import verifiedJpg from '../assets/seals/verified.jpg';
 import basicSealGenericJpg from '../assets/seals/basic-seal.jpg';
 import primeSealGenericJpg from '../assets/seals/prime-seal.jpg';
+import { getUserPersona } from '../utils/userPersona';
 
 // Cache-busting helper to ensure browsers immediately fetch approved immutable seal images
 const getSealUrl = (src: string): string => {
@@ -600,11 +601,15 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     (currentUser?.profileId === creator.id ? currentUser?.email : null) ||
     'ashwini@artistocean.com';
   const registeredGender = creator.gender || 'Female';
-  const registeredUserType = creator.userType || 'Art Explorer';
-  const registeredProfileType = creator.profileType || 'Individual';
+  const registeredUserType = liveCreator.userType || creator.userType || 'Art Explorer';
+  const registeredProfileType = liveCreator.profileType || creator.profileType || 'Individual';
+  const persona = getUserPersona(registeredUserType);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-28 transition-colors">
+    <div
+      className="min-h-screen text-slate-900 pb-28 transition-colors"
+      style={{ backgroundColor: persona.pageBg }}
+    >
       {/* ========================================================================= */}
       {/* 1. HERO & UPPER PROFILE CARD (Compact 3-Section Layout)                   */}
       {/* ========================================================================= */}
@@ -637,12 +642,18 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           />
         </div>
 
-        {/* Ambient background glow */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] rounded-full blur-[130px] pointer-events-none z-0 bg-sky-400/20" />
+        {/* Ambient background glow styled with user's Color Persona */}
+        <div
+          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] rounded-full blur-[130px] pointer-events-none z-0"
+          style={{ backgroundColor: persona.glow }}
+        />
 
-        {/* Unified Art Explorer Profile Card (Full browser responsive) */}
+        {/* Unified Profile Card with Persona Color Accent (Full browser responsive) */}
         <div className="relative z-10 w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
-          <div className="rounded-3xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-xl shadow-slate-200/60 p-6 sm:p-8 lg:p-9">
+          <div
+            className="rounded-3xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-xl shadow-slate-200/60 p-6 sm:p-8 lg:p-9"
+            style={{ borderTop: `3.5px solid ${persona.mainColor}` }}
+          >
             <div className="w-full flex flex-col justify-between space-y-6">
               <div className="space-y-4">
                   {/* 1. Header Identity & Portrait Row + Right Column (Edit Profile & Seals Rectangle Box) */}
@@ -691,11 +702,18 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               </span>
                             </h1>
 
-                            {/* Prominent Designation Tag with Persona Icon */}
-                            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-base sm:text-lg font-black text-cyan-950 bg-cyan-100 border border-cyan-300 shadow-2xs tracking-wide">
-                              {isStudent && <GraduationCap className="h-5 w-5 text-cyan-800" />}
-                              {isArtist && <Palette className="h-5 w-5 text-cyan-800" />}
-                              {isExplorer && <Compass className="h-5 w-5 text-cyan-800" />}
+                            {/* Prominent Designation Tag with Persona Icon & Color */}
+                            <span
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-base sm:text-lg font-black shadow-2xs tracking-wide transition-all border"
+                              style={{
+                                backgroundColor: persona.badgeBg,
+                                color: persona.badgeText,
+                                borderColor: persona.badgeBorder,
+                              }}
+                            >
+                              {isStudent && <GraduationCap className="h-5 w-5" style={{ color: persona.mainColor }} />}
+                              {isArtist && <Palette className="h-5 w-5" style={{ color: persona.mainColor }} />}
+                              {isExplorer && <Compass className="h-5 w-5" style={{ color: persona.mainColor }} />}
                               <span>{registeredUserType}</span>
                             </span>
                           </div>
@@ -743,7 +761,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         </div>
 
                         {/* Bio */}
-                        <p className="pt-0.5 text-xs text-slate-600 line-clamp-2 leading-relaxed italic border-l-2 border-cyan-400 pl-2.5 my-1 text-left sm:text-left">
+                        <p
+                          className="pt-0.5 text-xs text-slate-600 line-clamp-2 leading-relaxed italic border-l-2 pl-2.5 my-1 text-left sm:text-left"
+                          style={{ borderColor: persona.mainColor }}
+                        >
                           "{creator.bio ||
                             'Art enthusiast, gallery patron & heritage collector exploring contemporary Indian visual arts, acoustic folk rhythms, and local stagecraft.'}"
                         </p>
@@ -765,10 +786,15 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 if (el) el.scrollIntoView({ behavior: 'smooth' });
                               }, 100);
                             }}
-                            className="inline-flex items-center gap-1 text-xs font-bold text-cyan-700 hover:text-cyan-800 bg-cyan-50 hover:bg-cyan-100 px-2.5 py-1 rounded-xl border border-cyan-200 shadow-2xs transition-all cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-xl border shadow-2xs transition-all cursor-pointer active:scale-95 hover:opacity-90"
+                            style={{
+                              backgroundColor: persona.badgeBg,
+                              color: persona.badgeText,
+                              borderColor: persona.badgeBorder,
+                            }}
                             title="Edit Profile Information in My Profile tab"
                           >
-                            <Edit3 className="h-3.5 w-3.5" />
+                            <Edit3 className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
                             <span>Edit Profile</span>
                           </button>
                         </div>
@@ -922,17 +948,22 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           if (el) el.scrollIntoView({ behavior: 'smooth' });
                         }, 100);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/90 hover:bg-indigo-100 px-3.5 py-2 text-xs font-bold text-indigo-900 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
+                      style={{
+                        backgroundColor: persona.badgeBg,
+                        borderColor: persona.badgeBorder,
+                        color: persona.badgeText,
+                      }}
                       title="View Artist Biography"
                     >
-                      <FileText className="h-3.5 w-3.5 text-indigo-700" />
+                      <FileText className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
                       <span>Biography</span>
                     </button>
                   )}
 
                   <button
                     onClick={copyProfileLink}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
                     title="Share Explorer Card"
                   >
                     <Share2 className="h-3.5 w-3.5 text-slate-500" />
@@ -948,9 +979,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           openChatWithCreator(creator.id);
                         }
                       }}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50/80 hover:bg-cyan-100 px-3 py-2 text-xs font-semibold text-cyan-900 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-2xs transition-all active:scale-[0.98] cursor-pointer hover:opacity-95"
+                      style={{
+                        backgroundColor: persona.badgeBg,
+                        borderColor: persona.badgeBorder,
+                        color: persona.badgeText,
+                      }}
                     >
-                      <MessageCircle className="h-3.5 w-3.5 text-cyan-700" />
+                      <MessageCircle className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
                       <span>Message</span>
                     </button>
                   )}
@@ -1034,20 +1070,18 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   }`}
                 >
                   <Icon
-                    className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
-                      isActive
-                        ? 'text-cyan-600 stroke-[2.25]'
-                        : 'text-slate-400 group-hover:text-slate-600 stroke-[1.75]'
-                    }`}
+                    className="h-4 w-4 shrink-0 transition-colors duration-200 stroke-[2]"
+                    style={isActive ? { color: persona.mainColor } : undefined}
                   />
                   <span className="truncate">{tab.label}</span>
                   {tab.count !== undefined && (
                     <span
-                      className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono transition-colors ${
+                      className="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono transition-colors"
+                      style={
                         isActive
-                          ? 'bg-cyan-100 text-cyan-800'
-                          : 'bg-slate-200/80 text-slate-600 group-hover:bg-slate-300/80'
-                      }`}
+                          ? { backgroundColor: persona.badgeBg, color: persona.badgeText }
+                          : undefined
+                      }
                     >
                       {tab.count}
                     </span>
@@ -1065,8 +1099,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   )}
                   {isActive && (
                     <span
-                      aria-hidden="true"
-                      className="absolute bottom-0 inset-x-4 h-0.5 rounded-full bg-cyan-600"
+                      className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full"
+                      style={{ backgroundColor: persona.mainColor }}
                     />
                   )}
                 </button>
@@ -1084,85 +1118,110 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           {/* TAB 1: MY CIRCLES */}
           {activeSecondaryTab === 'circles' && (
             <div id="assigned-regional-circles-section" className="space-y-8 animate-in fade-in duration-300">
-              {/* Assigned Regional Circles Container (Moved from Card 1) */}
-              <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs space-y-6">
-                {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-violet-600 to-purple-600 text-white shadow-md shadow-violet-500/20">
-                      <i className="fa-etch fa-solid fa-flower text-base" />
+              {/* Assigned Regional Circles Container (Reduced Height, Streamlined Layout with Persona Accent) */}
+              <div 
+                className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs space-y-2.5 transition-all"
+                style={{ borderTop: `3px solid ${persona.mainColor}` }}
+              >
+                {/* Header: Ultra-Compact Single Row */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
+                  <div className="flex items-center gap-2">
+                    <span 
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-2xs"
+                      style={{ backgroundColor: persona.mainColor }}
+                    >
+                      <i className="fa-etch fa-solid fa-flower text-[10px]" />
                     </span>
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight">
-                          Assigned Regional Circles ({explorerCircles.length})
-                        </h2>
-                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 border border-violet-200">
-                          My Circles
-                        </span>
-                      </div>
-                      <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                        3 regional circles assigned per discipline (Country · State · District)
-                      </p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="font-display font-bold text-sm sm:text-base text-slate-900 tracking-tight">
+                        Assigned Regional Circles ({explorerCircles.length})
+                      </h2>
+                      <span 
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                        style={{
+                          backgroundColor: persona.badgeBg,
+                          color: persona.badgeText,
+                          borderColor: persona.badgeBorder,
+                        }}
+                      >
+                        ● My Circles
+                      </span>
+                      <span className="text-[11px] text-slate-400 hidden md:inline">
+                        (Country · State · District)
+                      </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2">
                     {/* + Add Additional Art Discipline Button (Only for Art Explorer) */}
                     {isExplorer && (
                       <button
                         type="button"
                         onClick={() => setAddDisciplineModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-900 text-xs font-bold transition-all shadow-xs cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer hover:opacity-95 active:scale-95"
+                        style={{
+                          backgroundColor: persona.badgeBg,
+                          color: persona.badgeText,
+                          border: `1px solid ${persona.badgeBorder}`,
+                        }}
                         title="Add another Art Discipline to receive 3 new regional circles"
                       >
-                        <Plus className="h-4 w-4 text-violet-700 stroke-[3]" />
-                        <span>+ Add Art Discipline</span>
+                        <Plus className="h-3.5 w-3.5 stroke-[3]" style={{ color: persona.mainColor }} />
+                        <span>+ Add Discipline</span>
                       </button>
                     )}
-
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedCircleId(null);
                         setCurrentView('circles');
                       }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-xs font-semibold transition-colors cursor-pointer"
                     >
-                      <span>Explore All Circles Hub</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <span>Circles Hub</span>
+                      <ArrowRight className="h-3 w-3" />
                     </button>
                   </div>
                 </div>
 
-                {/* Art Disciplines Filter & Management Bar */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
-                    Filter by Discipline:
+                {/* Art Disciplines Filter & Management Bar (Compact) */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">
+                    Discipline:
                   </span>
                   <button
                     type="button"
                     onClick={() => setActiveDisciplineFilter('all')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    className="px-2 py-0.5 rounded-md text-xs font-bold transition-all cursor-pointer"
+                    style={
                       activeDisciplineFilter === 'all'
-                        ? 'bg-violet-900 text-white shadow-xs'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
+                        ? { backgroundColor: persona.mainColor, color: '#ffffff' }
+                        : { backgroundColor: '#f1f5f9', color: '#475569' }
+                    }
                   >
-                    All Circles ({explorerCircles.length})
+                    All ({explorerCircles.length})
                   </button>
-
                   {currentDisciplines.map((cat) => {
                     const isSelected = activeDisciplineFilter === cat;
                     const count = explorerCircles.filter((c) => c.category === cat).length || 3;
                     return (
                       <div
                         key={cat}
-                        className={`inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+                        className="inline-flex items-center gap-1.5 pl-2 pr-1 py-0.5 rounded-md text-xs font-semibold transition-all border"
+                        style={
                           isSelected
-                            ? 'border-violet-600 bg-violet-50 text-violet-900 font-bold shadow-xs'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-violet-300'
-                        }`}
+                            ? {
+                                borderColor: persona.mainColor,
+                                backgroundColor: persona.badgeBg,
+                                color: persona.badgeText,
+                                fontWeight: 700,
+                              }
+                            : {
+                                borderColor: '#e2e8f0',
+                                backgroundColor: '#ffffff',
+                                color: '#475569',
+                              }
+                        }
                       >
                         <span
                           onClick={() => setActiveDisciplineFilter(cat)}
@@ -1177,7 +1236,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               e.stopPropagation();
                               handleRemoveDiscipline(cat);
                             }}
-                            className="h-4 w-4 rounded-full hover:bg-red-100 hover:text-red-700 text-slate-400 flex items-center justify-center text-[10px] cursor-pointer"
+                            className="h-3.5 w-3.5 rounded-full hover:bg-red-100 hover:text-red-700 text-slate-400 flex items-center justify-center text-[9px] cursor-pointer"
                             title={`Remove ${cat} discipline`}
                           >
                             ✕
@@ -1188,27 +1247,34 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   })}
                 </div>
 
-                {/* The Circle Cards Grid (Responsive 1/2/3/4 Columns) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                {/* The Circle Cards Grid (Responsive 1/2/3/4 Columns, Sleek Compact Height) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
                   {displayedCircles.map((circle) => {
                     const isCountry = circle.hierarchyLevel === 'country';
                     const isState = circle.hierarchyLevel === 'state';
-
                     const tierBadge = isCountry
-                      ? { label: 'India · Pan-National', bg: 'bg-amber-50 text-amber-800 border-amber-200/90', dot: 'bg-amber-500' }
+                      ? { label: 'Pan-India', bg: 'bg-amber-50 text-amber-800 border-amber-200/90', dot: 'bg-amber-500', style: undefined }
                       : isState
-                      ? { label: 'State · Regional Guild', bg: 'bg-emerald-50 text-emerald-800 border-emerald-200/90', dot: 'bg-emerald-500' }
-                      : { label: 'District · Hyperlocal', bg: 'bg-violet-50 text-violet-800 border-violet-200/90', dot: 'bg-violet-500' };
-
+                      ? { label: 'State Guild', bg: 'bg-emerald-50 text-emerald-800 border-emerald-200/90', dot: 'bg-emerald-500', style: undefined }
+                      : { 
+                          label: 'District Hyperlocal', 
+                          bg: '', 
+                          dot: persona.mainColor,
+                          style: {
+                            backgroundColor: persona.badgeBg,
+                            color: persona.badgeText,
+                            borderColor: persona.badgeBorder,
+                          }
+                        };
                     return (
                       <div
                         key={circle.id}
                         onClick={() => navigateToCircle(circle.id, circle)}
-                        className="group cursor-pointer p-4 rounded-2xl border border-slate-200/90 bg-white hover:bg-slate-50/90 hover:border-violet-300 hover:shadow-md transition-all shadow-xs flex items-center gap-3.5 active:scale-[0.99]"
+                        className="group cursor-pointer p-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50/90 hover:shadow-xs transition-all shadow-2xs flex items-center gap-2 active:scale-[0.99]"
                         title={`Enter ${circle.name}`}
                       >
                         {/* Artwork Thumbnail with Cultural Emblem */}
-                        <div className="relative h-16 w-16 shrink-0 rounded-2xl overflow-hidden shadow-xs border border-slate-200/80 bg-slate-100">
+                        <div className="relative h-9 w-9 shrink-0 rounded-lg overflow-hidden shadow-2xs border border-slate-200/80 bg-slate-100">
                           <img
                             src={circle.coverImage}
                             alt={circle.name}
@@ -1216,16 +1282,25 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             loading="lazy"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent" />
-                          <span className="absolute bottom-1 left-1 flex items-center justify-center h-5 w-5 rounded-md bg-white/95 backdrop-blur-xs text-violet-700 shadow-2xs">
-                            <i className="fa-etch fa-solid fa-flower text-[10px]" />
+                          <span 
+                            className="absolute bottom-0.5 left-0.5 flex items-center justify-center h-3.5 w-3.5 rounded bg-white/95 backdrop-blur-xs shadow-2xs"
+                            style={{ color: persona.mainColor }}
+                          >
+                            <i className="fa-etch fa-solid fa-flower text-[7px]" />
                           </span>
                         </div>
 
                         {/* Content Info */}
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 text-[10px]">
-                            <span className={`inline-flex items-center gap-1 font-bold px-1.5 py-0.2 rounded-md border ${tierBadge.bg}`}>
-                              <span className={`h-1.5 w-1.5 rounded-full ${tierBadge.dot}`} />
+                          <div className="flex items-center gap-1.5 text-[9px]">
+                            <span 
+                              className={`inline-flex items-center gap-1 font-bold px-1.5 py-0.2 rounded border ${tierBadge.bg}`}
+                              style={tierBadge.style}
+                            >
+                              <span 
+                                className="h-1.5 w-1.5 rounded-full" 
+                                style={isCountry || isState ? undefined : { backgroundColor: persona.mainColor }}
+                              />
                               <span>{tierBadge.label}</span>
                             </span>
                             {circle.category && (
@@ -1234,26 +1309,28 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               </span>
                             )}
                           </div>
-
-                          <h4 className="font-display font-bold text-sm text-slate-900 group-hover:text-violet-900 truncate mt-1">
+                          <h4 
+                            className="font-display font-bold text-xs text-slate-900 truncate leading-snug mt-0.5 group-hover:underline"
+                          >
                             {circle.name}
                           </h4>
-
-                          <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
+                          <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mt-0.5">
                             <span className="truncate text-slate-600 font-medium">
                               {circle.creatorName}
                             </span>
                             <span aria-hidden="true" className="text-slate-300">·</span>
                             <span className="font-mono text-slate-500 font-medium shrink-0 flex items-center gap-1">
-                              <Users className="h-3.5 w-3.5 text-slate-400" />
+                              <Users className="h-2.5 w-2.5 text-slate-400" />
                               <span>{circle.memberCount.toLocaleString()}</span>
                             </span>
                           </div>
                         </div>
 
                         {/* Interactive Arrow Button */}
-                        <div className="shrink-0 flex items-center justify-center h-8 w-8 rounded-xl bg-slate-100 group-hover:bg-violet-100 group-hover:text-violet-700 text-slate-400 transition-colors">
-                          <ChevronRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+                        <div 
+                          className="shrink-0 flex items-center justify-center h-5 w-5 rounded-md bg-slate-100 text-slate-400 group-hover:text-white transition-colors"
+                        >
+                          <ChevronRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
                         </div>
                       </div>
                     );
@@ -1262,25 +1339,33 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                 {/* Read More Button (to toggle showing all cards vs top 3) */}
                 {hasMoreCircles && (
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
                     <button
                       type="button"
                       onClick={() => setShowAllCircles(!showAllCircles)}
-                      className="py-2 px-4 rounded-xl border border-violet-200 bg-violet-50/80 hover:bg-violet-100/90 text-violet-900 font-bold transition-all flex items-center gap-2 shadow-2xs group cursor-pointer"
+                      className="py-1 px-2.5 rounded-lg border font-bold transition-all flex items-center gap-1.5 shadow-2xs group cursor-pointer"
+                      style={{
+                        backgroundColor: persona.badgeBg,
+                        color: persona.badgeText,
+                        borderColor: persona.badgeBorder,
+                      }}
                     >
-                      <i className="fa-etch fa-solid fa-flower text-xs text-violet-600 group-hover:rotate-45 transition-transform" />
+                      <i 
+                        className="fa-etch fa-solid fa-flower text-xs group-hover:rotate-45 transition-transform" 
+                        style={{ color: persona.mainColor }}
+                      />
                       <span>
                         {showAllCircles
                           ? 'Show Less · Top 3 Circles Only'
                           : `Show All ${filteredCircles.length} Circles (+${filteredCircles.length - 3} More)`}
                       </span>
                       {showAllCircles ? (
-                        <ChevronUp className="h-4 w-4 text-violet-700" />
+                        <ChevronUp className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
                       ) : (
-                        <ChevronDown className="h-4 w-4 text-violet-700" />
+                        <ChevronDown className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
                       )}
                     </button>
-                    <span className="text-slate-400">
+                    <span className="text-[10px] text-slate-400">
                       {showAllCircles
                         ? `Displaying all ${filteredCircles.length} circles`
                         : `Showing top 3 of ${filteredCircles.length} circles`}
@@ -1288,103 +1373,76 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   </div>
                 )}
               </div>
-
               {/* Collapsible AO Wall Regional Circles Explorer Feed */}
               {showCirclesFeed && (
                 <main id="main-workspace" className="space-y-8">
                   <section id="circles-wall" className="space-y-6">
-            {/* AO Wall Header with Integrated Filters */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+            {/* AO Wall Header with Integrated Filters (Dropdowns to prevent extra spacing) */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-200">
               <div>
                 <div className="flex items-center gap-2">
-                  <Flame className="h-4 w-4 text-cyan-600" />
-                  <h2 className="font-display text-2xl font-extrabold text-slate-900 tracking-tight">
+                  <Flame className="h-4 w-4" style={{ color: persona.mainColor }} />
+                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
                     AO Wall · Regional Circles Explorer Feed
                   </h2>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Chronological posts, audio releases, discussions, and artworks from your regional circles
                 </p>
               </div>
 
-              {/* Filter Controls: Circle Scope + Content Stream */}
-              <div className="flex flex-wrap items-center gap-2">
-                {/* Circles Filter Pills */}
-                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
-                  <button
-                    onClick={() => setSelectedCircleFilter('all')}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      selectedCircleFilter === 'all'
-                        ? 'bg-white text-slate-900 shadow-xs font-bold'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
+              {/* Filter Controls: Circle Scope + Content Stream as Dropdowns */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                {/* Circles Filter Dropdown */}
+                <div className="relative inline-flex items-center">
+                  <label htmlFor="ao-wall-circle-select" className="sr-only">Select Regional Circle</label>
+                  <select
+                    id="ao-wall-circle-select"
+                    value={selectedCircleFilter}
+                    onChange={(e) => setSelectedCircleFilter(e.target.value)}
+                    className="py-1.5 pl-3 pr-8 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 shadow-2xs cursor-pointer"
                   >
-                    All Circles
-                  </button>
-                  {explorerCircles.map((circle) => {
-                    const isSelected = selectedCircleFilter === circle.id;
-                    const shortLabel =
-                      circle.hierarchyLevel === 'country'
-                        ? 'Pan-India'
-                        : circle.name.replace(/Regional Circle|Circle/gi, '').trim() || (circle.hierarchyLevel === 'state' ? 'State' : 'District');
-                    return (
-                      <button
-                        key={circle.id}
-                        onClick={() => setSelectedCircleFilter(circle.id)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-white text-cyan-900 shadow-xs font-bold ring-1 ring-cyan-500/30'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                        title={circle.name}
-                      >
-                        {shortLabel}
-                      </button>
-                    );
-                  })}
+                    <option value="all">⭕ All Circles ({explorerCircles.length})</option>
+                    {explorerCircles.map((circle) => {
+                      const prefix = circle.hierarchyLevel === 'country' ? '🇮🇳 Pan-India' : circle.hierarchyLevel === 'state' ? '🏛️ State' : '📍 District';
+                      return (
+                        <option key={circle.id} value={circle.id}>
+                          {prefix}: {circle.name}
+                        </option>
+                      );
+                    })}
+                  </select>
                 </div>
 
-                {/* Content Type Filter: All / Posts / Creations */}
-                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
-                  <button
-                    onClick={() => setFeedContentType('all')}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      feedContentType === 'all'
-                        ? 'bg-white text-slate-900 shadow-xs font-bold'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
+                {/* Content Type Filter Dropdown */}
+                <div className="relative inline-flex items-center">
+                  <label htmlFor="ao-wall-content-type-select" className="sr-only">Select Content Stream</label>
+                  <select
+                    id="ao-wall-content-type-select"
+                    value={feedContentType}
+                    onChange={(e) => setFeedContentType(e.target.value as 'all' | 'posts' | 'creations')}
+                    className="py-1.5 pl-3 pr-8 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 shadow-2xs cursor-pointer"
                   >
-                    All Stream
-                  </button>
-                  <button
-                    onClick={() => setFeedContentType('posts')}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      feedContentType === 'posts'
-                        ? 'bg-white text-slate-900 shadow-xs font-bold'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Posts ({circlePosts.length})
-                  </button>
-                  <button
-                    onClick={() => setFeedContentType('creations')}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      feedContentType === 'creations'
-                        ? 'bg-white text-slate-900 shadow-xs font-bold'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Creations ({circleCreations.length})
-                  </button>
+                    <option value="all">⚡ All Stream ({circlePosts.length + circleCreations.length})</option>
+                    <option value="posts">📝 Posts ({circlePosts.length})</option>
+                    <option value="creations">🎨 Creations ({circleCreations.length})</option>
+                  </select>
                 </div>
               </div>
             </div>
 
             {/* Circle Scope Info Banner when filtered */}
             {selectedCircleFilter !== 'all' && (
-              <div className="p-3.5 rounded-2xl bg-cyan-50/70 border border-cyan-200/80 flex items-center justify-between text-xs text-cyan-950">
+              <div
+                className="p-3.5 rounded-2xl border flex items-center justify-between text-xs"
+                style={{
+                  backgroundColor: persona.badgeBg,
+                  borderColor: persona.badgeBorder,
+                  color: persona.badgeText,
+                }}
+              >
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-cyan-600" />
+                  <Sparkles className="h-4 w-4" style={{ color: persona.mainColor }} />
                   <span>
                     Viewing Wall for{' '}
                     <strong>{explorerCircles.find((c) => c.id === selectedCircleFilter)?.name}</strong>
@@ -1402,7 +1460,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       const circle = explorerCircles.find((c) => c.id === selectedCircleFilter);
                       if (circle) navigateToCircle(circle.id, circle);
                     }}
-                    className="font-bold text-cyan-700 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                    style={{ color: persona.mainColor }}
                   >
                     <span>Full Circle Page</span>
                     <ArrowRight className="h-3 w-3" />
@@ -4853,8 +4912,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs ${
                           isEditingCard1
                             ? 'bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100'
-                            : 'bg-[#0078B8] hover:bg-[#00669c] text-white'
+                            : 'text-white hover:opacity-95'
                         }`}
+                        style={!isEditingCard1 ? { backgroundColor: persona.mainColor } : undefined}
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                         <span>{isEditingCard1 ? 'Close Editor' : 'Edit Profile'}</span>
@@ -4867,11 +4927,18 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 {isEditingCard1 && (
                   <div
                     id="my-profile-edit-section"
-                    className="p-5 sm:p-6 rounded-2xl border-2 border-[#0078B8]/40 bg-gradient-to-br from-cyan-50/60 via-white to-sky-50/40 shadow-sm animate-in fade-in duration-200 space-y-4"
+                    className="p-5 sm:p-6 rounded-2xl border-2 shadow-sm animate-in fade-in duration-200 space-y-4"
+                    style={{
+                      borderColor: persona.border,
+                      background: `linear-gradient(to bottom right, ${persona.lightBg}, #ffffff)`,
+                    }}
                   >
-                    <div className="flex items-center justify-between pb-3 border-b border-cyan-200/80">
+                    <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: persona.border }}>
                       <div className="flex items-center gap-2.5">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0078B8] text-white shadow-xs">
+                        <div
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+                          style={{ backgroundColor: persona.mainColor }}
+                        >
                           <Edit3 className="h-4 w-4" />
                         </div>
                         <div>
@@ -4879,8 +4946,15 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             <h3 className="font-display font-extrabold text-sm sm:text-base text-slate-900">
                               Edit Profile Details & Credentials
                             </h3>
-                            <span className="text-[10px] font-mono text-[#0078B8] bg-sky-100 font-bold px-2 py-0.5 rounded-full border border-sky-300">
-                              Direct In-Tab Editor
+                            <span
+                              className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border"
+                              style={{
+                                backgroundColor: persona.badgeBg,
+                                color: persona.badgeText,
+                                borderColor: persona.badgeBorder,
+                              }}
+                            >
+                              {registeredUserType} Direct Editor
                             </span>
                           </div>
                           <p className="text-[11px] text-slate-500 mt-0.5">
@@ -5054,7 +5128,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             </div>
                           </div>
                           {editFormData.userType === 'Art Explorer' && (
-                            <span className="text-[10px] font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200 px-2.5 py-0.5 rounded-full">
+                            <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border" style={{ backgroundColor: persona.badgeBg, color: persona.badgeText, borderColor: persona.badgeBorder }}>
                               {editFormData.categories?.length || 1} Selected
                             </span>
                           )}
@@ -5071,7 +5145,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 {(editFormData.categories || ['Visual Art']).map((cat) => (
                                   <span
                                     key={cat}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-violet-50 text-violet-800 border border-violet-200 text-xs font-semibold shadow-2xs"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold shadow-2xs border" style={{ backgroundColor: persona.badgeBg, color: persona.badgeText, borderColor: persona.badgeBorder }}
                                   >
                                     <span>{cat}</span>
                                     {(editFormData.categories || []).length > 1 && (
@@ -5359,7 +5433,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <td className="py-3 px-4 text-slate-900">
                             {currentDisciplines.join(', ')}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-xs text-violet-700 font-bold">
+                          <td className="py-3 px-4 text-right font-mono text-xs font-bold" style={{ color: persona.mainColor }}>
                             ✓ {currentDisciplines.length} Active
                           </td>
                           {canEditCard1 && (
@@ -5372,9 +5446,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                     const el = document.getElementById('my-profile-edit-section');
                                     if (el) el.scrollIntoView({ behavior: 'smooth' });
                                   }}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-100 hover:bg-violet-200 text-violet-800 text-[11px] font-semibold transition-all cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer" style={{ backgroundColor: persona.badgeBg, color: persona.badgeText, border: `1px solid ${persona.badgeBorder}` }}
                                 >
-                                  <Plus className="h-3 w-3 text-violet-700" />
+                                  <Plus className="h-3 w-3" style={{ color: persona.mainColor }} />
                                   <span>Add / Edit</span>
                                 </button>
                               ) : (

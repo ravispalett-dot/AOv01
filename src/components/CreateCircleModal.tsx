@@ -3,14 +3,17 @@ import { useApp } from '../context/AppContext';
 import { CreativeCategory } from '../types';
 import { DISCIPLINE_COVERS } from '../utils/circleUtils';
 import { X, Users, Sparkles } from 'lucide-react';
+import { getUserPersona } from '../utils/userPersona';
 
 export const CreateCircleModal: React.FC = () => {
-  const { activeModal, setActiveModal, createCircle, navigateToCircle } = useApp();
+  const { activeModal, setActiveModal, createCircle, navigateToCircle, activeProfile } = useApp();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<CreativeCategory>('Music');
   const [coverImage, setCoverImage] = useState(DISCIPLINE_COVERS['Music']);
+
+  const persona = getUserPersona(activeProfile?.userType);
 
   if (activeModal !== 'create-circle') return null;
 

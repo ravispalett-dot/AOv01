@@ -48,6 +48,7 @@ import { INITIAL_CIRCLES } from '../data/initialData';
 import { CirclesWallSidePanel } from './CirclesWallSidePanel';
 import { CreatorsNearYouWidget } from './CreatorsNearYouWidget';
 import { AoWallPostCard } from './AoWallPostCard';
+import { getUserPersona } from '../utils/userPersona';
 
 type WallTab = 'global' | 'circles' | 'following';
 type GlobalFilterType = 'all' | 'trending' | 'artists' | 'collectives' | 'institutions' | 'creations' | 'events' | 'announcements';
@@ -99,6 +100,8 @@ export const HomeFeed: React.FC = () => {
 
   const isLoggedOut = !currentUser;
   const isLightMode = true; // Follow standard design aesthetics from Logged out Status across AO Wall
+  const activeUserType = activeProfile?.userType || (isArtExplorer ? 'Art Explorer' : (currentUser ? 'Professional Artist' : null));
+  const currentPersona = getUserPersona(activeUserType);
   const [isMobileCircleFilterOpen, setIsMobileCircleFilterOpen] = useState(false);
 
   // 1. Navigation Tab between the 3 independent post walls (feeds)
@@ -610,7 +613,10 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
   };
 
   return (
-    <div className="min-h-screen py-8 bg-slate-50 text-slate-900 transition-colors duration-300">
+    <div
+      className="min-h-screen py-8 text-slate-900 transition-colors duration-300"
+      style={{ backgroundColor: currentUser ? currentPersona.pageBg : '#f8fafc' }}
+    >
       <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-6">
         {/* ================================================================= */}
         {/* TOP HEADER: Page Title & Search Bar                              */}
@@ -633,7 +639,10 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
               value={wallSearchQuery}
               onChange={(e) => setWallSearchQuery(e.target.value)}
               placeholder="Search feed, artists, works..."
-              className="w-full pl-10 pr-9 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 shadow-xs transition-all"
+              className="w-full pl-10 pr-9 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:outline-none shadow-xs transition-all"
+              style={{
+                borderColor: wallSearchQuery ? currentPersona.mainColor : undefined,
+              }}
             />
             {wallSearchQuery && (
               <button
@@ -648,31 +657,134 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
         </div>
 
         {/* ================================================================= */}
+        {/* USER COLOR PERSONA WELCOME BAR (For Logged-In User)               */}
+        {/* Reflects: Art Explorer (#ee653f) | Art Student (#0171d3) | Professional Artist (#e98d44) */}
+        {/* ================================================================= */}
+        {currentUser && (
+          <div
+            className="rounded-2xl border p-4 sm:p-5 shadow-xs transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+            style={{
+              backgroundColor: currentPersona.badgeBg,
+              borderColor: currentPersona.cardBorder,
+              borderLeft: `5px solid ${currentPersona.mainColor}`,
+            }}
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="relative shrink-0">
+                <img
+                  src={
+                    activeProfile?.avatar ||
+                    'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=150&q=80'
+                  }
+                  alt={activeProfile?.name || 'User'}
+                  className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl object-cover border-2 shadow-xs"
+                  style={{ borderColor: currentPersona.mainColor }}
+                />
+                <span
+                  className="absolute -bottom-1 -right-1 text-xs px-1.5 py-0.2 rounded-md shadow-xs font-bold"
+                  style={{ backgroundColor: currentPersona.mainColor, color: '#ffffff' }}
+                >
+                  {currentPersona.icon}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="font-display font-extrabold text-base sm:text-lg text-slate-900 truncate">
+                    {activeProfile?.artistName || activeProfile?.name || currentUser.name}
+                  </h2>
+                  <span
+                    className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border inline-flex items-center gap-1 shadow-2xs"
+                    style={{
+                      backgroundColor: '#ffffff',
+                      color: currentPersona.mainColor,
+                      borderColor: currentPersona.badgeBorder,
+                    }}
+                  >
+                    ● {currentPersona.title}
+                  </span>
+                  <span className="text-xs text-slate-500 hidden sm:inline">
+                    📍 {activeProfile?.locality || 'Bengaluru'}, {activeProfile?.region || 'Karnataka'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 mt-0.5 max-w-xl">
+                  {currentPersona.description}
+                </p>
+              </div>
+            </div>
+
+            {/* Persona Quick Actions & Buttons */}
+            <div className="flex items-center gap-2 shrink-0 w-full md:w-auto">
+              <button
+                type="button"
+                onClick={() => setCurrentView('profile')}
+                className="flex-1 md:flex-initial px-3.5 py-2 rounded-xl text-xs font-bold transition-all border shadow-2xs hover:opacity-95 active:scale-95 cursor-pointer"
+                style={{
+                  backgroundColor: '#ffffff',
+                  color: currentPersona.mainColor,
+                  borderColor: currentPersona.mainColor,
+                }}
+              >
+                <span>My Profile</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveModal('create-post')}
+                className="flex-1 md:flex-initial px-4 py-2 rounded-xl text-xs font-bold text-white transition-all shadow-xs hover:opacity-95 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: currentPersona.mainColor,
+                  boxShadow: `0 3px 10px ${currentPersona.glow}`,
+                }}
+              >
+                <PlusCircle className="h-3.5 w-3.5" />
+                <span>+ Post on Wall</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================= */}
         {/* HORIZONTAL TAB / BUTTON NAVIGATION: 3 Independent Post Walls     */}
         {/* 1. 🌍 Global AO Wall | 2. ⭕ Circles AO Wall | 3. 👥 Following AO Wall */}
         {/* ================================================================= */}
-        <div className="rounded-2xl border border-slate-300/80 bg-slate-200/70 p-1.5 shadow-sm transition-all">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+        <div className="rounded-2xl border border-slate-200/90 bg-slate-100/70 p-1.5 shadow-2xs transition-all">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5" role="tablist">
             {/* Tab 1: 🌍 Global AO Wall */}
             <button
               type="button"
+              role="tab"
+              aria-selected={activeWall === 'global'}
               onClick={() => setActiveWall('global')}
-              className={`flex items-center justify-between sm:justify-center gap-2.5 px-4 py-3 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center justify-between sm:justify-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeWall === 'global'
-                  ? 'bg-white text-slate-900 shadow-md ring-1 ring-slate-900/5'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                  ? 'bg-white text-slate-900 shadow-xs border border-slate-200/90'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 border border-transparent'
               }`}
+              style={
+                activeWall === 'global' && currentUser
+                  ? { borderBottom: `2.5px solid ${currentPersona.mainColor}` }
+                  : {}
+              }
             >
               <div className="flex items-center gap-2">
                 <span className="text-base">🌍</span>
-                <span className="font-display tracking-tight text-sm">Global AO Wall</span>
+                <span className="tracking-tight text-xs sm:text-sm font-bold">Global AO Wall</span>
               </div>
               <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
-                  activeWall === 'global'
-                    ? 'bg-cyan-50 text-cyan-700 font-bold border border-cyan-200'
-                    : 'bg-slate-100 text-slate-500'
-                }`}
+                className="text-[10px] px-2 py-0.5 rounded-full font-mono border"
+                style={
+                  activeWall === 'global' && currentUser
+                    ? {
+                        backgroundColor: currentPersona.badgeBg,
+                        color: currentPersona.badgeText,
+                        borderColor: currentPersona.badgeBorder,
+                        fontWeight: 700,
+                      }
+                    : {
+                        backgroundColor: '#f1f5f9',
+                        color: '#64748b',
+                        borderColor: '#e2e8f0',
+                      }
+                }
               >
                 Public
               </span>
@@ -681,24 +793,41 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
             {/* Tab 2: ⭕ Circles AO Wall */}
             <button
               type="button"
+              role="tab"
+              aria-selected={activeWall === 'circles'}
               onClick={() => setActiveWall('circles')}
-              className={`flex items-center justify-between sm:justify-center gap-2.5 px-4 py-3 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center justify-between sm:justify-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeWall === 'circles'
-                  ? 'bg-white text-slate-900 shadow-md ring-1 ring-slate-900/5'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                  ? 'bg-white text-slate-900 shadow-xs border border-slate-200/90'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 border border-transparent'
               }`}
+              style={
+                activeWall === 'circles' && currentUser
+                  ? { borderBottom: `2.5px solid ${currentPersona.mainColor}` }
+                  : {}
+              }
             >
               <div className="flex items-center gap-2">
                 <span className="text-base">⭕</span>
-                <span className="font-display tracking-tight text-sm">Circles AO Wall</span>
+                <span className="tracking-tight text-xs sm:text-sm font-bold">Circles AO Wall</span>
               </div>
               {currentUser ? (
                 <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+                  className="text-[10px] px-2 py-0.5 rounded-full font-mono border"
+                  style={
                     activeWall === 'circles'
-                      ? 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200'
-                      : 'bg-slate-100 text-slate-500'
-                  }`}
+                      ? {
+                          backgroundColor: currentPersona.badgeBg,
+                          color: currentPersona.badgeText,
+                          borderColor: currentPersona.badgeBorder,
+                          fontWeight: 700,
+                        }
+                      : {
+                          backgroundColor: '#f1f5f9',
+                          color: '#64748b',
+                          borderColor: '#e2e8f0',
+                        }
+                  }
                 >
                   {joinedCircleIds.length > 0 ? `${joinedCircleIds.length} Joined` : 'Regional'}
                 </span>
@@ -713,24 +842,41 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
             {/* Tab 3: 👥 Following AO Wall */}
             <button
               type="button"
+              role="tab"
+              aria-selected={activeWall === 'following'}
               onClick={() => setActiveWall('following')}
-              className={`flex items-center justify-between sm:justify-center gap-2.5 px-4 py-3 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center justify-between sm:justify-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeWall === 'following'
-                  ? 'bg-white text-slate-900 shadow-md ring-1 ring-slate-900/5'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                  ? 'bg-white text-slate-900 shadow-xs border border-slate-200/90'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 border border-transparent'
               }`}
+              style={
+                activeWall === 'following' && currentUser
+                  ? { borderBottom: `2.5px solid ${currentPersona.mainColor}` }
+                  : {}
+              }
             >
               <div className="flex items-center gap-2">
                 <span className="text-base">👥</span>
-                <span className="font-display tracking-tight text-sm">Following AO Wall</span>
+                <span className="tracking-tight text-xs sm:text-sm">Following AO Wall</span>
               </div>
               {currentUser ? (
                 <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+                  className="text-[10px] px-2 py-0.5 rounded-full font-mono border"
+                  style={
                     activeWall === 'following'
-                      ? 'bg-indigo-50 text-indigo-700 font-bold border border-indigo-200'
-                      : 'bg-slate-100 text-slate-500'
-                  }`}
+                      ? {
+                          backgroundColor: currentPersona.badgeBg,
+                          color: currentPersona.badgeText,
+                          borderColor: currentPersona.badgeBorder,
+                          fontWeight: 700,
+                        }
+                      : {
+                          backgroundColor: '#f1f5f9',
+                          color: '#64748b',
+                          borderColor: '#e2e8f0',
+                        }
+                  }
                 >
                   {followedCreatorIds.length} Following
                 </span>
@@ -1025,11 +1171,21 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                         key={filterItem.id}
                         type="button"
                         onClick={() => setGlobalFilter(filterItem.id as GlobalFilterType)}
-                        className={`px-3 py-1.5 text-xs font-semibold rounded-xl border shrink-0 transition-all ${
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-xl border shrink-0 transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-cyan-600 text-white border-cyan-600 shadow-sm'
+                            ? 'shadow-xs font-bold'
                             : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50 shadow-xs'
                         }`}
+                        style={
+                          isSelected
+                            ? {
+                                backgroundColor: currentPersona.mainColor,
+                                color: '#ffffff',
+                                borderColor: currentPersona.mainColor,
+                                boxShadow: `0 2px 8px ${currentPersona.glow}`,
+                              }
+                            : {}
+                        }
                       >
                         {filterItem.label}
                       </button>
@@ -1060,14 +1216,18 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                         <button
                           type="button"
                           onClick={() => setActiveModal('login')}
-                          className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs transition-all"
+                          className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs transition-all cursor-pointer"
                         >
                           Sign In
                         </button>
                         <button
                           type="button"
                           onClick={() => setActiveModal('onboarding')}
-                          className="px-4 py-2 text-xs font-bold rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white shadow-md transition-all active:scale-95"
+                          className="px-4 py-2 text-xs font-bold rounded-xl text-white shadow-sm transition-all active:scale-95 cursor-pointer hover:opacity-95"
+                          style={{
+                            backgroundColor: currentPersona.mainColor,
+                            boxShadow: `0 2px 8px ${currentPersona.glow}`,
+                          }}
                         >
                           Create Account
                         </button>
@@ -1086,17 +1246,22 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                           'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=100&q=80'
                         }
                         alt="Avatar"
-                        className="h-10 w-10 rounded-xl object-cover border border-cyan-500/40 shadow-xs shrink-0"
+                        className="h-10 w-10 rounded-xl object-cover border-2 shadow-xs shrink-0"
+                        style={{ borderColor: currentPersona.mainColor }}
                       />
                       <button
                         onClick={() => setActiveModal('create-post')}
-                        className="flex-1 text-left rounded-xl border border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-800 px-4 py-2.5 text-xs transition-colors"
+                        className="flex-1 text-left rounded-xl border border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-800 px-4 py-2.5 text-xs transition-colors cursor-pointer"
                       >
                         Share an update, work-in-progress, event, or announcement on the Global Wall...
                       </button>
                       <button
                         onClick={() => setActiveModal('create-post')}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-3.5 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 shrink-0"
+                        className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition-all shadow-xs active:scale-95 shrink-0 cursor-pointer hover:opacity-95"
+                        style={{
+                          backgroundColor: currentPersona.mainColor,
+                          boxShadow: `0 2px 8px ${currentPersona.glow}`,
+                        }}
                       >
                         <PlusCircle className="h-3.5 w-3.5" />
                         <span>Post</span>
@@ -1111,11 +1276,7 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                 {!currentUser ? (
                   /* Locked Gate for Logged-Out Visitors */
                   <div
-                    className={`rounded-2xl border p-8 sm:p-10 text-center space-y-4 shadow-sm ${
-                      isLoggedOut
-                        ? 'bg-white border-slate-200 text-slate-800'
-                        : 'bg-white border-slate-200 text-slate-800'
-                    }`}
+                    className="rounded-2xl border border-slate-200 bg-white p-8 sm:p-10 text-center space-y-4 shadow-sm text-slate-800"
                   >
                     <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 border border-indigo-500/20">
                       <Lock className="h-7 w-7" />
@@ -1133,21 +1294,25 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                       </p>
                     </div>
                     <div className="pt-2">
-                      <p className="text-xs font-bold text-cyan-700 mb-3">
+                      <p className="text-xs font-bold text-slate-700 mb-3">
                         Sign In or Create Account to interact with the community.
                       </p>
                       <div className="flex items-center justify-center gap-3">
                         <button
                           type="button"
                           onClick={() => setActiveModal('login')}
-                          className="px-5 py-2.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs"
+                          className="px-5 py-2.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs cursor-pointer"
                         >
                           Sign In
                         </button>
                         <button
                           type="button"
                           onClick={() => setActiveModal('onboarding')}
-                          className="px-5 py-2.5 text-xs font-bold rounded-xl bg-cyan-500 hover:bg-cyan-400 text-neutral-950 shadow-md"
+                          className="px-5 py-2.5 text-xs font-bold rounded-xl text-white shadow-md active:scale-95 cursor-pointer hover:opacity-95"
+                          style={{
+                            backgroundColor: currentPersona.mainColor,
+                            boxShadow: `0 2px 8px ${currentPersona.glow}`,
+                          }}
                         >
                           Create Account
                         </button>

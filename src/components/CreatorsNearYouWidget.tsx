@@ -1,6 +1,7 @@
 import React from 'react';
 import { MapPin, CheckCircle2, MessageCircle, ArrowRight } from 'lucide-react';
 import { CreatorProfile } from '../types';
+import { getUserPersona } from '../utils/userPersona';
 
 interface CreatorsNearYouWidgetProps {
   creators: CreatorProfile[];
@@ -24,6 +25,7 @@ export const CreatorsNearYouWidget: React.FC<CreatorsNearYouWidgetProps> = ({
   currentUser,
   userLocality,
   userRegion,
+  activeProfile,
   setActiveModal,
   showToast,
   navigateToProfile,
@@ -33,6 +35,8 @@ export const CreatorsNearYouWidget: React.FC<CreatorsNearYouWidgetProps> = ({
   setCurrentView,
   compact = false,
 }) => {
+  const activePersona = getUserPersona(activeProfile?.userType);
+
   const handleCreatorClick = (creatorId: string) => {
     if (!currentUser) {
       setActiveModal('login');
@@ -63,8 +67,14 @@ export const CreatorsNearYouWidget: React.FC<CreatorsNearYouWidgetProps> = ({
             {userLocality} · {userRegion}
           </p>
         </div>
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-600">
-          <MapPin className="h-4 w-4" />
+        <div
+          className="flex h-8 w-8 items-center justify-center rounded-xl border text-xs shadow-2xs"
+          style={{
+            backgroundColor: activePersona.badgeBg,
+            borderColor: activePersona.badgeBorder,
+          }}
+        >
+          <MapPin className="h-4 w-4" style={{ color: activePersona.mainColor }} />
         </div>
       </div>
 
@@ -75,90 +85,121 @@ export const CreatorsNearYouWidget: React.FC<CreatorsNearYouWidgetProps> = ({
             No creators registered yet
           </div>
         ) : (
-          recommendedCreators.map((creator) => (
-            <div
-              key={creator.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => handleCreatorClick(creator.id)}
-              className="rounded-xl border border-slate-200/90 bg-slate-50/80 p-3 flex items-center justify-between gap-3 transition-all hover:border-cyan-500/50 hover:bg-white hover:scale-[1.01] cursor-pointer shadow-xs group"
-            >
+          recommendedCreators.map((creator) => {
+            const creatorPersona = getUserPersona(creator.userType);
+            return (
               <div
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleCreatorClick(creator.id);
+                key={creator.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => handleCreatorClick(creator.id)}
+                className="rounded-xl border border-slate-200/90 bg-slate-50/80 p-3 flex items-center justify-between gap-3 transition-all hover:bg-white hover:scale-[1.01] cursor-pointer shadow-xs group"
+                style={{
+                  borderLeft: `3px solid ${creatorPersona.mainColor}`,
                 }}
-                className="flex items-center gap-3 min-w-0 cursor-pointer flex-1"
               >
-                <div className="relative shrink-0">
-                  <img
-                    src={creator.avatar}
-                    alt={creator.name}
-                    className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl object-cover border border-slate-200 shadow-xs group-hover:scale-105 transition-transform"
-                  />
-                  {creator.tier === 'prime' && (
-                    <span className="absolute -bottom-1 -right-1 rounded-full bg-cyan-500 px-1 py-0.2 text-[8px] font-extrabold text-black">
-                      ★
-                    </span>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1 truncate">
-                    <h4 className="font-semibold text-xs truncate transition-colors text-slate-900 group-hover:text-cyan-600">
-                      {creator.artistName}
-                    </h4>
-                    {creator.verificationStatus === 'verified' && (
-                      <CheckCircle2 className="h-3 w-3 text-cyan-500 shrink-0" />
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleCreatorClick(creator.id);
+                  }}
+                  className="flex items-center gap-3 min-w-0 cursor-pointer flex-1"
+                >
+                  <div className="relative shrink-0">
+                    <img
+                      src={creator.avatar}
+                      alt={creator.name}
+                      className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl object-cover border border-slate-200 shadow-xs group-hover:scale-105 transition-transform"
+                    />
+                    {creator.tier === 'prime' && (
+                      <span className="absolute -bottom-1 -right-1 rounded-full bg-cyan-500 px-1 py-0.2 text-[8px] font-extrabold text-black">
+                        ★
+                      </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mt-0.5 truncate">
-                    <span className="text-cyan-600 font-semibold">{creator.primaryCategory}</span>
-                    <span>•</span>
-                    <span className="truncate">{creator.locality}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1 truncate">
+                      <h4 className="font-semibold text-xs truncate transition-colors text-slate-900 group-hover:underline">
+                        {creator.artistName}
+                      </h4>
+                      {creator.verificationStatus === 'verified' && (
+                        <CheckCircle2 className="h-3 w-3 inline shrink-0" style={{ color: creatorPersona.mainColor }} />
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mt-0.5 truncate flex-wrap">
+                      <span
+                        className="text-[9px] font-bold px-1.5 py-0.2 rounded-full border inline-flex items-center gap-0.5"
+                        style={{
+                          backgroundColor: creatorPersona.badgeBg,
+                          color: creatorPersona.badgeText,
+                          borderColor: creatorPersona.badgeBorder,
+                        }}
+                      >
+                        <span>{creatorPersona.icon}</span>
+                        <span>{creatorPersona.title}</span>
+                      </span>
+                      <span className="text-slate-600 font-semibold">{creator.primaryCategory}</span>
+                      <span>•</span>
+                      <span className="truncate">{creator.locality}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Quick Action Buttons */}
-              {!currentUser ? (
-                <button
-                  type="button"
-                  onClick={(e) => handleFollowClick(e, creator.id)}
-                  className="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-cyan-500/40 text-cyan-700 bg-cyan-50/60 hover:bg-cyan-100 transition-all shrink-0 shadow-xs"
-                  title="Sign up to follow"
-                >
-                  + Follow
-                </button>
-              ) : (
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {!compact && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openChatWithCreator(creator.id);
-                      }}
-                      className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-cyan-600 transition-colors"
-                      title={`Message ${creator.artistName}`}
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                    </button>
-                  )}
+                {/* Quick Action Buttons */}
+                {!currentUser ? (
                   <button
                     type="button"
                     onClick={(e) => handleFollowClick(e, creator.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${
-                      currentUser && isFollowing(creator.id)
-                        ? 'bg-slate-100 border-slate-300 text-slate-700'
-                        : 'border-cyan-500/40 text-cyan-700 bg-cyan-50 hover:bg-cyan-100'
-                    }`}
+                    className="px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition-all shrink-0 shadow-xs"
+                    style={{
+                      borderColor: creatorPersona.mainColor,
+                      color: creatorPersona.mainColor,
+                      backgroundColor: creatorPersona.badgeBg,
+                    }}
+                    title="Sign up to follow"
                   >
-                    {currentUser && isFollowing(creator.id) ? 'Following' : '+ Follow'}
+                    + Follow
                   </button>
-                </div>
-              )}
-            </div>
-          ))
+                ) : (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!compact && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openChatWithCreator(creator.id);
+                        }}
+                        className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors"
+                        title={`Message ${creator.artistName}`}
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => handleFollowClick(e, creator.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${
+                        currentUser && isFollowing(creator.id)
+                          ? 'bg-slate-100 border-slate-300 text-slate-700'
+                          : 'hover:opacity-90 shadow-2xs'
+                      }`}
+                      style={
+                        currentUser && isFollowing(creator.id)
+                          ? undefined
+                          : {
+                              borderColor: creatorPersona.mainColor,
+                              color: creatorPersona.mainColor,
+                              backgroundColor: creatorPersona.badgeBg,
+                            }
+                      }
+                    >
+                      {currentUser && isFollowing(creator.id) ? 'Following' : '+ Follow'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
 

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { NotificationTickerBar } from './NotificationTickerBar';
+import { getUserPersona } from '../utils/userPersona';
 
 export const Navbar: React.FC = () => {
   const {
@@ -43,6 +44,7 @@ export const Navbar: React.FC = () => {
   const [isPersonaMenuOpen, setIsPersonaMenuOpen] = useState(false);
 
   const isLoggedOut = !currentUser;
+  const activePersona = getUserPersona(activeProfile?.userType || (currentUser ? 'Art Explorer' : null));
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/90 bg-white/95 backdrop-blur-md text-slate-800 shadow-2xs transition-colors duration-200">
@@ -73,9 +75,10 @@ export const Navbar: React.FC = () => {
               onClick={() => setCurrentView('landing')}
               className={`transition-colors flex items-center gap-1.5 ${
                 currentView === 'landing'
-                  ? 'text-cyan-700 font-semibold'
+                  ? 'font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
+              style={currentView === 'landing' ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
               title="Reach Main Screen"
             >
               <Home className="h-4 w-4" />
@@ -86,9 +89,10 @@ export const Navbar: React.FC = () => {
               onClick={() => setCurrentView('home')}
               className={`transition-colors flex items-center gap-1.5 ${
                 currentView === 'home'
-                  ? 'text-cyan-700 font-semibold'
+                  ? 'font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
+              style={currentView === 'home' ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
               title="View AO Wall"
             >
               <LayoutGrid className="h-4 w-4" />
@@ -115,11 +119,12 @@ export const Navbar: React.FC = () => {
               }}
               className={`transition-colors flex items-center gap-1.5 ${
                 isLoggedOut
-                  ? 'text-slate-400 hover:text-cyan-700 cursor-pointer'
+                  ? 'text-slate-500 hover:text-slate-800 cursor-pointer'
                   : currentView === 'profile' && !isAdmin
-                  ? 'text-cyan-700 font-semibold'
+                  ? 'font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
+              style={currentView === 'profile' && !isLoggedOut && !isAdmin ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
               title={isLoggedOut ? "Please log in or sign up to view profile" : "View Profile"}
             >
               <User className="h-4 w-4" />
@@ -135,9 +140,10 @@ export const Navbar: React.FC = () => {
               onClick={() => setCurrentView('discover')}
               className={`transition-colors flex items-center gap-1.5 ${
                 currentView === 'discover'
-                  ? 'text-cyan-700 font-semibold'
+                  ? 'font-semibold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
+              style={currentView === 'discover' && !isLoggedOut ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
               title="Explore Artists"
             >
               <Compass className="h-4 w-4" />
@@ -153,9 +159,10 @@ export const Navbar: React.FC = () => {
                   }}
                   className={`transition-colors flex items-center gap-1.5 ${
                     currentView === 'circles' || currentView === 'circle-detail'
-                      ? 'text-cyan-700 font-semibold'
+                      ? 'font-semibold'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
+                  style={(currentView === 'circles' || currentView === 'circle-detail') ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
                 >
                   <Users className="h-4 w-4" />
                   {t('nav_circles')}
@@ -206,7 +213,7 @@ export const Navbar: React.FC = () => {
 
               <button
                 onClick={() => setActiveModal('onboarding')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 px-3.5 py-1.5 text-xs font-bold text-neutral-950 transition-all shadow-xs active:scale-95 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 px-3.5 py-1.5 text-xs font-bold text-white transition-all shadow-xs active:scale-95 cursor-pointer"
               >
                 <UserCheck className="h-3.5 w-3.5" />
                 <span>{t('nav_signup')}</span>
@@ -216,12 +223,12 @@ export const Navbar: React.FC = () => {
               <div className="relative">
                 <button
                   onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-300 bg-cyan-50/80 hover:bg-cyan-100 text-cyan-900 shadow-2xs px-2.5 py-1.5 text-xs font-bold transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-2xs px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer"
                   title="Test Persona Recreation"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-cyan-600" />
+                  <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                   <span className="hidden sm:inline">Recreate & Test</span>
-                  <ChevronDown className="h-3 w-3 text-cyan-700" />
+                  <ChevronDown className="h-3 w-3 text-slate-400" />
                 </button>
 
                 {isPersonaMenuOpen && (
@@ -241,12 +248,12 @@ export const Navbar: React.FC = () => {
                     <div className="space-y-1">
                       <button
                         onClick={() => switchUserPersona('ashwini')}
-                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs hover:bg-cyan-50 text-left transition-colors cursor-pointer"
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs hover:bg-[#fff2ee] text-left transition-colors cursor-pointer"
                       >
                         <div>
                           <div className="font-bold text-slate-900 flex items-center gap-1.5">
                             <span>🎨 Ashwini H.S.</span>
-                            <span className="text-[10px] bg-cyan-100 text-cyan-800 font-bold px-1.5 py-0.5 rounded">Art Explorer</span>
+                            <span className="text-[10px] bg-[#fff2ee] text-[#ee653f] border border-[#fbc7b7] font-bold px-1.5 py-0.5 rounded">Art Explorer</span>
                           </div>
                           <div className="text-[11px] text-slate-500">Patron mode, dual seals, wall, circles</div>
                         </div>
@@ -254,12 +261,12 @@ export const Navbar: React.FC = () => {
 
                       <button
                         onClick={() => switchUserPersona('pooja')}
-                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs hover:bg-indigo-50 text-left transition-colors cursor-pointer"
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs hover:bg-[#eef6fc] text-left transition-colors cursor-pointer"
                       >
                         <div>
                           <div className="font-bold text-slate-900 flex items-center gap-1.5">
                             <span>🎓 Pooja Hegde</span>
-                            <span className="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-1.5 py-0.5 rounded">Art Student</span>
+                            <span className="text-[10px] bg-[#eef6fc] text-[#0171d3] border border-[#b3d8f7] font-bold px-1.5 py-0.5 rounded">Art Student</span>
                           </div>
                           <div className="text-[11px] text-slate-500">Apprentice credentials, project portfolio</div>
                         </div>
@@ -267,12 +274,12 @@ export const Navbar: React.FC = () => {
 
                       <button
                         onClick={() => switchUserPersona('ravi')}
-                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs hover:bg-amber-50 text-left transition-colors cursor-pointer"
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs hover:bg-[#fef7ee] text-left transition-colors cursor-pointer"
                       >
                         <div>
                           <div className="font-bold text-slate-900 flex items-center gap-1.5">
                             <span>🎵 Ravi Shankar V.</span>
-                            <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded">Professional Artist</span>
+                            <span className="text-[10px] bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6] font-bold px-1.5 py-0.5 rounded">Professional Artist</span>
                           </div>
                           <div className="text-[11px] text-slate-500">Composer, verified badge, studio wall</div>
                         </div>
@@ -314,14 +321,18 @@ export const Navbar: React.FC = () => {
               </div>
             </div>
           ) : (
-            /* Logged In State: Lighter Theme with Post button (for creators), Logout button, Persona switcher */
+            /* Logged In State: Lighter Theme with Post button, Logout button, Persona switcher */
             <div className="flex items-center gap-1.5 sm:gap-2">
-              {currentUser && activeProfile?.userType !== 'Art Explorer' && (
+              {currentUser && (
                 <button
                   onClick={() => setActiveModal('create-post')}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition-all cursor-pointer hover:opacity-95 active:scale-95"
+                  style={{
+                    backgroundColor: activePersona.mainColor,
+                    boxShadow: `0 2px 6px ${activePersona.glow}`,
+                  }}
                 >
-                  <PlusCircle className="h-3.5 w-3.5 text-cyan-600" />
+                  <PlusCircle className="h-3.5 w-3.5" />
                   <span>{t('nav_post')}</span>
                 </button>
               )}
@@ -345,13 +356,14 @@ export const Navbar: React.FC = () => {
                 <button
                   onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
                   className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 p-1.5 pr-2.5 text-xs font-medium text-slate-800 transition-colors shadow-2xs cursor-pointer"
-                  title="Switch persona"
+                  title={`Active Persona: ${activePersona.title} (Click to switch)`}
                 >
                   {activeProfile ? (
                     <img
                       src={activeProfile.avatar}
                       alt={activeProfile.name}
-                      className="h-6 w-6 rounded-md object-cover ring-1 ring-slate-200"
+                      className="h-6 w-6 rounded-md object-cover border-2 shadow-2xs"
+                      style={{ borderColor: activePersona.mainColor }}
                     />
                   ) : (
                     <User className="h-4 w-4 text-slate-600" />
@@ -363,6 +375,10 @@ export const Navbar: React.FC = () => {
                       ? activeProfile.artistName
                       : 'Persona'}
                   </span>
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0 shadow-2xs"
+                    style={{ backgroundColor: activePersona.mainColor }}
+                  />
                   <ChevronDown className="h-3 w-3 text-slate-400" />
                 </button>
 
@@ -388,12 +404,12 @@ export const Navbar: React.FC = () => {
                         <div>
                           <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                             Ravi Shankar V.
-                            <span className="text-[10px] text-amber-700 font-bold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">● Professional Artist</span>
+                            <span className="text-[10px] text-[#e98d44] font-bold bg-[#fef7ee] px-1.5 py-0.5 rounded border border-[#f9d2a6]">● Professional Artist</span>
                           </div>
                           <div className="text-[11px] text-slate-500">Ravispalette · Music Composer · Bengaluru</div>
                         </div>
                         {activeProfile?.id === 'creator-ravi' && !isAdmin && (
-                          <CheckCircle2 className="h-4 w-4 text-amber-600" />
+                          <CheckCircle2 className="h-4 w-4 text-[#e98d44]" />
                         )}
                       </button>
 
@@ -404,12 +420,12 @@ export const Navbar: React.FC = () => {
                         <div>
                           <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                             Pooja Hegde
-                            <span className="text-[10px] text-indigo-700 font-bold bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">● Art Student</span>
+                            <span className="text-[10px] text-[#0171d3] font-bold bg-[#eef6fc] px-1.5 py-0.5 rounded border border-[#b3d8f7]">● Art Student</span>
                           </div>
                           <div className="text-[11px] text-slate-500">Fine Arts Apprentice · Bengaluru</div>
                         </div>
                         {activeProfile?.id === 'creator-pooja' && !isAdmin && (
-                          <CheckCircle2 className="h-4 w-4 text-indigo-600" />
+                          <CheckCircle2 className="h-4 w-4 text-[#0171d3]" />
                         )}
                       </button>
 
@@ -420,12 +436,12 @@ export const Navbar: React.FC = () => {
                         <div>
                           <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                             Ashwini H.S.
-                            <span className="text-[10px] text-cyan-700 font-bold bg-cyan-50 px-1.5 py-0.5 rounded border border-cyan-200">● Art Explorer</span>
+                            <span className="text-[10px] text-[#ee653f] font-bold bg-[#fff2ee] px-1.5 py-0.5 rounded border border-[#fbc7b7]">● Art Explorer</span>
                           </div>
                           <div className="text-[11px] text-slate-500">Patron & Art Explorer · Bengaluru</div>
                         </div>
                         {activeProfile?.id === 'creator-ashwini' && !isAdmin && (
-                          <CheckCircle2 className="h-4 w-4 text-cyan-600" />
+                          <CheckCircle2 className="h-4 w-4 text-[#ee653f]" />
                         )}
                       </button>
 
@@ -453,7 +469,7 @@ export const Navbar: React.FC = () => {
                           </div>
                           <div className="text-[11px] text-slate-500">Verify artists, moderate, view stats</div>
                         </div>
-                        {isAdmin && <CheckCircle2 className="h-4 w-4 text-amber-600" />}
+                        {isAdmin && <CheckCircle2 className="h-4 w-4 text-[#e98d44]" />}
                       </button>
 
                       <button
@@ -498,12 +514,13 @@ export const Navbar: React.FC = () => {
       </div>
 
       {/* Mobile nav bar row - lighter theme across all pages and users */}
-      <div className="flex md:hidden border-t px-4 py-2 justify-around text-xs border-slate-200 bg-white/95 text-slate-600">
+      <div className="flex md:hidden border-t px-4 py-2 justify-around text-xs border-slate-200 bg-white/95 text-slate-600 shadow-xs">
         <button
           onClick={() => setCurrentView('landing')}
-          className={`flex flex-col items-center gap-1 py-1 ${
-            currentView === 'landing' ? 'text-cyan-700 font-semibold' : 'text-slate-500'
+          className={`flex flex-col items-center gap-1 py-1 transition-colors ${
+            currentView === 'landing' ? 'font-bold' : 'text-slate-500 hover:text-slate-800'
           }`}
+          style={currentView === 'landing' ? { color: activePersona.mainColor } : undefined}
         >
           <Home className="h-4 w-4" />
           <span>{t('nav_home')}</span>
@@ -511,9 +528,10 @@ export const Navbar: React.FC = () => {
 
         <button
           onClick={() => setCurrentView('home')}
-          className={`flex flex-col items-center gap-1 py-1 ${
-            currentView === 'home' ? 'text-cyan-700 font-semibold' : 'text-slate-500'
+          className={`flex flex-col items-center gap-1 py-1 transition-colors ${
+            currentView === 'home' ? 'font-bold' : 'text-slate-500 hover:text-slate-800'
           }`}
+          style={currentView === 'home' ? { color: activePersona.mainColor } : undefined}
         >
           <LayoutGrid className="h-4 w-4" />
           <span>{t('nav_wall')}</span>
@@ -536,13 +554,14 @@ export const Navbar: React.FC = () => {
               navigateToProfile('creator-ashwini');
             }
           }}
-          className={`flex flex-col items-center gap-1 py-1 ${
+          className={`flex flex-col items-center gap-1 py-1 transition-colors ${
             isLoggedOut
-              ? 'text-slate-400'
+              ? 'text-slate-400 hover:text-slate-700'
               : currentView === 'profile'
-              ? 'text-cyan-700 font-semibold'
-              : 'text-slate-500'
+              ? 'font-bold'
+              : 'text-slate-500 hover:text-slate-800'
           }`}
+          style={currentView === 'profile' && !isLoggedOut ? { color: activePersona.mainColor } : undefined}
           title={isLoggedOut ? "Please log in or sign up to view profile" : "View Profile"}
         >
           <User className="h-4 w-4" />
@@ -551,9 +570,10 @@ export const Navbar: React.FC = () => {
 
         <button
           onClick={() => setCurrentView('discover')}
-          className={`flex flex-col items-center gap-1 py-1 ${
-            currentView === 'discover' ? 'text-cyan-700 font-semibold' : 'text-slate-500'
+          className={`flex flex-col items-center gap-1 py-1 transition-colors ${
+            currentView === 'discover' ? 'font-bold' : 'text-slate-500 hover:text-slate-800'
           }`}
+          style={currentView === 'discover' ? { color: activePersona.mainColor } : undefined}
         >
           <Compass className="h-4 w-4" />
           <span>{t('nav_discover')}</span>
@@ -566,11 +586,12 @@ export const Navbar: React.FC = () => {
                 setSelectedCircleId(null);
                 setCurrentView('circles');
               }}
-              className={`flex flex-col items-center gap-1 py-1 ${
+              className={`flex flex-col items-center gap-1 py-1 transition-colors ${
                 currentView === 'circles' || currentView === 'circle-detail'
-                  ? 'text-cyan-700 font-semibold'
-                  : 'text-slate-500'
+                  ? 'font-bold'
+                  : 'text-slate-500 hover:text-slate-800'
               }`}
+              style={currentView === 'circles' || currentView === 'circle-detail' ? { color: activePersona.mainColor } : undefined}
             >
               <Users className="h-4 w-4" />
               <span>{t('nav_circles')}</span>
@@ -578,7 +599,7 @@ export const Navbar: React.FC = () => {
 
             <button
               onClick={() => openChatWithAdmin()}
-              className="flex flex-col items-center gap-1 py-1 text-slate-500 hover:text-cyan-700"
+              className="flex flex-col items-center gap-1 py-1 text-slate-500 hover:text-slate-900 transition-colors"
             >
               <MessageCircle className="h-4 w-4" />
               <span>{t('nav_chat')}</span>

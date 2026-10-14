@@ -17,6 +17,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
+import { getUserPersona } from '../utils/userPersona';
 
 const PRESET_ACCOUNTS = [
   {
@@ -75,6 +76,13 @@ export const LoginModal: React.FC = () => {
 
   const [mobileNumber, setMobileNumber] = useState('9845012345');
   const [selectedPersona, setSelectedPersona] = useState<'ravi' | 'ashwini' | 'pooja' | 'admin'>('ravi');
+  const activeLoginPersona = getUserPersona(
+    selectedPersona === 'ashwini'
+      ? 'Art Explorer'
+      : selectedPersona === 'pooja'
+      ? 'Art Student'
+      : 'Professional Artist'
+  );
   const [step, setStep] = useState<'number' | 'otp'>('number');
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '']);
   const [demoCode, setDemoCode] = useState('1234');
@@ -329,7 +337,13 @@ export const LoginModal: React.FC = () => {
           }`}
         >
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-cyan-600 to-teal-500 text-white shadow-md shadow-cyan-600/25">
+            <div
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-md"
+              style={{
+                backgroundColor: activeLoginPersona.mainColor,
+                boxShadow: `0 4px 12px ${activeLoginPersona.glow}`,
+              }}
+            >
               <Smartphone className="h-5 w-5" />
             </div>
             <div>
@@ -337,8 +351,18 @@ export const LoginModal: React.FC = () => {
                 <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900">
                   Mobile OTP Sign In
                 </h2>
-                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-100/80 text-cyan-800 border border-cyan-300/60">
-                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-600 animate-pulse" />
+                <span
+                  className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
+                  style={{
+                    backgroundColor: activeLoginPersona.badgeBg,
+                    color: activeLoginPersona.badgeText,
+                    borderColor: activeLoginPersona.badgeBorder,
+                  }}
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full animate-pulse"
+                    style={{ backgroundColor: activeLoginPersona.mainColor }}
+                  />
                   Strictly Mobile
                 </span>
               </div>
@@ -366,9 +390,10 @@ export const LoginModal: React.FC = () => {
             <span
               className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
                 step === 'number'
-                  ? 'bg-cyan-600 text-white'
+                  ? 'text-white'
                   : 'bg-emerald-600 text-white'
               }`}
+              style={step === 'number' ? { backgroundColor: activeLoginPersona.mainColor } : undefined}
             >
               {step === 'number' ? '1' : '✓'}
             </span>
@@ -383,9 +408,10 @@ export const LoginModal: React.FC = () => {
             <span
               className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
                 step === 'otp'
-                  ? 'bg-cyan-600 text-white'
+                  ? 'text-white'
                   : 'bg-slate-200 text-slate-500'
               }`}
+              style={step === 'otp' ? { backgroundColor: activeLoginPersona.mainColor } : undefined}
             >
               2
             </span>
@@ -433,11 +459,7 @@ export const LoginModal: React.FC = () => {
                       onChange={handleMobileInputChange}
                       placeholder="98450 12345"
                       required
-                      className={`w-full rounded-xl border pl-9 pr-8 py-2.5 text-sm font-mono font-bold tracking-wider transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/25 focus:border-cyan-500 ${
-                        isLightMode
-                          ? 'border-slate-300 bg-white text-slate-900 placeholder-slate-400'
-                          : 'border-[#222838] bg-[#141924] text-white placeholder-slate-500'
-                      }`}
+                      className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 pl-9 pr-8 py-2.5 text-sm font-mono font-bold tracking-wider transition-all focus:outline-none focus:ring-2 focus:ring-slate-400/25 focus:border-slate-800"
                     />
                     {cleanMobileDigits.length > 0 && (
                       <button
@@ -465,37 +487,56 @@ export const LoginModal: React.FC = () => {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                     Select Account Role / Persona
                   </span>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
-                      onClick={() => setSelectedPersona('ravi')}
-                      className={`p-2 rounded-lg border text-left flex items-center gap-2 transition-all ${
-                        selectedPersona === 'ravi'
-                          ? 'bg-cyan-50 border-cyan-400 text-cyan-950 font-bold'
-                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                      }`}
+                      onClick={() => setSelectedPersona('ashwini')}
+                      className="p-2 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer shadow-2xs"
+                      style={
+                        selectedPersona === 'ashwini'
+                          ? { backgroundColor: '#fff2ee', borderColor: '#ee653f', color: '#c9441f', fontWeight: 700 }
+                          : { backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#334155' }
+                      }
                     >
-                      <span className="text-base">🎵</span>
-                      <div className="min-w-0 text-xs">
-                        <p className="truncate font-semibold">Artist / Creator</p>
-                        <p className="text-[10px] text-slate-500 truncate">Ravi Shankar V.</p>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm">🎨</span>
+                        <p className="truncate text-[11px] font-bold">Art Explorer</p>
                       </div>
+                      <p className="text-[10px] text-slate-500 truncate">Ashwini H.S.</p>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => setSelectedPersona('ashwini')}
-                      className={`p-2 rounded-lg border text-left flex items-center gap-2 transition-all ${
-                        selectedPersona === 'ashwini'
-                          ? 'bg-cyan-50 border-cyan-400 text-cyan-950 font-bold'
-                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                      }`}
+                      onClick={() => setSelectedPersona('pooja')}
+                      className="p-2 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer shadow-2xs"
+                      style={
+                        selectedPersona === 'pooja'
+                          ? { backgroundColor: '#eef6fc', borderColor: '#0171d3', color: '#005fae', fontWeight: 700 }
+                          : { backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#334155' }
+                      }
                     >
-                      <span className="text-base">🎨</span>
-                      <div className="min-w-0 text-xs">
-                        <p className="truncate font-semibold">Art Explorer</p>
-                        <p className="text-[10px] text-slate-500 truncate">Ashwini H.S.</p>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm">🎓</span>
+                        <p className="truncate text-[11px] font-bold">Art Student</p>
                       </div>
+                      <p className="text-[10px] text-slate-500 truncate">Pooja Hegde</p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPersona('ravi')}
+                      className="p-2 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer shadow-2xs"
+                      style={
+                        selectedPersona === 'ravi'
+                          ? { backgroundColor: '#fef7ee', borderColor: '#e98d44', color: '#ba641b', fontWeight: 700 }
+                          : { backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#334155' }
+                      }
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm">🎵</span>
+                        <p className="truncate text-[11px] font-bold">Pro Artist</p>
+                      </div>
+                      <p className="text-[10px] text-slate-500 truncate">Ravi Shankar V.</p>
                     </button>
                   </div>
                 </div>
@@ -507,7 +548,7 @@ export const LoginModal: React.FC = () => {
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Quick-Fill Registered Accounts
                   </span>
-                  <span className="text-[10px] text-cyan-800 font-bold bg-cyan-100 px-2 py-0.5 rounded-full border border-cyan-200">
+                  <span className="text-[10px] text-slate-700 font-bold bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">
                     Dummy OTP: 1234
                   </span>
                 </div>
@@ -515,28 +556,64 @@ export const LoginModal: React.FC = () => {
                 <div className="grid grid-cols-1 gap-1.5">
                   {PRESET_ACCOUNTS.map((acc) => {
                     const isSelected = cleanMobileDigits === acc.mobile;
+                    const personaConfig =
+                      acc.persona === 'ashwini'
+                        ? getUserPersona('Art Explorer')
+                        : acc.persona === 'pooja'
+                        ? getUserPersona('Art Student')
+                        : acc.persona === 'ravi'
+                        ? getUserPersona('Professional Artist')
+                        : null;
+
                     return (
                       <div
                         key={acc.mobile}
                         onClick={() => handlePresetSelect(acc)}
                         className={`group flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-cyan-50/90 border-cyan-400 text-cyan-950 shadow-xs ring-1 ring-cyan-400/50'
+                            ? 'shadow-xs ring-1'
                             : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
                         }`}
+                        style={
+                          personaConfig
+                            ? {
+                                borderLeft: `4px solid ${personaConfig.mainColor}`,
+                                backgroundColor: isSelected ? personaConfig.badgeBg : undefined,
+                                borderColor: isSelected ? personaConfig.mainColor : undefined,
+                              }
+                            : {}
+                        }
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <img
                             src={acc.avatar}
                             alt={acc.name}
-                            className="h-8 w-8 rounded-lg object-cover border border-slate-200 shrink-0"
+                            className="h-8 w-8 rounded-lg object-cover border shrink-0"
+                            style={
+                              personaConfig
+                                ? { borderColor: personaConfig.cardBorder }
+                                : { borderColor: '#e2e8f0' }
+                            }
                           />
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-xs truncate">{acc.name}</span>
-                              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 font-medium">
-                                {acc.badge}
-                              </span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-xs truncate text-slate-900">{acc.name}</span>
+                              {personaConfig ? (
+                                <span
+                                  className="text-[10px] px-1.5 py-0.2 rounded-full border font-bold"
+                                  style={{
+                                    backgroundColor: personaConfig.badgeBg,
+                                    color: personaConfig.badgeText,
+                                    borderColor: personaConfig.badgeBorder,
+                                  }}
+                                >
+                                  {acc.badge}
+                                </span>
+                              ) : (
+                                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 font-medium">
+                                  {acc.badge}
+                                </span>
+                              )}
                             </div>
                             <span className="font-mono text-[11px] font-semibold text-slate-500 block">
                               +91 {acc.mobile.slice(0, 5)} {acc.mobile.slice(5)}
@@ -550,7 +627,12 @@ export const LoginModal: React.FC = () => {
                             e.stopPropagation();
                             handleInstantDummyLogin(acc.persona, acc.mobile);
                           }}
-                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white shrink-0 shadow-xs flex items-center gap-1 opacity-90 group-hover:opacity-100 transition-opacity"
+                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg text-white shrink-0 shadow-xs flex items-center gap-1 transition-all hover:opacity-95 active:scale-95 cursor-pointer"
+                          style={
+                            personaConfig
+                              ? { backgroundColor: personaConfig.mainColor }
+                              : { backgroundColor: '#0284c7' }
+                          }
                           title="Instant 1-Click Login with Dummy OTP"
                         >
                           <Zap className="h-3 w-3" />
@@ -567,7 +649,7 @@ export const LoginModal: React.FC = () => {
                 <button
                   type="submit"
                   disabled={cleanMobileDigits.length !== 10}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 disabled:pointer-events-none px-4 py-3 text-xs font-bold text-white transition-all shadow-md shadow-cyan-600/20 active:scale-[0.98]"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:pointer-events-none px-4 py-3 text-xs font-bold text-white transition-all shadow-md active:scale-[0.98] cursor-pointer"
                 >
                   <span>Send SMS OTP</span>
                   <ArrowRight className="h-4 w-4" />
@@ -601,7 +683,7 @@ export const LoginModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStep('number')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 transition-colors shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors shrink-0"
                 >
                   <Edit3 className="h-3 w-3" />
                   <span>Change Number</span>
@@ -609,23 +691,32 @@ export const LoginModal: React.FC = () => {
               </div>
 
               {/* Highlighted Dummy OTP Notice Box */}
-              <div className="rounded-2xl border-2 border-dashed border-cyan-300 bg-gradient-to-r from-cyan-50 via-teal-50 to-sky-50 p-4 text-xs space-y-2.5">
+              <div
+                className="rounded-2xl border p-4 text-xs space-y-2.5 shadow-2xs"
+                style={{
+                  backgroundColor: activeLoginPersona.badgeBg,
+                  borderColor: activeLoginPersona.badgeBorder,
+                }}
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-cyan-900 font-bold text-xs">
-                    <Sparkles className="h-4 w-4 text-cyan-600" />
+                  <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: activeLoginPersona.badgeText }}>
+                    <Sparkles className="h-4 w-4" style={{ color: activeLoginPersona.mainColor }} />
                     <span>Dummy OTP Mode Active</span>
                   </div>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-200/80 text-cyan-900">
+                  <span
+                    className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border bg-white"
+                    style={{ color: activeLoginPersona.badgeText, borderColor: activeLoginPersona.badgeBorder }}
+                  >
                     Test Environment
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between bg-white/90 rounded-xl p-2.5 border border-cyan-200">
+                <div className="flex items-center justify-between bg-white rounded-xl p-2.5 border border-slate-200 shadow-2xs">
                   <div>
                     <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
                       Dummy OTP Code
                     </span>
-                    <strong className="font-mono text-cyan-900 text-base sm:text-lg tracking-widest font-extrabold">
+                    <strong className="font-mono text-slate-900 text-base sm:text-lg tracking-widest font-extrabold">
                       {demoCode}
                     </strong>
                     <span className="text-[10px] text-slate-500 ml-2">
@@ -636,7 +727,8 @@ export const LoginModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleAutoFillOtp(false)}
-                    className="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-colors shrink-0 shadow-xs flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-xl text-white font-bold text-xs transition-colors shrink-0 shadow-xs flex items-center gap-1 cursor-pointer"
+                    style={{ backgroundColor: activeLoginPersona.mainColor }}
                   >
                     <Zap className="h-3 w-3" />
                     <span>Auto-Fill (1234)</span>
@@ -661,11 +753,12 @@ export const LoginModal: React.FC = () => {
                       value={digit}
                       onChange={(e) => handleOtpChange(index, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                      className={`h-14 w-14 sm:h-16 sm:w-16 text-center font-mono text-2xl sm:text-3xl font-extrabold rounded-2xl border transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500 ${
+                      className={`h-14 w-14 sm:h-16 sm:w-16 text-center font-mono text-2xl sm:text-3xl font-extrabold rounded-2xl border transition-all focus:outline-none focus:ring-2 focus:ring-slate-300 ${
                         digit
-                          ? 'border-cyan-500 bg-cyan-50/50 text-cyan-950 shadow-xs'
+                          ? 'border-slate-500 bg-slate-50 text-slate-950 shadow-xs'
                           : 'border-slate-300 bg-white text-slate-900'
                       }`}
+                      style={digit ? { borderColor: activeLoginPersona.mainColor } : undefined}
                     />
                   ))}
                 </div>
@@ -695,7 +788,7 @@ export const LoginModal: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 disabled:pointer-events-none px-4 py-3 text-xs font-bold text-white transition-all shadow-md shadow-cyan-600/20 active:scale-[0.98]"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:pointer-events-none px-4 py-3 text-xs font-bold text-white transition-all shadow-md active:scale-[0.98] cursor-pointer"
                 >
                   {isLoading ? (
                     <span>Verifying OTP & Logging In...</span>

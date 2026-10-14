@@ -29,6 +29,7 @@ import {
   Check,
   Sparkles,
 } from 'lucide-react';
+import { getUserPersona } from '../utils/userPersona';
 
 type SortOption = 'popular' | 'newest' | 'experience' | 'name';
 type ViewMode = 'grid' | 'list';
@@ -50,6 +51,8 @@ export const DiscoverView: React.FC = () => {
     showToast,
     switchUserPersona,
   } = useApp();
+
+  const persona = getUserPersona(activeProfile?.userType || (isArtExplorer ? 'Art Explorer' : (currentUser ? 'Professional Artist' : null)));
 
   // Standardize Artist Explorer page to always be in lighter theme across all types of users
   const isLightMode = true;
@@ -340,12 +343,8 @@ export const DiscoverView: React.FC = () => {
             placeholder="Search by artist name, moniker, style, city..."
             className={`w-full pl-8.5 pr-3 py-1.5 text-xs rounded-xl border focus:outline-none transition-all ${
               searchQuery
-                ? isLightMode
-                  ? 'border-cyan-500 bg-cyan-50/40 text-cyan-950 font-medium placeholder-cyan-700/50 ring-1 ring-cyan-500/20'
-                  : 'border-cyan-500/60 bg-cyan-950/30 text-cyan-100 font-medium placeholder-cyan-400/40 ring-1 ring-cyan-500/20'
-                : isLightMode
-                ? 'border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:border-cyan-500'
-                : 'border-[#222838] bg-[#0c0f16] text-white placeholder-neutral-500 focus:border-cyan-500'
+                ? 'border-slate-400 bg-white text-slate-900 font-medium ring-1 ring-slate-200'
+                : 'border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:border-slate-400'
             }`}
           />
         </div>
@@ -353,19 +352,16 @@ export const DiscoverView: React.FC = () => {
 
       {/* 2. Creative Disciplines (from Onboarding ART_DISCIPLINES - all 14 disciplines) */}
       <div className="space-y-1">
-        <label className={`text-[11px] font-bold uppercase tracking-wider flex items-center justify-between ${
-          isLightMode ? 'text-slate-600' : 'text-neutral-400'
-        }`}>
+        <label className="text-[11px] font-bold uppercase tracking-wider flex items-center justify-between text-slate-600">
           <span className="flex items-center gap-1.5">
-            <Compass className={`h-3 w-3 ${isLightMode ? 'text-cyan-700' : 'text-cyan-400'}`} />
+            <Compass className="h-3 w-3" style={{ color: persona.mainColor }} />
             <span>Art Discipline ({ART_DISCIPLINES.length})</span>
           </span>
           {selectedCategory !== 'All' && (
             <button
               onClick={() => setSelectedCategory('All')}
-              className={`text-[10px] font-medium hover:underline ${
-                isLightMode ? 'text-cyan-700' : 'text-cyan-400'
-              }`}
+              className="text-[10px] font-medium hover:underline cursor-pointer"
+              style={{ color: persona.mainColor }}
             >
               Reset
             </button>
@@ -376,27 +372,33 @@ export const DiscoverView: React.FC = () => {
           <button
             type="button"
             onClick={() => setSelectedCategory('All')}
-            className={`w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between transition-all text-xs ${
+            className={`w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between transition-all text-xs cursor-pointer ${
               selectedCategory === 'All'
-                ? isLightMode
-                  ? 'bg-cyan-50 text-cyan-950 font-bold border border-cyan-300/90 shadow-2xs'
-                  : 'bg-cyan-500/20 text-cyan-200 font-bold border border-cyan-500/40 shadow-2xs'
-                : isLightMode
-                ? 'hover:bg-slate-100 text-slate-700'
-                : 'hover:bg-[#1a2030] text-neutral-300'
+                ? 'font-bold border shadow-2xs'
+                : 'hover:bg-slate-100 text-slate-700'
             }`}
+            style={
+              selectedCategory === 'All'
+                ? {
+                    backgroundColor: persona.badgeBg,
+                    color: persona.badgeText,
+                    borderColor: persona.badgeBorder,
+                  }
+                : undefined
+            }
           >
             <span>All Disciplines</span>
             <span
               className={`font-mono text-[10px] px-1.5 py-0.2 rounded ${
                 selectedCategory === 'All'
-                  ? isLightMode
-                    ? 'bg-cyan-200/70 text-cyan-950 font-bold'
-                    : 'bg-cyan-900/60 text-cyan-200 font-bold'
-                  : isLightMode
-                  ? 'text-slate-400'
-                  : 'text-neutral-500'
+                  ? 'font-bold'
+                  : 'text-slate-400'
               }`}
+              style={
+                selectedCategory === 'All'
+                  ? { backgroundColor: persona.badgeBorder, color: persona.badgeText }
+                  : undefined
+              }
             >
               {professionalArtists.length}
             </span>
@@ -417,40 +419,35 @@ export const DiscoverView: React.FC = () => {
                 key={disc.category}
                 type="button"
                 onClick={() => setSelectedCategory(disc.category)}
-                className={`w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between transition-all text-xs group ${
+                className={`w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between transition-all text-xs group cursor-pointer ${
                   isSelected
-                    ? isLightMode
-                      ? 'bg-cyan-50 text-cyan-950 font-bold border border-cyan-300/90 shadow-2xs'
-                      : 'bg-cyan-500/20 text-cyan-200 font-bold border border-cyan-500/40 shadow-2xs'
-                    : isLightMode
-                    ? 'hover:bg-slate-100 text-slate-700'
-                    : 'hover:bg-[#1a2030] text-neutral-300'
+                    ? 'font-bold border shadow-2xs'
+                    : 'hover:bg-slate-100 text-slate-700'
                 }`}
+                style={
+                  isSelected
+                    ? {
+                        backgroundColor: persona.badgeBg,
+                        color: persona.badgeText,
+                        borderColor: persona.badgeBorder,
+                      }
+                    : undefined
+                }
               >
                 <div className="flex items-center gap-2 truncate">
                   <Icon
-                    className={`h-3.5 w-3.5 shrink-0 transition-colors ${
-                      isSelected
-                        ? isLightMode
-                          ? 'text-cyan-800'
-                          : 'text-cyan-300'
-                        : isLightMode
-                        ? 'text-slate-400 group-hover:text-cyan-700'
-                        : 'text-neutral-500 group-hover:text-cyan-400'
-                    }`}
+                    className="h-3.5 w-3.5 shrink-0 transition-colors text-slate-500 group-hover:text-slate-800"
+                    style={{ color: isSelected ? persona.mainColor : undefined }}
                   />
                   <span className="truncate">{disc.name}</span>
                 </div>
                 <span
-                  className={`font-mono text-[10px] px-1.5 py-0.2 rounded ml-1.5 shrink-0 ${
+                  className="font-mono text-[10px] px-1.5 py-0.2 rounded ml-1.5 shrink-0"
+                  style={
                     isSelected
-                      ? isLightMode
-                        ? 'bg-cyan-200/70 text-cyan-950 font-bold'
-                        : 'bg-cyan-900/60 text-cyan-200 font-bold'
-                      : isLightMode
-                      ? 'text-slate-400'
-                      : 'text-neutral-500'
-                  }`}
+                      ? { backgroundColor: persona.badgeBorder, color: persona.badgeText, fontWeight: 700 }
+                      : { color: '#94a3b8' }
+                  }
                 >
                   {count}
                 </span>
@@ -462,11 +459,9 @@ export const DiscoverView: React.FC = () => {
 
       {/* 3. Creative Persona: Strictly Restricted to Professional Artists */}
       <div className="space-y-1.5 pt-2.5 border-t border-inherit">
-        <label className={`text-[11px] font-bold uppercase tracking-wider flex items-center justify-between ${
-          isLightMode ? 'text-slate-600' : 'text-neutral-400'
-        }`}>
+        <label className="text-[11px] font-bold uppercase tracking-wider flex items-center justify-between text-slate-600">
           <span className="flex items-center gap-1.5">
-            <Award className={`h-3 w-3 ${isLightMode ? 'text-amber-700' : 'text-amber-400'}`} />
+            <Award className="h-3 w-3 text-amber-700" />
             <span>Role Restriction</span>
           </span>
           <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
@@ -491,19 +486,16 @@ export const DiscoverView: React.FC = () => {
 
       {/* 4. Profile Entity Type (from Onboarding PROFILE_TYPES) */}
       <div className="space-y-1 pt-2.5 border-t border-inherit">
-        <label className={`text-[11px] font-bold uppercase tracking-wider flex items-center justify-between ${
-          isLightMode ? 'text-slate-600' : 'text-neutral-400'
-        }`}>
+        <label className="text-[11px] font-bold uppercase tracking-wider flex items-center justify-between text-slate-600">
           <span className="flex items-center gap-1.5">
-            <Building2 className={`h-3 w-3 ${isLightMode ? 'text-cyan-700' : 'text-cyan-400'}`} />
+            <Building2 className="h-3 w-3" style={{ color: persona.mainColor }} />
             <span>Entity Type</span>
           </span>
           {selectedProfileType !== 'All' && (
             <button
               onClick={() => setSelectedProfileType('All')}
-              className={`text-[10px] font-medium hover:underline ${
-                isLightMode ? 'text-cyan-700' : 'text-cyan-400'
-              }`}
+              className="text-[10px] font-medium hover:underline cursor-pointer"
+              style={{ color: persona.mainColor }}
             >
               Reset
             </button>
@@ -513,19 +505,24 @@ export const DiscoverView: React.FC = () => {
           <button
             type="button"
             onClick={() => setSelectedProfileType('All')}
-            className={`px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between transition-all text-xs ${
+            className={`px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between transition-all text-xs cursor-pointer ${
               selectedProfileType === 'All'
-                ? isLightMode
-                  ? 'bg-cyan-50 text-cyan-950 font-bold border border-cyan-300/90 shadow-2xs'
-                  : 'bg-cyan-500/20 text-cyan-200 font-bold border border-cyan-500/40 shadow-2xs'
-                : isLightMode
-                ? 'hover:bg-slate-100 text-slate-700'
-                : 'hover:bg-[#1a2030] text-neutral-300'
+                ? 'font-bold border shadow-2xs'
+                : 'hover:bg-slate-100 text-slate-700'
             }`}
+            style={
+              selectedProfileType === 'All'
+                ? {
+                    backgroundColor: persona.badgeBg,
+                    color: persona.badgeText,
+                    borderColor: persona.badgeBorder,
+                  }
+                : undefined
+            }
           >
             <span>All Profile Types</span>
             {selectedProfileType === 'All' && (
-              <Check className={`h-3 w-3 ${isLightMode ? 'text-cyan-800' : 'text-cyan-300'}`} />
+              <Check className="h-3 w-3" style={{ color: persona.mainColor }} />
             )}
           </button>
           {PROFILE_TYPES.map((pt) => {
@@ -536,34 +533,36 @@ export const DiscoverView: React.FC = () => {
                 key={pt.type}
                 type="button"
                 onClick={() => setSelectedProfileType(pt.type)}
-                className={`px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between transition-all text-xs ${
+                className={`px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between transition-all text-xs cursor-pointer ${
                   isSelected
-                    ? isLightMode
-                      ? 'bg-cyan-50 text-cyan-950 font-bold border border-cyan-300/90 shadow-2xs'
-                      : 'bg-cyan-500/20 text-cyan-200 font-bold border border-cyan-500/40 shadow-2xs'
-                    : isLightMode
-                    ? 'hover:bg-slate-100 text-slate-700'
-                    : 'hover:bg-[#1a2030] text-neutral-300'
+                    ? 'font-bold border shadow-2xs'
+                    : 'hover:bg-slate-100 text-slate-700'
                 }`}
+                style={
+                  isSelected
+                    ? {
+                        backgroundColor: persona.badgeBg,
+                        color: persona.badgeText,
+                        borderColor: persona.badgeBorder,
+                      }
+                    : undefined
+                }
               >
                 <div className="flex items-center gap-1.5 truncate">
                   {isSelected && (
-                    <Check className={`h-3 w-3 shrink-0 ${isLightMode ? 'text-cyan-800' : 'text-cyan-300'}`} />
+                    <Check className="h-3 w-3 shrink-0" style={{ color: persona.mainColor }} />
                   )}
                   <span className="truncate">
                     {pt.emoji} {pt.title}
                   </span>
                 </div>
                 <span
-                  className={`font-mono text-[10px] px-1.5 py-0.2 rounded ml-1.5 shrink-0 ${
+                  className="font-mono text-[10px] px-1.5 py-0.2 rounded ml-1.5 shrink-0"
+                  style={
                     isSelected
-                      ? isLightMode
-                        ? 'bg-cyan-200/70 text-cyan-950 font-bold'
-                        : 'bg-cyan-900/60 text-cyan-200 font-bold'
-                      : isLightMode
-                      ? 'text-slate-400'
-                      : 'text-neutral-500'
-                  }`}
+                      ? { backgroundColor: persona.badgeBorder, color: persona.badgeText, fontWeight: 700 }
+                      : { color: '#94a3b8' }
+                  }
                 >
                   {count}
                 </span>
@@ -613,15 +612,7 @@ export const DiscoverView: React.FC = () => {
         <select
           value={selectedState}
           onChange={(e) => handleStateChange(e.target.value)}
-          className={`w-full px-2.5 py-1.5 text-xs rounded-xl border focus:outline-none transition-all ${
-            selectedState !== 'All States'
-              ? isLightMode
-                ? 'border-cyan-500 bg-cyan-50/70 text-cyan-950 font-semibold ring-1 ring-cyan-500/30'
-                : 'border-cyan-500/70 bg-cyan-950/40 text-cyan-200 font-semibold ring-1 ring-cyan-500/30'
-              : isLightMode
-              ? 'border-slate-300 bg-white text-slate-800 focus:border-cyan-500'
-              : 'border-[#1d2332] bg-[#0c0f16] text-neutral-200 focus:border-cyan-500'
-          }`}
+          className="w-full py-2 pl-3 pr-8 text-xs rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none transition-all shadow-2xs"
         >
           <option value="All States" className="bg-white text-slate-900">
             All States (India)
@@ -638,12 +629,10 @@ export const DiscoverView: React.FC = () => {
           value={selectedDistrict}
           onChange={(e) => setSelectedDistrict(e.target.value)}
           disabled={selectedState === 'All States'}
-          className={`w-full px-2.5 py-1.5 text-xs rounded-xl border focus:outline-none transition-all ${
+          className={`w-full py-2 pl-3 pr-8 text-xs rounded-xl border transition-all shadow-2xs ${
             selectedState === 'All States'
               ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
-              : selectedDistrict !== 'All Districts'
-              ? 'border-cyan-500 bg-cyan-50/70 text-cyan-950 font-semibold ring-1 ring-cyan-500/30'
-              : 'border-slate-300 bg-white text-slate-800 focus:border-cyan-500'
+              : 'border-slate-300 bg-white text-slate-800'
           }`}
         >
           <option value="All Districts" className="bg-white text-slate-900">
@@ -679,15 +668,7 @@ export const DiscoverView: React.FC = () => {
         <select
           value={selectedGender}
           onChange={(e) => setSelectedGender(e.target.value)}
-          className={`w-full px-2.5 py-1.5 text-xs rounded-xl border focus:outline-none transition-all ${
-            selectedGender !== 'All'
-              ? isLightMode
-                ? 'border-cyan-500 bg-cyan-50/70 text-cyan-950 font-semibold ring-1 ring-cyan-500/30'
-                : 'border-cyan-500/70 bg-cyan-950/40 text-cyan-200 font-semibold ring-1 ring-cyan-500/30'
-              : isLightMode
-              ? 'border-slate-300 bg-white text-slate-800 focus:border-cyan-500'
-              : 'border-[#1d2332] bg-[#0c0f16] text-neutral-200 focus:border-cyan-500'
-          }`}
+          className="w-full py-2 pl-3 pr-8 text-xs rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none transition-all shadow-2xs"
         >
           <option value="All" className="bg-white text-slate-900">All Genders</option>
           <option value="Female" className="bg-white text-slate-900">Female</option>
@@ -768,9 +749,10 @@ export const DiscoverView: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen py-6 transition-colors duration-300 ${
-        isLightMode ? 'bg-slate-50 text-slate-900' : 'bg-[#090b10] text-neutral-100'
-      }`}
+      className="min-h-screen py-6 transition-colors duration-300 text-slate-900"
+      style={{
+        backgroundColor: currentUser ? persona.pageBg : (isLightMode ? '#f8fafc' : '#090b10'),
+      }}
     >
       <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-4">
         {/* ================================================================= */}
@@ -779,7 +761,10 @@ export const DiscoverView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-inherit">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="h-2 w-2 rounded-full bg-cyan-500 animate-pulse" />
+              <span
+                className="h-2 w-2 rounded-full animate-pulse"
+                style={{ backgroundColor: persona.mainColor }}
+              />
               <h1
                 className={`font-display text-xl sm:text-2xl font-extrabold tracking-tight ${
                   isLightMode ? 'text-slate-900' : 'text-white'
@@ -788,9 +773,12 @@ export const DiscoverView: React.FC = () => {
                 Explore Artists
               </h1>
               <span
-                className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded-full ${
-                  isLightMode ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-neutral-800 text-amber-300'
-                }`}
+                className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border"
+                style={{
+                  backgroundColor: persona.badgeBg,
+                  color: persona.badgeText,
+                  borderColor: persona.badgeBorder,
+                }}
               >
                 {filteredCreators.length} of {professionalArtists.length} Professional Artists
               </span>
@@ -812,10 +800,13 @@ export const DiscoverView: React.FC = () => {
                   : 'border-[#222838] bg-[#131722] text-white'
               }`}
             >
-              <Filter className="h-3.5 w-3.5 text-cyan-600" />
+              <Filter className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
               <span>Filters</span>
               {activeFilterCount > 0 && (
-                <span className="h-4 w-4 rounded-full bg-cyan-600 text-white font-mono text-[10px] flex items-center justify-center font-bold">
+                <span
+                  className="h-4 w-4 rounded-full text-white font-mono text-[10px] flex items-center justify-center font-bold"
+                  style={{ backgroundColor: persona.mainColor }}
+                >
                   {activeFilterCount}
                 </span>
               )}
@@ -825,11 +816,7 @@ export const DiscoverView: React.FC = () => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className={`px-3 py-1.5 text-xs rounded-xl border focus:outline-none transition-colors ${
-                isLightMode
-                  ? 'border-slate-300 bg-white text-slate-800 shadow-xs'
-                  : 'border-[#222838] bg-[#131722] text-white'
-              }`}
+              className="py-1.5 pl-3 pr-8 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-800 shadow-2xs cursor-pointer"
             >
               <option value="popular">Popularity</option>
               <option value="newest">Newest</option>

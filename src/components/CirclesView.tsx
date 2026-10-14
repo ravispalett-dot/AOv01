@@ -19,6 +19,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { getCreatorRegionalCircles } from '../utils/circleUtils';
+import { getUserPersona } from '../utils/userPersona';
 
 /**
  * Extracts and formats geographic location & hierarchy level for any circle.
@@ -107,6 +108,8 @@ export const CirclesView: React.FC = () => {
     creators.find((c) => c.id === 'creator-ravi') ||
     creators[0] ||
     null;
+
+  const persona = getUserPersona(activeProfile?.userType || activeArtist?.userType || (currentUser ? 'Art Explorer' : null));
 
   // Resolve artist display name across all personas (Logged Out, Art Explorer, Art Student, Professional Artist, Admin)
   const artistDisplayName = useMemo(() => {
@@ -206,7 +209,10 @@ export const CirclesView: React.FC = () => {
       null;
 
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-900 pb-20 transition-colors duration-300">
+      <div
+        className="min-h-screen text-slate-900 pb-20 transition-colors duration-300"
+        style={{ backgroundColor: currentUser ? persona.pageBg : '#f8fafc' }}
+      >
         {/* Circle Cover Banner */}
         <div className="relative h-64 sm:h-72 w-full bg-slate-900 overflow-hidden shadow-sm">
           <img
@@ -326,12 +332,13 @@ export const CirclesView: React.FC = () => {
                             e.stopPropagation();
                             openChatWithCreator(member.id);
                           }}
-                          className="rounded-xl p-2 bg-white border border-slate-200 hover:border-cyan-500 text-slate-500 hover:text-cyan-700 transition-colors shadow-2xs"
+                          className="rounded-xl p-2 bg-white border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-colors shadow-2xs cursor-pointer"
+                          style={{ borderColor: undefined }}
                           title={`Chat with ${member.artistName}`}
                         >
                           <MessageCircle className="h-3.5 w-3.5" />
                         </button>
-                        <span className="text-xs text-cyan-700 font-medium">View →</span>
+                        <span className="text-xs font-semibold" style={{ color: persona.mainColor }}>View →</span>
                       </div>
                     </div>
                   ))}
@@ -344,10 +351,10 @@ export const CirclesView: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-display font-bold text-slate-900 text-base flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-cyan-600" />
+                    <Sparkles className="h-4 w-4" style={{ color: persona.mainColor }} />
                     Featured Circle Creations ({circleCreations.length > 0 ? circleCreations.length : Math.min(creations.length, 4)})
                   </h3>
-                  <span className="text-[11px] text-cyan-700 font-medium">Click to explore full work</span>
+                  <span className="text-[11px] font-semibold" style={{ color: persona.mainColor }}>Click to explore full work</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {(circleCreations.length > 0 ? circleCreations : creations.slice(0, 4)).map((cr) => {
@@ -356,7 +363,7 @@ export const CirclesView: React.FC = () => {
                       <div
                         key={cr.id}
                         onClick={() => setSelectedCreation(cr)}
-                        className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-4 space-y-2 hover:border-cyan-400 hover:shadow-md transition-all group"
+                        className="cursor-pointer rounded-2xl border border-slate-200/90 bg-white p-4 space-y-2 hover:border-slate-300 hover:shadow-md transition-all group"
                       >
                         <div className="relative overflow-hidden rounded-xl aspect-video bg-slate-100">
                           <img
@@ -365,15 +372,22 @@ export const CirclesView: React.FC = () => {
                             className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                           <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors" />
-                          <span className="absolute bottom-2 right-2 rounded-lg bg-black/75 px-2 py-0.5 text-[10px] font-mono text-cyan-200 backdrop-blur-sm">
+                          <span className="absolute bottom-2 right-2 rounded-lg bg-black/75 px-2 py-0.5 text-[10px] font-mono text-white backdrop-blur-sm">
                             {cr.mediaType.toUpperCase()}
                           </span>
                         </div>
                         <div className="flex items-center justify-between pt-1">
-                          <h4 className="font-bold text-slate-900 text-sm group-hover:text-cyan-700 transition-colors truncate">
+                          <h4 className="font-bold text-slate-900 text-sm group-hover:text-slate-800 transition-colors truncate">
                             {cr.title}
                           </h4>
-                          <span className="text-[10px] font-mono font-medium text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded uppercase ml-2 shrink-0 border border-cyan-100">
+                          <span
+                            className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded uppercase ml-2 shrink-0 border"
+                            style={{
+                              backgroundColor: persona.badgeBg,
+                              color: persona.badgeText,
+                              borderColor: persona.badgeBorder,
+                            }}
+                          >
                             {cr.style || cr.category}
                           </span>
                         </div>
@@ -382,7 +396,7 @@ export const CirclesView: React.FC = () => {
                         </p>
                         <div className="pt-2 flex items-center justify-between text-[11px] text-slate-500 border-t border-slate-100">
                           <span>By {author?.artistName || 'Circle Artist'}</span>
-                          <span className="text-cyan-700 group-hover:underline flex items-center gap-1 font-semibold">
+                          <span className="group-hover:underline flex items-center gap-1 font-semibold" style={{ color: persona.mainColor }}>
                             Explore Media <ArrowRight className="h-3 w-3" />
                           </span>
                         </div>
@@ -394,7 +408,7 @@ export const CirclesView: React.FC = () => {
 
               <div>
                 <h3 className="font-display font-bold text-slate-900 text-base mb-4 flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-cyan-600" />
+                  <MessageSquare className="h-4 w-4" style={{ color: persona.mainColor }} />
                   Recent Circle Conversations
                 </h3>
                 <div className="space-y-4">
@@ -403,7 +417,7 @@ export const CirclesView: React.FC = () => {
                     return (
                       <div
                         key={post.id}
-                        className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 hover:border-slate-300 transition-colors shadow-xs"
+                        className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 hover:border-slate-300 transition-colors shadow-2xs"
                       >
                         <div className="flex items-center justify-between">
                           <div
@@ -413,10 +427,10 @@ export const CirclesView: React.FC = () => {
                             <img
                               src={author?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
                               alt={author?.name}
-                              className="h-8 w-8 rounded-lg object-cover border border-slate-200 group-hover:border-cyan-500 transition-colors shadow-2xs"
+                              className="h-8 w-8 rounded-lg object-cover border border-slate-200 transition-colors shadow-2xs"
                             />
                             <div>
-                              <span className="text-xs font-semibold text-slate-900 group-hover:text-cyan-700 transition-colors">
+                              <span className="text-xs font-semibold text-slate-900 group-hover:underline transition-colors">
                                 {author?.artistName || 'Circle Member'}
                               </span>
                               <span className="text-[10px] text-slate-500 ml-2">
@@ -443,7 +457,10 @@ export const CirclesView: React.FC = () => {
 
   // Otherwise, render full Circles Directory
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 py-10 transition-colors duration-300">
+    <div
+      className="min-h-screen text-slate-900 py-10 transition-colors duration-300"
+      style={{ backgroundColor: currentUser ? persona.pageBg : '#f8fafc' }}
+    >
       <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
@@ -457,8 +474,15 @@ export const CirclesView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="inline-flex items-center gap-2 rounded-xl border border-cyan-200 bg-cyan-50/80 px-4 py-2.5 text-xs font-semibold text-cyan-800 shadow-2xs">
-              <Compass className="h-4 w-4 text-cyan-600" />
+            <div
+              className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-2xs"
+              style={{
+                backgroundColor: persona.badgeBg,
+                color: persona.badgeText,
+                borderColor: persona.badgeBorder,
+              }}
+            >
+              <Compass className="h-4 w-4" style={{ color: persona.mainColor }} />
               <span>Preseeded Regional Networks</span>
             </div>
           </div>
@@ -470,29 +494,52 @@ export const CirclesView: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedCategory('All')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all shadow-2xs ${
+              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all shadow-2xs cursor-pointer border"
+              style={
                 selectedCategory === 'All'
-                  ? 'bg-cyan-600 text-white shadow-xs'
-                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80'
-              }`}
+                  ? {
+                      backgroundColor: persona.mainColor,
+                      color: '#ffffff',
+                      borderColor: persona.mainColor,
+                      boxShadow: `0 2px 8px ${persona.glow}`,
+                    }
+                  : {
+                      backgroundColor: '#ffffff',
+                      color: '#475569',
+                      borderColor: '#e2e8f0',
+                    }
+              }
             >
               All My Disciplines ({userDisciplines.length})
             </button>
           )}
-          {userDisciplines.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all shadow-2xs ${
-                selectedCategory === cat
-                  ? 'bg-cyan-600 text-white shadow-xs'
-                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+          {userDisciplines.map((cat) => {
+            const isSelected = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all shadow-2xs cursor-pointer border"
+                style={
+                  isSelected
+                    ? {
+                        backgroundColor: persona.mainColor,
+                        color: '#ffffff',
+                        borderColor: persona.mainColor,
+                        boxShadow: `0 2px 8px ${persona.glow}`,
+                      }
+                    : {
+                        backgroundColor: '#ffffff',
+                        color: '#475569',
+                        borderColor: '#e2e8f0',
+                      }
+                }
+              >
+                {cat}
+              </button>
+            );
+          })}
         </div>
 
         {/* Circles Grid */}
@@ -505,7 +552,11 @@ export const CirclesView: React.FC = () => {
             </p>
             <button
               onClick={() => setSelectedCategory('All')}
-              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-5 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95"
+              className="mt-3 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer hover:opacity-95"
+              style={{
+                backgroundColor: persona.mainColor,
+                boxShadow: `0 2px 8px ${persona.glow}`,
+              }}
             >
               <span>View All My Disciplines</span>
             </button>
@@ -567,7 +618,8 @@ export const CirclesView: React.FC = () => {
                     <div>
                       <h3
                         onClick={() => setSelectedCircleId(circle.id)}
-                        className="font-display font-bold text-slate-900 text-base hover:text-cyan-700 transition-colors cursor-pointer"
+                        className="font-display font-bold text-slate-900 text-base transition-colors cursor-pointer hover:underline"
+                        style={{ color: undefined }}
                       >
                         {circle.name}
                       </h3>
@@ -587,11 +639,18 @@ export const CirclesView: React.FC = () => {
                         }}
                         className="flex items-center gap-2 min-w-0 cursor-pointer group/artist"
                       >
-                        <div className="h-6 w-6 rounded-full bg-cyan-100 text-cyan-800 text-[10px] font-bold flex items-center justify-center shrink-0 border border-cyan-200">
+                        <div
+                          className="h-6 w-6 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 border"
+                          style={{
+                            backgroundColor: persona.badgeBg,
+                            color: persona.badgeText,
+                            borderColor: persona.badgeBorder,
+                          }}
+                        >
                           {circle.creatorName.slice(0, 1)}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[11px] font-semibold text-slate-800 truncate group-hover/artist:text-cyan-700 transition-colors">
+                          <p className="text-[11px] font-semibold text-slate-800 truncate group-hover/artist:underline transition-colors">
                             {circle.creatorName}
                           </p>
                           <p className="text-[10px] text-slate-500 truncate">
@@ -600,7 +659,14 @@ export const CirclesView: React.FC = () => {
                         </div>
                       </div>
 
-                      <span className="text-[10px] font-mono text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded border border-cyan-100 shrink-0">
+                      <span
+                        className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded border shrink-0"
+                        style={{
+                          backgroundColor: persona.badgeBg,
+                          color: persona.badgeText,
+                          borderColor: persona.badgeBorder,
+                        }}
+                      >
                         {circle.category}
                       </span>
                     </div>
@@ -608,10 +674,15 @@ export const CirclesView: React.FC = () => {
                     <div className="mt-3">
                       <button
                         onClick={() => setSelectedCircleId(circle.id)}
-                        className="w-full rounded-xl py-2.5 px-3 text-xs font-semibold transition-all bg-slate-50 hover:bg-cyan-600 hover:text-white text-slate-700 flex items-center justify-center gap-2 border border-slate-200 hover:border-cyan-600 group-hover:border-cyan-300 shadow-2xs"
+                        className="w-full rounded-xl py-2.5 px-3 text-xs font-semibold transition-all flex items-center justify-center gap-2 border shadow-2xs hover:opacity-95 active:scale-95 cursor-pointer"
+                        style={{
+                          backgroundColor: persona.badgeBg,
+                          color: persona.badgeText,
+                          borderColor: persona.badgeBorder,
+                        }}
                       >
                         <span>Explore Circle & Contents</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
+                        <ArrowRight className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
                       </button>
                     </div>
                   </div>

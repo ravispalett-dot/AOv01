@@ -48,6 +48,7 @@ import {
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import { MembershipSeal } from './seals/MembershipSeal';
+import { getUserPersona } from '../utils/userPersona';
 
 // User Type Options
 export const USER_TYPES: { type: UserType; title: string; desc: string; icon: any; circlesBadge: string }[] = [
@@ -195,6 +196,7 @@ export const OnboardingModal: React.FC = () => {
 
   // Field: User Type (Art Explorer, Art Student, Professional Artist)
   const [userType, setUserType] = useState<UserType>('Professional Artist');
+  const persona = getUserPersona(userType);
 
   // Field: Profile Type (Individual, Music Band / Ensemble, Art School, Organization, Public Figure, Art Group)
   const [profileType, setProfileType] = useState<ProfileType>('Individual');
@@ -608,9 +610,10 @@ export const OnboardingModal: React.FC = () => {
                     isPast
                       ? 'bg-emerald-600 text-white'
                       : isCurrent
-                      ? 'bg-cyan-400 text-neutral-950'
+                      ? 'text-white'
                       : 'bg-slate-200 text-slate-500'
                   }`}
+                  style={isCurrent ? { backgroundColor: persona.mainColor } : undefined}
                 >
                   {isPast ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : s.number}
                 </span>
@@ -968,7 +971,11 @@ export const OnboardingModal: React.FC = () => {
                   }
                   setStep(2);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-7 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer hover:opacity-95"
+                style={{
+                  backgroundColor: persona.mainColor,
+                  boxShadow: `0 2px 8px ${persona.glow}`,
+                }}
               >
                 <span>Next: Art Discipline</span>
                 <ArrowRight className="h-4 w-4" />
@@ -982,18 +989,27 @@ export const OnboardingModal: React.FC = () => {
           <div className="space-y-6 animate-in fade-in duration-150">
             {/* Live Discipline & Circle Calculation Rule Banner */}
             <div
-              className={`p-4 sm:p-5 rounded-2xl border ${
+              className="p-4 sm:p-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs"
+              style={
                 userType === 'Art Explorer'
-                  ? 'border-cyan-300/80 bg-cyan-50/70 text-cyan-950'
-                  : 'border-slate-200 bg-slate-50/80 text-slate-800'
-              } flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs`}
+                  ? {
+                      backgroundColor: persona.badgeBg,
+                      borderColor: persona.badgeBorder,
+                      color: persona.badgeText,
+                    }
+                  : {
+                      backgroundColor: '#f8fafc',
+                      borderColor: '#e2e8f0',
+                      color: '#1e293b',
+                    }
+              }
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
                   {userType === 'Art Explorer' ? (
                     <>
-                      <Sparkles className="h-4 w-4 text-cyan-700" />
-                      <span className="text-cyan-900 font-extrabold">Art Explorer · Multi-Discipline Capabilities Enabled</span>
+                      <Sparkles className="h-4 w-4" style={{ color: persona.mainColor }} />
+                      <span className="font-extrabold" style={{ color: persona.mainColor }}>Art Explorer · Multi-Discipline Capabilities Enabled</span>
                     </>
                   ) : (
                     <>
@@ -1022,8 +1038,11 @@ export const OnboardingModal: React.FC = () => {
                     {userType === 'Art Explorer' ? selectedDisciplines.length : 1}
                   </div>
                 </div>
-                <div className="px-4 py-2 rounded-xl bg-cyan-500 text-neutral-950 shadow-sm text-center font-bold min-w-[100px]">
-                  <div className="text-[10px] uppercase text-neutral-900/80">Default Circles</div>
+                <div
+                  className="px-4 py-2 rounded-xl shadow-xs text-center font-bold min-w-[100px] text-white"
+                  style={{ backgroundColor: persona.mainColor }}
+                >
+                  <div className="text-[10px] uppercase opacity-90">Default Circles</div>
                   <div className="text-sm font-black">
                     {userType === 'Art Explorer' ? selectedDisciplines.length * 3 : 3} Circles
                   </div>
@@ -1069,9 +1088,18 @@ export const OnboardingModal: React.FC = () => {
                     }}
                     className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer relative ${
                       isSelected
-                        ? 'border-cyan-500 bg-cyan-50/80 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-500/30'
+                        ? 'shadow-xs font-bold'
                         : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-700'
                     }`}
+                    style={
+                      isSelected
+                        ? {
+                            backgroundColor: persona.badgeBg,
+                            borderColor: persona.mainColor,
+                            color: persona.badgeText,
+                          }
+                        : undefined
+                    }
                   >
                     <div className="flex items-center justify-between mb-2">
                       <div className={`p-2 rounded-xl ${d.accentBg}`}>
@@ -1080,11 +1108,21 @@ export const OnboardingModal: React.FC = () => {
                       {isSelected && (
                         <div className="flex items-center gap-1">
                           {userType === 'Art Explorer' && selectedDisciplines.length > 1 && (
-                            <span className="text-[10px] font-bold text-cyan-800 bg-cyan-100 px-1.5 py-0.5 rounded-md">
+                            <span
+                              className="text-[10px] font-bold px-1.5 py-0.5 rounded-md border"
+                              style={{
+                                backgroundColor: '#ffffff',
+                                color: persona.mainColor,
+                                borderColor: persona.badgeBorder,
+                              }}
+                            >
                               #{selectionOrder}
                             </span>
                           )}
-                          <div className="h-5 w-5 rounded-full bg-cyan-500 flex items-center justify-center text-neutral-950">
+                          <div
+                            className="h-5 w-5 rounded-full flex items-center justify-center text-white"
+                            style={{ backgroundColor: persona.mainColor }}
+                          >
                             <Check className="h-3 w-3 stroke-[3]" />
                           </div>
                         </div>
@@ -1092,7 +1130,7 @@ export const OnboardingModal: React.FC = () => {
                     </div>
                     <div className="text-xs font-bold text-slate-900 leading-tight">{d.name}</div>
                     <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{d.subtitle}</p>
-                    <div className="mt-2 text-[10px] font-semibold text-cyan-800">
+                    <div className="mt-2 text-[10px] font-semibold" style={{ color: persona.mainColor }}>
                       +3 Circles (Country, State, District)
                     </div>
                   </button>
@@ -1151,7 +1189,11 @@ export const OnboardingModal: React.FC = () => {
                   }
                   setStep(3);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-7 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer hover:opacity-95"
+                style={{
+                  backgroundColor: persona.mainColor,
+                  boxShadow: `0 2px 8px ${persona.glow}`,
+                }}
               >
                 <span>Next: Location Details</span>
                 <ArrowRight className="h-4 w-4" />
@@ -1332,7 +1374,11 @@ export const OnboardingModal: React.FC = () => {
                   }
                   setStep(4);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-7 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer hover:opacity-95"
+                style={{
+                  backgroundColor: persona.mainColor,
+                  boxShadow: `0 2px 8px ${persona.glow}`,
+                }}
               >
                 <span>Next: Mobile Verification</span>
                 <ArrowRight className="h-4 w-4" />
@@ -1369,14 +1415,15 @@ export const OnboardingModal: React.FC = () => {
                     }}
                     placeholder="9876543210"
                     disabled={isMobileVerified}
-                    className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                    className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500"
                   />
                   {!isMobileVerified && (
                     <button
                       type="button"
                       onClick={handleSendOtp}
                       disabled={countdown > 0}
-                      className="rounded-xl bg-cyan-500 hover:bg-cyan-400 px-5 py-2.5 text-xs font-bold text-neutral-950 transition-all shadow-sm disabled:opacity-60 cursor-pointer"
+                      className="rounded-xl px-5 py-2.5 text-xs font-bold text-white transition-all shadow-xs disabled:opacity-60 cursor-pointer"
+                      style={{ backgroundColor: persona.mainColor }}
                     >
                       {otpSent ? (countdown > 0 ? `Resend (${countdown}s)` : 'Resend OTP') : 'Send OTP'}
                     </button>
@@ -1386,9 +1433,15 @@ export const OnboardingModal: React.FC = () => {
 
               {/* OTP Input Block */}
               {otpSent && !isMobileVerified && (
-                <div className="p-4 rounded-xl border border-cyan-200 bg-cyan-50/60 space-y-3 animate-in fade-in">
+                <div
+                  className="p-4 rounded-xl border space-y-3 animate-in fade-in"
+                  style={{
+                    backgroundColor: persona.badgeBg,
+                    borderColor: persona.badgeBorder,
+                  }}
+                >
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-cyan-950">
+                    <span className="font-semibold text-slate-900">
                       Enter 4-Digit Code sent to +91 {mobileNumber}
                     </span>
                     <button
@@ -1398,7 +1451,8 @@ export const OnboardingModal: React.FC = () => {
                         setOtpCode(code);
                         handleVerifyOtp(code);
                       }}
-                      className="text-[11px] font-bold text-cyan-700 hover:underline cursor-pointer"
+                      className="text-[11px] font-bold hover:underline cursor-pointer"
+                      style={{ color: persona.mainColor }}
                     >
                       Auto-fill Demo Code
                     </button>
@@ -1414,13 +1468,14 @@ export const OnboardingModal: React.FC = () => {
                         setOtpError('');
                       }}
                       placeholder="e.g. 5832"
-                      className="w-36 rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-sm font-mono tracking-widest font-bold text-slate-900 focus:outline-none focus:border-cyan-500"
+                      className="w-36 rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-sm font-mono tracking-widest font-bold text-slate-900 focus:outline-none focus:border-slate-500"
                     />
 
                     <button
                       type="button"
                       onClick={() => handleVerifyOtp()}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-5 py-2 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold text-white transition-all shadow-xs active:scale-95 cursor-pointer"
+                      style={{ backgroundColor: persona.mainColor }}
                     >
                       <ShieldCheck className="h-4 w-4" />
                       <span>Verify Code</span>
@@ -1469,9 +1524,17 @@ export const OnboardingModal: React.FC = () => {
                 disabled={!isMobileVerified}
                 className={`inline-flex items-center gap-2 rounded-xl px-7 py-2.5 text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer ${
                   isMobileVerified
-                    ? 'bg-cyan-500 hover:bg-cyan-400 text-neutral-950 shadow-cyan-500/25'
+                    ? 'text-white hover:opacity-95'
                     : 'bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300'
                 }`}
+                style={
+                  isMobileVerified
+                    ? {
+                        backgroundColor: persona.mainColor,
+                        boxShadow: `0 2px 8px ${persona.glow}`,
+                      }
+                    : undefined
+                }
               >
                 <span>{isMobileVerified ? 'Complete Registration & Issue Pass' : 'Verify Mobile OTP to Complete'}</span>
                 <CheckCircle2 className="h-4 w-4" />
@@ -1782,21 +1845,25 @@ export const OnboardingModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleLaunchProfile}
-                  className="w-full flex items-center justify-between p-6 sm:p-7 rounded-3xl bg-cyan-500 hover:bg-cyan-400 text-neutral-950 font-bold transition-all shadow-xl shadow-cyan-500/25 active:scale-[0.99] text-left group cursor-pointer"
+                  className="w-full flex items-center justify-between p-6 sm:p-7 rounded-3xl text-white font-bold transition-all shadow-xl active:scale-[0.99] text-left group cursor-pointer"
+                  style={{
+                    backgroundColor: persona.mainColor,
+                    boxShadow: `0 12px 28px ${persona.glow}`,
+                  }}
                 >
                   <div className="space-y-1 pr-4">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-cyan-950/80">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-white/90">
                       Recommended First Step
                     </div>
-                    <h4 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-neutral-950 leading-tight">
+                    <h4 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">
                       Enter My Artist Studio & Profile
                     </h4>
-                    <p className="text-xs sm:text-sm text-neutral-900/80 font-medium">
+                    <p className="text-xs sm:text-sm text-white/85 font-medium">
                       Review your live profile, customize your portfolio banner, and explore your creator settings.
                     </p>
                   </div>
-                  <div className="h-12 w-12 rounded-2xl bg-neutral-950 flex items-center justify-center shrink-0 shadow-md group-hover:scale-105 transition-transform">
-                    <ArrowRight className="h-6 w-6 text-cyan-400 group-hover:translate-x-0.5 transition-transform" />
+                  <div className="h-12 w-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0 shadow-md group-hover:scale-105 transition-transform">
+                    <ArrowRight className="h-6 w-6 text-white group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </button>
 
@@ -1806,13 +1873,19 @@ export const OnboardingModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={handlePublishFirstCreation}
-                    className="p-5 rounded-3xl border border-slate-200 bg-white/90 hover:bg-slate-50 hover:border-cyan-400 transition-all text-left group active:scale-[0.99] cursor-pointer space-y-2.5 shadow-xs"
+                    className="p-5 rounded-3xl border border-slate-200 bg-white/90 hover:bg-slate-50 hover:border-slate-300 transition-all text-left group active:scale-[0.99] cursor-pointer space-y-2.5 shadow-2xs"
                   >
                     <div className="flex items-center justify-between">
-                      <div className="p-2 rounded-xl bg-cyan-50 text-cyan-700">
+                      <div
+                        className="p-2 rounded-xl"
+                        style={{
+                          backgroundColor: persona.badgeBg,
+                          color: persona.mainColor,
+                        }}
+                      >
                         <Plus className="h-5 w-5" />
                       </div>
-                      <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-cyan-600 group-hover:translate-x-1 transition-all" />
+                      <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-slate-700 group-hover:translate-x-1 transition-all" />
                     </div>
                     <div>
                       <div className="text-base font-bold text-slate-900">Publish First Creation</div>
@@ -1826,7 +1899,7 @@ export const OnboardingModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleExploreCircles}
-                    className="p-5 rounded-3xl border border-slate-200 bg-white/90 hover:bg-slate-50 hover:border-cyan-400 transition-all text-left group active:scale-[0.99] cursor-pointer space-y-2.5 shadow-xs"
+                    className="p-5 rounded-3xl border border-slate-200 bg-white/90 hover:bg-slate-50 hover:border-slate-300 transition-all text-left group active:scale-[0.99] cursor-pointer space-y-2.5 shadow-2xs"
                   >
                     <div className="flex items-center justify-between">
                       <div className="p-2 rounded-xl bg-amber-50 text-amber-700">
@@ -1941,7 +2014,8 @@ export const OnboardingModal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCancelExit}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold text-neutral-950 bg-cyan-400 hover:bg-cyan-300 shadow-md shadow-cyan-400/20 active:scale-95 transition-all cursor-pointer"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-xs active:scale-95 transition-all cursor-pointer"
+                style={{ backgroundColor: persona.mainColor }}
               >
                 Continue Onboarding
               </button>

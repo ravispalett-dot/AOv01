@@ -3,6 +3,7 @@ import { CreatorProfile } from '../types';
 import { useApp } from '../context/AppContext';
 import { MessageCircle } from 'lucide-react';
 import { MembershipSeal } from './seals/MembershipSeal';
+import { getUserPersona } from '../utils/userPersona';
 
 interface CreatorCardProps {
   creator: CreatorProfile;
@@ -21,6 +22,7 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
     showToast,
     currentView,
   } = useApp();
+  const creatorPersona = getUserPersona(creator.userType);
   const following = currentUser ? isFollowing(creator.id) : false;
   const isLightMode = !currentUser || isArtExplorer || currentView === 'landing' || currentView === 'profile';
 
@@ -61,8 +63,8 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
       onClick={handleProfileClick}
       className={`group rounded-2xl border p-5 flex flex-col justify-between transition-all cursor-pointer ${
         isLightMode
-          ? 'border-slate-200/90 bg-white text-slate-900 hover:border-cyan-500/50 hover:bg-slate-50/70 shadow-sm hover:shadow-md'
-          : 'border-neutral-850 bg-neutral-900/80 text-neutral-100 hover:border-cyan-500/50 hover:bg-neutral-850 hover:shadow-xl'
+          ? 'border-slate-200/90 bg-white text-slate-900 hover:border-slate-300 hover:bg-slate-50/60 shadow-xs hover:shadow-sm'
+          : 'border-neutral-850 bg-neutral-900/80 text-neutral-100 hover:border-slate-700 hover:bg-neutral-850 hover:shadow-lg'
       } ${className}`}
     >
       <div>
@@ -118,13 +120,26 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
                       </span>
                     )}
                   </div>
-                <p className={`text-xs font-medium mt-0.5 ${isLightMode ? 'text-slate-600' : 'text-neutral-300'}`}>
-                  {creator.primaryCategory}
-                </p>
+                  <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    <span
+                      className="text-[10px] font-bold px-2 py-0.5 rounded-full border inline-flex items-center gap-1 shadow-2xs"
+                      style={{
+                        backgroundColor: creatorPersona.badgeBg,
+                        color: creatorPersona.badgeText,
+                        borderColor: creatorPersona.badgeBorder,
+                      }}
+                    >
+                      <span>{creatorPersona.icon}</span>
+                      <span>{creatorPersona.title}</span>
+                    </span>
+                    <span className={`text-xs font-medium ${isLightMode ? 'text-slate-600' : 'text-neutral-300'}`}>
+                      {creator.primaryCategory}
+                    </span>
+                  </div>
                 <p className={`text-[11px] mt-0.5 ${isLightMode ? 'text-slate-500' : 'text-neutral-400'}`}>
                   📍 {creator.locality}, {creator.region}
                 </p>
-                <div className={`text-[11px] font-mono mt-1.5 line-clamp-1 ${isLightMode ? 'text-cyan-700 font-semibold' : 'text-cyan-400'}`}>
+                <div className={`text-[11px] font-mono mt-1.5 line-clamp-1 ${isLightMode ? 'text-slate-700 font-semibold' : 'text-cyan-400'}`}>
                   {creator.artStyle}
                 </div>
               </div>
@@ -137,13 +152,13 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
             onClick={handleChatClick}
             className={`rounded-xl p-2.5 border transition-all shrink-0 shadow-sm group/chat flex items-center justify-center ${
               isLightMode
-                ? 'bg-slate-100 hover:bg-slate-200/90 border-slate-200 hover:border-cyan-400 text-slate-700 hover:text-cyan-700'
+                ? 'bg-slate-100 hover:bg-slate-200/90 border-slate-200 hover:border-slate-300 text-slate-700'
                 : 'bg-neutral-800/90 hover:bg-neutral-750 border-neutral-700 hover:border-cyan-400 text-neutral-300 hover:text-cyan-300 shadow-md'
             }`}
             title={`Chat with ${creator.artistName}`}
             aria-label={`Chat with ${creator.artistName}`}
           >
-            <MessageCircle className="h-4 w-4 text-cyan-600 group-hover/chat:scale-110 transition-transform" />
+            <MessageCircle className="h-4 w-4 text-slate-600 group-hover/chat:scale-110 transition-transform" />
           </button>
         </div>
 
@@ -166,13 +181,21 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
           <button
             type="button"
             onClick={handleFollowClick}
-            className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all shadow-2xs ${
               following
                 ? isLightMode
                   ? 'bg-slate-100 text-slate-700 border border-slate-200'
                   : 'bg-neutral-800 text-neutral-300'
-                : 'bg-cyan-500 text-black hover:bg-cyan-400'
+                : 'hover:opacity-90 active:scale-95'
             }`}
+            style={
+              !following
+                ? {
+                    backgroundColor: creatorPersona.mainColor,
+                    color: '#ffffff',
+                  }
+                : undefined
+            }
           >
             {following ? 'Following' : '+ Follow'}
           </button>

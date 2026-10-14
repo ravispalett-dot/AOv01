@@ -11,6 +11,7 @@ import {
 import { CreativeCategory } from '../types';
 import { ALL_INDIAN_STATES } from '../data/indiaLocations';
 import { CreatorsNearYouWidget } from './CreatorsNearYouWidget';
+import { getUserPersona } from '../utils/userPersona';
 
 interface CirclesWallSidePanelProps {
   isArtExplorer: boolean;
@@ -96,6 +97,8 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
   isFollowing,
   setCurrentView,
 }) => {
+  const persona = getUserPersona(activeProfile?.userType || (isArtExplorer ? 'Art Explorer' : (currentUser ? 'Professional Artist' : null)));
+
   return (
     <div className="space-y-4">
       {/* Primary Filter Box */}
@@ -103,12 +106,15 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
         {/* Panel Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-cyan-700" />
+            <SlidersHorizontal className="h-4 w-4" style={{ color: persona.mainColor }} />
             <span className="font-display font-bold text-xs uppercase tracking-wider text-slate-800">
               Circles AO Wall Filters
             </span>
             {hasActiveCircleFilters && (
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-cyan-600 text-white font-bold">
+              <span
+                className="px-1.5 py-0.2 rounded-full text-[10px] font-mono text-white font-bold"
+                style={{ backgroundColor: persona.mainColor }}
+              >
                 Active
               </span>
             )}
@@ -117,7 +123,8 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
             <button
               type="button"
               onClick={resetCircleFilters}
-              className="text-[11px] font-semibold text-cyan-700 hover:text-cyan-800 hover:underline flex items-center gap-1"
+              className="text-[11px] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
+              style={{ color: persona.mainColor }}
             >
               <RotateCcw className="h-3 w-3" />
               <span>Reset</span>
@@ -127,9 +134,15 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
 
         {/* Art Explorer Mode Banner */}
         {isArtExplorer && (
-          <div className="p-3 rounded-xl bg-cyan-50/70 border border-cyan-200 space-y-1">
-            <div className="flex items-center gap-1.5 text-cyan-800 font-bold text-xs">
-              <Compass className="h-3.5 w-3.5 text-cyan-600" />
+          <div
+            className="p-3 rounded-xl border space-y-1"
+            style={{
+              backgroundColor: persona.badgeBg,
+              borderColor: persona.badgeBorder,
+            }}
+          >
+            <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: persona.mainColor }}>
+              <Compass className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
               <span>Art Explorer Pre-Seeded Circles</span>
             </div>
             <p className="text-[11px] text-slate-600 leading-relaxed">
@@ -154,15 +167,16 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                   setSelectedDistrict('All Districts');
                   setSelectedOnboardingDiscipline(null);
                 }}
-                className={`p-2 rounded-xl border text-left text-xs font-semibold transition-all ${
+                className="p-2 rounded-xl border text-left text-xs font-semibold transition-all cursor-pointer"
+                style={
                   artExplorerCircleMode === 'all' &&
                   circleFilter === 'All Circles' &&
                   selectedState === 'All States' &&
                   selectedDistrict === 'All Districts' &&
                   !selectedOnboardingDiscipline
-                    ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                }`}
+                    ? { backgroundColor: persona.mainColor, color: '#ffffff', borderColor: persona.mainColor }
+                    : { backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }
+                }
               >
                 <div className="flex items-center gap-1.5">
                   <Globe2 className="h-3 w-3" />
@@ -180,11 +194,12 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                   handleStateChange('All States');
                   setSelectedDistrict('All Districts');
                 }}
-                className={`p-2 rounded-xl border text-left text-xs font-semibold transition-all ${
+                className="p-2 rounded-xl border text-left text-xs font-semibold transition-all cursor-pointer"
+                style={
                   artExplorerCircleMode === 'disciplines' && !selectedOnboardingDiscipline
-                    ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                }`}
+                    ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor, color: '#ffffff', boxShadow: `0 2px 6px ${persona.glow}` }
+                    : { backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }
+                }
               >
                 <div className="flex items-center gap-1.5">
                   <Filter className="h-3 w-3" />
@@ -268,11 +283,12 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                   setArtExplorerCircleMode('disciplines');
                   setCircleFilter('All Circles');
                 }}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all ${
+                className="px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
+                style={
                   selectedOnboardingDiscipline === null && (artExplorerCircleMode === 'disciplines' || artExplorerCircleMode === 'all')
-                    ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
-                }`}
+                    ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor, color: '#ffffff', boxShadow: `0 2px 6px ${persona.glow}` }
+                    : { backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }
+                }
               >
                 All Onboarding
               </button>
@@ -285,11 +301,12 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                     setArtExplorerCircleMode('disciplines');
                     setCircleFilter('All Circles');
                   }}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all ${
+                  className="px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
+                  style={
                     selectedOnboardingDiscipline === d
-                      ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs'
-                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 hover:text-cyan-700'
-                  }`}
+                      ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor, color: '#ffffff', boxShadow: `0 2px 6px ${persona.glow}` }
+                      : { backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }
+                  }
                 >
                   {d}
                 </button>
@@ -303,11 +320,12 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                   setCircleFilter('All Circles');
                   setSelectedOnboardingDiscipline(null);
                 }}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all ${
+                className="px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
+                style={
                   circleFilter === 'All Circles' && !selectedOnboardingDiscipline
-                    ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
-                }`}
+                    ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor, color: '#ffffff', boxShadow: `0 2px 6px ${persona.glow}` }
+                    : { backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }
+                }
               >
                 All Circles
               </button>
@@ -321,11 +339,12 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                       setSelectedOnboardingDiscipline(disc);
                     }
                   }}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all ${
+                  className="px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
+                  style={
                     circleFilter === disc || selectedOnboardingDiscipline === disc
-                      ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs'
-                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
-                  }`}
+                      ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor, color: '#ffffff', boxShadow: `0 2px 6px ${persona.glow}` }
+                      : { backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }
+                  }
                 >
                   {disc}
                 </button>
@@ -349,10 +368,10 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                 handleStateChange('All States');
                 setSelectedDistrict('All Districts');
               }}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all ${
+              className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
                 selectedState === 'All States' && selectedDistrict === 'All Districts'
-                  ? 'bg-slate-800 text-white border-slate-800 shadow-xs'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
               }`}
             >
               All India
@@ -363,11 +382,21 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                 handleStateChange(onboardingState);
                 setSelectedDistrict('All Districts');
               }}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all ${
+              className="px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
+              style={
                 selectedState === onboardingState && selectedDistrict === 'All Districts'
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
-              }`}
+                  ? {
+                      backgroundColor: persona.mainColor,
+                      borderColor: persona.mainColor,
+                      color: '#ffffff',
+                      boxShadow: `0 2px 6px ${persona.glow}`,
+                    }
+                  : {
+                      backgroundColor: '#f8fafc',
+                      borderColor: '#e2e8f0',
+                      color: '#334155',
+                    }
+              }
             >
               {onboardingState}
             </button>
@@ -377,11 +406,21 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                 handleStateChange(onboardingState);
                 setSelectedDistrict(onboardingDistrict);
               }}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all ${
+              className="px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
+              style={
                 selectedDistrict === onboardingDistrict && selectedState === onboardingState
-                  ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
-              }`}
+                  ? {
+                      backgroundColor: persona.mainColor,
+                      borderColor: persona.mainColor,
+                      color: '#ffffff',
+                      boxShadow: `0 2px 6px ${persona.glow}`,
+                    }
+                  : {
+                      backgroundColor: '#f8fafc',
+                      borderColor: '#e2e8f0',
+                      color: '#334155',
+                    }
+              }
             >
               📍 {onboardingDistrict}
             </button>
@@ -394,7 +433,7 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
               <select
                 value={selectedState}
                 onChange={(e) => handleStateChange(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-800 focus:outline-none focus:border-cyan-500 shadow-xs"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-800 shadow-2xs cursor-pointer"
               >
                 <option value="All States">All States (All India)</option>
                 {ALL_INDIAN_STATES.map((st) => (
@@ -411,11 +450,7 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                 value={selectedDistrict}
                 onChange={(e) => setSelectedDistrict(e.target.value)}
                 disabled={selectedState === 'All States'}
-                className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none transition-colors shadow-xs ${
-                  selectedState === 'All States'
-                    ? 'opacity-60 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
-                    : 'border-slate-200 bg-slate-50 text-slate-800 focus:border-cyan-500'
-                }`}
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-800 shadow-2xs cursor-pointer"
               >
                 <option value="All Districts">
                   {selectedState === 'All States'

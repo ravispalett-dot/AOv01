@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreativeCategory } from '../types';
-import { X, Sparkles, Upload, Music, Palette, Camera } from 'lucide-react';
+import { X, Sparkles, Music } from 'lucide-react';
+import { getUserPersona } from '../utils/userPersona';
 
 const SAMPLE_MEDIA_OPTIONS = [
   { label: 'Studio Acoustics & Audio', url: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80' },
@@ -20,6 +21,8 @@ export const CreateCreationModal: React.FC = () => {
   const [year, setYear] = useState(2024);
   const [mediaUrl, setMediaUrl] = useState(SAMPLE_MEDIA_OPTIONS[0].url);
   const [externalUrl, setExternalUrl] = useState('');
+
+  const persona = getUserPersona(activeProfile?.userType);
 
   if (activeModal !== 'create-creation') return null;
 
@@ -45,21 +48,21 @@ export const CreateCreationModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-lg rounded-2xl border border-neutral-800 bg-neutral-900 p-6 sm:p-8 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-neutral-800 pb-4 mb-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+      <div className="relative w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 shadow-2xl text-slate-900 animate-in fade-in zoom-in-95 duration-150">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
           <div>
-            <h2 className="font-display font-bold text-white text-lg sm:text-xl">
+            <h2 className="font-display font-bold text-slate-900 text-lg sm:text-xl">
               Add to Your Showcase
             </h2>
-            <p className="text-xs text-neutral-400 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Permanent portfolio piece for your public artist profile
             </p>
           </div>
 
           <button
             onClick={() => setActiveModal(null)}
-            className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-800 hover:text-white"
+            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -67,28 +70,28 @@ export const CreateCreationModal: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-neutral-300 mb-1">
-              Creation Title
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+              Creation Title <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Rukkamma / The Ghats In Rain"
-              className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white placeholder-neutral-500 focus:border-cyan-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none shadow-2xs"
               required
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-neutral-300 mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                 Category
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as any)}
-                className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 shadow-2xs cursor-pointer focus:outline-none"
               >
                 <option value="Music">Music</option>
                 <option value="Visual Art">Visual Art</option>
@@ -102,20 +105,20 @@ export const CreateCreationModal: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-neutral-300 mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                 Year
               </label>
               <input
                 type="number"
                 value={year}
                 onChange={(e) => setYear(parseInt(e.target.value) || 2024)}
-                className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-500 focus:outline-none shadow-2xs"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-neutral-300 mb-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
               Style / Sub-genre Tag
             </label>
             <input
@@ -123,33 +126,33 @@ export const CreateCreationModal: React.FC = () => {
               value={style}
               onChange={(e) => setStyle(e.target.value)}
               placeholder="e.g. Kannada Folk / Disco, Monochrome 35mm"
-              className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white placeholder-neutral-500 focus:border-cyan-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none shadow-2xs"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-neutral-300 mb-1">
-              Description / Artistic Context
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+              Description / Artistic Context <span className="text-rose-500">*</span>
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               placeholder="Instruments, inspirations, medium used, or creative background story..."
-              className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white placeholder-neutral-500 focus:border-cyan-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none shadow-2xs"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-neutral-300 mb-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
               Media Image / Cover Art URL
             </label>
             <input
               type="text"
               value={mediaUrl}
               onChange={(e) => setMediaUrl(e.target.value)}
-              className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white font-mono focus:border-cyan-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 font-mono focus:border-slate-500 focus:outline-none shadow-2xs"
             />
             <div className="flex gap-1.5 mt-2 overflow-x-auto pb-1">
               {SAMPLE_MEDIA_OPTIONS.map((item, idx) => (
@@ -157,7 +160,7 @@ export const CreateCreationModal: React.FC = () => {
                   key={idx}
                   type="button"
                   onClick={() => setMediaUrl(item.url)}
-                  className="rounded-lg bg-neutral-950 border border-neutral-850 px-2 py-1 text-[10px] text-neutral-400 hover:text-white hover:border-neutral-700 whitespace-nowrap"
+                  className="rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 px-2 py-1 text-[10px] text-slate-600 hover:text-slate-900 whitespace-nowrap cursor-pointer transition-colors"
                 >
                   Preset: {item.label}
                 </button>
@@ -166,7 +169,7 @@ export const CreateCreationModal: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-neutral-300 mb-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
               External Stream or Purchase Link (Optional)
             </label>
             <input
@@ -174,15 +177,26 @@ export const CreateCreationModal: React.FC = () => {
               value={externalUrl}
               onChange={(e) => setExternalUrl(e.target.value)}
               placeholder="https://open.spotify.com/... or Behance / YouTube"
-              className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white placeholder-neutral-500 focus:border-cyan-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none shadow-2xs"
             />
           </div>
 
-          <div className="pt-3 border-t border-neutral-800 flex justify-end">
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setActiveModal(null)}
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
             <button
               type="submit"
               disabled={!title.trim()}
-              className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-6 py-2.5 text-xs font-semibold text-black hover:bg-cyan-400 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-bold text-white transition-all shadow-xs hover:opacity-95 active:scale-95 disabled:opacity-50 cursor-pointer"
+              style={{
+                backgroundColor: persona.mainColor,
+                boxShadow: `0 2px 8px ${persona.glow}`,
+              }}
             >
               <Sparkles className="h-4 w-4" />
               <span>Publish Creation</span>

@@ -25,6 +25,8 @@ import { ShareProfileModal } from './components/ShareProfileModal';
 import { ChatModal } from './components/ChatModal';
 import { LoginModal } from './components/LoginModal';
 
+import { getUserPersona } from './utils/userPersona';
+
 const AppContent: React.FC = () => {
   const { currentView, toastMessage, currentUser, activeProfile, creators, selectedCreatorId } = useApp();
   const viewingCreator = creators.find((c) => c.id === selectedCreatorId) || activeProfile;
@@ -34,10 +36,42 @@ const AppContent: React.FC = () => {
   const isDiscoverView = currentView === 'discover';
   const isCirclesView = currentView === 'circles' || currentView === 'circle-detail';
   const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView;
-  const canvasColor = isProfileView ? '#eaedf0' : (isLightMode ? '#ffffff' : '#002063');
+
+  const activeUserType = activeProfile?.userType || (currentUser ? 'Art Explorer' : null);
+  const persona = getUserPersona(activeUserType);
+
+  let canvasColor = '#ffffff';
+  if (currentUser) {
+    if (isHomeView) {
+      canvasColor = persona.pageBg;
+    } else if (isProfileView) {
+      const profileUserType = viewingCreator?.userType || activeUserType;
+      canvasColor = getUserPersona(profileUserType).pageBg;
+    } else if (isDiscoverView || isCirclesView) {
+      canvasColor = persona.pageBg;
+    } else {
+      canvasColor = '#ffffff';
+    }
+  } else if (isProfileView) {
+    const profileUserType = viewingCreator?.userType || 'Professional Artist';
+    canvasColor = getUserPersona(profileUserType).pageBg;
+  } else {
+    canvasColor = isLightMode ? '#ffffff' : '#002063';
+  }
 
   useEffect(() => {
     document.documentElement.style.setProperty('--canvas-bg', canvasColor);
+    document.documentElement.style.setProperty('--persona-main', persona.mainColor);
+    document.documentElement.style.setProperty('--persona-hover', persona.hoverColor);
+    document.documentElement.style.setProperty('--persona-active', persona.activeColor);
+    document.documentElement.style.setProperty('--persona-page-bg', persona.pageBg);
+    document.documentElement.style.setProperty('--persona-page-subtle', persona.pageBgSubtle);
+    document.documentElement.style.setProperty('--persona-card-border', persona.cardBorder);
+    document.documentElement.style.setProperty('--persona-badge-bg', persona.badgeBg);
+    document.documentElement.style.setProperty('--persona-badge-text', persona.badgeText);
+    document.documentElement.style.setProperty('--persona-badge-border', persona.badgeBorder);
+    document.documentElement.style.setProperty('--persona-border', persona.border);
+    document.documentElement.style.setProperty('--persona-glow', persona.glow);
     document.body.style.backgroundColor = canvasColor;
     if (isLightMode) {
       document.documentElement.classList.remove('dark');
@@ -46,13 +80,13 @@ const AppContent: React.FC = () => {
       document.documentElement.classList.add('dark');
       document.documentElement.classList.remove('logged-out-light');
     }
-  }, [canvasColor, isLightMode]);
+  }, [canvasColor, isLightMode, persona]);
 
   return (
     <div
       className={`min-h-screen w-full flex flex-col font-sans transition-colors duration-300 ${
         isLightMode
-          ? 'text-slate-900 selection:bg-cyan-100 selection:text-cyan-950'
+          ? 'text-slate-900 selection:bg-slate-200 selection:text-slate-900'
           : 'text-neutral-100 selection:bg-cyan-500 selection:text-black'
       }`}
       style={{ backgroundColor: canvasColor }}
