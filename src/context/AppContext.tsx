@@ -1487,7 +1487,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // Determine system instruction and target model
     let systemInstruction = '';
-    const model = 'gemini-3.5-flash';
+    const model = 'gemini-3.8-flash';
 
     if (conversationId === 'admin') {
       systemInstruction = `You are the Artistocean Platform Concierge and Official Admin Assistant. Your purpose is to help creators, musicians, artists, and community members navigate Artistocean. You guide creators on verification eligibility (how to get the blue verified badge 🔵), Prime membership benefits (₹499/year, unlimited showcases, circle creation, advanced analytics), Circle guidelines, showcase recommendations, and platform standards. Maintain an encouraging, respectful, and authoritative tone suitable for artists and musicians. Keep responses concise, clear, and actionable.`;

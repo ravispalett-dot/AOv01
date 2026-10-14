@@ -29,7 +29,7 @@ async function startServer() {
   // Gemini Chat Proxy Endpoint
   app.post('/api/chat', async (req, res) => {
     try {
-      const { messages, systemInstruction, model = 'gemini-3.5-flash' } = req.body;
+      const { messages, systemInstruction, model = 'gemini-3.8-flash' } = req.body;
 
       if (!messages || !Array.isArray(messages)) {
         return res.status(400).json({ error: 'messages array is required' });
@@ -54,7 +54,7 @@ async function startServer() {
 
       // Call Gemini model
       const response = await ai.models.generateContent({
-        model: model || 'gemini-3.5-flash',
+        model: model || 'gemini-3.8-flash',
         contents,
         config: {
           systemInstruction: systemInstruction || undefined,
@@ -80,6 +80,7 @@ async function startServer() {
       server: {
         middlewareMode: true,
         hmr: isHmrDisabled ? false : { server },
+        allowedHosts: true,
       },
       appType: 'spa',
     });
