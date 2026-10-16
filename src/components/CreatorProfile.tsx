@@ -5,6 +5,7 @@ import { ArtExplorerProfile } from './ArtExplorerProfile';
 import { ArtStudentProfile } from './ArtStudentProfile';
 import { ProfessionalArtistProfile } from './ProfessionalArtistProfile';
 import { MembershipSeal } from './seals/MembershipSeal';
+import { getUserPersona } from '../utils/userPersona';
 import {
   Share2,
   User,
@@ -92,6 +93,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
   const [activeTab, setActiveTab] = useState<'showcase' | 'posts' | 'networks' | 'circles'>('showcase');
   const [commentInput, setCommentInput] = useState<{ [postId: string]: string }>({});
 
+  const creatorPersona = getUserPersona(creator.userType);
   const isOwnProfile = activeProfile?.id === creator.id || currentUser?.profileId === creator.id || currentUser?.id === creator.userId;
   const canEditCard1 = Boolean(currentUser) && (isOwnProfile || Boolean(currentUser?.isAdmin));
 
@@ -200,6 +202,9 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
 
   const creatorMobile = getCreatorMobileNumber(creator);
   const isPrime = creator.tier === 'prime';
+  const viewerIsPrime = activeProfile?.tier === 'prime' || Boolean(currentUser?.isAdmin);
+  const canViewFullPhone = Boolean(currentUser) && (isOwnProfile || viewerIsPrime);
+  const canDirectContactWhatsApp = Boolean(currentUser) && (isOwnProfile || viewerIsPrime);
 
   const handleStartEditCard1 = () => {
     setEditFormData({
@@ -233,7 +238,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
   };
 
   const handleWhatsAppClick = () => {
-    if (!isPrime) {
+    if (!canDirectContactWhatsApp) {
       setPrimeGateTrigger('whatsapp');
       setPrimeGateModalOpen(true);
       showToast('Prime Feature: Direct WhatsApp contact requires upgrading profile to Prime.');
@@ -244,10 +249,10 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
   };
 
   const handlePhoneClick = () => {
-    if (!isPrime) {
+    if (!canViewFullPhone) {
       setPrimeGateTrigger('phone');
       setPrimeGateModalOpen(true);
-      showToast('Prime Feature: Direct phone contact requires upgrading profile to Prime.');
+      showToast('Prime Feature: Viewing other creators’ direct phone numbers requires upgrading to Prime.');
       return;
     }
     navigator.clipboard?.writeText(`+91 ${creatorMobile}`);
@@ -308,8 +313,15 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
               <div className="space-y-2.5 flex-1 min-w-0">
                 {/* Card 1 Badge & Edit Button */}
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 font-mono text-[11px] font-bold uppercase tracking-wider">
-                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                  <span
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold uppercase tracking-wider border shadow-2xs"
+                    style={{
+                      backgroundColor: creatorPersona.badgeBg,
+                      color: creatorPersona.badgeText,
+                      borderColor: creatorPersona.badgeBorder,
+                    }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: creatorPersona.mainColor }} />
                     Card 1 · Creative Identity & Profile
                   </span>
 
@@ -324,10 +336,15 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                           handleStartEditCard1();
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300 hover:text-white bg-cyan-950/80 hover:bg-cyan-900 px-3 py-1 rounded-xl border border-cyan-500/40 shadow-xs transition-all ml-auto cursor-pointer active:scale-95"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-xl border shadow-xs transition-all ml-auto cursor-pointer active:scale-95 hover:opacity-90"
+                      style={{
+                        backgroundColor: creatorPersona.badgeBg,
+                        color: creatorPersona.badgeText,
+                        borderColor: creatorPersona.badgeBorder,
+                      }}
                       title="Edit Profile Information on Card 1"
                     >
-                      <Edit3 className="h-3.5 w-3.5 text-cyan-400" />
+                      <Edit3 className="h-3.5 w-3.5" style={{ color: creatorPersona.mainColor }} />
                       <span>{isEditingCard1 ? 'Close Editor' : 'Edit Profile (Card 1)'}</span>
                     </button>
                   )}
@@ -335,13 +352,24 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
 
                 {/* Card 1 Editing Mode OR Display Mode */}
                 {isEditingCard1 ? (
-                  <form onSubmit={handleSaveCard1Edits} className="mt-3 p-4 rounded-2xl border border-cyan-500/40 bg-neutral-900/90 shadow-xl space-y-3.5 animate-in fade-in duration-150">
+                  <form
+                    onSubmit={handleSaveCard1Edits}
+                    className="mt-3 p-4 rounded-2xl border bg-neutral-900/90 shadow-xl space-y-3.5 animate-in fade-in duration-150"
+                    style={{ borderColor: creatorPersona.border }}
+                  >
                     <div className="flex items-center justify-between pb-2 border-b border-neutral-800">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
-                        <Edit3 className="h-4 w-4 text-cyan-400" />
+                      <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: creatorPersona.mainColor }}>
+                        <Edit3 className="h-4 w-4" />
                         <span>Edit Card 1 Profile Information</span>
                       </div>
-                      <span className="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20">
+                      <span
+                        className="text-[10px] font-mono px-2 py-0.5 rounded-full border"
+                        style={{
+                          backgroundColor: creatorPersona.badgeBg,
+                          color: creatorPersona.badgeText,
+                          borderColor: creatorPersona.badgeBorder,
+                        }}
+                      >
                         Logged-In Member
                       </span>
                     </div>
@@ -514,7 +542,13 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center gap-3">
-                      <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+                      <h1
+                        className="fredericka-the-great-regular hero-banner-title font-fredericka text-2xl sm:text-3xl text-white tracking-wide"
+                        style={{
+                          fontFamily: '"Fredericka the Great", serif',
+                          fontSize: 'clamp(1.5rem, 2.65vw, 2.25rem)',
+                        }}
+                      >
                         {creator.artistName}
                       </h1>
 
@@ -575,8 +609,16 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                         {creator.name}
                       </span>
                       <span className="text-neutral-500">·</span>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                        {creator.userType || 'Professional Artist'}
+                      <span
+                        className="text-xs font-semibold px-2 py-0.5 rounded-full border inline-flex items-center gap-1 shadow-2xs"
+                        style={{
+                          backgroundColor: creatorPersona.badgeBg,
+                          color: creatorPersona.badgeText,
+                          borderColor: creatorPersona.badgeBorder,
+                        }}
+                      >
+                        <span>{creatorPersona.icon}</span>
+                        <span>{creator.userType || 'Professional Artist'}</span>
                       </span>
                       <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
                         {creator.profileType === 'Band / Group'
@@ -744,10 +786,24 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                                   <span>Mobile / WhatsApp (+91)</span>
                                 </td>
                                 <td className="py-2 px-3 sm:px-4 text-neutral-200 font-mono text-[11px]">
-                                  +91 {creatorMobile.slice(0, 5)} {isPrime ? creatorMobile.slice(5) : '•••••'}
+                                  +91 {creatorMobile.slice(0, 5)} {canViewFullPhone ? creatorMobile.slice(5) : '•••••'}
                                 </td>
-                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-emerald-400 font-bold">
-                                  ✓ OTP Verified
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px]">
+                                  {canViewFullPhone ? (
+                                    <span className="text-emerald-400 font-bold">✓ OTP Verified</span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setPrimeGateTrigger('phone');
+                                        setPrimeGateModalOpen(true);
+                                      }}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[9px] font-bold cursor-pointer transition-colors shadow-2xs"
+                                    >
+                                      <Lock className="h-2.5 w-2.5" />
+                                      <span>Upgrade to View</span>
+                                    </button>
+                                  )}
                                 </td>
                               </tr>
                               <tr className="bg-neutral-950/40 hover:bg-neutral-850/40 transition-colors">
@@ -798,7 +854,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                           </div>
                           <div className="flex flex-wrap justify-between py-1 border-b border-neutral-800/80">
                             <span className="font-bold text-neutral-500">Mobile / WhatsApp:</span>
-                            <span className="text-neutral-200">+91 {creatorMobile.slice(0, 5)} {isPrime ? creatorMobile.slice(5) : '•••••'}</span>
+                            <span className="text-neutral-200">+91 {creatorMobile.slice(0, 5)} {canViewFullPhone ? creatorMobile.slice(5) : '•••••'}</span>
                           </div>
                           <div className="flex flex-wrap justify-between py-1 border-b border-neutral-800/80">
                             <span className="font-bold text-neutral-500">Regional Jurisdiction:</span>
@@ -894,19 +950,34 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                 type="button"
                 onClick={handleWhatsAppClick}
                 className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all shadow-sm active:scale-[0.98] cursor-pointer ${
-                  isPrime
+                  canDirectContactWhatsApp
                     ? 'border border-emerald-500/60 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 hover:text-emerald-200'
-                    : 'border border-emerald-700/50 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-300'
+                    : 'border border-neutral-700 bg-neutral-900/90 hover:bg-neutral-850 hover:border-neutral-600 text-neutral-300'
                 }`}
-                title={isPrime ? 'Message artist on WhatsApp' : 'Message on WhatsApp (Prime Feature)'}
+                title={
+                  isOwnProfile
+                    ? `Your WhatsApp: +91 ${creatorMobile.slice(0, 5)} ${creatorMobile.slice(5)} (Verified)`
+                    : canDirectContactWhatsApp
+                    ? `Message on WhatsApp (+91 ${creatorMobile.slice(0, 5)} ${creatorMobile.slice(5)})`
+                    : 'Direct WhatsApp Contact (Prime Upgrade Needed)'
+                }
               >
                 <WhatsAppIcon className="h-4 w-4 text-emerald-400 shrink-0" />
                 <span>WhatsApp</span>
-                {!isPrime && (
-                  <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                    <Lock className="h-2.5 w-2.5" />
-                    Prime
+                {canDirectContactWhatsApp ? (
+                  <span className="font-mono text-xs font-semibold text-emerald-300">
+                    +91 {creatorMobile.slice(0, 5)} {creatorMobile.slice(5)}
                   </span>
+                ) : (
+                  <>
+                    <span className="font-mono text-xs text-neutral-400">
+                      +91 {creatorMobile.slice(0, 5)} •••••
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      <Lock className="h-2.5 w-2.5" />
+                      Prime
+                    </span>
+                  </>
                 )}
               </button>
 
@@ -915,19 +986,25 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                 type="button"
                 onClick={handlePhoneClick}
                 className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer ${
-                  isPrime
+                  canViewFullPhone
                     ? 'border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300'
                     : 'border-neutral-700 bg-neutral-900/90 hover:bg-neutral-850 hover:border-neutral-600 text-neutral-300'
                 }`}
-                title={isPrime ? 'Click to copy phone number' : 'Phone Number (Prime Feature)'}
+                title={
+                  isOwnProfile
+                    ? 'Your Phone Number · Click to copy'
+                    : canViewFullPhone
+                    ? 'Click to copy verified phone number'
+                    : 'Phone Number (Prime Upgrade Needed)'
+                }
               >
-                <Phone className={`h-3.5 w-3.5 ${isPrime ? 'text-cyan-400' : 'text-neutral-400'}`} />
+                <Phone className={`h-3.5 w-3.5 ${canViewFullPhone ? 'text-cyan-400' : 'text-neutral-400'}`} />
                 <span className="font-mono text-xs font-bold">
-                  {isPrime
+                  {canViewFullPhone
                     ? `+91 ${creatorMobile.slice(0, 5)} ${creatorMobile.slice(5)}`
                     : `+91 ${creatorMobile.slice(0, 5)} •••••`}
                 </span>
-                {isPrime ? (
+                {canViewFullPhone ? (
                   copiedPhone ? (
                     <Check className="h-3 w-3 text-emerald-400" />
                   ) : (
@@ -1920,21 +1997,21 @@ export const CreatorProfile: React.FC = () => {
             {/* Option 1: Recreate Art Explorer */}
             <button
               onClick={() => switchUserPersona('ashwini')}
-              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-cyan-400 bg-slate-50/60 hover:bg-cyan-50/40 transition-all text-left shadow-2xs group cursor-pointer"
+              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-[#ee653f] bg-slate-50/60 hover:bg-[#fff2ee]/40 transition-all text-left shadow-2xs group cursor-pointer"
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-2xl">🎨</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#fff2ee] text-[#ee653f] border border-[#fbc7b7]">
                   Master Standard
                 </span>
               </div>
-              <h3 className="font-bold text-sm text-slate-900 group-hover:text-cyan-700 transition-colors">
+              <h3 className="font-bold text-sm text-slate-900 group-hover:text-[#ee653f] transition-colors">
                 Recreate Art Explorer
               </h3>
               <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
                 Ashwini H.S. profile with Approved Basic & Prime Seals, Patron Mode, Circles, and Wall.
               </p>
-              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-cyan-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-[#ee653f] flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
                 <span>Recreate Persona</span>
                 <ArrowRight className="h-3 w-3" />
               </div>
@@ -1943,21 +2020,21 @@ export const CreatorProfile: React.FC = () => {
             {/* Option 2: Recreate Art Student */}
             <button
               onClick={() => switchUserPersona('pooja')}
-              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 bg-slate-50/60 hover:bg-indigo-50/40 transition-all text-left shadow-2xs group cursor-pointer"
+              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-[#0171d3] bg-slate-50/60 hover:bg-[#eef6fc]/40 transition-all text-left shadow-2xs group cursor-pointer"
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-2xl">🎓</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#eef6fc] text-[#0171d3] border border-[#b3d8f7]">
                   Master Standard
                 </span>
               </div>
-              <h3 className="font-bold text-sm text-slate-900 group-hover:text-indigo-700 transition-colors">
+              <h3 className="font-bold text-sm text-slate-900 group-hover:text-[#0171d3] transition-colors">
                 Recreate Art Student
               </h3>
               <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
                 Pooja Hegde profile with Apprentice Credentials, Portfolio, Studio Wall & Mentor info.
               </p>
-              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-indigo-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-[#0171d3] flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
                 <span>Recreate Persona</span>
                 <ArrowRight className="h-3 w-3" />
               </div>
@@ -1966,21 +2043,21 @@ export const CreatorProfile: React.FC = () => {
             {/* Option 3: Recreate Professional Artist */}
             <button
               onClick={() => switchUserPersona('ravi')}
-              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-amber-400 bg-slate-50/60 hover:bg-amber-50/40 transition-all text-left shadow-2xs group cursor-pointer"
+              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-[#e98d44] bg-slate-50/60 hover:bg-[#fef7ee]/40 transition-all text-left shadow-2xs group cursor-pointer"
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-2xl">🎵</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6]">
                   Master Standard
                 </span>
               </div>
-              <h3 className="font-bold text-sm text-slate-900 group-hover:text-amber-700 transition-colors">
+              <h3 className="font-bold text-sm text-slate-900 group-hover:text-[#e98d44] transition-colors">
                 Recreate Professional Artist
               </h3>
               <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
                 Ravi Shankar V. (Ravispalette) with Verified status, Creations, Services, Exhibitions.
               </p>
-              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-amber-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-[#e98d44] flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
                 <span>Recreate Persona</span>
                 <ArrowRight className="h-3 w-3" />
               </div>

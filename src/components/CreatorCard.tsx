@@ -66,6 +66,9 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
           ? 'border-slate-200/90 bg-white text-slate-900 hover:border-slate-300 hover:bg-slate-50/60 shadow-xs hover:shadow-sm'
           : 'border-neutral-850 bg-neutral-900/80 text-neutral-100 hover:border-slate-700 hover:bg-neutral-850 hover:shadow-lg'
       } ${className}`}
+      style={{
+        borderTop: `3px solid ${creatorPersona.mainColor}`,
+      }}
     >
       <div>
         {/* Top Header with Large Prominent Profile Thumbnail & Opposite Chat Icon */}
@@ -78,9 +81,10 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
               <img
                 src={creator.avatar}
                 alt={creator.name}
-                className={`h-24 w-24 sm:h-28 sm:w-28 rounded-2xl object-cover border-2 shadow-xl group-hover/avatar:border-cyan-400 group-hover/avatar:scale-[1.02] transition-all duration-200 ${
-                  isLightMode ? 'border-slate-200' : 'border-neutral-700/80'
-                }`}
+                className="h-24 w-24 sm:h-28 sm:w-28 rounded-2xl object-cover border-2 shadow-xl group-hover/avatar:scale-[1.02] transition-all duration-200"
+                style={{
+                  borderColor: creatorPersona.cardBorder,
+                }}
               />
                 <div className="absolute -bottom-2 -right-1 drop-shadow-md">
                   <MembershipSeal
@@ -98,11 +102,7 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
                 >
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <h3
-                      className={`font-display font-bold text-base transition-colors ${
-                        isLightMode
-                          ? 'text-slate-900 group-hover:text-cyan-700'
-                          : 'text-white group-hover:text-cyan-400'
-                      }`}
+                      className="font-display font-bold text-base transition-colors text-slate-900 hover:underline"
                     >
                       {creator.artistName}
                     </h3>
@@ -115,7 +115,7 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
                       />
                     </div>
                     {creator.verificationStatus === 'verified' && (
-                      <span className="text-cyan-500 text-xs" title="Verified Artist">
+                      <span className="text-xs" style={{ color: creatorPersona.mainColor }} title="Verified Artist">
                         🔵
                       </span>
                     )}
@@ -139,7 +139,10 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
                 <p className={`text-[11px] mt-0.5 ${isLightMode ? 'text-slate-500' : 'text-neutral-400'}`}>
                   📍 {creator.locality}, {creator.region}
                 </p>
-                <div className={`text-[11px] font-mono mt-1.5 line-clamp-1 ${isLightMode ? 'text-slate-700 font-semibold' : 'text-cyan-400'}`}>
+                <div
+                  className="text-[11px] font-mono mt-1.5 line-clamp-1 font-semibold"
+                  style={{ color: creatorPersona.accentText }}
+                >
                   {creator.artStyle}
                 </div>
               </div>
@@ -150,15 +153,16 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
           <button
             type="button"
             onClick={handleChatClick}
-            className={`rounded-xl p-2.5 border transition-all shrink-0 shadow-sm group/chat flex items-center justify-center ${
-              isLightMode
-                ? 'bg-slate-100 hover:bg-slate-200/90 border-slate-200 hover:border-slate-300 text-slate-700'
-                : 'bg-neutral-800/90 hover:bg-neutral-750 border-neutral-700 hover:border-cyan-400 text-neutral-300 hover:text-cyan-300 shadow-md'
-            }`}
+            className="rounded-xl p-2.5 border transition-all shrink-0 shadow-sm flex items-center justify-center cursor-pointer"
+            style={{
+              backgroundColor: creatorPersona.badgeBg,
+              borderColor: creatorPersona.badgeBorder,
+              color: creatorPersona.mainColor,
+            }}
             title={`Chat with ${creator.artistName}`}
             aria-label={`Chat with ${creator.artistName}`}
           >
-            <MessageCircle className="h-4 w-4 text-slate-600 group-hover/chat:scale-110 transition-transform" />
+            <MessageCircle className="h-4 w-4" style={{ color: creatorPersona.mainColor }} />
           </button>
         </div>
 

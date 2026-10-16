@@ -27,6 +27,7 @@ import {
   CheckCircle2,
   Flame,
   Users,
+  UserCheck,
   Eye,
   Bookmark,
   Calendar,
@@ -102,6 +103,14 @@ export const HomeFeed: React.FC = () => {
   const isLightMode = true; // Follow standard design aesthetics from Logged out Status across AO Wall
   const activeUserType = activeProfile?.userType || (isArtExplorer ? 'Art Explorer' : (currentUser ? 'Professional Artist' : null));
   const currentPersona = getUserPersona(activeUserType);
+  const isArtProfessional =
+    (activeProfile?.userType as string) === 'Professional Artist' ||
+    (activeProfile?.userType as string) === 'Art Professional';
+  const isArtStudent = activeProfile?.userType === 'Art Student';
+  const followersCount = activeProfile?.stats?.followersCount || 0;
+  const followingCount = followedCreatorIds && followedCreatorIds.length > 0
+    ? followedCreatorIds.length
+    : (activeProfile?.stats?.followingCount || 0);
   const [isMobileCircleFilterOpen, setIsMobileCircleFilterOpen] = useState(false);
 
   // 1. Navigation Tab between the 3 independent post walls (feeds)
@@ -623,7 +632,10 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
         {/* ================================================================= */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            <h1
+              className="fredericka-the-great-regular hero-banner-title font-fredericka text-3xl sm:text-4xl text-slate-900 tracking-wide"
+              style={{ fontFamily: '"Fredericka the Great", serif' }}
+            >
               AO Wall
             </h1>
             <p className="text-xs mt-0.5 text-slate-500">
@@ -660,16 +672,20 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
         {/* USER COLOR PERSONA WELCOME BAR (For Logged-In User)               */}
         {/* Reflects: Art Explorer (#ee653f) | Art Student (#0171d3) | Professional Artist (#e98d44) */}
         {/* ================================================================= */}
-        {currentUser && (
+        {/* ================================================================= */}
+        {/* USER COLOR PERSONA WELCOME BAR (AO Wall Top Card)                 */}
+        {/* Reflects: Art Explorer (#ee653f) | Art Student (#0171d3) | Professional Artist (#e98d44) */}
+        {/* ================================================================= */}
+        {currentUser ? (
           <div
-            className="rounded-2xl border p-4 sm:p-5 shadow-xs transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+            className="rounded-2xl border p-4 sm:p-5 shadow-xs transition-all flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
             style={{
               backgroundColor: currentPersona.badgeBg,
               borderColor: currentPersona.cardBorder,
               borderLeft: `5px solid ${currentPersona.mainColor}`,
             }}
           >
-            <div className="flex items-center gap-3.5 min-w-0">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
               <div className="relative shrink-0">
                 <img
                   src={
@@ -712,31 +728,202 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
               </div>
             </div>
 
-            {/* Persona Quick Actions & Buttons */}
-            <div className="flex items-center gap-2 shrink-0 w-full md:w-auto">
+            {/* Snippet Counters & Quick Actions */}
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full lg:w-auto justify-between lg:justify-end">
+              {/* Followers / Audience Snippet Counter (For Art Professional & Art Student) */}
+              {(isArtProfessional || isArtStudent) && (
+                <div
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border bg-white/95 shadow-2xs hover:shadow-xs transition-all select-none"
+                  style={{
+                    background: `linear-gradient(135deg, #ffffff 65%, ${currentPersona.lightBg})`,
+                    borderColor: currentPersona.badgeBorder,
+                  }}
+                  title={`${followersCount.toLocaleString()} community followers on AO Wall`}
+                >
+                  <div
+                    className="flex h-7 w-7 items-center justify-center rounded-lg text-white shadow-2xs shrink-0"
+                    style={{ backgroundColor: currentPersona.mainColor }}
+                  >
+                    <Users className="h-3.5 w-3.5 stroke-[2.5]" />
+                  </div>
+                  <div className="flex flex-col text-left leading-none">
+                    <div className="flex items-baseline gap-1">
+                      <span className="font-mono font-black text-sm sm:text-base text-slate-900 tracking-tight">
+                        {followersCount.toLocaleString()}
+                      </span>
+                      <span className="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider">
+                        Followers
+                      </span>
+                    </div>
+                    <span className="text-[9px] font-medium text-slate-400 mt-0.5">
+                      Audience Reach
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Following Artist Count Snippet (For all personas) */}
               <button
                 type="button"
-                onClick={() => setCurrentView('profile')}
-                className="flex-1 md:flex-initial px-3.5 py-2 rounded-xl text-xs font-bold transition-all border shadow-2xs hover:opacity-95 active:scale-95 cursor-pointer"
+                onClick={() => setActiveWall('following')}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border bg-white/95 shadow-2xs hover:shadow-xs transition-all select-none cursor-pointer text-left group/following"
                 style={{
-                  backgroundColor: '#ffffff',
-                  color: currentPersona.mainColor,
-                  borderColor: currentPersona.mainColor,
+                  background: `linear-gradient(135deg, #ffffff 65%, ${currentPersona.lightBg})`,
+                  borderColor: currentPersona.badgeBorder,
                 }}
+                title={`${followingCount.toLocaleString()} followed creators on AO Wall (Click to open Following AO Wall)`}
               >
-                <span>My Profile</span>
+                <div
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-white shadow-2xs shrink-0 transition-transform group-hover/following:scale-110"
+                  style={{ backgroundColor: currentPersona.mainColor }}
+                >
+                  <UserCheck className="h-3.5 w-3.5 stroke-[2.5]" />
+                </div>
+                <div className="flex flex-col text-left leading-none">
+                  <div className="flex items-baseline gap-1">
+                    <span className="font-mono font-black text-sm sm:text-base text-slate-900 tracking-tight">
+                      {followingCount.toLocaleString()}
+                    </span>
+                    <span className="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider">
+                      Following
+                    </span>
+                  </div>
+                  <span className="text-[9px] font-medium text-slate-400 mt-0.5">
+                    Curated Artists
+                  </span>
+                </div>
               </button>
+
+              {/* AO Wall Live Drops Counter Snippet */}
+              <div
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border bg-white/95 shadow-2xs hover:shadow-xs transition-all select-none"
+                style={{
+                  background: `linear-gradient(135deg, #ffffff 65%, ${currentPersona.lightBg})`,
+                  borderColor: currentPersona.badgeBorder,
+                }}
+                title={`${posts.length} creative drops on the AO Wall`}
+              >
+                <div
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-white shadow-2xs shrink-0"
+                  style={{ backgroundColor: currentPersona.mainColor }}
+                >
+                  <Flame className="h-3.5 w-3.5 stroke-[2.5]" />
+                </div>
+                <div className="flex flex-col text-left leading-none">
+                  <div className="flex items-baseline gap-1">
+                    <span className="font-mono font-black text-sm sm:text-base text-slate-900 tracking-tight">
+                      {posts.length.toLocaleString()}
+                    </span>
+                    <span className="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider">
+                      Live Drops
+                    </span>
+                  </div>
+                  <span className="text-[9px] font-medium text-slate-400 mt-0.5">
+                    AO Community
+                  </span>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCurrentView('profile')}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold transition-all border shadow-2xs hover:opacity-95 active:scale-95 cursor-pointer"
+                  style={{
+                    backgroundColor: '#ffffff',
+                    color: currentPersona.mainColor,
+                    borderColor: currentPersona.mainColor,
+                  }}
+                >
+                  <span>My Profile</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveModal('create-post')}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-white transition-all shadow-xs hover:opacity-95 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                  style={{
+                    backgroundColor: currentPersona.mainColor,
+                    boxShadow: `0 3px 10px ${currentPersona.glow}`,
+                  }}
+                >
+                  <PlusCircle className="h-3.5 w-3.5" />
+                  <span>+ Post</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* AO Wall Top Card for Guests / Logged-Out Users */
+          <div
+            className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+            style={{ borderLeft: '5px solid #0078B8' }}
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700 border border-cyan-200 font-display font-extrabold text-lg shadow-2xs">
+                AO
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="font-display font-bold text-base sm:text-lg text-slate-900">
+                    Welcome to the Independent Artist Ocean Wall
+                  </h2>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200">
+                    ● Public Feed
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Chronological stream of original artwork, acoustic music releases, studio notes & cultural drops.
+                </p>
+              </div>
+            </div>
+
+            {/* Small Snippet Counters for Guests */}
+            <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 shadow-2xs select-none">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-600 text-white shadow-2xs shrink-0">
+                  <Users className="h-3.5 w-3.5 stroke-[2.5]" />
+                </div>
+                <div className="flex flex-col text-left leading-none">
+                  <div className="flex items-baseline gap-1">
+                    <span className="font-mono font-black text-sm sm:text-base text-slate-900 tracking-tight">
+                      {creators.length.toLocaleString()}
+                    </span>
+                    <span className="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider">
+                      Artists
+                    </span>
+                  </div>
+                  <span className="text-[9px] font-medium text-slate-400 mt-0.5">
+                    Across India
+                  </span>
+                </div>
+              </div>
+
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 shadow-2xs select-none">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500 text-white shadow-2xs shrink-0">
+                  <Flame className="h-3.5 w-3.5 stroke-[2.5]" />
+                </div>
+                <div className="flex flex-col text-left leading-none">
+                  <div className="flex items-baseline gap-1">
+                    <span className="font-mono font-black text-sm sm:text-base text-slate-900 tracking-tight">
+                      {posts.length.toLocaleString()}
+                    </span>
+                    <span className="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider">
+                      Live Drops
+                    </span>
+                  </div>
+                  <span className="text-[9px] font-medium text-slate-400 mt-0.5">
+                    Public Feed
+                  </span>
+                </div>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setActiveModal('create-post')}
-                className="flex-1 md:flex-initial px-4 py-2 rounded-xl text-xs font-bold text-white transition-all shadow-xs hover:opacity-95 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
-                style={{
-                  backgroundColor: currentPersona.mainColor,
-                  boxShadow: `0 3px 10px ${currentPersona.glow}`,
-                }}
+                onClick={() => setActiveModal('login')}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 transition-colors shadow-2xs cursor-pointer"
               >
-                <PlusCircle className="h-3.5 w-3.5" />
-                <span>+ Post on Wall</span>
+                Sign In
               </button>
             </div>
           </div>

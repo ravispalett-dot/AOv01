@@ -27,7 +27,7 @@ export const LandingPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-white text-slate-900 transition-colors duration-300">
       {/* Hero Section with Ocean Reflection Backdrop */}
-      <section className="relative overflow-hidden pt-16 pb-24 md:pt-24 md:pb-32 bg-white">
+      <section className="relative overflow-hidden pt-4 pb-6 md:pt-6 md:pb-8 bg-white">
         {/* Ocean Reflection Background Image Container with Live Animated Waves */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
           <img
@@ -60,24 +60,38 @@ export const LandingPage: React.FC = () => {
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] rounded-full blur-[130px] pointer-events-none z-0 bg-sky-400/20" />
 
         <div className="relative z-10 w-full px-4 text-center sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
-          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs mb-8 backdrop-blur-md shadow-sm border border-cyan-300/80 bg-white/90 text-cyan-900 shadow-cyan-100/60">
+          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1 text-xs mb-2 md:mb-2.5 backdrop-blur-md shadow-sm border border-cyan-300/80 bg-white/90 text-cyan-900 shadow-cyan-100/60">
             <span className="h-1.5 w-1.5 rounded-full animate-pulse bg-cyan-600" />
             <span className="font-semibold tracking-wide">The Creative Identity Platform</span>
           </div>
 
-          <h1 className="font-display text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight max-w-4xl mx-auto leading-[1.08] text-balance text-slate-900 drop-shadow-sm">
-            Your Creative Identity.
-            <br />
-            <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
-              All in one ocean.
+          <h1
+            className="fredericka-the-great-regular hero-banner-title font-fredericka text-5xl sm:text-7xl md:text-8xl lg:text-[7.25rem] max-w-7xl mx-auto drop-shadow-sm tracking-wide"
+            style={{
+              fontFamily: '"Fredericka the Great", serif',
+              fontSize: 'clamp(3.5rem, 8vw, 7.25rem)',
+              lineHeight: 1.05,
+            }}
+          >
+            <span
+              className="block sm:whitespace-nowrap fredericka-the-great-regular"
+              style={{ fontFamily: '"Fredericka the Great", serif' }}
+            >
+              Your Creative Identity
+            </span>
+            <span
+              className="block sm:whitespace-nowrap fredericka-the-great-regular bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent"
+              style={{ fontFamily: '"Fredericka the Great", serif' }}
+            >
+              All in One Ocean.
             </span>
           </h1>
 
-          <p className="mt-6 text-lg sm:text-xl max-w-2xl mx-auto font-normal leading-relaxed text-balance text-slate-600">
+          <p className="mt-2.5 md:mt-3 text-base sm:text-lg max-w-2xl mx-auto font-normal leading-normal text-balance text-slate-600">
             Build your artist profile, showcase your creations and connect with creators around the world.
           </p>
 
-          <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 flex-wrap">
+          <div className="mt-4 md:mt-5 flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
             {!currentUser ? (
               <>
                 <button
@@ -201,7 +215,10 @@ export const LandingPage: React.FC = () => {
       <section className="py-20 border-t border-slate-200/80 bg-white">
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
+            <h2
+              className="fredericka-the-great-regular hero-banner-title font-fredericka text-3xl sm:text-4xl text-slate-900 tracking-wide"
+              style={{ fontFamily: '"Fredericka the Great", serif' }}
+            >
               Why Artistocean?
             </h2>
             <p className="text-slate-600 text-sm mt-3">
@@ -289,7 +306,10 @@ export const LandingPage: React.FC = () => {
               <p className="text-xs font-bold uppercase tracking-wider text-cyan-700">
                 Community Spotlight
               </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1">
+              <h2
+                className="fredericka-the-great-regular hero-banner-title font-fredericka text-2xl sm:text-3xl text-slate-900 mt-1 tracking-wide"
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
+              >
                 Creators already making waves
               </h2>
             </div>
@@ -332,7 +352,10 @@ export const LandingPage: React.FC = () => {
       {/* 5-Minute Journey Banner */}
       <section className="py-20 border-t border-slate-200 bg-white">
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 text-center">
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 mb-4">
+          <h2
+            className="fredericka-the-great-regular hero-banner-title font-fredericka text-2xl sm:text-3xl text-slate-900 mb-4 tracking-wide"
+            style={{ fontFamily: '"Fredericka the Great", serif' }}
+          >
             The 5-Minute Journey to Your Live Profile
           </h2>
           <p className="text-slate-600 text-sm max-w-xl mx-auto mb-10">

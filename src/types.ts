@@ -31,12 +31,34 @@ export type CreativeCategory =
   | 'Design'
   | 'Other';
 
+export type SocialPlatform =
+  | 'instagram'
+  | 'facebook'
+  | 'linkedin'
+  | 'x'
+  | 'youtube'
+  | 'spotify'
+  | 'behance'
+  | 'soundcloud'
+  | 'pinterest'
+  | 'threads'
+  | 'github'
+  | 'artstation'
+  | 'dribbble'
+  | 'tiktok'
+  | 'whatsapp'
+  | 'telegram'
+  | 'website'
+  | 'other';
+
 export interface SocialLink {
   id: string;
   creatorId: string;
-  platform: 'instagram' | 'youtube' | 'facebook' | 'behance' | 'spotify' | 'soundcloud' | 'linkedin' | 'website' | 'other';
+  platform: SocialPlatform;
   url: string;
   label?: string;
+  handle?: string;
+  connectedAt?: string;
 }
 
 export interface Creation {
@@ -174,6 +196,7 @@ export interface UserAccount {
   name: string;
   email: string;
   phone?: string;
+  avatar?: string;
   isAdmin?: boolean;
   profileId: string;
 }

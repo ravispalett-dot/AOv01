@@ -4,6 +4,7 @@ import {
   Creation,
   Post,
   SocialLink,
+  SocialPlatform,
   NetworkItem,
   Circle,
   VerificationApplication,
@@ -93,6 +94,9 @@ interface AppContextType {
   creations: Creation[];
   posts: Post[];
   socialLinks: SocialLink[];
+  addSocialLink: (creatorId: string, platform: SocialPlatform, url: string, label?: string, handle?: string) => void;
+  removeSocialLink: (id: string) => void;
+  updateSocialLink: (id: string, url: string, label?: string, handle?: string) => void;
   networks: NetworkItem[];
   circles: Circle[];
   verifications: VerificationApplication[];
@@ -223,9 +227,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          const existingIds = new Set(parsed.map((c: CreatorProfile) => c.id));
+          const missing = INITIAL_CREATORS.filter((c) => !existingIds.has(c.id));
+          const combined = [...parsed, ...missing];
           const hasPaidPrime = localStorage.getItem('artistocean_explorer_prime_paid') === 'true';
-          return parsed.map((c: CreatorProfile) => {
-            if (c.userType === 'Art Explorer' && !hasPaidPrime) {
+          return combined.map((c: CreatorProfile) => {
+            if (c.userType === 'Art Explorer' && !hasPaidPrime && c.id === 'creator-ashwini') {
               return { ...c, tier: 'basic' as const };
             }
             return c;
@@ -241,7 +248,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const existingIds = new Set(parsed.map((c: Creation) => c.id));
+          const missing = INITIAL_CREATIONS.filter((c) => !existingIds.has(c.id));
+          return [...parsed, ...missing];
+        }
       } catch (e) {}
     }
     return INITIAL_CREATIONS;
@@ -252,7 +263,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const existingIds = new Set(parsed.map((p: Post) => p.id));
+          const missing = INITIAL_POSTS.filter((p) => !existingIds.has(p.id));
+          return [...parsed, ...missing];
+        }
       } catch (e) {}
     }
     return INITIAL_POSTS;
@@ -260,7 +275,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>(() => {
     const saved = localStorage.getItem('artistocean_social_links');
-    return saved ? JSON.parse(saved) : INITIAL_SOCIAL_LINKS;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const map = new Map(parsed.map((s: SocialLink) => [s.id, s]));
+          for (const init of INITIAL_SOCIAL_LINKS) {
+            if (!map.has(init.id)) {
+              parsed.push(init);
+            }
+          }
+          return parsed;
+        }
+      } catch (e) {}
+    }
+    return INITIAL_SOCIAL_LINKS;
   });
 
   const [networks, setNetworks] = useState<NetworkItem[]>(() => {
@@ -571,7 +600,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 3200);
   };
 
-  const activeProfile = creators.find((c) => c.userId === currentUser?.id) || null;
+  const activeProfile =
+    creators.find(
+      (c) =>
+        c.userId === currentUser?.id ||
+        (currentUser?.profileId && c.id === currentUser.profileId)
+    ) || null;
 
   // Synchronize joined circles strictly to the active profile's 3 preseeded regional circles
   useEffect(() => {
@@ -1001,13 +1035,93 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return updated;
     });
     if (activeProfile?.id === profileId) {
-      if (updates.name || updates.email) {
+      if (updates.name || updates.email || updates.avatar) {
         setCurrentUser((prev) =>
-          prev ? { ...prev, name: updates.name || prev.name, email: updates.email || prev.email } : prev
+          prev
+            ? {
+                ...prev,
+                name: updates.name || prev.name,
+                email: updates.email || prev.email,
+                avatar: updates.avatar || prev.avatar,
+              }
+            : prev
         );
       }
     }
     showToast('Profile information updated successfully!');
+  };
+
+  const addSocialLink = (creatorId: string, platform: SocialPlatform, url: string, label?: string, handle?: string) => {
+    // Format url cleanly if user entered without protocol
+    let formattedUrl = url.trim();
+    if (formattedUrl && !/^https?:\/\//i.test(formattedUrl)) {
+      formattedUrl = `https://${formattedUrl}`;
+    }
+
+    setSocialLinks((prev) => {
+      const existingIdx = prev.findIndex((s) => s.creatorId === creatorId && s.platform === platform);
+      let updated: SocialLink[];
+      if (existingIdx >= 0) {
+        updated = [...prev];
+        updated[existingIdx] = {
+          ...updated[existingIdx],
+          url: formattedUrl,
+          label: label || updated[existingIdx].label,
+          handle: handle || updated[existingIdx].handle,
+          connectedAt: new Date().toISOString().slice(0, 10),
+        };
+      } else {
+        const newLink: SocialLink = {
+          id: `social-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+          creatorId,
+          platform,
+          url: formattedUrl,
+          label,
+          handle,
+          connectedAt: new Date().toISOString().slice(0, 10),
+        };
+        updated = [newLink, ...prev];
+      }
+      try {
+        localStorage.setItem('artistocean_social_links', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+    const platformLabel = platform === 'x' ? 'X.com' : platform.charAt(0).toUpperCase() + platform.slice(1);
+    showToast(`✨ ${platformLabel} profile connected successfully!`);
+  };
+
+  const removeSocialLink = (id: string) => {
+    setSocialLinks((prev) => {
+      const target = prev.find((s) => s.id === id);
+      const updated = prev.filter((s) => s.id !== id);
+      try {
+        localStorage.setItem('artistocean_social_links', JSON.stringify(updated));
+      } catch (e) {}
+      if (target) {
+        const platformLabel = target.platform === 'x' ? 'X.com' : target.platform.charAt(0).toUpperCase() + target.platform.slice(1);
+        showToast(`${platformLabel} profile disconnected.`);
+      }
+      return updated;
+    });
+  };
+
+  const updateSocialLink = (id: string, url: string, label?: string, handle?: string) => {
+    let formattedUrl = url.trim();
+    if (formattedUrl && !/^https?:\/\//i.test(formattedUrl)) {
+      formattedUrl = `https://${formattedUrl}`;
+    }
+
+    setSocialLinks((prev) => {
+      const updated = prev.map((s) =>
+        s.id === id ? { ...s, url: formattedUrl, label: label ?? s.label, handle: handle ?? s.handle } : s
+      );
+      try {
+        localStorage.setItem('artistocean_social_links', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+    showToast('Social link updated successfully!');
   };
 
   // Helper to determine or auto-generate relevant networks
@@ -1611,9 +1725,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     currentUser?.email === 'ashwini@artistocean.com' ||
     activeProfile?.userType === 'Art Explorer' ||
     activeProfile?.id === 'creator-ashwini' ||
-    selectedCreatorId === 'creator-ashwini' ||
     creators.find((c) => c.id === currentUser?.profileId)?.userType === 'Art Explorer' ||
-    creators.find((c) => c.id === selectedCreatorId)?.userType === 'Art Explorer' ||
+    (!currentUser && (selectedCreatorId === 'creator-ashwini' || creators.find((c) => c.id === selectedCreatorId)?.userType === 'Art Explorer')) ||
     false;
 
   return (
@@ -1643,6 +1756,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         creations,
         posts,
         socialLinks,
+        addSocialLink,
+        removeSocialLink,
+        updateSocialLink,
         networks,
         circles,
         verifications,

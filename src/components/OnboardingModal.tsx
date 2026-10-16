@@ -879,6 +879,7 @@ export const OnboardingModal: React.FC = () => {
                   {USER_TYPES.map((u) => {
                     const isSelected = userType === u.type;
                     const Icon = u.icon;
+                    const uPersona = getUserPersona(u.type);
                     return (
                       <button
                         key={u.type}
@@ -892,19 +893,43 @@ export const OnboardingModal: React.FC = () => {
                         }}
                         className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                           isSelected
-                            ? 'border-cyan-500 bg-cyan-50/80 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-500/30'
+                            ? 'font-bold shadow-xs'
                             : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-700'
                         }`}
+                        style={
+                          isSelected
+                            ? {
+                                backgroundColor: uPersona.badgeBg,
+                                borderColor: uPersona.mainColor,
+                                color: uPersona.badgeText,
+                                boxShadow: `0 2px 10px ${uPersona.glow}`,
+                              }
+                            : undefined
+                        }
                       >
                         <div>
                           <div className="flex items-center gap-2 mb-1.5">
-                            <Icon className={`h-4 w-4 ${isSelected ? 'text-cyan-700' : 'text-slate-500'}`} />
-                            <span className="text-xs font-bold">{u.title}</span>
+                            <Icon
+                              className="h-4 w-4"
+                              style={{ color: isSelected ? uPersona.mainColor : undefined }}
+                            />
+                            <span className="text-xs font-bold" style={{ color: isSelected ? uPersona.badgeText : undefined }}>
+                              {u.title}
+                            </span>
                           </div>
                           <p className="text-[11px] text-slate-500 leading-snug">{u.desc}</p>
                         </div>
-                        <div className="mt-2.5 pt-2 border-t border-slate-200/60 flex items-center gap-1.5 text-[10px] text-cyan-800 font-semibold">
-                          <Users className="h-3 w-3 text-cyan-600" />
+                        <div
+                          className="mt-2.5 pt-2 border-t border-slate-200/60 flex items-center gap-1.5 text-[10px] font-semibold"
+                          style={{
+                            borderColor: isSelected ? uPersona.badgeBorder : undefined,
+                            color: isSelected ? uPersona.accentText : 'text-slate-600',
+                          }}
+                        >
+                          <Users
+                            className="h-3 w-3"
+                            style={{ color: isSelected ? uPersona.mainColor : undefined }}
+                          />
                           <span>{u.circlesBadge}</span>
                         </div>
                       </button>
@@ -1561,9 +1586,15 @@ export const OnboardingModal: React.FC = () => {
               </span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.12]">
+            <h1
+              className="fredericka-the-great-regular hero-banner-title font-fredericka text-3xl sm:text-5xl md:text-6xl tracking-wide text-slate-900 leading-[1.15]"
+              style={{ fontFamily: '"Fredericka the Great", serif' }}
+            >
               Welcome to the Ocean,{' '}
-              <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+              <span
+                className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent inline-block"
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
+              >
                 {name || 'Creator'}
               </span>
               .
@@ -1662,7 +1693,17 @@ export const OnboardingModal: React.FC = () => {
                         {name || 'Independent Artist'}
                       </h3>
                       <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                        <span className="text-cyan-800 font-semibold">{userType}</span>
+                        <span
+                          className="font-bold text-[11px] px-2 py-0.5 rounded-full border inline-flex items-center gap-1 shadow-2xs"
+                          style={{
+                            backgroundColor: persona.badgeBg,
+                            color: persona.badgeText,
+                            borderColor: persona.badgeBorder,
+                          }}
+                        >
+                          <span>{persona.icon}</span>
+                          <span>{userType}</span>
+                        </span>
                         <span className="text-slate-400">·</span>
                         <span className="text-slate-600">{profileType}</span>
                       </div>

@@ -64,7 +64,10 @@ export const AdminPanel: React.FC = () => {
               <ShieldAlert className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+              <h1
+                className="fredericka-the-great-regular hero-banner-title font-fredericka text-2xl sm:text-3xl text-white tracking-wide"
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
+              >
                 Platform Admin Console
               </h1>
               <p className="text-xs text-neutral-400">

@@ -37,7 +37,10 @@ const AppContent: React.FC = () => {
   const isCirclesView = currentView === 'circles' || currentView === 'circle-detail';
   const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView;
 
-  const activeUserType = activeProfile?.userType || (currentUser ? 'Art Explorer' : null);
+  const activeUserType =
+    activeProfile?.userType ||
+    creators.find((c) => c.id === currentUser?.profileId || c.userId === currentUser?.id)?.userType ||
+    (currentUser ? 'Art Explorer' : null);
   const persona = getUserPersona(activeUserType);
 
   let canvasColor = '#ffffff';

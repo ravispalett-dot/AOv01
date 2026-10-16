@@ -112,7 +112,7 @@ export const CreatorsNearYouWidget: React.FC<CreatorsNearYouWidgetProps> = ({
                       className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl object-cover border border-slate-200 shadow-xs group-hover:scale-105 transition-transform"
                     />
                     {creator.tier === 'prime' && (
-                      <span className="absolute -bottom-1 -right-1 rounded-full bg-cyan-500 px-1 py-0.2 text-[8px] font-extrabold text-black">
+                      <span className="absolute -bottom-1 -right-1 rounded-full bg-amber-400 px-1 py-0.2 text-[8px] font-black text-slate-950 shadow-2xs">
                         ★
                       </span>
                     )}

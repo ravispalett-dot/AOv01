@@ -137,7 +137,9 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
             <p className="text-[11px] mt-0.5 truncate text-slate-500">
               📍 {author.locality}, {author.region} · {new Date(post.createdAt).toLocaleDateString()}
               {post.circleName && (
-                <span className="ml-1 text-cyan-600 font-medium">· ⭕ {post.circleName}</span>
+                <span className="ml-1 font-semibold" style={{ color: authorPersona.accentText }}>
+                  · ⭕ {post.circleName}
+                </span>
               )}
             </p>
           </div>
@@ -233,7 +235,10 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
             />
             {linkedCreation && linkedCreation.category === 'Music' && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/35 group-hover:bg-black/25 transition-colors">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-cyan-500 text-neutral-950 shadow-2xl group-hover:scale-110 transition-transform">
+                <div
+                  className="flex h-14 w-14 items-center justify-center rounded-full text-white shadow-2xl group-hover:scale-110 transition-transform"
+                  style={{ backgroundColor: authorPersona.mainColor }}
+                >
                   <Play className="h-6 w-6 fill-current translate-x-0.5" />
                 </div>
               </div>
@@ -246,24 +251,36 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
       {linkedCreation && (
         <div
           onClick={() => onSelectCreation(linkedCreation)}
-          className="cursor-pointer group flex items-center justify-between gap-3.5 rounded-xl border border-slate-200 bg-slate-50/90 hover:border-cyan-500/40 hover:bg-slate-100/90 shadow-xs p-3.5 transition-all"
+          className="cursor-pointer group flex items-center justify-between gap-3.5 rounded-xl border border-slate-200 bg-slate-50/90 shadow-xs p-3.5 transition-all"
+          style={{
+            borderColor: authorPersona.border,
+          }}
         >
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-600">
+            <div
+              className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider"
+              style={{ color: authorPersona.accentText }}
+            >
               <span>Creation Release</span>
               <span>·</span>
               <span>{linkedCreation.year}</span>
               <span>·</span>
               <span>{linkedCreation.style}</span>
             </div>
-            <h4 className="font-display font-bold text-sm truncate transition-colors text-slate-900 group-hover:text-cyan-600">
+            <h4
+              className="font-display font-bold text-sm truncate transition-colors text-slate-900 group-hover:underline"
+              style={{ color: undefined }}
+            >
               {linkedCreation.title}
             </h4>
             <p className="text-xs line-clamp-1 mt-0.5 text-slate-500">
               {linkedCreation.description}
             </p>
           </div>
-          <span className="text-xs font-semibold text-cyan-600 shrink-0 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+          <span
+            className="text-xs font-bold shrink-0 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
+            style={{ color: authorPersona.mainColor }}
+          >
             <span>View Work</span>
             <ArrowRight className="h-3 w-3" />
           </span>
@@ -300,7 +317,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
             className="flex items-center gap-1.5 cursor-default"
             title={`${(post.reachCount || 640).toLocaleString()} reach impressions on AO Wall`}
           >
-            <Eye className="h-4 w-4 text-cyan-600" />
+            <Eye className="h-4 w-4" style={{ color: authorPersona.accentText }} />
             <span className="font-mono tabular-nums font-semibold text-inherit">
               {(post.reachCount || 640) >= 1000
                 ? ((post.reachCount || 640) / 1000).toFixed(1) + 'k'

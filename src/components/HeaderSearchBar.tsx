@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreativeCategory } from '../types';
+import { getUserPersona } from '../utils/userPersona';
 import {
   Search,
   X,
@@ -275,28 +276,31 @@ export const HeaderSearchBar: React.FC = () => {
                     Artists & Creators
                   </div>
                   <div className="space-y-1 mt-1">
-                    {matchedArtists.map((artist) => (
+                    {matchedArtists.map((artist) => {
+                      const artistPersona = getUserPersona(artist.userType);
+                      return (
                       <button
                         key={artist.id}
                         type="button"
                         onClick={() => handleSelectArtist(artist.id)}
-                        className="flex w-full items-center justify-between px-3 py-2 rounded-xl text-left transition-colors hover:bg-slate-100 text-slate-800"
+                        className="flex w-full items-center justify-between px-3 py-2 rounded-xl text-left transition-colors hover:bg-slate-100 text-slate-800 group"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <img
                             src={artist.avatar}
                             alt={artist.name}
                             className="h-8 w-8 shrink-0 rounded-lg object-cover border border-slate-200"
+                            style={{ borderColor: artistPersona.cardBorder }}
                           />
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-xs font-bold truncate">{artist.artistName}</span>
+                              <span className="text-xs font-bold truncate group-hover:underline">{artist.artistName}</span>
                               {artist.verificationStatus === 'verified' && (
-                                <CheckCircle className="h-3 w-3 text-cyan-500 shrink-0" />
+                                <CheckCircle className="h-3 w-3 shrink-0" style={{ color: artistPersona.mainColor }} />
                               )}
                             </div>
                             <div className="flex items-center gap-2 text-[10px] text-slate-400 truncate">
-                              <span className="text-cyan-600 font-medium">{artist.primaryCategory}</span>
+                              <span className="font-semibold" style={{ color: artistPersona.accentText }}>{artist.primaryCategory}</span>
                               <span>•</span>
                               <span className="flex items-center gap-0.5 truncate">
                                 <MapPin className="h-2.5 w-2.5 inline" />
@@ -312,7 +316,8 @@ export const HeaderSearchBar: React.FC = () => {
                           </span>
                         </div>
                       </button>
-                    ))}
+                    );
+                  })}
                   </div>
                 </div>
               )}

@@ -56,7 +56,7 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center">
           <button
             onClick={() => setCurrentView('landing')}
-            className="group flex items-center text-left focus:outline-none transition-transform hover:scale-[1.01] active:scale-[0.99]"
+            className="group flex items-center text-left focus:outline-none transition-transform hover:scale-[1.01] active:scale-[0.99] font-bold cursor-pointer"
             title="Artistocean Home"
             aria-label="Artistocean Home"
           >
@@ -213,10 +213,15 @@ export const Navbar: React.FC = () => {
 
               <button
                 onClick={() => setActiveModal('onboarding')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 px-3.5 py-1.5 text-xs font-bold text-white transition-all shadow-xs active:scale-95 cursor-pointer"
+                className="btn-white-text inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer hover:brightness-105"
+                style={{
+                  backgroundColor: '#0284c7',
+                  color: '#ffffff',
+                  boxShadow: '0 1px 3px rgba(2, 132, 199, 0.3)',
+                }}
               >
-                <UserCheck className="h-3.5 w-3.5" />
-                <span>{t('nav_signup')}</span>
+                <UserCheck className="h-3.5 w-3.5 stroke-[2.5]" style={{ color: '#ffffff' }} />
+                <span className="font-bold" style={{ color: '#ffffff' }}>{t('nav_signup')}</span>
               </button>
 
               {/* Quick Recreate & Test Dropdown */}

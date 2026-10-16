@@ -766,9 +766,10 @@ export const DiscoverView: React.FC = () => {
                 style={{ backgroundColor: persona.mainColor }}
               />
               <h1
-                className={`font-display text-xl sm:text-2xl font-extrabold tracking-tight ${
+                className={`fredericka-the-great-regular hero-banner-title font-fredericka text-2xl sm:text-3xl tracking-wide ${
                   isLightMode ? 'text-slate-900' : 'text-white'
                 }`}
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
               >
                 Explore Artists
               </h1>
@@ -1148,6 +1149,7 @@ export const DiscoverView: React.FC = () => {
                   const following = currentUser ? isFollowing(creator.id) : false;
                   const creatorCreations = creations.filter((cr) => cr.creatorId === creator.id);
                   const latestCreation = creatorCreations[0];
+                  const creatorPersona = getUserPersona(creator.userType);
 
                   return (
                     <article
@@ -1157,9 +1159,12 @@ export const DiscoverView: React.FC = () => {
                       onClick={() => handleCreatorClick(creator.id)}
                       className={`rounded-2xl border p-4 flex flex-col justify-between transition-all group cursor-pointer ${
                         isLightMode
-                          ? 'bg-white border-slate-200/90 shadow-xs hover:shadow-md hover:border-cyan-500/40 text-slate-900'
-                          : 'bg-[#131722] border-[#222838] shadow-sm hover:border-cyan-500/40 text-white'
+                          ? 'bg-white border-slate-200/90 shadow-xs hover:shadow-md text-slate-900'
+                          : 'bg-[#131722] border-[#222838] shadow-sm text-white'
                       }`}
+                      style={{
+                        borderTop: `3px solid ${creatorPersona.mainColor}`,
+                      }}
                     >
                       <div className="space-y-3">
                         {/* Author Header */}
@@ -1178,9 +1183,10 @@ export const DiscoverView: React.FC = () => {
                                 className={`h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-cover border shadow-xs transition-transform duration-200 group-hover/author:scale-105 ${
                                   isLightMode ? 'border-slate-200' : 'border-neutral-700'
                                 }`}
+                                style={{ borderColor: creatorPersona.cardBorder }}
                               />
                               {creator.tier === 'prime' && (
-                                <span className="absolute -bottom-1 -right-1 rounded-full bg-cyan-500 px-1 py-0.2 text-[7px] font-extrabold text-black">
+                                <span className="absolute -bottom-1 -right-1 rounded-full bg-amber-500 px-1 py-0.2 text-[7px] font-extrabold text-black">
                                   ★
                                 </span>
                               )}
@@ -1191,24 +1197,31 @@ export const DiscoverView: React.FC = () => {
                                 <h3
                                   className={`font-display font-bold text-sm truncate transition-colors ${
                                     isLightMode
-                                      ? 'text-slate-900 group-hover/author:text-cyan-700'
-                                      : 'text-white group-hover/author:text-cyan-400'
+                                      ? 'text-slate-900 group-hover/author:underline'
+                                      : 'text-white group-hover/author:underline'
                                   }`}
                                 >
                                   {creator.artistName}
                                 </h3>
                                 {creator.verificationStatus === 'verified' && (
-                                  <CheckCircle2 className="h-3 w-3 text-cyan-500 shrink-0" />
+                                  <CheckCircle2 className="h-3 w-3 shrink-0" style={{ color: creatorPersona.mainColor }} />
                                 )}
                               </div>
 
                               {/* Onboarding Credentials: Discipline + Role */}
                               <div className="flex items-center gap-1.5 text-[11px] font-semibold mt-0.5 flex-wrap">
-                                <span className="text-cyan-600">{creator.primaryCategory}</span>
+                                <span style={{ color: creatorPersona.accentText }}>{creator.primaryCategory}</span>
                                 <span className="text-slate-300">·</span>
-                                <span className="inline-flex items-center gap-1 text-amber-800 bg-amber-50 border border-amber-200/80 px-2 py-0.2 rounded-md font-bold text-[10px]">
-                                  <Award className="h-3 w-3 text-amber-700" />
-                                  <span>Professional Artist</span>
+                                <span
+                                  className="inline-flex items-center gap-1 px-2 py-0.2 rounded-md font-bold text-[10px] border shadow-2xs"
+                                  style={{
+                                    backgroundColor: creatorPersona.badgeBg,
+                                    color: creatorPersona.badgeText,
+                                    borderColor: creatorPersona.badgeBorder,
+                                  }}
+                                >
+                                  <span>{creatorPersona.icon}</span>
+                                  <span>{creatorPersona.title}</span>
                                 </span>
                               </div>
 
@@ -1227,8 +1240,8 @@ export const DiscoverView: React.FC = () => {
                             }}
                             className={`rounded-lg p-1.5 border transition-all shrink-0 ${
                               isLightMode
-                                ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600 hover:text-cyan-700'
-                                : 'bg-[#0c0f16] hover:bg-[#1a2030] border-[#1d2332] text-neutral-400 hover:text-cyan-300'
+                                ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
+                                : 'bg-[#0c0f16] hover:bg-[#1a2030] border-[#1d2332] text-neutral-400 hover:text-white'
                             }`}
                             title={`Message ${creator.artistName}`}
                           >
@@ -1272,7 +1285,7 @@ export const DiscoverView: React.FC = () => {
                               : 'bg-[#0c0f16] text-neutral-300 border border-[#1d2332]'
                           }`}
                         >
-                          Style: <span className="font-semibold text-cyan-600">{creator.artStyle}</span>
+                          Style: <span className="font-semibold" style={{ color: creatorPersona.mainColor }}>{creator.artStyle}</span>
                         </div>
 
                         {/* Mini Creation Preview */}
@@ -1294,7 +1307,10 @@ export const DiscoverView: React.FC = () => {
                               className="h-8 w-8 rounded-lg object-cover border border-inherit shrink-0"
                             />
                             <div className="min-w-0 flex-1 text-[11px]">
-                              <div className="text-[9px] uppercase font-bold text-cyan-600 truncate">
+                              <div
+                                className="text-[9px] uppercase font-bold truncate"
+                                style={{ color: creatorPersona.accentText }}
+                              >
                                 Work · {latestCreation.year}
                               </div>
                               <div className={`font-semibold truncate ${isLightMode ? 'text-slate-800' : 'text-white'}`}>
@@ -1326,10 +1342,16 @@ export const DiscoverView: React.FC = () => {
                                 ? isLightMode
                                   ? 'bg-slate-100 border-slate-300 text-slate-700'
                                   : 'bg-neutral-800 border-neutral-700 text-neutral-300'
-                                : isLightMode
-                                ? 'bg-cyan-600 hover:bg-cyan-500 text-white border-cyan-600 shadow-2xs'
-                                : 'bg-cyan-500 hover:bg-cyan-400 text-neutral-950 border-cyan-400 font-bold'
+                                : 'text-white shadow-2xs hover:opacity-95'
                             }`}
+                            style={
+                              following
+                                ? undefined
+                                : {
+                                    backgroundColor: creatorPersona.mainColor,
+                                    borderColor: creatorPersona.mainColor,
+                                  }
+                            }
                           >
                             {following ? 'Following' : '+ Follow'}
                           </button>
@@ -1365,6 +1387,7 @@ export const DiscoverView: React.FC = () => {
               >
                 {filteredCreators.map((creator) => {
                   const following = currentUser ? isFollowing(creator.id) : false;
+                  const creatorPersona = getUserPersona(creator.userType);
                   return (
                     <div
                       key={creator.id}
@@ -1388,9 +1411,10 @@ export const DiscoverView: React.FC = () => {
                             src={creator.avatar}
                             alt={creator.name}
                             className="h-11 w-11 rounded-xl object-cover border border-inherit shadow-xs group-hover:scale-105 transition-transform"
+                            style={{ borderColor: creatorPersona.cardBorder }}
                           />
                           {creator.tier === 'prime' && (
-                            <span className="absolute -bottom-1 -right-1 rounded-full bg-cyan-500 px-1 py-0.2 text-[7px] font-extrabold text-black">
+                            <span className="absolute -bottom-1 -right-1 rounded-full bg-amber-500 px-1 py-0.2 text-[7px] font-extrabold text-black">
                               ★
                             </span>
                           )}
@@ -1398,19 +1422,26 @@ export const DiscoverView: React.FC = () => {
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <h3 className={`font-display font-bold text-sm group-hover:text-cyan-600 transition-colors ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
+                            <h3 className={`font-display font-bold text-sm group-hover:underline transition-colors ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
                               {creator.artistName}
                             </h3>
                             {creator.verificationStatus === 'verified' && (
-                              <CheckCircle2 className="h-3 w-3 text-cyan-500 shrink-0" />
+                              <CheckCircle2 className="h-3 w-3 shrink-0" style={{ color: creatorPersona.mainColor }} />
                             )}
                             <span className="text-slate-400 text-xs">·</span>
-                            <span className="text-xs font-semibold text-cyan-600">
+                            <span className="text-xs font-semibold" style={{ color: creatorPersona.accentText }}>
                               {creator.primaryCategory}
                             </span>
-                            <span className="inline-flex items-center gap-1 text-amber-800 bg-amber-50 border border-amber-200/80 px-2 py-0.2 rounded-md font-bold text-[10px]">
-                              <Award className="h-2.5 w-2.5 text-amber-700" />
-                              <span>Professional Artist</span>
+                            <span
+                              className="inline-flex items-center gap-1 px-2 py-0.2 rounded-md font-bold text-[10px] border shadow-2xs"
+                              style={{
+                                backgroundColor: creatorPersona.badgeBg,
+                                color: creatorPersona.badgeText,
+                                borderColor: creatorPersona.badgeBorder,
+                              }}
+                            >
+                              <span>{creatorPersona.icon}</span>
+                              <span>{creatorPersona.title}</span>
                             </span>
                             {creator.profileType && (
                               <span className="text-[9px] font-medium px-1.5 py-0.2 rounded-md bg-slate-100 text-slate-700">
@@ -1458,10 +1489,16 @@ export const DiscoverView: React.FC = () => {
                               ? isLightMode
                                 ? 'bg-slate-100 border-slate-300 text-slate-700'
                                 : 'bg-neutral-800 border-neutral-700 text-neutral-300'
-                              : isLightMode
-                              ? 'bg-cyan-600 hover:bg-cyan-500 text-white border-cyan-600 shadow-2xs'
-                              : 'bg-cyan-500 hover:bg-cyan-400 text-neutral-950 border-cyan-400 font-bold'
+                              : 'text-white shadow-2xs hover:opacity-95'
                           }`}
+                          style={
+                            following
+                              ? undefined
+                              : {
+                                  backgroundColor: creatorPersona.mainColor,
+                                  borderColor: creatorPersona.mainColor,
+                                }
+                          }
                         >
                           {following ? 'Following' : '+ Follow'}
                         </button>

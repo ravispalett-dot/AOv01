@@ -182,18 +182,26 @@ export const ArtistOceanLogo: React.FC<ArtistOceanLogoProps> = ({
 
       {/* Typography: ARTIST OCEAN */}
       {showText && (
-        <div className="flex items-center tracking-tight leading-none">
+        <div className="flex items-center tracking-tight leading-none select-none">
           <span
-            className={`font-black font-display uppercase tracking-wide transition-colors ${
+            className={`header-logo-text font-bold font-black uppercase tracking-tight transition-colors ${
               sizeClasses.text
             } ${isDark ? 'text-white' : 'text-[#0A2566]'}`}
+            style={{
+              fontWeight: 800,
+              fontFamily: "'Montserrat', 'Arimo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+            }}
           >
             ARTIST
           </span>
           <span
-            className={`font-black font-display uppercase tracking-wide ml-1.5 bg-gradient-to-r from-[#0066FF] via-[#00A3FF] to-[#00D2B4] bg-clip-text text-transparent ${
+            className={`header-logo-text font-bold font-black uppercase tracking-tight ml-1.5 bg-gradient-to-r from-[#0066FF] via-[#00A3FF] to-[#00D2B4] bg-clip-text text-transparent ${
               sizeClasses.text
             }`}
+            style={{
+              fontWeight: 800,
+              fontFamily: "'Montserrat', 'Arimo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+            }}
           >
             OCEAN
           </span>

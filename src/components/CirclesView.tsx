@@ -256,7 +256,10 @@ export const CirclesView: React.FC = () => {
               <div className="flex items-center gap-2 text-xs text-cyan-200 font-medium tracking-wide mb-1">
                 <span>Created by {activeCircle.creatorName}</span>
               </div>
-              <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white">
+              <h1
+                className="fredericka-the-great-regular hero-banner-title font-fredericka text-2xl sm:text-4xl text-white tracking-wide"
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
+              >
                 {activeCircle.name}
               </h1>
               <p className="text-xs text-slate-200 mt-1 flex items-center gap-2">
@@ -465,7 +468,10 @@ export const CirclesView: React.FC = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
           <div>
-            <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+            <h1
+              className="fredericka-the-great-regular hero-banner-title font-fredericka text-3xl sm:text-4xl text-slate-900 tracking-wide"
+              style={{ fontFamily: '"Fredericka the Great", serif' }}
+            >
               "{artistDisplayName}" Creative Circles
             </h1>
             <p className="text-sm text-slate-600 mt-1 max-w-xl">

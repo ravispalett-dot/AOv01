@@ -15,6 +15,7 @@ interface ProfilePhotoCropModalProps {
   imageSrc: string;
   onCropComplete: (croppedDataUrl: string) => void;
   onClose: () => void;
+  accentColor?: string;
 }
 
 const VIEWPORT_SIZE = 300; // 1:1 Aspect ratio square viewport
@@ -25,6 +26,7 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
   imageSrc,
   onCropComplete,
   onClose,
+  accentColor = '#0171d3',
 }) => {
   const [zoom, setZoom] = useState<number>(1);
   const [rotation, setRotation] = useState<number>(0);
@@ -220,7 +222,10 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
         {/* Modal Header */}
         <div className="px-5 py-4 border-b border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+            <div
+              className="flex h-8 w-8 items-center justify-center rounded-lg border text-white"
+              style={{ backgroundColor: `${accentColor}25`, borderColor: `${accentColor}50`, color: accentColor }}
+            >
               <Crop className="h-4 w-4" />
             </div>
             <div>
@@ -244,7 +249,10 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
         {/* Cropper Body */}
         <div className="p-5 flex flex-col items-center space-y-4">
           {/* Interactive 1:1 Crop Viewport */}
-          <div className="relative rounded-2xl overflow-hidden border-2 border-cyan-500/50 shadow-xl bg-black select-none cursor-grab active:cursor-grabbing">
+          <div
+            className="relative rounded-2xl overflow-hidden border-2 shadow-xl bg-black select-none cursor-grab active:cursor-grabbing"
+            style={{ borderColor: accentColor }}
+          >
             <canvas
               ref={canvasRef}
               width={VIEWPORT_SIZE}
@@ -260,7 +268,10 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
             />
 
             {/* Helper overlay hints */}
-            <div className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-black/70 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] text-cyan-300 pointer-events-none">
+            <div
+              className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-black/75 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] pointer-events-none"
+              style={{ color: accentColor }}
+            >
               <Move className="h-3 w-3" />
               <span>Drag to Pan</span>
             </div>
@@ -291,7 +302,8 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
                   step="0.05"
                   value={zoom}
                   onChange={(e) => setZoom(parseFloat(e.target.value))}
-                  className="w-full accent-cyan-400 h-1.5 bg-neutral-800 rounded-lg cursor-pointer"
+                  className="w-full h-1.5 bg-neutral-800 rounded-lg cursor-pointer"
+                  style={{ accentColor: accentColor }}
                 />
                 <span className="text-[11px] font-mono text-neutral-400 w-10 text-right">
                   {zoom.toFixed(1)}x
@@ -315,7 +327,7 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
                 onClick={handleRotate}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border border-neutral-800 bg-neutral-900 text-neutral-300 hover:text-white hover:border-neutral-700 transition-colors"
               >
-                <RotateCw className="h-3.5 w-3.5 text-cyan-400" />
+                <RotateCw className="h-3.5 w-3.5" style={{ color: accentColor }} />
                 <span>Rotate 90°</span>
               </button>
 
@@ -344,7 +356,8 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
           <button
             type="button"
             onClick={handleApplyCrop}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-5 py-2 text-xs font-bold text-neutral-950 transition-all shadow-md active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold text-white transition-all shadow-md active:scale-95"
+            style={{ backgroundColor: accentColor }}
           >
             <Check className="h-4 w-4 stroke-[2.5]" />
             <span>Apply 1:1 Crop</span>

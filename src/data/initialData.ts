@@ -9,8 +9,10 @@ import {
   UserAccount,
 } from '../types';
 
-// All user profiles deleted as requested for clean recreation & testing
-export const INITIAL_CREATORS: CreatorProfile[] = [];
+import { SEED_CREATORS, SEED_CREATIONS, SEED_POSTS } from './seedData';
+
+// 15 Seed Creators (5 Art Explorers, 5 Art Students, 5 Professional Artists)
+export const INITIAL_CREATORS: CreatorProfile[] = SEED_CREATORS;
 
 // Sample profile templates available for quick recreation and testing
 export const SAMPLE_PROFILES: {
@@ -204,10 +206,142 @@ export const SAMPLE_POSTS: Post[] = [
   },
 ];
 
-// All user content cleared for fresh test
-export const INITIAL_CREATIONS: Creation[] = [];
-export const INITIAL_POSTS: Post[] = [];
-export const INITIAL_SOCIAL_LINKS: SocialLink[] = [];
+// Rich creations and wall posts from seed dataset
+export const INITIAL_CREATIONS: Creation[] = SEED_CREATIONS;
+export const INITIAL_POSTS: Post[] = SEED_POSTS;
+export const INITIAL_SOCIAL_LINKS: SocialLink[] = [
+  // Ravi Shankar V. (Professional Artist - Music / Sitar Fusion)
+  {
+    id: 'social-ravi-yt',
+    creatorId: 'creator-ravi',
+    platform: 'youtube',
+    url: 'https://youtube.com/@ravisitarfusion',
+    label: 'YouTube Studio Sessions',
+    handle: '@ravisitarfusion',
+    connectedAt: '2024-01-15',
+  },
+  {
+    id: 'social-ravi-sp',
+    creatorId: 'creator-ravi',
+    platform: 'spotify',
+    url: 'https://open.spotify.com/artist/ravispalette',
+    label: 'Spotify Artist Channel',
+    handle: 'Ravi Shankar V.',
+    connectedAt: '2024-01-20',
+  },
+  {
+    id: 'social-ravi-ig',
+    creatorId: 'creator-ravi',
+    platform: 'instagram',
+    url: 'https://instagram.com/ravispalette',
+    label: 'Instagram Visual & Sitar',
+    handle: '@ravispalette',
+    connectedAt: '2024-02-01',
+  },
+  {
+    id: 'social-ravi-fb',
+    creatorId: 'creator-ravi',
+    platform: 'facebook',
+    url: 'https://facebook.com/ravispalette.art',
+    label: 'Facebook Music Page',
+    handle: 'ravispalette.art',
+    connectedAt: '2024-02-10',
+  },
+  {
+    id: 'social-ravi-x',
+    creatorId: 'creator-ravi',
+    platform: 'x',
+    url: 'https://x.com/ravispalette',
+    label: 'X (Twitter)',
+    handle: '@ravispalette',
+    connectedAt: '2024-02-15',
+  },
+  {
+    id: 'social-ravi-li',
+    creatorId: 'creator-ravi',
+    platform: 'linkedin',
+    url: 'https://linkedin.com/in/ravi-shankar-palette',
+    label: 'LinkedIn Professional',
+    handle: 'in/ravi-shankar-palette',
+    connectedAt: '2024-03-01',
+  },
+
+  // Pooja N. (Art Student - Visual Art)
+  {
+    id: 'social-pooja-ig',
+    creatorId: 'creator-pooja',
+    platform: 'instagram',
+    url: 'https://instagram.com/pooja.n.artworks',
+    label: 'Instagram Art Journal',
+    handle: '@pooja.n.artworks',
+    connectedAt: '2024-03-05',
+  },
+  {
+    id: 'social-pooja-be',
+    creatorId: 'creator-pooja',
+    platform: 'behance',
+    url: 'https://behance.net/poojan-art',
+    label: 'Behance Portfolio',
+    handle: 'poojan-art',
+    connectedAt: '2024-03-12',
+  },
+  {
+    id: 'social-pooja-li',
+    creatorId: 'creator-pooja',
+    platform: 'linkedin',
+    url: 'https://linkedin.com/in/pooja-n-design',
+    label: 'LinkedIn Design Profile',
+    handle: 'in/pooja-n-design',
+    connectedAt: '2024-03-18',
+  },
+  {
+    id: 'social-pooja-pi',
+    creatorId: 'creator-pooja',
+    platform: 'pinterest',
+    url: 'https://pinterest.com/poojan_sketches',
+    label: 'Pinterest Moodboards',
+    handle: 'poojan_sketches',
+    connectedAt: '2024-04-01',
+  },
+
+  // Ashwini K. (Art Explorer / Heritage Crafts)
+  {
+    id: 'social-ashwini-ig',
+    creatorId: 'creator-ashwini',
+    platform: 'instagram',
+    url: 'https://instagram.com/ashwini.heritage.crafts',
+    label: 'Instagram Heritage Journal',
+    handle: '@ashwini.heritage.crafts',
+    connectedAt: '2024-02-18',
+  },
+  {
+    id: 'social-ashwini-fb',
+    creatorId: 'creator-ashwini',
+    platform: 'facebook',
+    url: 'https://facebook.com/ashwini.crafts.karnataka',
+    label: 'Facebook Artisan Guild',
+    handle: 'ashwini.crafts.karnataka',
+    connectedAt: '2024-02-22',
+  },
+  {
+    id: 'social-ashwini-yt',
+    creatorId: 'creator-ashwini',
+    platform: 'youtube',
+    url: 'https://youtube.com/@ashwiniheritagecrafts',
+    label: 'YouTube Heritage Documentaries',
+    handle: '@ashwiniheritagecrafts',
+    connectedAt: '2024-03-02',
+  },
+  {
+    id: 'social-ashwini-web',
+    creatorId: 'creator-ashwini',
+    platform: 'website',
+    url: 'https://ashwiniheritagecrafts.in',
+    label: 'Personal Art Archive',
+    handle: 'ashwiniheritagecrafts.in',
+    connectedAt: '2024-03-10',
+  },
+];
 export const INITIAL_NETWORKS: NetworkItem[] = [];
 export const INITIAL_CIRCLES: Circle[] = [
   {
