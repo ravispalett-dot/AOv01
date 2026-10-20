@@ -75,6 +75,134 @@ export interface Creation {
   createdAt: string;
   likesCount: number;
   featured?: boolean;
+  albumName?: string;
+  albumCover?: string;
+  duration?: string;
+  youtubeUrl?: string;
+  spotifyUrl?: string;
+  circleId?: string;
+  circleName?: string;
+  trackNumber?: number;
+  audioUrl?: string;
+  dimensions?: string;
+  medium?: string;
+  artworkType?: 'Painting' | 'Sculpture' | 'Sketching' | 'Other';
+  // Photography specific fields (Individual entry vs Gallery entry)
+  photoEntryType?: 'individual' | 'gallery';
+  concept?: string;
+  galleryPhotos?: string[];
+  camera?: string;
+  lens?: string;
+  focalLength?: string;
+  aperture?: string;
+  shutterSpeed?: string;
+  iso?: string;
+  lighting?: string;
+  location?: string;
+  // Writing specific fields
+  writingType?: 'Poetry' | 'Prose' | 'Essay' | 'Short Story' | 'Screenplay' | 'Flash Fiction' | 'Article' | 'Other';
+  content?: string;
+  readingTimeMinutes?: number;
+  wordCount?: number;
+  language?: string;
+  excerpt?: string;
+  publishedIn?: string;
+  manuscriptUrl?: string;
+  // Publication specific fields (Physical Book vs Online)
+  isPublication?: boolean;
+  publicationType?: 'Physical Book' | 'Online';
+  purchaseLink1?: string;
+  purchaseLabel1?: string;
+  purchaseLink2?: string;
+  purchaseLabel2?: string;
+  isbn?: string;
+  publisher?: string;
+  // Dance Event specific fields
+  isDanceEvent?: boolean;
+  danceStyle?: string;
+  eventName?: string;
+  eventDate?: string;
+  eventTime?: string;
+  venue?: string;
+  shareableLink?: string;
+  ticketLink?: string;
+  eventPhotos?: string[];
+  // Film Project specific fields (Artist Type, Artist Name, Project Type, Project Name, Project Images)
+  isFilmProject?: boolean;
+  artistType?: string;
+  artistNameCredit?: string;
+  projectType?: string;
+  projectName?: string;
+  projectPhotos?: string[];
+  trailerUrl?: string;
+  runtime?: string;
+  laurels?: string;
+  // Makup Artist Showcase specific fields (Artist Name, Event type, Event Month & Year, Makup To, Images, Makup Description 600 letters)
+  isMakeupShowcase?: boolean;
+  makeupArtistName?: string;
+  makeupEventType?: 'Public Event' | 'Wedding Event';
+  makeupEventMonth?: string;
+  makeupEventYear?: string;
+  makeupEventMonthYear?: string;
+  makeupTo?: 'Model' | 'Bride' | 'Groom';
+  makeupPhotos?: string[];
+  makeupDescription?: string;
+  // Cheff Showcase specific fields (Cheff Name, Select type: Restaurant or Event, Event if any, Event Name, Special Recipes Name, Recipes Images, Event Images)
+  isCheffShowcase?: boolean;
+  cheffName?: string;
+  cheffShowcaseType?: 'Restaurant' | 'Event';
+  restaurantName?: string;
+  hasCheffEvent?: boolean;
+  cheffEventName?: string;
+  specialRecipesName?: string;
+  recipesImages?: string[];
+  cheffEventImages?: string[];
+  cuisineStyle?: string;
+  // Digital/IT Showcase specific fields (Select type, Description, Upload Images, Year of creation, Recognition if any)
+  isDigitalITShowcase?: boolean;
+  digitalITType?: string;
+  digitalDescription?: string;
+  digitalImages?: string[];
+  digitalYear?: string;
+  digitalRecognition?: string;
+  // Content Creator Showcase specific fields (Content Category, Primary platform, Topics/Niche, Channel Link, Content Link, Discription)
+  isContentCreatorShowcase?: boolean;
+  contentCategory?: string;
+  primaryPlatform?: string;
+  topicsNiche?: string;
+  channelLink?: string;
+  contentLink?: string;
+  contentDescription?: string;
+  // Theatre Showcase specific fields (Crew Type, Event Name, Drama Name, Drama Images, Drama Discription, Held Location, Held Month and Year)
+  isTheatreShowcase?: boolean;
+  crewType?: string;
+  theatreEventName?: string;
+  dramaName?: string;
+  dramaImages?: string[];
+  dramaDescription?: string;
+  heldLocation?: string;
+  heldMonth?: string;
+  heldYear?: string;
+  heldMonthYear?: string;
+  // Craft Showcase specific fields (Main Craft Category, Craft Name, Craft Images, Craft Material, Craft Discription)
+  isCraftShowcase?: boolean;
+  craftCategory?: string;
+  craftName?: string;
+  craftImages?: string[];
+  craftMaterial?: string;
+  craftDescription?: string;
+  // Design Showcase specific fields (Design Sub Category, Upload one or more images, Name of Design, Design Discription)
+  isDesignShowcase?: boolean;
+  designSubCategory?: string;
+  designImages?: string[];
+  designName?: string;
+  designDescription?: string;
+  // Other Showcase specific fields (Profile Art Style, Artwork /Creation Name, Images to upload, Creation Discription)
+  isOtherShowcase?: boolean;
+  profileArtStyle?: string;
+  otherCreationName?: string;
+  otherImages?: string[];
+  otherDescription?: string;
 }
 
 export interface PostComment {
@@ -114,6 +242,16 @@ export interface Post {
   };
 }
 
+export interface ArtistAward {
+  id: string;
+  awardName: string;
+  awardedYear: string;
+  awardPhotos: string[];
+  awardGrantedYear: string;
+  awardDescription: string;
+  createdAt?: string;
+}
+
 export interface CreatorProfile {
   id: string;
   userId: string;
@@ -138,6 +276,9 @@ export interface CreatorProfile {
   cityVillage?: string;
   region: string;
   locality: string;
+  professionalServices?: string;
+  artProfessionalServices?: string;
+  awards?: ArtistAward[];
   tier: CreatorTier;
   verificationStatus: VerificationStatus;
   isSuspended?: boolean;

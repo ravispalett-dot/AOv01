@@ -39,9 +39,16 @@ export const Navbar: React.FC = () => {
     selectedCreatorId,
     setSelectedCircleId,
     deleteAllUserData,
+    creators,
+    loginAsCreator,
   } = useApp();
 
   const [isPersonaMenuOpen, setIsPersonaMenuOpen] = useState(false);
+
+  const professionalArtistsByDiscipline = React.useMemo(() => {
+    const proArtists = creators.filter((c) => c.userType === 'Professional Artist');
+    return proArtists;
+  }, [creators]);
 
   const isLoggedOut = !currentUser;
   const activePersona = getUserPersona(activeProfile?.userType || (currentUser ? 'Art Explorer' : null));
@@ -163,6 +170,7 @@ export const Navbar: React.FC = () => {
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                   style={(currentView === 'circles' || currentView === 'circle-detail') ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
+                  title="My Circles"
                 >
                   <Users className="h-4 w-4" />
                   {t('nav_circles')}
@@ -289,6 +297,36 @@ export const Navbar: React.FC = () => {
                           <div className="text-[11px] text-slate-500">Composer, verified badge, studio wall</div>
                         </div>
                       </button>
+
+                      {/* All 14 Art Disciplines — Professional Artists Quick Switch */}
+                      <div className="pt-1.5 mt-1.5 border-t border-slate-100">
+                        <div className="px-2.5 py-1 flex items-center justify-between">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#e98d44]">
+                            Professional Artists · All 14 Disciplines ({professionalArtistsByDiscipline.length})
+                          </span>
+                        </div>
+                        <div className="max-h-56 overflow-y-auto space-y-0.5 pr-1">
+                          {professionalArtistsByDiscipline.map((artist) => (
+                            <button
+                              key={artist.id}
+                              onClick={() => loginAsCreator(artist.id)}
+                              className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs hover:bg-[#fef7ee] text-left transition-colors cursor-pointer"
+                            >
+                              <div className="min-w-0 pr-2">
+                                <div className="font-semibold text-slate-900 truncate">
+                                  {artist.name}
+                                </div>
+                                <div className="text-[10px] text-slate-500 truncate">
+                                  {artist.locality || artist.state} · {artist.artStyle}
+                                </div>
+                              </div>
+                              <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6]">
+                                {artist.primaryCategory}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
 
                       <button
                         onClick={() => setActiveModal('onboarding')}
@@ -449,6 +487,39 @@ export const Navbar: React.FC = () => {
                           <CheckCircle2 className="h-4 w-4 text-[#ee653f]" />
                         )}
                       </button>
+
+                      {/* All 14 Art Disciplines — Professional Artists Switcher */}
+                      <div className="pt-1.5 mt-1.5 border-t border-slate-100">
+                        <div className="px-2.5 py-1 flex items-center justify-between">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#e98d44]">
+                            Professional Artists · All 14 Disciplines ({professionalArtistsByDiscipline.length})
+                          </span>
+                        </div>
+                        <div className="max-h-56 overflow-y-auto space-y-0.5 pr-1">
+                          {professionalArtistsByDiscipline.map((artist) => (
+                            <button
+                              key={artist.id}
+                              onClick={() => loginAsCreator(artist.id)}
+                              className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-slate-800 hover:bg-[#fef7ee] transition-colors text-left cursor-pointer"
+                            >
+                              <div className="min-w-0 pr-2">
+                                <div className="font-semibold text-slate-900 truncate flex items-center gap-1">
+                                  <span className="truncate">{artist.name}</span>
+                                  {activeProfile?.id === artist.id && !isAdmin && (
+                                    <CheckCircle2 className="h-3.5 w-3.5 text-[#e98d44] shrink-0" />
+                                  )}
+                                </div>
+                                <div className="text-[10px] text-slate-500 truncate">
+                                  {artist.locality || artist.state} · {artist.artStyle}
+                                </div>
+                              </div>
+                              <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6]">
+                                {artist.primaryCategory}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
 
                       <button
                         onClick={() => setActiveModal('onboarding')}

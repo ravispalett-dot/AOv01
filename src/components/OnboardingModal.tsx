@@ -49,6 +49,7 @@ import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import { MembershipSeal } from './seals/MembershipSeal';
 import { getUserPersona } from '../utils/userPersona';
+import { compressImageFile } from '../utils/imageUtils';
 
 // User Type Options
 export const USER_TYPES: { type: UserType; title: string; desc: string; icon: any; circlesBadge: string }[] = [
@@ -254,15 +255,12 @@ export const OnboardingModal: React.FC = () => {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result as string;
+    compressImageFile(file, 800, 800, 0.85).then((result) => {
       if (result) {
         setImageToCrop(result);
         setCropModalOpen(true);
       }
-    };
-    reader.readAsDataURL(file);
+    });
     e.target.value = '';
   };
 
@@ -1177,6 +1175,26 @@ export const OnboardingModal: React.FC = () => {
                   required
                   className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
                 />
+              </div>
+            )}
+
+            {/* Visual Art Showcase Feature Callout for Art Explorer & Professional Artist */}
+            {(selectedDiscipline === 'Visual Art' || (userType === 'Art Explorer' && selectedDisciplines.includes('Visual Art'))) && (
+              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-rose-50/80 border border-rose-200/80 text-rose-950 text-xs animate-in fade-in">
+                <span className="p-2 rounded-xl bg-white text-rose-600 shadow-2xs shrink-0">
+                  <Palette className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold flex items-center gap-1.5 text-rose-900">
+                    <span>Visual Art Showcase Activated</span>
+                    <span className="text-[10px] font-mono uppercase bg-rose-200/70 text-rose-900 px-1.5 py-0.2 rounded font-bold">
+                      .jpg · .jpeg · .png
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-rose-800/90 mt-0.5 leading-relaxed">
+                    Your "My Showcase" tab will be equipped to post and view Paintings, Sculptures, and Sketches with automated reflection in your pre-seeded cultural Circles.
+                  </p>
+                </div>
               </div>
             )}
 

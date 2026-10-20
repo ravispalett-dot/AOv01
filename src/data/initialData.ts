@@ -39,6 +39,7 @@ export const SAMPLE_PROFILES: {
     district: 'Bengaluru Urban',
     region: 'Karnataka',
     locality: 'Bengaluru',
+    professionalServices: 'Custom Folk Commissions · Acoustic Music Scoring · Live Stagecraft & Cultural Workshops',
     tier: 'basic',
     verificationStatus: 'verified',
     isFeatured: true,

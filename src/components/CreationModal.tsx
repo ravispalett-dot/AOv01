@@ -115,7 +115,31 @@ export const CreationModal: React.FC = () => {
                 <Heart className={`h-4 w-4 ${isLiked ? 'fill-rose-400' : ''}`} />
               </button>
 
-              {selectedCreation.externalUrl && (
+              {selectedCreation.youtubeUrl && (
+                <a
+                  href={selectedCreation.youtubeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-500 transition-colors"
+                >
+                  <i className="fa-brands fa-youtube" />
+                  <span>YouTube</span>
+                </a>
+              )}
+
+              {selectedCreation.spotifyUrl && (
+                <a
+                  href={selectedCreation.spotifyUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#1DB954] px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-[#1ed760] transition-colors"
+                >
+                  <i className="fa-brands fa-spotify" />
+                  <span>Spotify</span>
+                </a>
+              )}
+
+              {selectedCreation.externalUrl && !selectedCreation.spotifyUrl && !selectedCreation.youtubeUrl && (
                 <a
                   href={selectedCreation.externalUrl}
                   target="_blank"

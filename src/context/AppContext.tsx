@@ -129,9 +129,19 @@ interface AppContextType {
   toggleLikeCreation: (creationId: string) => void;
   toggleBookmarkPost: (postId: string) => void;
   isBookmarkedPost: (postId: string) => boolean;
-  addPost: (text: string, mediaUrl?: string, creationId?: string) => void;
+  addPost: (
+    text: string,
+    mediaUrl?: string,
+    creationId?: string,
+    circleId?: string,
+    circleName?: string,
+    category?: string,
+    postType?: Post['postType']
+  ) => void;
   addComment: (postId: string, text: string) => void;
   addCreation: (creation: Omit<Creation, 'id' | 'createdAt' | 'likesCount'>) => Creation;
+  updateCreation: (creationId: string, updates: Partial<Creation>) => void;
+  deleteCreation: (creationId: string) => void;
   joinCircle: (circleId: string) => void;
   leaveCircle: (circleId: string) => void;
   createCircle: (data: { name: string; description: string; category: CreativeCategory; coverImage?: string }) => Circle;
@@ -209,20 +219,72 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-// One-time clean wipe of all user data to ensure 100% fresh, clean state
+// Safe LocalStorage wrapper with automatic QuotaExceededError protection and cleanup
+export const safeStorage = {
+  getItem: (key: string): string | null => {
+    try {
+      if (typeof window === 'undefined') return null;
+      return localStorage.getItem(key);
+    } catch (e) {
+      console.warn(`[safeStorage] getItem failed for "${key}":`, e);
+      return null;
+    }
+  },
+  setItem: (key: string, value: string): boolean => {
+    if (typeof window === 'undefined') return false;
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch (err: any) {
+      console.warn(`[safeStorage] Storage quota or write error on "${key}":`, err?.message || err);
+      // Emergency recovery for QuotaExceededError: clear transient/cache keys
+      try {
+        localStorage.removeItem('artistocean_chat_messages');
+        localStorage.removeItem('artistocean_push_notifications');
+        localStorage.removeItem('artistocean_verifications');
+        localStorage.removeItem('artistocean_events');
+        localStorage.removeItem('artistocean_attending_events');
+        localStorage.removeItem('artistocean_bookmarked_posts');
+        localStorage.setItem(key, value);
+        return true;
+      } catch {
+        console.warn(`[safeStorage] Quota still exceeded for "${key}". Skipping write to prevent app crash.`);
+        return false;
+      }
+    }
+  },
+  removeItem: (key: string): void => {
+    try {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem(key);
+      }
+    } catch {}
+  },
+  clear: (): void => {
+    try {
+      if (typeof window !== 'undefined') {
+        localStorage.clear();
+      }
+    } catch {}
+  },
+};
+
+// One-time clean wipe of bloated legacy cache to ensure 100% fresh, clean state and fix any QuotaExceededError
 if (typeof window !== 'undefined') {
-  const PURGE_FLAG = 'artistocean_delete_all_users_clean_slate_v6';
-  if (localStorage.getItem(PURGE_FLAG) !== 'true') {
-    localStorage.clear();
-    sessionStorage.clear();
-    localStorage.setItem(PURGE_FLAG, 'true');
+  const PURGE_FLAG = 'artistocean_storage_recovery_v8';
+  if (safeStorage.getItem(PURGE_FLAG) !== 'true') {
+    safeStorage.clear();
+    try {
+      sessionStorage.clear();
+    } catch {}
+    safeStorage.setItem(PURGE_FLAG, 'true');
   }
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Load from localStorage or defaults
   const [creators, setCreators] = useState<CreatorProfile[]>(() => {
-    const saved = localStorage.getItem('artistocean_creators');
+    const saved = safeStorage.getItem('artistocean_creators');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -230,7 +292,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const existingIds = new Set(parsed.map((c: CreatorProfile) => c.id));
           const missing = INITIAL_CREATORS.filter((c) => !existingIds.has(c.id));
           const combined = [...parsed, ...missing];
-          const hasPaidPrime = localStorage.getItem('artistocean_explorer_prime_paid') === 'true';
+          const hasPaidPrime = safeStorage.getItem('artistocean_explorer_prime_paid') === 'true';
           return combined.map((c: CreatorProfile) => {
             if (c.userType === 'Art Explorer' && !hasPaidPrime && c.id === 'creator-ashwini') {
               return { ...c, tier: 'basic' as const };
@@ -244,7 +306,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [creations, setCreations] = useState<Creation[]>(() => {
-    const saved = localStorage.getItem('artistocean_creations');
+    const saved = safeStorage.getItem('artistocean_creations');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -259,7 +321,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [posts, setPosts] = useState<Post[]>(() => {
-    const saved = localStorage.getItem('artistocean_posts');
+    const saved = safeStorage.getItem('artistocean_posts');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -274,7 +336,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>(() => {
-    const saved = localStorage.getItem('artistocean_social_links');
+    const saved = safeStorage.getItem('artistocean_social_links');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -293,12 +355,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [networks, setNetworks] = useState<NetworkItem[]>(() => {
-    const saved = localStorage.getItem('artistocean_networks');
+    const saved = safeStorage.getItem('artistocean_networks');
     return saved ? JSON.parse(saved) : INITIAL_NETWORKS;
   });
 
   const [circles, setCircles] = useState<Circle[]>(() => {
-    const saved = localStorage.getItem('artistocean_circles');
+    const saved = safeStorage.getItem('artistocean_circles');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -324,12 +386,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [verifications, setVerifications] = useState<VerificationApplication[]>(() => {
-    const saved = localStorage.getItem('artistocean_verifications');
+    const saved = safeStorage.getItem('artistocean_verifications');
     return saved ? JSON.parse(saved) : INITIAL_VERIFICATIONS;
   });
 
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
-    const saved = localStorage.getItem('artistocean_current_user');
+    const saved = safeStorage.getItem('artistocean_current_user');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -339,8 +401,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return null;
   });
 
+  const DEFAULT_FOLLOWED_IDS = [
+    'creator-ravi',
+    'creator-kavita',
+    'creator-raghu',
+    'creator-arundhati',
+    'creator-padma',
+    'creator-vikram',
+    'creator-mickey',
+    'creator-ranveer',
+    'creator-sameer',
+    'creator-dhruv',
+    'creator-ratan',
+    'creator-ramlal',
+    'creator-gayatri',
+    'creator-dakshina',
+  ];
+
   const [followedCreatorIds, setFollowedCreatorIds] = useState<string[]>(() => {
-    const saved = localStorage.getItem('artistocean_followed');
+    const saved = safeStorage.getItem('artistocean_followed');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -349,11 +428,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // fallback
       }
     }
-    return [];
+    return DEFAULT_FOLLOWED_IDS;
   });
 
   const [joinedCircleIds, setJoinedCircleIds] = useState<string[]>(() => {
-    const saved = localStorage.getItem('artistocean_joined_circles');
+    const saved = safeStorage.getItem('artistocean_joined_circles');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -368,13 +447,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [likedPostIds, setLikedPostIds] = useState<string[]>([]);
   const [likedCreationIds, setLikedCreationIds] = useState<string[]>([]);
   const [bookmarkedPostIds, setBookmarkedPostIds] = useState<string[]>(() => {
-    const saved = localStorage.getItem('artistocean_bookmarked_posts');
+    const saved = safeStorage.getItem('artistocean_bookmarked_posts');
     return saved ? JSON.parse(saved) : [];
   });
 
   // Art Explorer state
   const [events, setEvents] = useState<ArtEvent[]>(() => {
-    const saved = localStorage.getItem('artistocean_events');
+    const saved = safeStorage.getItem('artistocean_events');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -387,7 +466,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [attendingEventIds, setAttendingEventIds] = useState<string[]>(() => {
-    const saved = localStorage.getItem('artistocean_attending_events');
+    const saved = safeStorage.getItem('artistocean_attending_events');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -400,12 +479,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [savedCreationIds, setSavedCreationIds] = useState<string[]>(() => {
-    const saved = localStorage.getItem('artistocean_saved_creations');
+    const saved = safeStorage.getItem('artistocean_saved_creations');
     return saved ? JSON.parse(saved) : [];
   });
 
   const [userCollections, setUserCollections] = useState<ArtCollection[]>(() => {
-    const saved = localStorage.getItem('artistocean_collections');
+    const saved = safeStorage.getItem('artistocean_collections');
     return saved ? JSON.parse(saved) : INITIAL_COLLECTIONS;
   });
 
@@ -413,7 +492,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [activeConversationId, setActiveConversationId] = useState('admin');
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => {
-    const saved = localStorage.getItem('artistocean_chat_messages');
+    const saved = safeStorage.getItem('artistocean_chat_messages');
     return saved ? JSON.parse(saved) : [];
   });
   const [isChatLoading, setIsChatLoading] = useState(false);
@@ -430,7 +509,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Push Notifications state (prioritizing recent pushes)
   const [pushNotifications, setPushNotifications] = useState<PushNotification[]>(() => {
-    const saved = localStorage.getItem('artistocean_push_notifications');
+    const saved = safeStorage.getItem('artistocean_push_notifications');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -449,9 +528,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setPushNotifications((prev) => {
       const updated = [newNotif, ...prev.filter((n) => n.message !== notif.message)];
-      try {
-        localStorage.setItem('artistocean_push_notifications', JSON.stringify(updated.slice(0, 30)));
-      } catch (e) {}
+      safeStorage.setItem('artistocean_push_notifications', JSON.stringify(updated.slice(0, 30)));
       return updated;
     });
   };
@@ -459,18 +536,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const removePushNotification = (id: string) => {
     setPushNotifications((prev) => {
       const updated = prev.filter((n) => n.id !== id);
-      try {
-        localStorage.setItem('artistocean_push_notifications', JSON.stringify(updated));
-      } catch (e) {}
+      safeStorage.setItem('artistocean_push_notifications', JSON.stringify(updated));
       return updated;
     });
   };
 
   const clearAllPushNotifications = () => {
     setPushNotifications([]);
-    try {
-      localStorage.removeItem('artistocean_push_notifications');
-    } catch (e) {}
+    safeStorage.removeItem('artistocean_push_notifications');
   };
 
   // Store page/view state before onboarding or login was triggered
@@ -515,12 +588,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Language & i18n state
   const [currentLanguage, setCurrentLanguageState] = useState<string>(() => {
-    return localStorage.getItem('artistocean_language') || 'en';
+    return safeStorage.getItem('artistocean_language') || 'en';
   });
 
   const setLanguage = (langCode: string) => {
     setCurrentLanguageState(langCode);
-    localStorage.setItem('artistocean_language', langCode);
+    safeStorage.setItem('artistocean_language', langCode);
     const lang = SUPPORTED_LANGUAGES.find((l) => l.code === langCode);
     if (lang) {
       showToast(`Language switched to ${lang.nativeName} (${lang.name})`);
@@ -529,68 +602,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const t = (key: string) => getTranslation(currentLanguage, key);
 
-  // Sync to localStorage
+  // Sync to localStorage safely
   useEffect(() => {
-    localStorage.setItem('artistocean_chat_messages', JSON.stringify(chatMessages));
+    safeStorage.setItem('artistocean_chat_messages', JSON.stringify(chatMessages));
   }, [chatMessages]);
+
   useEffect(() => {
-    localStorage.setItem('artistocean_creators', JSON.stringify(creators));
+    safeStorage.setItem('artistocean_creators', JSON.stringify(creators));
   }, [creators]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_creations', JSON.stringify(creations));
+    safeStorage.setItem('artistocean_creations', JSON.stringify(creations));
   }, [creations]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_posts', JSON.stringify(posts));
+    safeStorage.setItem('artistocean_posts', JSON.stringify(posts));
   }, [posts]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_social_links', JSON.stringify(socialLinks));
+    safeStorage.setItem('artistocean_social_links', JSON.stringify(socialLinks));
   }, [socialLinks]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_networks', JSON.stringify(networks));
+    safeStorage.setItem('artistocean_networks', JSON.stringify(networks));
   }, [networks]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_circles', JSON.stringify(circles));
+    safeStorage.setItem('artistocean_circles', JSON.stringify(circles));
   }, [circles]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_verifications', JSON.stringify(verifications));
+    safeStorage.setItem('artistocean_verifications', JSON.stringify(verifications));
   }, [verifications]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_current_user', JSON.stringify(currentUser));
+    safeStorage.setItem('artistocean_current_user', JSON.stringify(currentUser));
   }, [currentUser]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_followed', JSON.stringify(followedCreatorIds));
+    safeStorage.setItem('artistocean_followed', JSON.stringify(followedCreatorIds));
   }, [followedCreatorIds]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_joined_circles', JSON.stringify(joinedCircleIds));
+    safeStorage.setItem('artistocean_joined_circles', JSON.stringify(joinedCircleIds));
   }, [joinedCircleIds]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_bookmarked_posts', JSON.stringify(bookmarkedPostIds));
+    safeStorage.setItem('artistocean_bookmarked_posts', JSON.stringify(bookmarkedPostIds));
   }, [bookmarkedPostIds]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_events', JSON.stringify(events));
+    safeStorage.setItem('artistocean_events', JSON.stringify(events));
   }, [events]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_attending_events', JSON.stringify(attendingEventIds));
+    safeStorage.setItem('artistocean_attending_events', JSON.stringify(attendingEventIds));
   }, [attendingEventIds]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_saved_creations', JSON.stringify(savedCreationIds));
+    safeStorage.setItem('artistocean_saved_creations', JSON.stringify(savedCreationIds));
   }, [savedCreationIds]);
 
   useEffect(() => {
-    localStorage.setItem('artistocean_collections', JSON.stringify(userCollections));
+    safeStorage.setItem('artistocean_collections', JSON.stringify(userCollections));
   }, [userCollections]);
 
   const showToast = (msg: string) => {
@@ -612,13 +686,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (activeProfile) {
       const activeRegionalCircles = getCreatorRegionalCircles(activeProfile).map((c) => c.id);
       setJoinedCircleIds(activeRegionalCircles);
-      localStorage.setItem('artistocean_joined_circles', JSON.stringify(activeRegionalCircles));
+      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(activeRegionalCircles));
     }
   }, [activeProfile?.id]);
 
   const navigateToProfile = (creatorId: string) => {
     setSelectedCreatorId(creatorId);
     setCurrentView('profile');
+    window.dispatchEvent(new CustomEvent('artistocean:reset-profile-subpage'));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -713,7 +788,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const isBookmarkedPost = (postId: string) => bookmarkedPostIds.includes(postId);
 
-  const addPost = (text: string, mediaUrl?: string, creationId?: string) => {
+  const addPost = (
+    text: string,
+    mediaUrl?: string,
+    creationId?: string,
+    circleId?: string,
+    circleName?: string,
+    category?: string,
+    postType?: Post['postType']
+  ) => {
     if (!currentUser || !activeProfile) {
       showToast('Please sign in to publish a post');
       return;
@@ -725,6 +808,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       text,
       mediaUrl: mediaUrl || undefined,
       creationId: creationId || undefined,
+      circleId: circleId || undefined,
+      circleName: circleName || undefined,
+      category: category || activeProfile.primaryCategory,
+      postType: postType || (creationId ? 'creation' : 'artist'),
+      state: activeProfile.state || activeProfile.region,
+      district: activeProfile.district || activeProfile.locality,
       createdAt: new Date().toISOString(),
       likesCount: 0,
       commentsCount: 0,
@@ -808,6 +897,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     return newCreation;
+  };
+
+  const updateCreation = (creationId: string, updates: Partial<Creation>) => {
+    setCreations((prev) =>
+      prev.map((c) => (c.id === creationId ? { ...c, ...updates } : c))
+    );
+    showToast('Track updated successfully');
+  };
+
+  const deleteCreation = (creationId: string) => {
+    setCreations((prev) => prev.filter((c) => c.id !== creationId));
+    showToast('Track removed from album');
   };
 
   const joinCircle = (circleId: string) => {
@@ -980,17 +1081,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const target = creators.find((c) => c.id === profileId);
     const isExplorer = target?.userType === 'Art Explorer' || profileId === 'creator-ashwini';
     if (isExplorer) {
-      try {
-        localStorage.setItem('artistocean_explorer_prime_paid', 'true');
-      } catch (e) {}
+      safeStorage.setItem('artistocean_explorer_prime_paid', 'true');
     }
     setCreators((prev) => {
       const updated = prev.map((c) => (c.id === profileId ? { ...c, tier: 'prime' as const } : c));
-      try {
-        localStorage.setItem('artistocean_creators', JSON.stringify(updated));
-      } catch (e) {
-        // fallback
-      }
+      safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
       return updated;
     });
     showToast(
@@ -1004,17 +1099,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const target = creators.find((c) => c.id === profileId);
     const isExplorer = target?.userType === 'Art Explorer' || profileId === 'creator-ashwini';
     if (isExplorer) {
-      try {
-        localStorage.removeItem('artistocean_explorer_prime_paid');
-      } catch (e) {}
+      safeStorage.removeItem('artistocean_explorer_prime_paid');
     }
     setCreators((prev) => {
       const updated = prev.map((c) => (c.id === profileId ? { ...c, tier: 'basic' as const } : c));
-      try {
-        localStorage.setItem('artistocean_creators', JSON.stringify(updated));
-      } catch (e) {
-        // fallback
-      }
+      safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
       return updated;
     });
     showToast(
@@ -1027,11 +1116,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateCreatorProfile = (profileId: string, updates: Partial<CreatorProfile>) => {
     setCreators((prev) => {
       const updated = prev.map((c) => (c.id === profileId ? { ...c, ...updates } : c));
-      try {
-        localStorage.setItem('artistocean_creators', JSON.stringify(updated));
-      } catch (e) {
-        // fallback
-      }
+      safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
       return updated;
     });
     if (activeProfile?.id === profileId) {
@@ -1082,9 +1167,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
         updated = [newLink, ...prev];
       }
-      try {
-        localStorage.setItem('artistocean_social_links', JSON.stringify(updated));
-      } catch (e) {}
+      safeStorage.setItem('artistocean_social_links', JSON.stringify(updated));
       return updated;
     });
     const platformLabel = platform === 'x' ? 'X.com' : platform.charAt(0).toUpperCase() + platform.slice(1);
@@ -1095,9 +1178,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSocialLinks((prev) => {
       const target = prev.find((s) => s.id === id);
       const updated = prev.filter((s) => s.id !== id);
-      try {
-        localStorage.setItem('artistocean_social_links', JSON.stringify(updated));
-      } catch (e) {}
+      safeStorage.setItem('artistocean_social_links', JSON.stringify(updated));
       if (target) {
         const platformLabel = target.platform === 'x' ? 'X.com' : target.platform.charAt(0).toUpperCase() + target.platform.slice(1);
         showToast(`${platformLabel} profile disconnected.`);
@@ -1116,9 +1197,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const updated = prev.map((s) =>
         s.id === id ? { ...s, url: formattedUrl, label: label ?? s.label, handle: handle ?? s.handle } : s
       );
-      try {
-        localStorage.setItem('artistocean_social_links', JSON.stringify(updated));
-      } catch (e) {}
+      safeStorage.setItem('artistocean_social_links', JSON.stringify(updated));
       return updated;
     });
     showToast('Social link updated successfully!');
@@ -1367,7 +1446,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // - 3 circles per discipline for Art Explorer (e.g. 9 circles for 3 disciplines)
     // - 3 circles for Art Student or Professional Artist
     setJoinedCircleIds(newCircleIds);
-    localStorage.setItem('artistocean_joined_circles', JSON.stringify(newCircleIds));
+    safeStorage.setItem('artistocean_joined_circles', JSON.stringify(newCircleIds));
 
     // Automatically follow a couple of featured creators
     setFollowedCreatorIds((prev) => [...prev, 'creator-ravi', 'creator-ananya']);
@@ -1418,7 +1497,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSelectedCreatorId('creator-ravi');
       const raviCircles = getCreatorRegionalCircles(raviProfile).map((c) => c.id);
       setJoinedCircleIds(raviCircles);
-      localStorage.setItem('artistocean_joined_circles', JSON.stringify(raviCircles));
+      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(raviCircles));
       setIsAdmin(false);
       setCurrentView('profile');
       showToast('Switched to Ravi Shankar V. (Professional Artist)');
@@ -1458,7 +1537,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSelectedCreatorId('creator-pooja');
       const poojaCircles = getCreatorRegionalCircles(poojaProfile).map((c) => c.id);
       setJoinedCircleIds(poojaCircles);
-      localStorage.setItem('artistocean_joined_circles', JSON.stringify(poojaCircles));
+      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(poojaCircles));
       setIsAdmin(false);
       setCurrentView('profile');
       showToast('Switched to Pooja Hegde (Art Student)');
@@ -1498,7 +1577,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSelectedCreatorId('creator-ashwini');
       const ashwiniCircles = getCreatorRegionalCircles(ashwiniProfile).map((c) => c.id);
       setJoinedCircleIds(ashwiniCircles);
-      localStorage.setItem('artistocean_joined_circles', JSON.stringify(ashwiniCircles));
+      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(ashwiniCircles));
       setIsAdmin(false);
       setCurrentView('profile');
       showToast('Switched to Ashwini H.S. (Art Explorer)');
@@ -1520,7 +1599,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCurrentView('landing');
       setActiveModal(null);
       setFollowedCreatorIds([]);
-      localStorage.removeItem('artistocean_followed');
+      safeStorage.removeItem('artistocean_followed');
       showToast('Logged out to guest view');
     } else if (type === 'new') {
       // Trigger onboarding modal
@@ -1681,11 +1760,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteAllUserData = () => {
+    safeStorage.clear();
     try {
-      localStorage.clear();
       sessionStorage.clear();
-      localStorage.setItem('artistocean_delete_all_users_clean_slate_v6', 'true');
-    } catch (e) {}
+    } catch {}
+    safeStorage.setItem('artistocean_storage_recovery_v7', 'true');
 
     setCreators([]);
     setCreations([]);
@@ -1790,6 +1869,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addPost,
         addComment,
         addCreation,
+        updateCreation,
+        deleteCreation,
         joinCircle,
         leaveCircle,
         createCircle,

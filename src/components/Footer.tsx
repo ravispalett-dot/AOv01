@@ -44,7 +44,7 @@ export const Footer: React.FC = () => {
               onClick={() => setCurrentView('circles')}
               className={isLightMode ? 'hover:text-slate-900 transition-colors' : 'hover:text-white transition-colors'}
             >
-              Circles
+              My Circles
             </button>
             <button
               onClick={() => {

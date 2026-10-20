@@ -6,6 +6,9 @@ import {
   getDisciplineDisplayName,
   formatDistrictName,
   formatStateName,
+  RegionalCircle,
+  isPostInRegionalCircle,
+  isCreationInRegionalCircle,
 } from '../utils/circleUtils';
 import { INDIA_STATES_DATA, ALL_INDIAN_STATES } from '../data/indiaLocations';
 import {
@@ -81,6 +84,8 @@ export const HomeFeed: React.FC = () => {
     navigateToProfile,
     toggleLikePost,
     likedPostIds,
+    likedCreationIds,
+    toggleLikeCreation,
     bookmarkedPostIds,
     toggleBookmarkPost,
     isBookmarkedPost,
@@ -119,7 +124,11 @@ export const HomeFeed: React.FC = () => {
   // Global AO Wall Sub-Filter
   const [globalFilter, setGlobalFilter] = useState<GlobalFilterType>('all');
 
-  // Circles AO Wall Filters
+  // Circles AO Wall Filters: Dedicated strictly to user's assigned circles from My Profile > My Circles
+  const [selectedCircleId, setSelectedCircleId] = useState<string>('all');
+  const [circlesContentType, setCirclesContentType] = useState<'all' | 'posts' | 'creations'>('all');
+  const [circlesLevelFilter, setCirclesLevelFilter] = useState<'all' | 'country' | 'state' | 'district'>('all');
+  const [selectedDiscipline, setSelectedDiscipline] = useState<string>('all');
   const [circleFilter, setCircleFilter] = useState<CircleDisciplineFilter>('All Circles');
   const [selectedState, setSelectedState] = useState<string>('All States');
   const [selectedDistrict, setSelectedDistrict] = useState<string>('All Districts');
@@ -323,150 +332,97 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
   return postCat === cat || authorCat === cat || authorCategories.includes(cat);
 };
 
-  // Pre-seeded circles lookup set
-  const preSeededCircleIds = useMemo(() => new Set(INITIAL_CIRCLES.map((c) => c.id)), []);
+  // The user's assigned pre-seeded regional circles strictly matching "My Profile > My Circles"
+  const myCircles: RegionalCircle[] = useMemo(() => {
+    return getRegionalCirclesForCreator(activeProfile);
+  }, [activeProfile, getRegionalCirclesForCreator]);
 
-  const preSeededPosts = useMemo(() => {
-    return posts.filter((p) => p.circleId && preSeededCircleIds.has(p.circleId));
-  }, [posts, preSeededCircleIds]);
+  // Active circle subset based on individual selection, hierarchy level, or discipline
+  const activeCircles: RegionalCircle[] = useMemo(() => {
+    let list = myCircles;
+    if (selectedCircleId !== 'all') {
+      list = list.filter((c) => c.id === selectedCircleId);
+    }
+    if (circlesLevelFilter !== 'all') {
+      list = list.filter((c) => c.hierarchyLevel === circlesLevelFilter);
+    }
+    if (selectedDiscipline !== 'all') {
+      list = list.filter((c) => c.category === selectedDiscipline);
+    }
+    return list;
+  }, [myCircles, selectedCircleId, circlesLevelFilter, selectedDiscipline]);
 
   // =========================================================================
   // 2. CIRCLES AO WALL FEED LOGIC
-  // Personalized community feed based on user's onboarding Circle selections
-  // For Logged-in Art Explorer: By default shows pre-seeded circles feed only,
-  // and provides filters to filter between their onboarding discipline & location
+  // Dedicated user-based selective Pre-seeded circles content
+  // Strictly filtered from the Circles listed in "My Profile" tab "My Circles"
+  // Both Posts and Creations are filtered!
   // =========================================================================
   const circlesPosts = useMemo(() => {
-    return posts.filter((p) => {
-      const author = creators.find((c) => c.id === p.creatorId);
+    return posts
+      .map((p) => {
+        const matchedCircle = activeCircles.find((c) => isPostInRegionalCircle(p, c, creators));
+        return { post: p, matchedCircle };
+      })
+      .filter(({ post: p, matchedCircle }) => {
+        if (!matchedCircle) return false;
+        if (!cleanQuery) return true;
+        const author = creators.find((c) => c.id === p.creatorId);
+        const linkedCreation = creations.find((cr) => cr.id === p.creationId);
+        const matchesText = p.text.toLowerCase().includes(cleanQuery);
+        const matchesCreator =
+          author &&
+          (author.name.toLowerCase().includes(cleanQuery) ||
+            author.artistName.toLowerCase().includes(cleanQuery) ||
+            author.primaryCategory.toLowerCase().includes(cleanQuery) ||
+            author.locality.toLowerCase().includes(cleanQuery) ||
+            author.region.toLowerCase().includes(cleanQuery));
+        const matchesCreation =
+          linkedCreation &&
+          (linkedCreation.title.toLowerCase().includes(cleanQuery) ||
+            linkedCreation.description.toLowerCase().includes(cleanQuery));
+        return matchesText || matchesCreator || matchesCreation;
+      })
+      .map(({ post, matchedCircle }) => ({
+        ...post,
+        circleId: post.circleId || matchedCircle!.id,
+        circleName: post.circleName || matchedCircle!.name,
+      }));
+  }, [posts, activeCircles, creators, creations, cleanQuery]);
 
-      // --- For Art Explorer: By default show pre-seeded circles feed only ---
-      if (isArtExplorer) {
-        const isPreSeeded = p.circleId && preSeededCircleIds.has(p.circleId);
-        if (!isPreSeeded) return false;
-      }
+  const circlesCreations = useMemo(() => {
+    return creations
+      .map((cr) => {
+        const matchedCircle = activeCircles.find((c) => isCreationInRegionalCircle(cr, c, creators));
+        return { creation: cr, matchedCircle };
+      })
+      .filter(({ creation: cr, matchedCircle }) => {
+        if (!matchedCircle) return false;
+        if (!cleanQuery) return true;
+        const author = creators.find((c) => c.id === cr.creatorId);
+        const matchesText =
+          cr.title.toLowerCase().includes(cleanQuery) ||
+          cr.description.toLowerCase().includes(cleanQuery) ||
+          cr.style.toLowerCase().includes(cleanQuery);
+        const matchesAuthor =
+          author &&
+          (author.name.toLowerCase().includes(cleanQuery) ||
+            author.artistName.toLowerCase().includes(cleanQuery) ||
+            author.primaryCategory.toLowerCase().includes(cleanQuery));
+        return matchesText || matchesAuthor;
+      })
+      .map(({ creation, matchedCircle }) => ({
+        ...creation,
+        matchedCircle,
+      }));
+  }, [creations, activeCircles, creators, cleanQuery]);
 
-      // --- Location Filters Check ---
-      const postState = (p.state || author?.state || author?.region || '').toLowerCase();
-      const postDistrict = (p.district || author?.district || author?.locality || '').toLowerCase();
-
-      if (selectedState !== 'All States') {
-        const targetState = selectedState.toLowerCase();
-        // check state or region substring
-        if (!postState.includes(targetState) && !targetState.includes(postState)) {
-          return false;
-        }
-      }
-
-      if (selectedDistrict !== 'All Districts') {
-        const targetDistrict = selectedDistrict.toLowerCase();
-        // clean up parenthetical names like 'Dakshina Kannada (Mangaluru)'
-        const cleanTarget = targetDistrict.split('(')[0].trim();
-        if (!postDistrict.includes(cleanTarget) && !cleanTarget.includes(postDistrict)) {
-          return false;
-        }
-      }
-
-      // Art Explorer Location Mode: If set to 'location' or 'combined' and dropdowns weren't customized
-      if (
-        isArtExplorer &&
-        (artExplorerCircleMode === 'location' || artExplorerCircleMode === 'combined') &&
-        selectedState === 'All States' &&
-        selectedDistrict === 'All Districts'
-      ) {
-        const targetState = onboardingState.toLowerCase();
-        const cleanTargetDistrict = (onboardingDistrict || '').toLowerCase().split('(')[0].trim();
-        const stateMatches = postState.includes(targetState) || targetState.includes(postState);
-        const districtMatches = postDistrict.includes(cleanTargetDistrict) || cleanTargetDistrict.includes(postDistrict);
-        if (!stateMatches && !districtMatches) {
-          return false;
-        }
-      }
-
-      // --- Circle / Discipline Filter Check ---
-      if (isArtExplorer && selectedOnboardingDiscipline) {
-        // Individual onboarding discipline chip selected
-        if (!matchesCategory(selectedOnboardingDiscipline, p, author)) {
-          return false;
-        }
-      } else if (
-        isArtExplorer &&
-        (artExplorerCircleMode === 'disciplines' || artExplorerCircleMode === 'combined') &&
-        circleFilter === 'All Circles'
-      ) {
-        // Filter by all onboarding disciplines
-        const matchesAny = onboardingDisciplines.some((disc) => matchesCategory(disc, p, author));
-        if (!matchesAny) return false;
-      } else if (circleFilter === 'My Circles') {
-        const isJoinedCirclePost =
-          (p.circleId && joinedCircleIds.includes(p.circleId)) ||
-          (p.creatorId === activeProfile?.id) ||
-          (author && joinedCircleIds.some((cid) => cid.includes(author.primaryCategory.toLowerCase())));
-        if (!isJoinedCirclePost) return false;
-      } else if (circleFilter === 'My Disciplines') {
-        const matchesAny = onboardingDisciplines.some((disc) => matchesCategory(disc, p, author));
-        if (!matchesAny) return false;
-      } else if (circleFilter !== 'All Circles') {
-        if (!matchesCategory(circleFilter, p, author)) {
-          return false;
-        }
-      } else if (!isArtExplorer) {
-        // 'All Circles' default for standard creators when no filter is active
-        if (selectedState === 'All States' && selectedDistrict === 'All Districts') {
-          const userCategories = activeProfile?.categories || [activeProfile?.primaryCategory || 'Music'];
-          const userStateLower = (activeProfile?.state || activeProfile?.region || 'Karnataka').toLowerCase();
-          const userDistrictLower = (activeProfile?.district || activeProfile?.locality || 'Bengaluru').toLowerCase();
-
-          const isJoined = p.circleId && joinedCircleIds.includes(p.circleId);
-          const isCategoryMatch =
-            (p.category && userCategories.includes(p.category as CreativeCategory)) ||
-            (author && userCategories.includes(author.primaryCategory));
-          const isLocalMatch =
-            postState.includes(userStateLower) ||
-            postDistrict.includes(userDistrictLower);
-
-          if (!isJoined && !isCategoryMatch && !isLocalMatch && p.creatorId !== activeProfile?.id) {
-            return true;
-          }
-        }
-      }
-
-      // Keyword search
-      if (!cleanQuery) return true;
-      const linkedCreation = creations.find((cr) => cr.id === p.creationId);
-      const matchesText = p.text.toLowerCase().includes(cleanQuery);
-      const matchesCreator =
-        author &&
-        (author.name.toLowerCase().includes(cleanQuery) ||
-          author.artistName.toLowerCase().includes(cleanQuery) ||
-          author.primaryCategory.toLowerCase().includes(cleanQuery) ||
-          author.locality.toLowerCase().includes(cleanQuery) ||
-          author.region.toLowerCase().includes(cleanQuery));
-      const matchesCreation =
-        linkedCreation &&
-        (linkedCreation.title.toLowerCase().includes(cleanQuery) ||
-          linkedCreation.description.toLowerCase().includes(cleanQuery));
-
-      return matchesText || matchesCreator || matchesCreation;
-    });
-  }, [
-    posts,
-    creators,
-    creations,
-    circleFilter,
-    selectedState,
-    selectedDistrict,
-    artExplorerCircleMode,
-    selectedOnboardingDiscipline,
-    onboardingDisciplines,
-    onboardingState,
-    onboardingDistrict,
-    isArtExplorer,
-    preSeededCircleIds,
-    joinedCircleIds,
-    activeProfile,
-    cleanQuery,
-  ]);
+  // Helper to count posts & creations for each individual circle in My Circles
+  const getCircleItemCount = (circle: RegionalCircle) => {
+    const cPosts = posts.filter((p) => isPostInRegionalCircle(p, circle, creators)).length;
+    const cCreations = creations.filter((cr) => isCreationInRegionalCircle(cr, circle, creators)).length;
+    return { posts: cPosts, creations: cCreations, total: cPosts + cCreations };
+  };
 
   // =========================================================================
   // 3. FOLLOWING AO WALL FEED LOGIC
@@ -501,17 +457,17 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
       ? circlesPosts
       : followingPosts;
 
-  const hasActiveCircleFilters = isArtExplorer
-    ? artExplorerCircleMode !== 'all' ||
-      circleFilter !== 'All Circles' ||
-      selectedState !== 'All States' ||
-      selectedDistrict !== 'All Districts' ||
-      selectedOnboardingDiscipline !== null
-    : circleFilter !== 'All Circles' ||
-      selectedState !== 'All States' ||
-      selectedDistrict !== 'All Districts';
+  const hasActiveCircleFilters =
+    selectedCircleId !== 'all' ||
+    circlesLevelFilter !== 'all' ||
+    selectedDiscipline !== 'all' ||
+    circlesContentType !== 'all';
 
   const resetCircleFilters = () => {
+    setSelectedCircleId('all');
+    setCirclesLevelFilter('all');
+    setSelectedDiscipline('all');
+    setCirclesContentType('all');
     setCircleFilter('All Circles');
     setSelectedState('All States');
     setSelectedDistrict('All Districts');
@@ -615,6 +571,177 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
               showToast={showToast}
               t={t}
             />
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderCreationsGrid = (creationsToDisplay: (typeof creations[0] & { matchedCircle?: RegionalCircle })[]) => {
+    if (!currentUser && activeWall === 'circles') return null;
+
+    if (creationsToDisplay.length === 0) {
+      return (
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-3 shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-600 border border-cyan-200">
+            <Palette className="h-6 w-6" />
+          </div>
+          <h3 className="font-display font-bold text-base text-slate-900">
+            No creations matching this circle selection
+          </h3>
+          <p className="text-xs max-w-sm mx-auto text-slate-500">
+            {hasActiveCircleFilters
+              ? 'Try switching to All Circles or resetting the hierarchy scope to see verified creations.'
+              : 'Be the first creator in your circle to publish a portfolio creation!'}
+          </p>
+          {hasActiveCircleFilters && (
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={resetCircleFilters}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors shadow-xs cursor-pointer"
+              >
+                Reset Circle Filters
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {creationsToDisplay.map((cr) => {
+          const author = creators.find((c) => c.id === cr.creatorId);
+          const isLiked = likedCreationIds.includes(cr.id);
+          const matchedCircle = cr.matchedCircle;
+
+          return (
+            <div
+              key={cr.id}
+              className="group rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs hover:shadow-md hover:border-slate-300 transition-all flex flex-col"
+            >
+              {/* Media Thumbnail */}
+              <div
+                className="relative aspect-4/3 w-full bg-slate-100 overflow-hidden cursor-pointer"
+                onClick={() => setSelectedCreation(cr)}
+              >
+                <img
+                  src={cr.mediaUrl}
+                  alt={cr.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent" />
+
+                {/* Circle Attribution Badge */}
+                {matchedCircle && (
+                  <div className="absolute top-2.5 left-2.5 max-w-[85%]">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-950/85 text-white backdrop-blur-xs border border-white/20 truncate shadow-2xs">
+                      <span>⭕</span>
+                      <span className="truncate">{matchedCircle.name}</span>
+                    </span>
+                  </div>
+                )}
+
+                {/* Category Pill */}
+                <div className="absolute top-2.5 right-2.5">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/95 text-slate-800 backdrop-blur-xs shadow-2xs">
+                    {cr.category}
+                  </span>
+                </div>
+
+                {/* Title & Style */}
+                <div className="absolute bottom-2.5 left-2.5 right-2.5 text-white">
+                  <h4 className="font-display font-bold text-sm leading-snug truncate drop-shadow-sm group-hover:text-cyan-300 transition-colors">
+                    {cr.title}
+                  </h4>
+                  <p className="text-[11px] text-slate-200 truncate opacity-90">
+                    {cr.style} {cr.year ? `· ${cr.year}` : ''}
+                  </p>
+                </div>
+              </div>
+
+              {/* Card Footer: Author & Like/View */}
+              <div className="p-3 bg-white flex items-center justify-between gap-2 border-t border-slate-100 mt-auto">
+                {author ? (
+                  <div
+                    className="flex items-center gap-2 min-w-0 cursor-pointer group/author"
+                    onClick={() => navigateToProfile(author.id)}
+                  >
+                    <img
+                      src={author.avatar}
+                      alt={author.artistName}
+                      className="h-7 w-7 rounded-full object-cover border border-slate-200 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 truncate group-hover/author:underline">
+                        {author.artistName || author.name}
+                      </p>
+                      <p className="text-[10px] text-slate-500 truncate">
+                        {[author.locality, author.region].filter(Boolean).join(', ')}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <span className="text-xs text-slate-400">Circle Artist</span>
+                )}
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {cr.youtubeUrl && (
+                    <a
+                      href={cr.youtubeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 text-[10px] font-bold transition-colors"
+                      title="Watch on YouTube"
+                    >
+                      <i className="fa-brands fa-youtube" />
+                      <span className="hidden sm:inline">YouTube</span>
+                    </a>
+                  )}
+                  {cr.spotifyUrl && (
+                    <a
+                      href={cr.spotifyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-[10px] font-bold transition-colors"
+                      title="Listen on Spotify"
+                    >
+                      <i className="fa-brands fa-spotify" />
+                      <span className="hidden sm:inline">Spotify</span>
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!requireAuthForAction('like creations')) return;
+                      toggleLikeCreation(cr.id);
+                    }}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      isLiked
+                        ? 'text-rose-600 bg-rose-50'
+                        : 'text-slate-500 hover:text-rose-600 hover:bg-slate-50'
+                    }`}
+                    title="Like creation"
+                  >
+                    <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
+                    <span className="text-[11px] font-mono">{cr.likesCount + (isLiked ? 1 : 0)}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCreation(cr)}
+                    className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition-all shadow-2xs cursor-pointer active:scale-95"
+                  >
+                    View
+                  </button>
+                </div>
+              </div>
+            </div>
           );
         })}
       </div>
@@ -822,34 +949,6 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                     AO Community
                   </span>
                 </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('profile')}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold transition-all border shadow-2xs hover:opacity-95 active:scale-95 cursor-pointer"
-                  style={{
-                    backgroundColor: '#ffffff',
-                    color: currentPersona.mainColor,
-                    borderColor: currentPersona.mainColor,
-                  }}
-                >
-                  <span>My Profile</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('create-post')}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-white transition-all shadow-xs hover:opacity-95 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
-                  style={{
-                    backgroundColor: currentPersona.mainColor,
-                    boxShadow: `0 3px 10px ${currentPersona.glow}`,
-                  }}
-                >
-                  <PlusCircle className="h-3.5 w-3.5" />
-                  <span>+ Post</span>
-                </button>
               </div>
             </div>
           </div>
@@ -1110,29 +1209,25 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                   <CirclesWallSidePanel
                     isArtExplorer={isArtExplorer}
                     currentUser={currentUser}
+                    activeProfile={activeProfile}
+                    myCircles={myCircles}
+                    selectedCircleId={selectedCircleId}
+                    setSelectedCircleId={setSelectedCircleId}
+                    circlesContentType={circlesContentType}
+                    setCirclesContentType={setCirclesContentType}
+                    circlesLevelFilter={circlesLevelFilter}
+                    setCirclesLevelFilter={setCirclesLevelFilter}
+                    selectedDiscipline={selectedDiscipline}
+                    setSelectedDiscipline={setSelectedDiscipline}
                     hasActiveCircleFilters={hasActiveCircleFilters}
                     resetCircleFilters={resetCircleFilters}
-                    artExplorerCircleMode={artExplorerCircleMode}
-                    setArtExplorerCircleMode={setArtExplorerCircleMode}
-                    circleFilter={circleFilter}
-                    setCircleFilter={setCircleFilter}
-                    selectedState={selectedState}
-                    handleStateChange={handleStateChange}
-                    selectedDistrict={selectedDistrict}
-                    setSelectedDistrict={setSelectedDistrict}
-                    availableDistricts={availableDistricts}
-                    selectedOnboardingDiscipline={selectedOnboardingDiscipline}
-                    setSelectedOnboardingDiscipline={setSelectedOnboardingDiscipline}
-                    showAllPreSeededDisciplines={showAllPreSeededDisciplines}
-                    setShowAllPreSeededDisciplines={setShowAllPreSeededDisciplines}
-                    onboardingDisciplines={onboardingDisciplines}
-                    onboardingState={onboardingState}
-                    onboardingDistrict={onboardingDistrict}
+                    totalPostsCount={circlesPosts.length}
+                    totalCreationsCount={circlesCreations.length}
+                    getCircleItemCount={getCircleItemCount}
                     creators={creators}
                     recommendedCreators={recommendedCreators}
                     userLocality={userLocality}
                     userRegion={userRegion}
-                    activeProfile={activeProfile}
                     setActiveModal={setActiveModal}
                     showToast={showToast}
                     navigateToProfile={navigateToProfile}
@@ -1150,29 +1245,25 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
               <CirclesWallSidePanel
                 isArtExplorer={isArtExplorer}
                 currentUser={currentUser}
+                activeProfile={activeProfile}
+                myCircles={myCircles}
+                selectedCircleId={selectedCircleId}
+                setSelectedCircleId={setSelectedCircleId}
+                circlesContentType={circlesContentType}
+                setCirclesContentType={setCirclesContentType}
+                circlesLevelFilter={circlesLevelFilter}
+                setCirclesLevelFilter={setCirclesLevelFilter}
+                selectedDiscipline={selectedDiscipline}
+                setSelectedDiscipline={setSelectedDiscipline}
                 hasActiveCircleFilters={hasActiveCircleFilters}
                 resetCircleFilters={resetCircleFilters}
-                artExplorerCircleMode={artExplorerCircleMode}
-                setArtExplorerCircleMode={setArtExplorerCircleMode}
-                circleFilter={circleFilter}
-                setCircleFilter={setCircleFilter}
-                selectedState={selectedState}
-                handleStateChange={handleStateChange}
-                selectedDistrict={selectedDistrict}
-                setSelectedDistrict={setSelectedDistrict}
-                availableDistricts={availableDistricts}
-                selectedOnboardingDiscipline={selectedOnboardingDiscipline}
-                setSelectedOnboardingDiscipline={setSelectedOnboardingDiscipline}
-                showAllPreSeededDisciplines={showAllPreSeededDisciplines}
-                setShowAllPreSeededDisciplines={setShowAllPreSeededDisciplines}
-                onboardingDisciplines={onboardingDisciplines}
-                onboardingState={onboardingState}
-                onboardingDistrict={onboardingDistrict}
+                totalPostsCount={circlesPosts.length}
+                totalCreationsCount={circlesCreations.length}
+                getCircleItemCount={getCircleItemCount}
                 creators={creators}
                 recommendedCreators={recommendedCreators}
                 userLocality={userLocality}
                 userRegion={userRegion}
-                activeProfile={activeProfile}
                 setActiveModal={setActiveModal}
                 showToast={showToast}
                 navigateToProfile={navigateToProfile}
@@ -1186,97 +1277,118 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
             {/* Right Feed Column (8 cols) */}
             <main className="lg:col-span-8 space-y-5">
               {/* Circles Feed Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-base">⭕</span>
-                    <h2 className="font-display font-bold text-base sm:text-lg text-slate-900">
-                      Circles AO Wall Feed
-                    </h2>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-medium">
-                      {circlesPosts.length} {circlesPosts.length === 1 ? 'post' : 'posts'}
-                    </span>
+              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-base">⭕</span>
+                      <h2 className="font-display font-bold text-base sm:text-lg text-slate-900">
+                        Circles AO Wall Feed
+                      </h2>
+                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono font-bold">
+                        {circlesPosts.length} posts · {circlesCreations.length} creations
+                      </span>
+                      <span
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                        style={{
+                          backgroundColor: currentPersona.badgeBg,
+                          color: currentPersona.badgeText,
+                          borderColor: currentPersona.badgeBorder,
+                        }}
+                      >
+                        {selectedCircleId === 'all'
+                          ? `All ${myCircles.length} My Circles`
+                          : myCircles.find((c) => c.id === selectedCircleId)?.name || 'Filtered Circle'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Dedicated pre-seeded circles feed strictly synchronized with <strong>My Profile &gt; My Circles</strong>. Both Posts and Creations are filtered.
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {isArtExplorer
-                      ? 'Pre-seeded circles feed only by default. Filter by your onboarding disciplines & regional location.'
-                      : 'Hyperlocal district communities, state arts guilds & regional circles across India.'}
-                  </p>
+
+                  {hasActiveCircleFilters && (
+                    <button
+                      type="button"
+                      onClick={resetCircleFilters}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors self-start sm:self-auto shrink-0 border border-slate-200 cursor-pointer active:scale-95"
+                    >
+                      <RotateCcw className="h-3 w-3 text-slate-500" />
+                      <span>Reset Filters</span>
+                    </button>
+                  )}
                 </div>
 
-                {hasActiveCircleFilters && (
-                  <button
-                    type="button"
-                    onClick={resetCircleFilters}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors self-start sm:self-auto shrink-0 border border-slate-200"
-                  >
-                    <RotateCcw className="h-3 w-3 text-slate-500" />
-                    <span>Reset Filters</span>
-                  </button>
-                )}
+                {/* Content Type Filter Pills */}
+                <div className="flex items-center gap-1.5 pt-2 border-t border-slate-100 overflow-x-auto no-scrollbar">
+                  {[
+                    { id: 'all' as const, label: 'All Content', count: circlesPosts.length + circlesCreations.length, icon: '🌐' },
+                    { id: 'posts' as const, label: 'Posts Only', count: circlesPosts.length, icon: '📝' },
+                    { id: 'creations' as const, label: 'Creations Only', count: circlesCreations.length, icon: '🎨' },
+                  ].map((btn) => {
+                    const isSelected = circlesContentType === btn.id;
+                    return (
+                      <button
+                        key={btn.id}
+                        type="button"
+                        onClick={() => setCirclesContentType(btn.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border shrink-0 ${
+                          isSelected
+                            ? 'shadow-xs text-white'
+                            : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                        }`}
+                        style={
+                          isSelected
+                            ? { backgroundColor: currentPersona.mainColor, borderColor: currentPersona.mainColor }
+                            : undefined
+                        }
+                      >
+                        <span>{btn.icon}</span>
+                        <span>{btn.label}</span>
+                        <span
+                          className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
+                            isSelected ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                          }`}
+                        >
+                          {btn.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Active Filter Chips Strip */}
               {hasActiveCircleFilters && (
                 <div className="flex items-center gap-1.5 flex-wrap text-xs bg-slate-100/90 p-2.5 rounded-xl border border-slate-200">
-                  <span className="text-[11px] font-medium text-slate-500">Active:</span>
-                  {isArtExplorer && artExplorerCircleMode !== 'all' && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-cyan-50 text-cyan-900 font-semibold border border-cyan-200">
-                      Scope: {artExplorerCircleMode === 'disciplines' ? 'Disciplines' : artExplorerCircleMode === 'location' ? 'Location' : 'Combined'}
-                      <button
-                        onClick={() => {
-                          setArtExplorerCircleMode('all');
-                          setSelectedOnboardingDiscipline(null);
-                        }}
-                        className="hover:opacity-75"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  )}
-                  {selectedOnboardingDiscipline && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-cyan-50 text-cyan-900 font-semibold border border-cyan-200">
-                      Discipline: {selectedOnboardingDiscipline}
-                      <button
-                        onClick={() => setSelectedOnboardingDiscipline(null)}
-                        className="hover:opacity-75"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  )}
-                  {circleFilter !== 'All Circles' && (
+                  <span className="text-[11px] font-medium text-slate-500">Active Filters:</span>
+                  {selectedCircleId !== 'all' && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-900 font-semibold border border-sky-200">
-                      ⭕ {circleFilter}
-                      <button
-                        onClick={() => setCircleFilter('All Circles')}
-                        className="hover:opacity-75"
-                      >
+                      ⭕ Circle: {myCircles.find((c) => c.id === selectedCircleId)?.name || selectedCircleId}
+                      <button onClick={() => setSelectedCircleId('all')} className="hover:opacity-75 cursor-pointer">
                         <X className="h-3 w-3" />
                       </button>
                     </span>
                   )}
-                  {selectedState !== 'All States' && (
+                  {circlesLevelFilter !== 'all' && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-900 font-semibold border border-indigo-200">
-                      📍 State: {selectedState}
-                      <button
-                        onClick={() => {
-                          setSelectedState('All States');
-                          setSelectedDistrict('All Districts');
-                        }}
-                        className="hover:opacity-75"
-                      >
+                      Scope: {circlesLevelFilter === 'country' ? 'Pan-India' : circlesLevelFilter === 'state' ? 'State Guild' : 'District Hyperlocal'}
+                      <button onClick={() => setCirclesLevelFilter('all')} className="hover:opacity-75 cursor-pointer">
                         <X className="h-3 w-3" />
                       </button>
                     </span>
                   )}
-                  {selectedDistrict !== 'All Districts' && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-violet-50 text-violet-900 font-semibold border border-violet-200">
-                      🏛️ District: {selectedDistrict}
-                      <button
-                        onClick={() => setSelectedDistrict('All Districts')}
-                        className="hover:opacity-75"
-                      >
+                  {selectedDiscipline !== 'all' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-900 font-semibold border border-emerald-200">
+                      Discipline: {selectedDiscipline}
+                      <button onClick={() => setSelectedDiscipline('all')} className="hover:opacity-75 cursor-pointer">
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  )}
+                  {circlesContentType !== 'all' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-900 font-semibold border border-amber-200">
+                      Content: {circlesContentType === 'posts' ? 'Posts' : 'Creations'}
+                      <button onClick={() => setCirclesContentType('all')} className="hover:opacity-75 cursor-pointer">
                         <X className="h-3 w-3" />
                       </button>
                     </span>
@@ -1284,7 +1396,7 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                   <button
                     type="button"
                     onClick={resetCircleFilters}
-                    className="text-[11px] font-bold text-cyan-700 hover:underline ml-auto"
+                    className="text-[11px] font-bold text-cyan-700 hover:underline ml-auto cursor-pointer"
                   >
                     Clear All
                   </button>
@@ -1313,14 +1425,14 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                     <button
                       type="button"
                       onClick={() => setActiveModal('login')}
-                      className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs"
+                      className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs cursor-pointer"
                     >
                       Sign In
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveModal('onboarding')}
-                      className="px-4 py-2 text-xs font-bold rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs"
+                      className="px-4 py-2 text-xs font-bold rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs cursor-pointer"
                     >
                       Create Account
                     </button>
@@ -1328,8 +1440,49 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                 </div>
               )}
 
-              {/* Post Feed Stream */}
-              {renderPostsList(circlesPosts)}
+              {/* Content Stream (Selective by Content Type) */}
+              {currentUser && (
+                <>
+                  {circlesContentType === 'creations' && renderCreationsGrid(circlesCreations)}
+                  {circlesContentType === 'posts' && renderPostsList(circlesPosts)}
+                  {circlesContentType === 'all' && (
+                    <div className="space-y-6">
+                      {circlesCreations.length > 0 && (
+                        <div className="p-4 sm:p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-3">
+                          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                            <div className="flex items-center gap-2">
+                              <Palette className="h-4 w-4" style={{ color: currentPersona.mainColor }} />
+                              <h3 className="font-display font-bold text-sm text-slate-900">
+                                Featured Creations from Your Circles ({circlesCreations.length})
+                              </h3>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setCirclesContentType('creations')}
+                              className="text-xs font-semibold hover:underline flex items-center gap-1 cursor-pointer"
+                              style={{ color: currentPersona.mainColor }}
+                            >
+                              <span>View All Creations ({circlesCreations.length})</span>
+                              <ArrowRight className="h-3 w-3" />
+                            </button>
+                          </div>
+                          {renderCreationsGrid(circlesCreations.slice(0, 3))}
+                        </div>
+                      )}
+
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2 px-1">
+                          <MessageSquare className="h-4 w-4 text-slate-500" />
+                          <h3 className="font-display font-bold text-sm text-slate-900">
+                            Circle Community Posts ({circlesPosts.length})
+                          </h3>
+                        </div>
+                        {renderPostsList(circlesPosts)}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </main>
           </div>
         ) : (

@@ -29,6 +29,45 @@ export const LoginModal: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [countdown, setCountdown] = useState(30);
   const [canResend, setCanResend] = useState(false);
+  const [selectedTestDiscipline, setSelectedTestDiscipline] = useState<string>('All');
+  const [testSearchQuery, setTestSearchQuery] = useState<string>('');
+
+  const ALL_14_DISCIPLINES = [
+    'All',
+    'Music',
+    'Visual Art',
+    'Photography',
+    'Writing',
+    'Dance',
+    'Film',
+    'Makup Artist',
+    'Cheff',
+    'Digital/IT',
+    'Content Creator',
+    'Theatre',
+    'Craft',
+    'Design',
+    'Other',
+  ];
+
+  const filteredTestArtists = React.useMemo(() => {
+    const proArtists = creators.filter((c) => c.userType === 'Professional Artist');
+    return proArtists.filter((c) => {
+      const matchesDiscipline =
+        selectedTestDiscipline === 'All' || c.primaryCategory === selectedTestDiscipline;
+      if (!matchesDiscipline) return false;
+      if (!testSearchQuery.trim()) return true;
+      const q = testSearchQuery.toLowerCase();
+      return (
+        c.name.toLowerCase().includes(q) ||
+        (c.artistName && c.artistName.toLowerCase().includes(q)) ||
+        c.primaryCategory.toLowerCase().includes(q) ||
+        (c.mobileNumber && c.mobileNumber.includes(q)) ||
+        (c.locality && c.locality.toLowerCase().includes(q)) ||
+        (c.state && c.state.toLowerCase().includes(q))
+      );
+    });
+  }, [creators, selectedTestDiscipline, testSearchQuery]);
 
   const otpInputRefs = [
     useRef<HTMLInputElement>(null),
@@ -245,9 +284,9 @@ export const LoginModal: React.FC = () => {
         if (e.target === e.currentTarget) setActiveModal(null);
       }}
     >
-      <div className="relative w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl text-slate-900 overflow-hidden">
+      <div className="relative w-full max-w-xl max-h-[92vh] flex flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl text-slate-900 overflow-hidden">
         {/* Header */}
-        <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-start justify-between bg-slate-50/60">
+        <div className="px-6 pt-5 pb-4 border-b border-slate-100 flex items-start justify-between bg-slate-50/60 shrink-0">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
               <Smartphone className="h-5 w-5" />
@@ -275,7 +314,7 @@ export const LoginModal: React.FC = () => {
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-5">
+        <div className="p-6 space-y-5 overflow-y-auto flex-1">
           {step === 'number' ? (
             /* ================= STEP 1: MOBILE NUMBER ENTRY ================= */
             <form onSubmit={handleSendOtp} className="space-y-4">
@@ -334,9 +373,115 @@ export const LoginModal: React.FC = () => {
                 disabled={cleanMobileDigits.length !== 10}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:pointer-events-none px-4 py-3 text-xs font-bold text-white transition-all shadow-md active:scale-[0.98] cursor-pointer"
               >
-                <span>Send OTP</span>
+                <span>Send OTP (Default OTP: 1234)</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
+
+              {/* ================= TEST LOGIN DIRECTORY: ALL 14 ART DISCIPLINES ================= */}
+              <div className="rounded-2xl border border-[#f9d2a6] bg-[#fef7ee]/60 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#c96a1b]">
+                      Test Login — Professional Artists (All 14 Disciplines)
+                    </p>
+                    <p className="text-[11px] text-slate-600">
+                      Click <strong>Instant Login</strong> or <strong>Use Number</strong> (OTP: <code className="font-mono font-bold text-slate-900">1234</code>)
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-white text-[#e98d44] border border-[#f9d2a6]">
+                    {filteredTestArtists.length} Artists
+                  </span>
+                </div>
+
+                {/* Search & Discipline Filter Pills */}
+                <input
+                  type="text"
+                  value={testSearchQuery}
+                  onChange={(e) => setTestSearchQuery(e.target.value)}
+                  placeholder="Search artist name, discipline, city, or mobile..."
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#e98d44]"
+                />
+
+                <div className="flex items-center gap-1 overflow-x-auto pb-1">
+                  {ALL_14_DISCIPLINES.map((disc) => {
+                    const active = selectedTestDiscipline === disc;
+                    return (
+                      <button
+                        key={disc}
+                        type="button"
+                        onClick={() => setSelectedTestDiscipline(disc)}
+                        className={`shrink-0 px-2 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#e98d44] text-white shadow-2xs'
+                            : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {disc}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Scrollable Artist Test Login Cards */}
+                <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
+                  {filteredTestArtists.map((artist) => {
+                    const mobile = artist.mobileNumber || '9845012345';
+                    return (
+                      <div
+                        key={artist.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-2.5 py-2 hover:border-[#e98d44] transition-all"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={artist.avatar}
+                            alt={artist.name}
+                            className="h-8 w-8 rounded-lg object-cover border border-[#f9d2a6] shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-bold text-slate-900 truncate">
+                                {artist.name}
+                              </span>
+                              <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6]">
+                                {artist.primaryCategory}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-slate-500 font-mono truncate">
+                              +91 {mobile.slice(0, 5)} {mobile.slice(5)} · {artist.locality || artist.state}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMobileNumber(mobile);
+                              showToast(`Filled +91 ${mobile} for ${artist.name} (OTP: 1234)`);
+                            }}
+                            className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[10px] font-semibold text-slate-700 cursor-pointer"
+                            title="Fill mobile number to test OTP flow"
+                          >
+                            Use Number
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              loginAsCreator(artist.id);
+                              setActiveModal(null);
+                              showToast(`Logged in as ${artist.name} (${artist.primaryCategory})`);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-[#e98d44] hover:bg-[#d87c35] text-white text-[10px] font-bold shadow-2xs cursor-pointer"
+                            title="1-click instant test login"
+                          >
+                            Instant Login
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
 
               {/* Divider */}
               <div className="relative py-1">

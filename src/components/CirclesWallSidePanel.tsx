@@ -7,39 +7,56 @@ import {
   MapPin,
   Filter,
   Check,
+  Palette,
+  FileText,
+  Sparkles,
+  Layers,
+  ChevronRight,
 } from 'lucide-react';
 import { CreativeCategory } from '../types';
-import { ALL_INDIAN_STATES } from '../data/indiaLocations';
+import { RegionalCircle } from '../utils/circleUtils';
 import { CreatorsNearYouWidget } from './CreatorsNearYouWidget';
 import { getUserPersona } from '../utils/userPersona';
 
-interface CirclesWallSidePanelProps {
+export interface CirclesWallSidePanelProps {
   isArtExplorer: boolean;
   currentUser: any;
+  activeProfile: any;
+  myCircles: RegionalCircle[];
+  selectedCircleId: string;
+  setSelectedCircleId: (id: string) => void;
+  circlesContentType: 'all' | 'posts' | 'creations';
+  setCirclesContentType: (type: 'all' | 'posts' | 'creations') => void;
+  circlesLevelFilter: 'all' | 'country' | 'state' | 'district';
+  setCirclesLevelFilter: (lvl: 'all' | 'country' | 'state' | 'district') => void;
+  selectedDiscipline: string;
+  setSelectedDiscipline: (disc: string) => void;
   hasActiveCircleFilters: boolean;
   resetCircleFilters: () => void;
-  artExplorerCircleMode: 'all' | 'disciplines' | 'location' | 'combined';
-  setArtExplorerCircleMode: (mode: 'all' | 'disciplines' | 'location' | 'combined') => void;
-  circleFilter: string;
-  setCircleFilter: (val: any) => void;
-  selectedState: string;
-  handleStateChange: (state: string) => void;
-  selectedDistrict: string;
-  setSelectedDistrict: (district: string) => void;
-  availableDistricts: string[];
-  selectedOnboardingDiscipline: string | null;
-  setSelectedOnboardingDiscipline: (discipline: string | null) => void;
-  showAllPreSeededDisciplines: boolean;
-  setShowAllPreSeededDisciplines: (show: boolean | ((prev: boolean) => boolean)) => void;
-  onboardingDisciplines: CreativeCategory[];
-  onboardingState: string;
-  onboardingDistrict: string;
-  // For creators near you widget
+  totalPostsCount: number;
+  totalCreationsCount: number;
+  getCircleItemCount: (circle: RegionalCircle) => { posts: number; creations: number; total: number };
+  // Legacy / fallback props to maintain full interface compatibility
+  artExplorerCircleMode?: 'all' | 'disciplines' | 'location' | 'combined';
+  setArtExplorerCircleMode?: (mode: 'all' | 'disciplines' | 'location' | 'combined') => void;
+  circleFilter?: string;
+  setCircleFilter?: (val: any) => void;
+  selectedState?: string;
+  handleStateChange?: (state: string) => void;
+  selectedDistrict?: string;
+  setSelectedDistrict?: (district: string) => void;
+  availableDistricts?: string[];
+  selectedOnboardingDiscipline?: string | null;
+  setSelectedOnboardingDiscipline?: (discipline: string | null) => void;
+  showAllPreSeededDisciplines?: boolean;
+  setShowAllPreSeededDisciplines?: (show: boolean | ((prev: boolean) => boolean)) => void;
+  onboardingDisciplines?: CreativeCategory[];
+  onboardingState?: string;
+  onboardingDistrict?: string;
   creators: any[];
   recommendedCreators: any[];
   userLocality: string;
   userRegion: string;
-  activeProfile: any;
   setActiveModal: (modal: any) => void;
   showToast: (msg: string) => void;
   navigateToProfile: (id: string) => void;
@@ -49,46 +66,28 @@ interface CirclesWallSidePanelProps {
   setCurrentView: (view: any) => void;
 }
 
-const ALL_CREATIVE_DISCIPLINES: string[] = [
-  'Visual Art',
-  'Music',
-  'Photography',
-  'Painting',
-  'Dance',
-  'Theatre',
-  'Literature',
-  'Cinema',
-  'Folk Arts',
-  'Digital Art',
-  'Craft & Design',
-];
-
 export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
   isArtExplorer,
   currentUser,
+  activeProfile,
+  myCircles = [],
+  selectedCircleId,
+  setSelectedCircleId,
+  circlesContentType,
+  setCirclesContentType,
+  circlesLevelFilter,
+  setCirclesLevelFilter,
+  selectedDiscipline,
+  setSelectedDiscipline,
   hasActiveCircleFilters,
   resetCircleFilters,
-  artExplorerCircleMode,
-  setArtExplorerCircleMode,
-  circleFilter,
-  setCircleFilter,
-  selectedState,
-  handleStateChange,
-  selectedDistrict,
-  setSelectedDistrict,
-  availableDistricts,
-  selectedOnboardingDiscipline,
-  setSelectedOnboardingDiscipline,
-  showAllPreSeededDisciplines,
-  setShowAllPreSeededDisciplines,
-  onboardingDisciplines,
-  onboardingState,
-  onboardingDistrict,
+  totalPostsCount,
+  totalCreationsCount,
+  getCircleItemCount,
   creators,
   recommendedCreators,
   userLocality,
   userRegion,
-  activeProfile,
   setActiveModal,
   showToast,
   navigateToProfile,
@@ -97,7 +96,12 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
   isFollowing,
   setCurrentView,
 }) => {
-  const persona = getUserPersona(activeProfile?.userType || (isArtExplorer ? 'Art Explorer' : (currentUser ? 'Professional Artist' : null)));
+  const persona = getUserPersona(
+    activeProfile?.userType || (isArtExplorer ? 'Art Explorer' : (currentUser ? 'Professional Artist' : null))
+  );
+
+  // Distinct disciplines from the user's assigned circles
+  const circleDisciplines = Array.from(new Set(myCircles.map((c) => c.category))).filter(Boolean);
 
   return (
     <div className="space-y-4">
@@ -132,343 +136,286 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
           )}
         </div>
 
-        {/* Art Explorer Mode Banner */}
-        {isArtExplorer && (
-          <div
-            className="p-3 rounded-xl border space-y-1"
-            style={{
-              backgroundColor: persona.badgeBg,
-              borderColor: persona.badgeBorder,
-            }}
-          >
-            <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: persona.mainColor }}>
-              <Compass className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
-              <span>Art Explorer Pre-Seeded Circles</span>
-            </div>
-            <p className="text-[11px] text-slate-600 leading-relaxed">
-              Default feed shows pre-seeded community circles only. Refine with your onboarding disciplines & regional location below.
-            </p>
+        {/* Sync with My Profile > My Circles Banner */}
+        <div
+          className="p-3.5 rounded-xl border space-y-1.5"
+          style={{
+            backgroundColor: persona.badgeBg,
+            borderColor: persona.badgeBorder,
+          }}
+        >
+          <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: persona.mainColor }}>
+            <Compass className="h-4 w-4" style={{ color: persona.mainColor }} />
+            <span>Selective Pre-Seeded Circles</span>
           </div>
-        )}
-
-        {/* Scope Selector: For Art Explorer */}
-        {isArtExplorer ? (
-          <div className="space-y-2">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-              <span>Quick Scope Filter</span>
-            </label>
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setArtExplorerCircleMode('all');
-                  setCircleFilter('All Circles');
-                  handleStateChange('All States');
-                  setSelectedDistrict('All Districts');
-                  setSelectedOnboardingDiscipline(null);
-                }}
-                className="p-2 rounded-xl border text-left text-xs font-semibold transition-all cursor-pointer"
-                style={
-                  artExplorerCircleMode === 'all' &&
-                  circleFilter === 'All Circles' &&
-                  selectedState === 'All States' &&
-                  selectedDistrict === 'All Districts' &&
-                  !selectedOnboardingDiscipline
-                    ? { backgroundColor: persona.mainColor, color: '#ffffff', borderColor: persona.mainColor }
-                    : { backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }
-                }
-              >
-                <div className="flex items-center gap-1.5">
-                  <Globe2 className="h-3 w-3" />
-                  <span>All Circles</span>
-                </div>
-                <div className="text-[10px] opacity-80 mt-0.5">Pre-seeded feed</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setArtExplorerCircleMode('disciplines');
-                  setSelectedOnboardingDiscipline(null);
-                  setCircleFilter('All Circles');
-                  handleStateChange('All States');
-                  setSelectedDistrict('All Districts');
-                }}
-                className="p-2 rounded-xl border text-left text-xs font-semibold transition-all cursor-pointer"
-                style={
-                  artExplorerCircleMode === 'disciplines' && !selectedOnboardingDiscipline
-                    ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor, color: '#ffffff', boxShadow: `0 2px 6px ${persona.glow}` }
-                    : { backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }
-                }
-              >
-                <div className="flex items-center gap-1.5">
-                  <Filter className="h-3 w-3" />
-                  <span>Disciplines</span>
-                </div>
-                <div className="text-[10px] opacity-80 mt-0.5">Onboarding picks</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setArtExplorerCircleMode('location');
-                  handleStateChange(onboardingState);
-                  setSelectedDistrict(onboardingDistrict);
-                  setSelectedOnboardingDiscipline(null);
-                  setCircleFilter('All Circles');
-                }}
-                className={`p-2 rounded-xl border text-left text-xs font-semibold transition-all ${
-                  artExplorerCircleMode === 'location'
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <MapPin className="h-3 w-3" />
-                  <span>My Location</span>
-                </div>
-                <div className="text-[10px] opacity-80 mt-0.5 truncate">{onboardingDistrict}</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setArtExplorerCircleMode('combined');
-                  handleStateChange(onboardingState);
-                  setSelectedDistrict(onboardingDistrict);
-                  setSelectedOnboardingDiscipline(null);
-                  setCircleFilter('All Circles');
-                }}
-                className={`p-2 rounded-xl border text-left text-xs font-semibold transition-all ${
-                  artExplorerCircleMode === 'combined'
-                    ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <Compass className="h-3 w-3" />
-                  <span>Combined</span>
-                </div>
-                <div className="text-[10px] opacity-80 mt-0.5">Discipline + Loc</div>
-              </button>
-            </div>
+          <p className="text-[11px] text-slate-600 leading-relaxed">
+            Content is strictly filtered from the <strong className="text-slate-900">{myCircles.length} assigned circles</strong> in your Profile (<strong>My Profile &gt; My Circles</strong>).
+          </p>
+          <div className="pt-1 flex items-center justify-between text-[10px] text-slate-500 font-mono">
+            <span>Posts: <strong>{totalPostsCount}</strong></span>
+            <span>Creations: <strong>{totalCreationsCount}</strong></span>
+            <span>Total: <strong>{totalPostsCount + totalCreationsCount}</strong></span>
           </div>
-        ) : null}
+        </div>
 
-        {/* Discipline Filter Section */}
+        {/* 1. Content Type Filter (Both Posts and Creations Filtered) */}
         <div className="space-y-2">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <Layers className="h-3 w-3 text-cyan-600" />
+            <span>Content Filter</span>
+          </label>
+          <div className="grid grid-cols-3 gap-1.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setCirclesContentType('all')}
+              className={`px-2 py-2 rounded-xl text-center font-bold transition-all cursor-pointer border ${
+                circlesContentType === 'all'
+                  ? 'text-white shadow-xs'
+                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+              }`}
+              style={
+                circlesContentType === 'all'
+                  ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor }
+                  : undefined
+              }
+            >
+              <div className="text-[11px]">All Content</div>
+              <div className="text-[9px] opacity-80 font-mono">{totalPostsCount + totalCreationsCount}</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCirclesContentType('posts')}
+              className={`px-2 py-2 rounded-xl text-center font-bold transition-all cursor-pointer border ${
+                circlesContentType === 'posts'
+                  ? 'text-white shadow-xs'
+                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+              }`}
+              style={
+                circlesContentType === 'posts'
+                  ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor }
+                  : undefined
+              }
+            >
+              <div className="text-[11px]">Posts</div>
+              <div className="text-[9px] opacity-80 font-mono">{totalPostsCount}</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCirclesContentType('creations')}
+              className={`px-2 py-2 rounded-xl text-center font-bold transition-all cursor-pointer border ${
+                circlesContentType === 'creations'
+                  ? 'text-white shadow-xs'
+                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+              }`}
+              style={
+                circlesContentType === 'creations'
+                  ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor }
+                  : undefined
+              }
+            >
+              <div className="text-[11px]">Creations</div>
+              <div className="text-[9px] opacity-80 font-mono">{totalCreationsCount}</div>
+            </button>
+          </div>
+        </div>
+
+        {/* 2. Assigned Circles Selector (From My Profile > My Circles) */}
+        <div className="space-y-2 pt-2 border-t border-slate-100">
           <div className="flex items-center justify-between">
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <Filter className="h-3 w-3 text-cyan-600" />
-              <span>Discipline Filter</span>
+              <Globe2 className="h-3 w-3 text-cyan-600" />
+              <span>Assigned Circles ({myCircles.length})</span>
             </label>
-            {isArtExplorer && (
+            {selectedCircleId !== 'all' && (
               <button
                 type="button"
-                onClick={() => setShowAllPreSeededDisciplines((prev) => !prev)}
-                className="text-[11px] font-semibold text-cyan-700 hover:underline"
+                onClick={() => setSelectedCircleId('all')}
+                className="text-[10px] font-semibold text-cyan-700 hover:underline cursor-pointer"
               >
-                {showAllPreSeededDisciplines ? 'Show Onboarding' : 'Browse All'}
+                Show All
               </button>
             )}
           </div>
 
-          {/* Quick Chips for Onboarding Disciplines */}
-          {isArtExplorer && !showAllPreSeededDisciplines ? (
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedOnboardingDiscipline(null);
-                  setArtExplorerCircleMode('disciplines');
-                  setCircleFilter('All Circles');
-                }}
-                className="px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
-                style={
-                  selectedOnboardingDiscipline === null && (artExplorerCircleMode === 'disciplines' || artExplorerCircleMode === 'all')
-                    ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor, color: '#ffffff', boxShadow: `0 2px 6px ${persona.glow}` }
-                    : { backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }
-                }
-              >
-                All Onboarding
-              </button>
-              {onboardingDisciplines.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => {
-                    setSelectedOnboardingDiscipline(d);
-                    setArtExplorerCircleMode('disciplines');
-                    setCircleFilter('All Circles');
-                  }}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
-                  style={
-                    selectedOnboardingDiscipline === d
-                      ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor, color: '#ffffff', boxShadow: `0 2px 6px ${persona.glow}` }
-                      : { backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }
-                  }
-                >
-                  {d}
-                </button>
-              ))}
+          {/* Master "All My Circles" Chip */}
+          <button
+            type="button"
+            onClick={() => setSelectedCircleId('all')}
+            className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer text-left ${
+              selectedCircleId === 'all'
+                ? 'text-white shadow-xs'
+                : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+            }`}
+            style={
+              selectedCircleId === 'all'
+                ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor }
+                : undefined
+            }
+          >
+            <div className="flex items-center gap-2">
+              <span className="text-sm">⭕</span>
+              <div>
+                <div className="leading-tight">All My Circles ({myCircles.length})</div>
+                <div className={`text-[10px] font-normal ${selectedCircleId === 'all' ? 'text-white/80' : 'text-slate-500'}`}>
+                  Combined feed of all assigned circles
+                </div>
+              </div>
             </div>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setCircleFilter('All Circles');
-                  setSelectedOnboardingDiscipline(null);
-                }}
-                className="px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
-                style={
-                  circleFilter === 'All Circles' && !selectedOnboardingDiscipline
-                    ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor, color: '#ffffff', boxShadow: `0 2px 6px ${persona.glow}` }
-                    : { backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }
-                }
-              >
-                All Circles
-              </button>
-              {ALL_CREATIVE_DISCIPLINES.map((disc) => (
-                <button
-                  key={disc}
-                  type="button"
-                  onClick={() => {
-                    setCircleFilter(disc);
-                    if (isArtExplorer) {
-                      setSelectedOnboardingDiscipline(disc);
-                    }
-                  }}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
-                  style={
-                    circleFilter === disc || selectedOnboardingDiscipline === disc
-                      ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor, color: '#ffffff', boxShadow: `0 2px 6px ${persona.glow}` }
-                      : { backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }
-                  }
-                >
-                  {disc}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Location Filter Section */}
-        <div className="space-y-3 pt-3 border-t border-slate-100">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-            <MapPin className="h-3 w-3 text-cyan-600" />
-            <span>Regional Location</span>
-          </label>
-
-          {/* Quick Location Chips */}
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                handleStateChange('All States');
-                setSelectedDistrict('All Districts');
-              }}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
-                selectedState === 'All States' && selectedDistrict === 'All Districts'
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
+            <span
+              className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
+                selectedCircleId === 'all'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-200 text-slate-700'
               }`}
             >
-              All India
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                handleStateChange(onboardingState);
-                setSelectedDistrict('All Districts');
-              }}
-              className="px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
-              style={
-                selectedState === onboardingState && selectedDistrict === 'All Districts'
-                  ? {
-                      backgroundColor: persona.mainColor,
-                      borderColor: persona.mainColor,
-                      color: '#ffffff',
-                      boxShadow: `0 2px 6px ${persona.glow}`,
-                    }
-                  : {
-                      backgroundColor: '#f8fafc',
-                      borderColor: '#e2e8f0',
-                      color: '#334155',
-                    }
-              }
-            >
-              {onboardingState}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                handleStateChange(onboardingState);
-                setSelectedDistrict(onboardingDistrict);
-              }}
-              className="px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
-              style={
-                selectedDistrict === onboardingDistrict && selectedState === onboardingState
-                  ? {
-                      backgroundColor: persona.mainColor,
-                      borderColor: persona.mainColor,
-                      color: '#ffffff',
-                      boxShadow: `0 2px 6px ${persona.glow}`,
-                    }
-                  : {
-                      backgroundColor: '#f8fafc',
-                      borderColor: '#e2e8f0',
-                      color: '#334155',
-                    }
-              }
-            >
-              📍 {onboardingDistrict}
-            </button>
-          </div>
+              {totalPostsCount + totalCreationsCount}
+            </span>
+          </button>
 
-          {/* Dropdown Selects for State & District */}
-          <div className="space-y-2 pt-1">
-            <div className="space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">State:</span>
-              <select
-                value={selectedState}
-                onChange={(e) => handleStateChange(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-800 shadow-2xs cursor-pointer"
-              >
-                <option value="All States">All States (All India)</option>
-                {ALL_INDIAN_STATES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* List of Individual Circles from My Profile */}
+          <div className="space-y-1.5 max-h-64 overflow-y-auto pr-0.5 scrollbar-thin">
+            {myCircles.map((circle) => {
+              const isSelected = selectedCircleId === circle.id;
+              const isCountry = circle.hierarchyLevel === 'country';
+              const isState = circle.hierarchyLevel === 'state';
+              const tierBadge = isCountry
+                ? { label: 'Pan-India', bg: 'bg-amber-100 text-amber-800 border-amber-300' }
+                : isState
+                ? { label: 'State Guild', bg: 'bg-emerald-100 text-emerald-800 border-emerald-300' }
+                : { label: 'District', bg: 'bg-sky-100 text-sky-800 border-sky-300' };
 
-            <div className="space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">District:</span>
-              <select
-                value={selectedDistrict}
-                onChange={(e) => setSelectedDistrict(e.target.value)}
-                disabled={selectedState === 'All States'}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-800 shadow-2xs cursor-pointer"
-              >
-                <option value="All Districts">
-                  {selectedState === 'All States'
-                    ? 'Select a State first...'
-                    : `All Districts in ${selectedState}`}
-                </option>
-                {availableDistricts.map((dst) => (
-                  <option key={dst} value={dst}>
-                    {dst}
-                  </option>
-                ))}
-              </select>
-            </div>
+              const counts = getCircleItemCount ? getCircleItemCount(circle) : { posts: 0, creations: 0, total: 0 };
+
+              return (
+                <button
+                  key={circle.id}
+                  type="button"
+                  onClick={() => setSelectedCircleId(circle.id)}
+                  className={`w-full flex items-center justify-between p-2 rounded-xl border text-left transition-all cursor-pointer group ${
+                    isSelected
+                      ? 'border-slate-800 bg-slate-900 text-white shadow-xs'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-800'
+                  }`}
+                >
+                  <div className="min-w-0 pr-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className={`text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded border ${
+                          isSelected ? 'bg-white/20 text-white border-white/30' : tierBadge.bg
+                        }`}
+                      >
+                        {tierBadge.label}
+                      </span>
+                      <span className={`text-[10px] font-medium truncate ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                        {circle.category}
+                      </span>
+                    </div>
+                    <div className="font-bold text-xs truncate mt-0.5 group-hover:underline">
+                      {circle.name}
+                    </div>
+                  </div>
+
+                  <div className="shrink-0 text-right">
+                    <span
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded-full block ${
+                        isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {counts.total} items
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
+
+        {/* 3. Hierarchy Level Filter */}
+        <div className="space-y-2 pt-2 border-t border-slate-100">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <MapPin className="h-3 w-3 text-cyan-600" />
+            <span>Hierarchy Scope</span>
+          </label>
+          <div className="grid grid-cols-2 gap-1.5 text-xs font-semibold">
+            {[
+              { id: 'all' as const, label: 'All Levels' },
+              { id: 'district' as const, label: '🏛️ District' },
+              { id: 'state' as const, label: '📍 State Guild' },
+              { id: 'country' as const, label: '🇮🇳 Pan-India' },
+            ].map((lvl) => {
+              const isSelected = circlesLevelFilter === lvl.id;
+              return (
+                <button
+                  key={lvl.id}
+                  type="button"
+                  onClick={() => setCirclesLevelFilter(lvl.id)}
+                  className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  <div className="text-xs font-bold">{lvl.label}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 4. Discipline Filter (If Multi-Discipline) */}
+        {circleDisciplines.length > 1 && (
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <Palette className="h-3 w-3 text-cyan-600" />
+              <span>Disciplines</span>
+            </label>
+            <div className="flex flex-wrap gap-1.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setSelectedDiscipline('all')}
+                className={`px-2.5 py-1 rounded-lg border font-semibold transition-all cursor-pointer ${
+                  selectedDiscipline === 'all'
+                    ? 'text-white shadow-xs'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`}
+                style={
+                  selectedDiscipline === 'all'
+                    ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor }
+                    : undefined
+                }
+              >
+                All ({circleDisciplines.length})
+              </button>
+              {circleDisciplines.map((cat) => {
+                const isSelected = selectedDiscipline === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedDiscipline(cat)}
+                    className={`px-2.5 py-1 rounded-lg border font-semibold transition-all cursor-pointer ${
+                      isSelected
+                        ? 'text-white shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                    style={
+                      isSelected
+                        ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor }
+                        : undefined
+                    }
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* When logged out, render Creators Near You right in this side panel! */}
+      {/* When logged out, render Creators Near You right in this side panel */}
       {!currentUser && (
         <CreatorsNearYouWidget
           creators={creators}

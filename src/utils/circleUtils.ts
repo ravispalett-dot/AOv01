@@ -1,4 +1,4 @@
-import { Circle, CreativeCategory, CreatorProfile } from '../types';
+import { Circle, CreativeCategory, CreatorProfile, Post, Creation } from '../types';
 
 /**
  * Curated, culturally authentic imagery tailored specifically to each
@@ -376,6 +376,11 @@ export type CircleLevelLabel = 'India (Default)' | 'State Circle' | 'District Ci
 export interface RegionalCircle extends Circle {
   levelLabel: CircleLevelLabel;
   hierarchyLevel: 'country' | 'state' | 'district';
+  country?: string;
+  state?: string;
+  region?: string;
+  district?: string;
+  locality?: string;
 }
 
 /**
@@ -444,6 +449,7 @@ export const generate3RegionalCircles = (params: {
       createdAt: '2023-01-01',
       levelLabel: 'India (Default)',
       hierarchyLevel: 'country',
+      country: 'India',
     },
     // 2. State Circle
     {
@@ -462,6 +468,9 @@ export const generate3RegionalCircles = (params: {
       createdAt: '2023-03-15',
       levelLabel: 'State Circle',
       hierarchyLevel: 'state',
+      country: 'India',
+      state: stateName,
+      region: stateName,
     },
     // 3. District Circle
     {
@@ -480,6 +489,11 @@ export const generate3RegionalCircles = (params: {
       createdAt: '2023-06-01',
       levelLabel: 'District Circle',
       hierarchyLevel: 'district',
+      country: 'India',
+      state: stateName,
+      region: stateName,
+      district: districtName,
+      locality: districtName,
     },
   ];
 };
@@ -562,4 +576,118 @@ export const getCreatorRegionalCircles = (creator: CreatorProfile | null): Regio
     creatorId: creator.id,
     creatorName: creator.artistName,
   });
+};
+
+/**
+ * Normalizes and matches creative disciplines / categories flexibly
+ */
+export const matchesCategoryName = (cat1: string, cat2: string): boolean => {
+  const c1 = (cat1 || '').toLowerCase().trim();
+  const c2 = (cat2 || '').toLowerCase().trim();
+  if (c1 === c2) return true;
+  if ((c1.includes('visual') || c1.includes('paint') || c1 === 'art') && (c2.includes('visual') || c2.includes('paint') || c2 === 'art')) return true;
+  if (c1.includes('music') && c2.includes('music')) return true;
+  if (c1.includes('dance') && c2.includes('dance')) return true;
+  if (c1.includes('photo') && c2.includes('photo')) return true;
+  if (c1.includes('theat') && c2.includes('theat')) return true;
+  if ((c1.includes('writ') || c1.includes('lit')) && (c2.includes('writ') || c2.includes('lit'))) return true;
+  if ((c1.includes('film') || c1.includes('cinema')) && (c2.includes('film') || c2.includes('cinema'))) return true;
+  if (c1.includes('craft') && c2.includes('craft')) return true;
+  if (c1.includes('folk') && (c2.includes('folk') || c2.includes('yakshagana'))) return true;
+  return false;
+};
+
+/**
+ * Checks if a creator belongs to a given Regional Circle.
+ */
+export const isCreatorInRegionalCircle = (
+  creator: CreatorProfile,
+  circle: RegionalCircle
+): boolean => {
+  const creatorCategories: string[] = [
+    creator.primaryCategory,
+    ...(creator.categories || []),
+  ].filter(Boolean);
+
+  const matchesCategory = creatorCategories.some((cat) => matchesCategoryName(circle.category, cat));
+  if (!matchesCategory) return false;
+
+  if (circle.hierarchyLevel === 'district') {
+    const targetDistrict = (circle.district || circle.locality || '').toLowerCase().split('(')[0].trim() || 'bengaluru';
+    const cLoc = `${creator.district || ''} ${creator.locality || ''} ${creator.cityVillage || ''}`.toLowerCase();
+    return cLoc.includes(targetDistrict) || targetDistrict.includes((creator.district || creator.locality || '').toLowerCase());
+  }
+
+  if (circle.hierarchyLevel === 'state') {
+    const targetState = (circle.state || circle.region || '').toLowerCase() || 'karnataka';
+    const cState = (creator.state || creator.region || '').toLowerCase();
+    return cState.includes(targetState) || targetState.includes(cState);
+  }
+
+  // Country level (Pan-India)
+  return !creator.country || creator.country.toLowerCase() === 'india';
+};
+
+/**
+ * Checks if a post belongs to a given Regional Circle.
+ */
+export const isPostInRegionalCircle = (
+  post: Post,
+  circle: RegionalCircle,
+  creators: CreatorProfile[]
+): boolean => {
+  // 1. Direct circleId match
+  if (post.circleId && post.circleId === circle.id) return true;
+  // 2. Direct circleName match
+  if (post.circleName && post.circleName.toLowerCase().includes(circle.name.toLowerCase())) return true;
+  // 3. Creator belonging to circle
+  const author = creators.find((c) => c.id === post.creatorId);
+  if (author && isCreatorInRegionalCircle(author, circle)) return true;
+  // 4. Post category & location match
+  if (post.category && matchesCategoryName(circle.category, post.category)) {
+    const postState = (post.state || author?.state || author?.region || '').toLowerCase();
+    const postDistrict = (post.district || author?.district || author?.locality || '').toLowerCase();
+    if (circle.hierarchyLevel === 'district') {
+      const targetDistrict = (circle.district || circle.locality || '').toLowerCase().split('(')[0].trim() || 'bengaluru';
+      if (postDistrict.includes(targetDistrict) || targetDistrict.includes(postDistrict)) return true;
+    } else if (circle.hierarchyLevel === 'state') {
+      const targetState = (circle.state || circle.region || '').toLowerCase() || 'karnataka';
+      if (postState.includes(targetState) || targetState.includes(postState)) return true;
+    } else {
+      return true;
+    }
+  }
+  return false;
+};
+
+/**
+ * Checks if a creation belongs to a given Regional Circle.
+ */
+export const isCreationInRegionalCircle = (
+  creation: Creation,
+  circle: RegionalCircle,
+  creators: CreatorProfile[]
+): boolean => {
+  // 1. Direct circleId match
+  if (creation.circleId && creation.circleId === circle.id) return true;
+  // 2. Direct circleName match
+  if (creation.circleName && creation.circleName.toLowerCase().includes(circle.name.toLowerCase())) return true;
+  // 3. Author belonging to circle
+  const author = creators.find((c) => c.id === creation.creatorId);
+  if (author && isCreatorInRegionalCircle(author, circle)) return true;
+  // 4. Category & location match
+  if (creation.category && matchesCategoryName(circle.category, creation.category)) {
+    if (!author) return circle.hierarchyLevel === 'country';
+    const authorState = (author.state || author.region || '').toLowerCase();
+    const authorDistrict = (author.district || author.locality || author.cityVillage || '').toLowerCase();
+    if (circle.hierarchyLevel === 'district') {
+      const targetDistrict = (circle.district || circle.locality || '').toLowerCase().split('(')[0].trim() || 'bengaluru';
+      return authorDistrict.includes(targetDistrict) || targetDistrict.includes(authorDistrict);
+    } else if (circle.hierarchyLevel === 'state') {
+      const targetState = (circle.state || circle.region || '').toLowerCase() || 'karnataka';
+      return authorState.includes(targetState) || targetState.includes(authorState);
+    }
+    return true;
+  }
+  return false;
 };
