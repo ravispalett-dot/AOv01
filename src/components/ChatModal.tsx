@@ -11,6 +11,7 @@ import {
   Bot,
   User,
   ArrowRight,
+  ArrowLeft,
   ExternalLink,
 } from 'lucide-react';
 
@@ -31,6 +32,7 @@ export const ChatModal: React.FC = () => {
 
   const [inputText, setInputText] = useState('');
   const [searchFilter, setSearchFilter] = useState('');
+  const [mobileTab, setMobileTab] = useState<'list' | 'chat'>('list');
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   // Auto scroll to bottom of chat
@@ -73,18 +75,20 @@ export const ChatModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-md">
-      <div className="relative w-full max-w-4xl h-[85vh] max-h-[750px] rounded-2xl border border-neutral-800 bg-neutral-900 shadow-2xl flex flex-col md:flex-row overflow-hidden">
+      <div className="relative w-full max-w-4xl h-[90vh] md:h-[85vh] max-h-[750px] rounded-2xl border border-neutral-800 bg-neutral-900 shadow-2xl flex flex-col md:flex-row overflow-hidden">
         {/* Left Column: Conversations List */}
-        <div className="w-full md:w-80 border-b md:border-b-0 md:border-r border-neutral-800 bg-neutral-950 flex flex-col">
+        <div className={`w-full md:w-80 border-b md:border-b-0 md:border-r border-neutral-800 bg-neutral-950 flex-col ${
+          mobileTab === 'list' ? 'flex flex-1' : 'hidden md:flex'
+        }`}>
           {/* Header */}
-          <div className="p-4 border-b border-neutral-850 flex items-center justify-between">
+          <div className="p-3.5 sm:p-4 border-b border-neutral-850 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <MessageCircle className="h-5 w-5 text-cyan-400" />
               <h2 className="font-display font-bold text-white text-base">Messages</h2>
             </div>
             <button
               onClick={() => setIsChatOpen(false)}
-              className="md:hidden rounded-lg p-1.5 text-neutral-400 hover:text-white"
+              className="rounded-lg p-1.5 text-neutral-400 hover:text-white hover:bg-neutral-800"
             >
               <X className="h-5 w-5" />
             </button>
@@ -108,8 +112,11 @@ export const ChatModal: React.FC = () => {
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {/* Admin Channel */}
             <button
-              onClick={() => setActiveConversationId('admin')}
-              className={`w-full flex items-start gap-3.5 p-3 rounded-2xl text-left transition-colors ${
+              onClick={() => {
+                setActiveConversationId('admin');
+                setMobileTab('chat');
+              }}
+              className={`w-full flex items-start gap-3.5 p-3 rounded-2xl text-left transition-colors cursor-pointer ${
                 isChattingWithAdmin
                   ? 'bg-neutral-800/90 border border-neutral-700'
                   : 'hover:bg-neutral-900 border border-transparent'
@@ -150,8 +157,11 @@ export const ChatModal: React.FC = () => {
                 return (
                   <button
                     key={creator.id}
-                    onClick={() => setActiveConversationId(creator.id)}
-                    className={`w-full flex items-start gap-3.5 p-2.5 rounded-2xl text-left transition-colors ${
+                    onClick={() => {
+                      setActiveConversationId(creator.id);
+                      setMobileTab('chat');
+                    }}
+                    className={`w-full flex items-start gap-3.5 p-2.5 rounded-2xl text-left transition-colors cursor-pointer ${
                       isSelected
                         ? 'bg-neutral-800/90 border border-neutral-700'
                         : 'hover:bg-neutral-900 border border-transparent'
@@ -214,10 +224,21 @@ export const ChatModal: React.FC = () => {
         </div>
 
         {/* Right Column: Chat Thread */}
-        <div className="flex-1 flex flex-col bg-neutral-900">
+        <div className={`flex-1 flex-col bg-neutral-900 ${
+          mobileTab === 'chat' ? 'flex flex-1' : 'hidden md:flex'
+        }`}>
           {/* Thread Header */}
-          <div className="p-4 border-b border-neutral-800 bg-neutral-900/90 flex items-center justify-between">
-            <div className="flex items-center gap-3.5">
+          <div className="p-3 sm:p-4 border-b border-neutral-800 bg-neutral-900/90 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+              {/* Mobile Back Button to Contacts */}
+              <button
+                type="button"
+                onClick={() => setMobileTab('list')}
+                className="md:hidden flex items-center justify-center p-2 rounded-xl bg-neutral-800 border border-neutral-700 text-neutral-300 hover:text-white cursor-pointer shrink-0"
+                title="Back to contacts list"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
               {isChattingWithAdmin ? (
                 <div className="h-14 w-14 rounded-2xl bg-amber-500/10 border-2 border-amber-500/40 text-amber-400 flex items-center justify-center shrink-0 shadow-md">
                   <ShieldCheck className="h-7 w-7" />
@@ -275,7 +296,8 @@ export const ChatModal: React.FC = () => {
 
               <button
                 onClick={() => setIsChatOpen(false)}
-                className="hidden md:inline-flex rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-800 hover:text-white"
+                className="rounded-lg p-2 text-neutral-400 hover:bg-neutral-800 hover:text-white transition-colors cursor-pointer"
+                title="Close chat"
               >
                 <X className="h-5 w-5" />
               </button>

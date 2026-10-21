@@ -57,6 +57,19 @@ export type ModalType =
   | 'analytics'
   | 'view-creation';
 
+export type ProfileSecondaryTab =
+  | 'details'
+  | 'artists'
+  | 'circles'
+  | 'prime'
+  | 'social'
+  | 'events'
+  | 'tools'
+  | 'profile'
+  | 'biography'
+  | 'awards'
+  | 'following';
+
 interface AppContextType {
   // Navigation & UI
   currentView: ViewType;
@@ -65,6 +78,9 @@ interface AppContextType {
   setSelectedCreatorId: (id: string) => void;
   selectedCircleId: string | null;
   setSelectedCircleId: (id: string | null) => void;
+  activeProfileTab: ProfileSecondaryTab;
+  setActiveProfileTab: (tab: ProfileSecondaryTab) => void;
+  navigateToProfileTab: (tab: ProfileSecondaryTab, creatorId?: string) => void;
   activeModal: ModalType;
   setActiveModal: (modal: ModalType) => void;
   selectedCreation: Creation | null;
@@ -73,6 +89,9 @@ interface AppContextType {
   showToast: (msg: string) => void;
   wallSearchQuery: string;
   setWallSearchQuery: (query: string) => void;
+  isMobileMenuOpen: boolean;
+  setIsMobileMenuOpen: (open: boolean) => void;
+  toggleMobileMenu: () => void;
   returnToPreviousPage: () => void;
   previousPageBeforeAuth: {
     view: ViewType;
@@ -506,6 +525,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [wallSearchQuery, setWallSearchQuery] = useState<string>('');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  const toggleMobileMenu = () => setIsMobileMenuOpen((prev) => !prev);
+  const [activeProfileTab, setActiveProfileTab] = useState<ProfileSecondaryTab>('details');
 
   // Push Notifications state (prioritizing recent pushes)
   const [pushNotifications, setPushNotifications] = useState<PushNotification[]>(() => {
@@ -692,8 +714,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const navigateToProfile = (creatorId: string) => {
     setSelectedCreatorId(creatorId);
+    setActiveProfileTab('details');
     setCurrentView('profile');
     window.dispatchEvent(new CustomEvent('artistocean:reset-profile-subpage'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToProfileTab = (tab: ProfileSecondaryTab, creatorId?: string) => {
+    const targetId = creatorId || selectedCreatorId || activeProfile?.id || currentUser?.profileId || (creators[0]?.id ?? '');
+    if (targetId) setSelectedCreatorId(targetId);
+    setActiveProfileTab(tab);
+    setCurrentView('profile');
+    window.dispatchEvent(new CustomEvent('artistocean:set-profile-tab', { detail: { tab, creatorId: targetId } }));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1823,6 +1855,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSelectedCreation,
         toastMessage,
         showToast,
+        isMobileMenuOpen,
+        setIsMobileMenuOpen,
+        toggleMobileMenu,
+        activeProfileTab,
+        setActiveProfileTab,
+        navigateToProfileTab,
         returnToPreviousPage,
         previousPageBeforeAuth,
         currentUser,

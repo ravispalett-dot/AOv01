@@ -750,10 +750,10 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
 
   return (
     <div
-      className="min-h-screen py-8 text-slate-900 transition-colors duration-300"
+      className="min-h-screen py-4 sm:py-8 text-slate-900 transition-colors duration-300"
       style={{ backgroundColor: currentUser ? currentPersona.pageBg : '#f8fafc' }}
     >
-      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-6">
+      <div className="w-full px-3 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-4 sm:space-y-6">
         {/* ================================================================= */}
         {/* TOP HEADER: Page Title & Search Bar                              */}
         {/* ================================================================= */}

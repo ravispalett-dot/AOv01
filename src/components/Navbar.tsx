@@ -17,6 +17,7 @@ import {
   Check,
   Trash2,
   Sparkles,
+  Menu,
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { NotificationTickerBar } from './NotificationTickerBar';
@@ -41,6 +42,8 @@ export const Navbar: React.FC = () => {
     deleteAllUserData,
     creators,
     loginAsCreator,
+    isMobileMenuOpen,
+    setIsMobileMenuOpen,
   } = useApp();
 
   const [isPersonaMenuOpen, setIsPersonaMenuOpen] = useState(false);
@@ -58,25 +61,34 @@ export const Navbar: React.FC = () => {
       {/* Header Above Notification Text Running Menu (Prioritizing Recent Push Notifications) */}
       <NotificationTickerBar />
 
-      <div className="flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
+      <div className="flex h-16 w-full items-center justify-between px-3 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
         {/* Zone 1: Artist Ocean Brand Logo to reach main screen */}
-        <div className="flex items-center">
+        <div className="flex items-center shrink-0">
           <button
             onClick={() => setCurrentView('landing')}
             className="group flex items-center text-left focus:outline-none transition-transform hover:scale-[1.01] active:scale-[0.99] font-bold cursor-pointer"
             title="Artistocean Home"
             aria-label="Artistocean Home"
           >
-            <ArtistOceanLogo
-              isDark={false}
-              size="md"
-              showText={true}
-            />
+            <div className="sm:hidden">
+              <ArtistOceanLogo
+                isDark={false}
+                size="sm"
+                showText={true}
+              />
+            </div>
+            <div className="hidden sm:block">
+              <ArtistOceanLogo
+                isDark={false}
+                size="md"
+                showText={true}
+              />
+            </div>
           </button>
         </div>
 
-        {/* Zone 2: Navigation Links */}
-        <div className="flex items-center gap-4 sm:gap-6 flex-1 justify-center max-w-4xl mx-2 sm:mx-6">
+        {/* Zone 2: Navigation Links (Desktop only, hidden on mobile) */}
+        <div className="hidden md:flex items-center gap-4 sm:gap-6 flex-1 justify-center max-w-4xl mx-2 sm:mx-6">
           <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium shrink-0">
             <button
               onClick={() => setCurrentView('landing')}
@@ -210,10 +222,10 @@ export const Navbar: React.FC = () => {
           {/* Logged Out State Actions vs Logged In State Actions */}
           {isLoggedOut ? (
             /* Logged Out State: Clean Login, Join, and Recreate & Test Options */
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 onClick={() => setActiveModal('login')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 shadow-xs px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
+                className="shrink-0 inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 shadow-xs px-2 sm:px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
               >
                 <LogIn className="h-3.5 w-3.5 text-slate-600" />
                 <span>{t('nav_login')}</span>
@@ -221,7 +233,7 @@ export const Navbar: React.FC = () => {
 
               <button
                 onClick={() => setActiveModal('onboarding')}
-                className="btn-white-text inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer hover:brightness-105"
+                className="btn-white-text shrink-0 inline-flex items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3.5 py-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer hover:brightness-105 whitespace-nowrap"
                 style={{
                   backgroundColor: '#0284c7',
                   color: '#ffffff',
@@ -232,15 +244,15 @@ export const Navbar: React.FC = () => {
                 <span className="font-bold" style={{ color: '#ffffff' }}>{t('nav_signup')}</span>
               </button>
 
-              {/* Quick Recreate & Test Dropdown */}
-              <div className="relative">
+              {/* Quick Recreate & Test Dropdown (Hidden on smallest mobile to prevent header overflow) */}
+              <div className="relative hidden sm:block">
                 <button
                   onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-2xs px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer"
                   title="Test Persona Recreation"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                  <span className="hidden sm:inline">Recreate & Test</span>
+                  <span>Recreate & Test</span>
                   <ChevronDown className="h-3 w-3 text-slate-400" />
                 </button>
 
@@ -380,22 +392,22 @@ export const Navbar: React.FC = () => {
                 </button>
               )}
 
-              {/* Logout Button in lighter theme */}
+              {/* Logout Button in lighter theme (Desktop/Tablet) */}
               <button
                 onClick={() => {
                   switchUserPersona('guest');
                   setCurrentView('landing');
                   showToast('Logged out to guest view');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 text-slate-800 shadow-xs px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 text-slate-800 shadow-xs px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
                 title="Log out to guest view"
               >
                 <LogOut className="h-3.5 w-3.5 text-rose-500" />
                 <span>{t('nav_logout')}</span>
               </button>
 
-              {/* Persona Switcher in lighter theme */}
-              <div className="relative ml-1">
+              {/* Persona Switcher on Desktop (Dropdown) */}
+              <div className="relative hidden sm:block">
                 <button
                   onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
                   className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 p-1.5 pr-2.5 text-xs font-medium text-slate-800 transition-colors shadow-2xs cursor-pointer"
@@ -584,104 +596,22 @@ export const Navbar: React.FC = () => {
                   </div>
                 )}
               </div>
+
             </div>
           )}
+
+          {/* Mobile Hamburger Button in Top Position */}
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(true)}
+            className="md:hidden flex items-center justify-center h-9 w-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-transform active:scale-95 cursor-pointer ml-1 shrink-0"
+            title="Open Navigation Menu"
+            aria-label="Open Navigation Menu"
+            aria-expanded={isMobileMenuOpen}
+          >
+            <Menu className="h-5 w-5" />
+          </button>
         </div>
-      </div>
-
-      {/* Mobile nav bar row - lighter theme across all pages and users */}
-      <div className="flex md:hidden border-t px-4 py-2 justify-around text-xs border-slate-200 bg-white/95 text-slate-600 shadow-xs">
-        <button
-          onClick={() => setCurrentView('landing')}
-          className={`flex flex-col items-center gap-1 py-1 transition-colors ${
-            currentView === 'landing' ? 'font-bold' : 'text-slate-500 hover:text-slate-800'
-          }`}
-          style={currentView === 'landing' ? { color: activePersona.mainColor } : undefined}
-        >
-          <Home className="h-4 w-4" />
-          <span>{t('nav_home')}</span>
-        </button>
-
-        <button
-          onClick={() => setCurrentView('home')}
-          className={`flex flex-col items-center gap-1 py-1 transition-colors ${
-            currentView === 'home' ? 'font-bold' : 'text-slate-500 hover:text-slate-800'
-          }`}
-          style={currentView === 'home' ? { color: activePersona.mainColor } : undefined}
-        >
-          <LayoutGrid className="h-4 w-4" />
-          <span>{t('nav_wall')}</span>
-        </button>
-
-        <button
-          onClick={() => {
-            if (isLoggedOut) {
-              showToast('Please log in or sign up to view your profile');
-              setActiveModal('login');
-              return;
-            }
-            if (currentUser?.profileId) {
-              navigateToProfile(currentUser.profileId);
-            } else if (activeProfile?.id) {
-              navigateToProfile(activeProfile.id);
-            } else if (selectedCreatorId) {
-              navigateToProfile(selectedCreatorId);
-            } else {
-              navigateToProfile('creator-ashwini');
-            }
-          }}
-          className={`flex flex-col items-center gap-1 py-1 transition-colors ${
-            isLoggedOut
-              ? 'text-slate-400 hover:text-slate-700'
-              : currentView === 'profile'
-              ? 'font-bold'
-              : 'text-slate-500 hover:text-slate-800'
-          }`}
-          style={currentView === 'profile' && !isLoggedOut ? { color: activePersona.mainColor } : undefined}
-          title={isLoggedOut ? "Please log in or sign up to view profile" : "View Profile"}
-        >
-          <User className="h-4 w-4" />
-          <span>{t('nav_profile')}</span>
-        </button>
-
-        <button
-          onClick={() => setCurrentView('discover')}
-          className={`flex flex-col items-center gap-1 py-1 transition-colors ${
-            currentView === 'discover' ? 'font-bold' : 'text-slate-500 hover:text-slate-800'
-          }`}
-          style={currentView === 'discover' ? { color: activePersona.mainColor } : undefined}
-        >
-          <Compass className="h-4 w-4" />
-          <span>{t('nav_discover')}</span>
-        </button>
-
-        {!isLoggedOut && (
-          <>
-            <button
-              onClick={() => {
-                setSelectedCircleId(null);
-                setCurrentView('circles');
-              }}
-              className={`flex flex-col items-center gap-1 py-1 transition-colors ${
-                currentView === 'circles' || currentView === 'circle-detail'
-                  ? 'font-bold'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-              style={currentView === 'circles' || currentView === 'circle-detail' ? { color: activePersona.mainColor } : undefined}
-            >
-              <Users className="h-4 w-4" />
-              <span>{t('nav_circles')}</span>
-            </button>
-
-            <button
-              onClick={() => openChatWithAdmin()}
-              className="flex flex-col items-center gap-1 py-1 text-slate-500 hover:text-slate-900 transition-colors"
-            >
-              <MessageCircle className="h-4 w-4" />
-              <span>{t('nav_chat')}</span>
-            </button>
-          </>
-        )}
       </div>
     </header>
   );

@@ -469,7 +469,7 @@ export const CirclesView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
           <div>
             <h1
-              className="fredericka-the-great-regular hero-banner-title font-fredericka text-3xl sm:text-4xl text-slate-900 tracking-wide"
+              className="fredericka-the-great-regular hero-banner-title font-fredericka text-2xl sm:text-4xl text-slate-900 tracking-wide break-words"
               style={{ fontFamily: '"Fredericka the Great", serif' }}
             >
               "{artistDisplayName}" Creative Circles

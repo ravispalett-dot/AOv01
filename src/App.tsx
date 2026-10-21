@@ -13,6 +13,7 @@ import { DiscoverView } from './components/DiscoverView';
 import { CirclesView } from './components/CirclesView';
 import { AdminPanel } from './components/AdminPanel';
 import { Footer } from './components/Footer';
+import { MobileNavDrawer } from './components/MobileNavDrawer';
 
 // Modals
 import { OnboardingModal } from './components/OnboardingModal';
@@ -28,7 +29,7 @@ import { LoginModal } from './components/LoginModal';
 import { getUserPersona } from './utils/userPersona';
 
 const AppContent: React.FC = () => {
-  const { currentView, toastMessage, currentUser, activeProfile, creators, selectedCreatorId } = useApp();
+  const { currentView, toastMessage, currentUser, activeProfile, creators, selectedCreatorId, isMobileMenuOpen, setIsMobileMenuOpen } = useApp();
   const viewingCreator = creators.find((c) => c.id === selectedCreatorId) || activeProfile;
   const isProfileView = currentView === 'profile';
   const isLandingView = currentView === 'landing';
@@ -109,6 +110,12 @@ const AppContent: React.FC = () => {
 
       {/* Footer */}
       <Footer />
+
+      {/* Mobile Top Navigation Menu Drawer (Rendered at root outside header stacking context) */}
+      <MobileNavDrawer
+        isOpen={isMobileMenuOpen}
+        onClose={() => setIsMobileMenuOpen(false)}
+      />
 
       {/* Modals & Overlays */}
       <OnboardingModal />

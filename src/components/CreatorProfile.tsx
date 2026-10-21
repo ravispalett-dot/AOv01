@@ -1197,8 +1197,8 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
         </div>
       </div>
 
-      {/* Tabs Navigation */}
-      <div className="border-b border-neutral-850 bg-neutral-950/70 backdrop-blur-sm sticky top-16 z-30">
+      {/* Tabs Navigation (Desktop only) */}
+      <div className="hidden md:block border-b border-neutral-850 bg-neutral-950/70 backdrop-blur-sm sticky top-[100px] sm:top-[104px] z-30">
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div className="flex items-center gap-2 py-3 overflow-x-auto">
             <button

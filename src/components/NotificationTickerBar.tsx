@@ -121,10 +121,13 @@ export const NotificationTickerBar: React.FC = () => {
             <span className="tabular-nums tracking-tight">{formattedDate}</span>
           </div>
 
-          {/* 2. Red "Breaking News" Badge (Reference: Red block with white text) */}
-          <div className="flex items-center px-3 sm:px-4 py-1 bg-[#ef4444] text-white font-bold uppercase tracking-wider text-[11px] sm:text-xs shrink-0 shadow-2xs gap-1.5 transition-colors">
+          {/* 2. Red "Breaking News" Badge (Responsive for mobile) */}
+          <div className="flex items-center px-2.5 sm:px-4 py-1 bg-[#ef4444] text-white font-bold uppercase tracking-wider text-[10px] sm:text-xs shrink-0 shadow-2xs gap-1 sm:gap-1.5 transition-colors">
             <span className="h-2 w-2 rounded-full bg-white animate-pulse shrink-0" />
-            <span className="font-extrabold whitespace-nowrap">Breaking News</span>
+            <span className="font-extrabold whitespace-nowrap">
+              <span className="hidden sm:inline">Breaking News</span>
+              <span className="sm:hidden">News</span>
+            </span>
           </div>
 
           {/* 3. Running Notification Text Ticker (Continuous smooth marquee) */}

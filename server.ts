@@ -13,7 +13,26 @@ const __dirname = path.dirname(__filename);
 async function startServer() {
   const app = express();
   const server = http.createServer(app);
-  const PORT = 3000;
+
+  const args = process.argv.slice(2);
+  let portArg = 3000;
+  let hostArg = '0.0.0.0';
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--port' && args[i + 1]) {
+      portArg = parseInt(args[i + 1], 10);
+      i++;
+    } else if (args[i].startsWith('--port=')) {
+      portArg = parseInt(args[i].split('=')[1], 10);
+    } else if (args[i] === '--host' && args[i + 1]) {
+      hostArg = args[i + 1];
+      i++;
+    } else if (args[i].startsWith('--host=')) {
+      hostArg = args[i].split('=')[1];
+    }
+  }
+
+  const PORT = Number(process.env.PORT) || portArg || 3000;
+  const HOST = process.env.HOST || hostArg || '0.0.0.0';
 
   app.use(express.json());
 
@@ -79,7 +98,8 @@ async function startServer() {
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        hmr: isHmrDisabled ? false : { server },
+        hmr: isHmrDisabled ? false : true,
+        watch: isHmrDisabled ? null : {},
         allowedHosts: true,
       },
       appType: 'spa',
@@ -93,9 +113,18 @@ async function startServer() {
     });
   }
 
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Artistocean server listening on http://0.0.0.0:${PORT}`);
+  server.listen(PORT, HOST, () => {
+    console.log(`Artistocean server listening on http://${HOST}:${PORT}`);
   });
+
+  const shutdown = () => {
+    server.close(() => {
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 startServer();

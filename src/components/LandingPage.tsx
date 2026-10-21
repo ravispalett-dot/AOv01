@@ -66,21 +66,21 @@ export const LandingPage: React.FC = () => {
           </div>
 
           <h1
-            className="fredericka-the-great-regular hero-banner-title font-fredericka text-5xl sm:text-7xl md:text-8xl lg:text-[7.25rem] max-w-7xl mx-auto drop-shadow-sm tracking-wide"
+            className="fredericka-the-great-regular hero-banner-title font-fredericka text-4xl sm:text-7xl md:text-8xl lg:text-[7.25rem] max-w-7xl mx-auto drop-shadow-sm tracking-wide"
             style={{
               fontFamily: '"Fredericka the Great", serif',
-              fontSize: 'clamp(3.5rem, 8vw, 7.25rem)',
-              lineHeight: 1.05,
+              fontSize: 'clamp(2.15rem, 7vw, 7.25rem)',
+              lineHeight: 1.08,
             }}
           >
             <span
-              className="block sm:whitespace-nowrap fredericka-the-great-regular"
+              className="block fredericka-the-great-regular"
               style={{ fontFamily: '"Fredericka the Great", serif' }}
             >
               Your Creative Identity
             </span>
             <span
-              className="block sm:whitespace-nowrap fredericka-the-great-regular bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent"
+              className="block fredericka-the-great-regular bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent"
               style={{ fontFamily: '"Fredericka the Great", serif' }}
             >
               All in One Ocean.
