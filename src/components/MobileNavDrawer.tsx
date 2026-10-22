@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   X,
@@ -61,9 +61,15 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
     getRegionalCirclesForCreator,
   } = useApp();
 
-  const [isProfileTabsExpanded, setIsProfileTabsExpanded] = useState(true);
+  const [isProfileTabsExpanded, setIsProfileTabsExpanded] = useState(false);
   const [isTestPersonasExpanded, setIsTestPersonasExpanded] = useState(false);
   const [isAllDisciplinesExpanded, setIsAllDisciplinesExpanded] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setIsProfileTabsExpanded(false);
+    }
+  }, [isOpen]);
 
   const isLoggedOut = !currentUser;
   const activePersona = getUserPersona(activeProfile?.userType || (currentUser ? 'Art Explorer' : null));
