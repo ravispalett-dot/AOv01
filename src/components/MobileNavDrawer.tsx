@@ -7,7 +7,6 @@ import {
   User,
   Compass,
   Users,
-  MessageCircle,
   ShieldAlert,
   LogOut,
   LogIn,
@@ -25,6 +24,8 @@ import {
   CalendarDays,
   FileText,
   ShieldCheck,
+  School,
+  Music,
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { getUserPersona } from '../utils/userPersona';
@@ -46,7 +47,6 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
     setIsAdmin,
     setActiveModal,
     navigateToProfile,
-    openChatWithAdmin,
     showToast,
     setSelectedCircleId,
     deleteAllUserData,
@@ -75,6 +75,8 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   const activePersona = getUserPersona(activeProfile?.userType || (currentUser ? 'Art Explorer' : null));
 
   const profileCreator = activeProfile || creators.find((c) => c.id === currentUser?.profileId) || creators[0];
+  const isBandProfile =
+    profileCreator?.profileType === 'Music Band / Ensemble' || Boolean(profileCreator?.bandDetails);
   const isExplorer = (profileCreator?.userType) === 'Art Explorer';
   const isStudent = (profileCreator?.userType) === 'Art Student';
   const isArtist =
@@ -276,8 +278,8 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                   className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg text-white shadow-2xs transition-all active:scale-95"
                   style={{ backgroundColor: activePersona.mainColor }}
                 >
-                  <User className="h-3.5 w-3.5" />
-                  <span>My Details</span>
+                  {isBandProfile ? <Music className="h-3.5 w-3.5" /> : <User className="h-3.5 w-3.5" />}
+                  <span>{isBandProfile ? 'Band Profile' : 'My Details'}</span>
                 </button>
 
                 <button
@@ -336,25 +338,14 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
 
           {/* Quick Creative Action Buttons */}
           {currentUser && (
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveModal('create-post');
-                  onClose();
-                }}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xs active:scale-95 cursor-pointer"
-              >
-                <PlusCircle className="h-3.5 w-3.5 text-cyan-400" />
-                <span>+ Wall Post</span>
-              </button>
+            <div>
               <button
                 type="button"
                 onClick={() => {
                   setActiveModal('create-creation');
                   onClose();
                 }}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 shadow-xs active:scale-95 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 shadow-xs active:scale-95 cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                 <span>+ Creation</span>
@@ -400,6 +391,24 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
               <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
             </button>
 
+            {(isLoggedOut || !isBandProfile) && (
+              <button
+                type="button"
+                onClick={() => handleNavigate('academia')}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                  currentView === 'academia'
+                    ? 'bg-slate-100 text-sky-800 font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <School className="h-4 w-4 text-sky-600" />
+                  <span>Academia (Schools & Institutes)</span>
+                </div>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+              </button>
+            )}
+
             {/* My Profile with Full Suite of Profile Tabs in Main Menu */}
             <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 overflow-hidden shadow-2xs">
               {/* Profile Main Header / Accordion Header */}
@@ -427,12 +436,16 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                     className="flex h-7 w-7 items-center justify-center rounded-lg text-white shadow-2xs shrink-0"
                     style={{ backgroundColor: activePersona.mainColor }}
                   >
-                    <User className="h-4 w-4" />
+                    {isBandProfile ? <Music className="h-4 w-4" /> : <User className="h-4 w-4" />}
                   </div>
                   <div>
-                    <span className="font-bold text-xs text-slate-900 block leading-tight">My Profile</span>
+                    <span className="font-bold text-xs text-slate-900 block leading-tight">
+                      {isBandProfile ? 'Band Profile' : 'My Profile'}
+                    </span>
                     <span className="text-[10px] text-slate-500 font-normal">
-                      {isExplorer ? 'Art Explorer Hub' : isStudent ? 'Art Student Studio' : 'Artist Portfolio'} · {profileTabs.length} Tabs
+                      {isBandProfile
+                        ? 'Overview · Band Landing & Dashboard'
+                        : `${isExplorer ? 'Art Explorer Hub' : isStudent ? 'Art Student Studio' : 'Artist Portfolio'} · ${profileTabs.length} Tabs`}
                     </span>
                   </div>
                 </button>
@@ -458,62 +471,79 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
               {isProfileTabsExpanded && (
                 <div className="px-2 pb-2 pt-1 border-t border-slate-200/60 space-y-0.5 bg-white">
                   <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
-                    <span>Tabs under My Profile</span>
+                    <span>{isBandProfile ? 'Band Profile Menu' : 'Tabs under My Profile'}</span>
                     <span className="text-[9px] font-mono font-semibold text-slate-400">1-click direct link</span>
                   </div>
-                  {profileTabs.map((tab) => {
-                    const Icon = tab.icon;
-                    const isTabActive = currentView === 'profile' && activeProfileTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => {
-                          if (isLoggedOut && tab.id === 'prime') {
-                            setActiveModal('login');
+                  {isBandProfile ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigateToProfileTab('details', currentUser?.profileId || activeProfile?.id || profileCreator?.id);
+                        onClose();
+                      }}
+                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-900 shadow-2xs transition-all cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Music className="h-3.5 w-3.5 shrink-0 text-cyan-600" />
+                        <span className="truncate">Overview</span>
+                      </div>
+                      <ChevronRight className="h-3 w-3 text-slate-400" />
+                    </button>
+                  ) : (
+                    profileTabs.map((tab) => {
+                      const Icon = tab.icon;
+                      const isTabActive = currentView === 'profile' && activeProfileTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => {
+                            if (isLoggedOut && tab.id === 'prime') {
+                              setActiveModal('login');
+                              onClose();
+                              return;
+                            }
+                            navigateToProfileTab(tab.id);
                             onClose();
-                            return;
-                          }
-                          navigateToProfileTab(tab.id);
-                          onClose();
-                        }}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
-                          isTabActive
-                            ? 'bg-slate-100 text-slate-900 font-bold shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Icon
-                            className="h-3.5 w-3.5 shrink-0"
-                            style={isTabActive ? { color: activePersona.mainColor } : undefined}
-                          />
-                          <span className="truncate">{tab.label}</span>
-                        </div>
+                          }}
+                          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                            isTabActive
+                              ? 'bg-slate-100 text-slate-900 font-bold shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Icon
+                              className="h-3.5 w-3.5 shrink-0"
+                              style={isTabActive ? { color: activePersona.mainColor } : undefined}
+                            />
+                            <span className="truncate">{tab.label}</span>
+                          </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {tab.count !== undefined && (
-                            <span
-                              className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full"
-                              style={
-                                isTabActive
-                                  ? { backgroundColor: activePersona.badgeBg, color: activePersona.badgeText }
-                                  : { backgroundColor: '#f1f5f9', color: '#64748b' }
-                              }
-                            >
-                              {tab.count}
-                            </span>
-                          )}
-                          {tab.badge && (
-                            <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-                              {tab.badge}
-                            </span>
-                          )}
-                          <ChevronRight className="h-3 w-3 text-slate-300" />
-                        </div>
-                      </button>
-                    );
-                  })}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {tab.count !== undefined && (
+                              <span
+                                className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full"
+                                style={
+                                  isTabActive
+                                    ? { backgroundColor: activePersona.badgeBg, color: activePersona.badgeText }
+                                    : { backgroundColor: '#f1f5f9', color: '#64748b' }
+                                }
+                              >
+                                {tab.count}
+                              </span>
+                            )}
+                            {tab.badge && (
+                              <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                                {tab.badge}
+                              </span>
+                            )}
+                            <ChevronRight className="h-3 w-3 text-slate-300" />
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
                 </div>
               )}
             </div>
@@ -534,39 +564,26 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
               <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCircleId(null);
-                handleNavigate('circles');
-              }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                currentView === 'circles' || currentView === 'circle-detail'
-                  ? 'bg-slate-100 text-slate-900 font-bold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <Users className="h-4 w-4 text-slate-500" />
-                <span>My Regional Circles</span>
-              </div>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                openChatWithAdmin();
-                onClose();
-              }}
-              className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <MessageCircle className="h-4 w-4 text-slate-500" />
-                <span>Direct Chat & Concierge</span>
-              </div>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-            </button>
+            {(isLoggedOut || !isBandProfile) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCircleId(null);
+                  handleNavigate('circles');
+                }}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                  currentView === 'circles' || currentView === 'circle-detail'
+                    ? 'bg-slate-100 text-slate-900 font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Users className="h-4 w-4 text-slate-500" />
+                  <span>My Regional Circles</span>
+                </div>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+              </button>
+            )}
 
             {isAdmin && (
               <button
@@ -664,6 +681,25 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                   </div>
                   <span className="text-[9px] bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6] font-bold px-1.5 py-0.5 rounded">
                     Artist
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    switchUserPersona('band');
+                    onClose();
+                  }}
+                  className="flex w-full items-center justify-between p-2 rounded-xl bg-white hover:bg-cyan-50 border border-slate-200 text-left transition-colors cursor-pointer"
+                >
+                  <div>
+                    <div className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
+                      <span>🎸 Deccan Resonance</span>
+                    </div>
+                    <div className="text-[10px] text-slate-500">Music Band / Ensemble (Landing & Dashboard)</div>
+                  </div>
+                  <span className="text-[9px] bg-cyan-50 text-cyan-800 border border-cyan-200 font-bold px-1.5 py-0.5 rounded">
+                    Band Profile
                   </span>
                 </button>
 

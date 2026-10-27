@@ -92,7 +92,6 @@ import {
   Music,
   Palette,
   Search,
-  MessageCircle,
   Check,
   X,
   Volume2,
@@ -193,7 +192,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     navigateToProfile,
     setSelectedCreation,
     setSelectedCircleId,
-    openChatWithCreator,
     setActiveModal,
     showToast,
     setCurrentView,
@@ -1027,64 +1025,398 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       style={{ backgroundColor: persona.pageBg }}
     >
       {/* ========================================================================= */}
-      {/* DEDICATED FOLLOWING ARTISTS PAGE HEADER (When Following snippet clicked) */}
+      {/* DESKTOP 2-COLUMN LAYOUT: LEFT SIDE PANEL (Sub-Pages) + RIGHT CONTENT AREA */}
+      {/* (Mobile continues to use the compact mobile header + MobileNavDrawer)     */}
       {/* ========================================================================= */}
-      {isFollowingPageOpen ? (
-        <header className="w-full border-b border-slate-200/90 bg-white/95 backdrop-blur-md sticky top-[100px] sm:top-[104px] z-20 shadow-xs">
-          <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 py-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              {/* Left: Back to My Profile + Breadcrumb + Identity */}
-              <div className="flex items-center gap-3 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsFollowingPageOpen(false);
-                    setActiveSecondaryTab('details');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Back to My Details</span>
-                </button>
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 py-6 sm:py-8">
+        {/* On mobile: Show current profile page header & quick return to My Details */}
+        <div className="md:hidden flex items-center justify-between p-3 mb-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src={liveCreator.avatar || creator.avatar}
+              alt={liveCreator.name || creator.name}
+              className="h-8 w-8 rounded-xl object-cover border border-slate-200 shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-slate-900 truncate leading-tight">
+                {creator.artistName || creator.name}
+              </p>
+              <p className="text-[10px] font-semibold truncate" style={{ color: persona.mainColor }}>
+                {registeredUserType}
+              </p>
+            </div>
+          </div>
 
-                <div className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+          <div className="flex items-center gap-2 shrink-0">
+            {activeSecondaryTab !== 'details' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsFollowingPageOpen(false);
+                  setActiveSecondaryTab('details');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xs active:scale-95 cursor-pointer"
+              >
+                <User className="h-3.5 w-3.5" />
+                <span>My Details</span>
+              </button>
+            )}
+            <span
+              className="text-xs font-bold px-2.5 py-1 rounded-lg border"
+              style={{
+                backgroundColor: persona.badgeBg,
+                borderColor: persona.badgeBorder,
+                color: persona.badgeText,
+              }}
+            >
+              {activeSecondaryTab === 'details'
+                ? 'My Details'
+                : activeSecondaryTab === 'artists'
+                ? 'My Showcase'
+                : activeSecondaryTab === 'circles'
+                ? 'My Circles'
+                : activeSecondaryTab === 'prime'
+                ? 'My Prime'
+                : activeSecondaryTab === 'social'
+                ? 'My Social'
+                : activeSecondaryTab === 'events'
+                ? 'My Events'
+                : activeSecondaryTab === 'tools'
+                ? 'My Tools'
+                : activeSecondaryTab === 'profile'
+                ? 'My Credentials'
+                : activeSecondaryTab === 'biography'
+                ? 'Biography'
+                : activeSecondaryTab === 'awards'
+                ? 'My Awards'
+                : activeSecondaryTab === 'following'
+                ? 'Following'
+                : activeSecondaryTab}
+            </span>
+          </div>
+        </div>
+
+        {/* Master 12-Column Grid: Side Panel (3 cols on desktop) + Main Content Area (9 cols on desktop) */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-start">
+          {/* ===================================================================== */}
+          {/* DESKTOP LEFT SIDE PANEL: All My Profile Sub-Pages                     */}
+          {/* ===================================================================== */}
+          <aside
+            aria-label="My Profile Sub-Pages Side Panel"
+            className="hidden md:block md:col-span-4 lg:col-span-3 md:sticky md:top-20 md:max-h-[calc(100vh-6rem)] md:overflow-y-auto pr-1 scrollbar-thin space-y-4"
+          >
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4 text-slate-800 transition-all">
+              {/* Compact Profile Identity Header */}
+              <div
+                className="p-3.5 rounded-xl border flex items-center gap-3"
+                style={{
+                  backgroundColor: persona.badgeBg,
+                  borderColor: persona.badgeBorder,
+                }}
+              >
+                <div className="relative shrink-0">
+                  <img
+                    src={liveCreator.avatar || creator.avatar}
+                    alt={liveCreator.name || creator.name}
+                    className="h-12 w-12 rounded-xl object-cover border-2 bg-white shadow-2xs aspect-square"
+                    style={{ borderColor: persona.mainColor }}
+                  />
+                  <img
+                    src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                    alt=""
+                    className="absolute -bottom-1.5 -right-1.5 h-5 w-5 rounded-full bg-white ring-1 ring-white object-contain shadow-xs"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-display font-bold text-sm text-slate-900 truncate leading-tight">
+                    {creator.artistName || creator.name}
+                  </p>
+                  <p
+                    className="text-[11px] font-bold truncate mt-0.5"
+                    style={{ color: persona.mainColor }}
+                  >
+                    {registeredUserType}
+                  </p>
+                  <p className="text-[10px] text-slate-500 truncate mt-0.5 flex items-center gap-1">
+                    <MapPin className="h-2.5 w-2.5 shrink-0" style={{ color: persona.mainColor }} />
+                    <span className="truncate">
+                      {[creator.locality || creator.district, creator.state].filter(Boolean).join(', ')}
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              {/* Sub-Pages Directory Header */}
+              <div className="flex items-center justify-between pt-1 pb-2 border-b border-slate-100">
+                <span className="font-display font-bold text-[11px] uppercase tracking-wider text-slate-500">
+                  My Profile Sub-Pages
+                </span>
+                <span
+                  className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border"
+                  style={{
+                    backgroundColor: persona.badgeBg,
+                    color: persona.badgeText,
+                    borderColor: persona.badgeBorder,
+                  }}
+                >
+                  {isOwnProfile ? 'Studio Hub' : 'Artist Profile'}
+                </span>
+              </div>
+
+              {/* Vertical Sub-Page Navigation Items */}
+              <nav aria-label="My Profile Navigation" className="space-y-1.5">
+                {[
+                  {
+                    id: 'details' as const,
+                    label: 'My Details',
+                    subtitle: 'Identity, Seals & Contact',
+                    icon: User,
+                  },
+                  ...(!isExplorer
+                    ? [
+                        {
+                          id: 'artists' as const,
+                          label: 'My Showcase',
+                          subtitle: 'Portfolio & Original Works',
+                          icon: isOtherDiscipline
+                            ? Sparkles
+                            : isDesignDiscipline
+                            ? Compass
+                            : isCraftDiscipline
+                            ? Hammer
+                            : isTheatreDiscipline
+                            ? Drama
+                            : isContentCreatorDiscipline
+                            ? Video
+                            : isDigitalITDiscipline
+                            ? Cpu
+                            : isCheffDiscipline
+                            ? Utensils
+                            : isMakeupDiscipline
+                            ? Sparkles
+                            : isFilmDiscipline
+                            ? Film
+                            : isDanceDiscipline
+                            ? Activity
+                            : isWritingDiscipline
+                            ? PenTool
+                            : isPhotographyDiscipline
+                            ? Camera
+                            : isVisualArtDiscipline
+                            ? Palette
+                            : Music,
+                          count: myCreations.length,
+                        },
+                      ]
+                    : []),
+                  {
+                    id: 'circles' as const,
+                    label: 'My Circles',
+                    subtitle: 'Assigned Regional Collectives',
+                    icon: Users,
+                    count: explorerCircles.length,
+                  },
+                  ...(isOwnProfile
+                    ? [
+                        {
+                          id: 'prime' as const,
+                          label: 'My Prime',
+                          subtitle: 'Membership & Privileges',
+                          icon: Crown,
+                          badge: isPrime ? 'Prime' : 'Basic',
+                        },
+                      ]
+                    : []),
+                  {
+                    id: 'social' as const,
+                    label: 'My Social',
+                    subtitle: 'AO Wall Drops & Handles',
+                    icon: MessageSquare,
+                    count: myPosts.length || posts.length,
+                  },
+                  {
+                    id: 'events' as const,
+                    label: 'My Events',
+                    subtitle: 'Exhibitions & Cultural Passes',
+                    icon: CalendarDays,
+                    count: events.length,
+                  },
+                  {
+                    id: 'tools' as const,
+                    label: 'My Tools',
+                    subtitle: 'Visiting Card & Studio Kit',
+                    icon: Sparkles,
+                  },
+                  {
+                    id: 'profile' as const,
+                    label: 'My Credentials',
+                    subtitle: 'Verified Registry Record',
+                    icon: ShieldCheck,
+                  },
+                  ...(!isExplorer
+                    ? [
+                        {
+                          id: 'biography' as const,
+                          label: 'Biography',
+                          subtitle: 'Artistic Journey & Statement',
+                          icon: FileText,
+                        },
+                      ]
+                    : []),
+                  ...(isArtProfessionalOrStudent
+                    ? [
+                        {
+                          id: 'awards' as const,
+                          label: 'My Awards',
+                          subtitle: 'Honors & Recognitions',
+                          icon: Award,
+                          count: getDefaultAwardsForCreator(liveCreator).length,
+                        },
+                      ]
+                    : []),
+                  {
+                    id: 'following' as const,
+                    label: 'Following Artists',
+                    subtitle: 'Subscribed Creators Directory',
+                    icon: UserCheck,
+                    count: followedCreators.length,
+                  },
+                ].map((tab) => {
+                  const isActive = activeSecondaryTab === tab.id;
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setIsFollowingPageOpen(tab.id === 'following');
+                        setActiveSecondaryTab(tab.id);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`group w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer select-none ${
+                        isActive
+                          ? 'text-white onboarding-white-text font-bold shadow-xs'
+                          : 'bg-slate-50/70 hover:bg-slate-100/90 text-slate-700 hover:text-slate-900 border-slate-200/80 font-semibold'
+                      }`}
+                      style={
+                        isActive
+                          ? {
+                              backgroundColor: persona.mainColor,
+                              borderColor: persona.mainColor,
+                              color: '#ffffff',
+                              boxShadow: `0 2px 8px ${persona.glow}`,
+                            }
+                          : undefined
+                      }
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                            isActive
+                              ? 'bg-white/20 text-white onboarding-white-text'
+                              : 'bg-white border border-slate-200/80 text-slate-600 group-hover:border-slate-300'
+                          }`}
+                          style={!isActive ? { color: persona.mainColor } : { color: '#ffffff' }}
+                        >
+                          <Icon className="h-4 w-4 shrink-0 stroke-[2]" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className={`text-xs truncate leading-snug ${
+                              isActive ? 'text-white onboarding-white-text font-bold' : 'text-slate-900 font-semibold'
+                            }`}
+                            style={isActive ? { color: '#ffffff' } : undefined}
+                          >
+                            {tab.label}
+                          </div>
+                          <div
+                            className={`text-[10px] truncate leading-tight ${
+                              isActive ? 'text-white/85 onboarding-white-text font-normal' : 'text-slate-500 font-normal'
+                            }`}
+                            style={isActive ? { color: 'rgba(255,255,255,0.85)' } : undefined}
+                          >
+                            {tab.subtitle}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {tab.count !== undefined && (
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold font-mono ${
+                              isActive
+                                ? 'bg-white/20 text-white onboarding-white-text'
+                                : 'bg-slate-200/80 text-slate-700'
+                            }`}
+                            style={isActive ? { color: '#ffffff' } : undefined}
+                          >
+                            {tab.count}
+                          </span>
+                        )}
+                        {tab.badge && (
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider font-mono ${
+                              isActive
+                                ? 'bg-white/20 text-white onboarding-white-text'
+                                : 'bg-amber-100 text-amber-800 border border-amber-300'
+                            }`}
+                            style={isActive ? { color: '#ffffff' } : undefined}
+                          >
+                            {tab.badge}
+                          </span>
+                        )}
+                        <ChevronRight
+                          className={`h-3.5 w-3.5 transition-transform ${
+                            isActive
+                              ? 'text-white onboarding-white-text translate-x-0.5'
+                              : 'text-slate-400 group-hover:text-slate-600'
+                          }`}
+                          style={isActive ? { color: '#ffffff' } : undefined}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Quick Summary Footer inside Side Panel */}
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                <div className="grid grid-cols-2 gap-2 text-center">
                   <button
                     type="button"
                     onClick={() => {
                       setIsFollowingPageOpen(false);
-                      setActiveSecondaryTab('details');
+                      setActiveSecondaryTab('circles');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="hover:text-slate-800 transition-colors cursor-pointer"
+                    className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-colors cursor-pointer"
                   >
-                    My Details
+                    <div className="font-mono font-bold text-xs text-slate-900">
+                      {explorerCircles.length}
+                    </div>
+                    <div className="text-[10px] text-slate-500 font-semibold">My Circles</div>
                   </button>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                  <span className="font-bold text-slate-900">Following Artists ({followedCreators.length})</span>
-                </div>
-              </div>
-
-              {/* Right: User Identity Pill & Discover Button */}
-              <div className="flex items-center gap-3 flex-wrap">
-                <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50">
-                  <img
-                    src={creator.avatar}
-                    alt={creator.name}
-                    className="h-7 w-7 rounded-full object-cover border border-slate-200"
-                  />
-                  <div className="text-left">
-                    <p className="text-xs font-bold text-slate-900 leading-tight">{creator.name}</p>
-                    <p className="text-[10px] font-semibold" style={{ color: persona.mainColor }}>
-                      {registeredUserType}
-                    </p>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsFollowingPageOpen(true);
+                      setActiveSecondaryTab('following');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-colors cursor-pointer"
+                  >
+                    <div className="font-mono font-bold text-xs text-slate-900">
+                      {followingCount}
+                    </div>
+                    <div className="text-[10px] text-slate-500 font-semibold">Following</div>
+                  </button>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setCurrentView('discover')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95"
+                  className="w-full py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer hover:opacity-95"
                   style={{
                     backgroundColor: persona.badgeBg,
                     borderColor: persona.badgeBorder,
@@ -1092,843 +1424,1265 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   }}
                 >
                   <Compass className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
-                  <span>Discover More Artists</span>
+                  <span>Explore Artists Directory</span>
                 </button>
               </div>
             </div>
-          </div>
-        </header>
-      ) : (
-        <>
-      {/* ========================================================================= */}
-      {/* SECONDARY NAVIGATION TABS (AO Art Explorer Profile)                      */}
-      {/* ========================================================================= */}
-      <nav
-        aria-label="Art Explorer Secondary Navigation"
-        className="hidden md:block w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-md py-3 sticky top-[100px] sm:top-[104px] z-20 shadow-xs"
-      >
-        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
-          <div className="flex items-center gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-slate-100/80 border border-slate-200/70 overflow-x-auto no-scrollbar scroll-smooth">
-            {[
-              {
-                id: 'details' as const,
-                label: 'My Details',
-                icon: User,
-              },
-              ...(!isExplorer
-                ? [
-                    {
-                      id: 'artists' as const,
-                      label: 'My Showcase',
-                      icon: isOtherDiscipline
-                        ? Sparkles
-                        : isDesignDiscipline
-                        ? Compass
-                        : isCraftDiscipline
-                        ? Hammer
-                        : isTheatreDiscipline
-                        ? Drama
-                        : isContentCreatorDiscipline
-                        ? Video
-                        : isDigitalITDiscipline
-                        ? Cpu
-                        : isCheffDiscipline
-                        ? Utensils
-                        : isMakeupDiscipline
-                        ? Sparkles
-                        : isFilmDiscipline
-                        ? Film
-                        : isDanceDiscipline
-                        ? Activity
-                        : isWritingDiscipline
-                        ? PenTool
-                        : isPhotographyDiscipline
-                        ? Camera
-                        : isVisualArtDiscipline
-                        ? Palette
-                        : Music,
-                      count: myCreations.length,
-                    },
-                  ]
-                : []),
-              {
-                id: 'circles' as const,
-                label: 'My Circles',
-                icon: Users,
-                count: explorerCircles.length,
-              },
-              ...(isOwnProfile
-                ? [
-                    {
-                      id: 'prime' as const,
-                      label: 'My Prime',
-                      icon: Crown,
-                      badge: isPrime ? 'Prime' : undefined,
-                    },
-                  ]
-                : []),
-              {
-                id: 'social' as const,
-                label: 'My Social',
-                icon: MessageSquare,
-                count: myPosts.length || posts.length,
-              },
-              {
-                id: 'events' as const,
-                label: 'My Events',
-                icon: CalendarDays,
-                count: events.length,
-              },
-              {
-                id: 'tools' as const,
-                label: 'My Tools',
-                icon: Sparkles,
-              },
-              {
-                id: 'profile' as const,
-                label: 'My Credentials',
-                icon: ShieldCheck,
-              },
-              ...(!isExplorer
-                ? [
-                    {
-                      id: 'biography' as const,
-                      label: 'Biography',
-                      icon: FileText,
-                    },
-                  ]
-                : []),
-              ...(isArtProfessionalOrStudent
-                ? [
-                    {
-                      id: 'awards' as const,
-                      label: 'My Awards',
-                      icon: Award,
-                      count: getDefaultAwardsForCreator(liveCreator).length,
-                    },
-                  ]
-                : []),
-            ].map((tab) => {
-              const isActive = activeSecondaryTab === tab.id;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveSecondaryTab(tab.id)}
-                  className={`group relative flex-1 min-w-[125px] md:min-w-0 py-2.5 px-3 sm:px-4 rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer select-none whitespace-nowrap ${
-                    isActive
-                      ? 'bg-white text-slate-900 shadow-sm border border-slate-200/90 font-bold scale-[1.01]'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/70 font-medium'
-                  }`}
-                >
-                  <Icon
-                    className="h-4 w-4 shrink-0 transition-colors duration-200 stroke-[2]"
-                    style={isActive ? { color: persona.mainColor } : undefined}
-                  />
-                  <span className="truncate">{tab.label}</span>
-                  {tab.count !== undefined && (
-                    <span
-                      className="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono transition-colors"
-                      style={
-                        isActive
-                          ? { backgroundColor: persona.badgeBg, color: persona.badgeText }
-                          : undefined
-                      }
-                    >
-                      {tab.count}
-                    </span>
-                  )}
-                  {tab.badge && (
-                    <span
-                      className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider font-mono transition-colors ${
-                        isActive
-                          ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                          : 'bg-slate-200 text-slate-600'
-                      }`}
-                    >
-                      {tab.badge}
-                    </span>
-                  )}
-                  {isActive && (
-                    <span
-                      className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full"
-                      style={{ backgroundColor: persona.mainColor }}
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </nav>
-        </>
-      )}
+          </aside>
 
-      {/* ========================================================================= */}
-      {/* DYNAMIC CONTENT AREA (Loads Selected Tab Page - Full Browser Responsive) */}
-      {/* ========================================================================= */}
-      <div className="block w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 py-6 sm:py-8">
-        {/* On mobile: Show current profile page header & quick return to My Details */}
-        {!isFollowingPageOpen && (
-          <div className="md:hidden flex items-center justify-between p-3 mb-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <img
-                src={liveCreator.avatar || creator.avatar}
-                alt={liveCreator.name || creator.name}
-                className="h-8 w-8 rounded-xl object-cover border border-slate-200 shrink-0"
-              />
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-900 truncate leading-tight">
-                  {creator.artistName || creator.name}
-                </p>
-                <p className="text-[10px] font-semibold truncate" style={{ color: persona.mainColor }}>
-                  {registeredUserType}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              {activeSecondaryTab !== 'details' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSecondaryTab('details');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xs active:scale-95 cursor-pointer"
-                >
-                  <User className="h-3.5 w-3.5" />
-                  <span>My Details</span>
-                </button>
-              )}
-              <span
-                className="text-xs font-bold px-2.5 py-1 rounded-lg border"
-                style={{
-                  backgroundColor: persona.badgeBg,
-                  borderColor: persona.badgeBorder,
-                  color: persona.badgeText,
-                }}
-              >
-                {activeSecondaryTab === 'details'
-                  ? 'My Details'
-                  : activeSecondaryTab === 'artists'
-                  ? 'My Showcase'
-                  : activeSecondaryTab === 'circles'
-                  ? 'My Circles'
-                  : activeSecondaryTab === 'prime'
-                  ? 'My Prime'
-                  : activeSecondaryTab === 'social'
-                  ? 'My Social'
-                  : activeSecondaryTab === 'events'
-                  ? 'My Events'
-                  : activeSecondaryTab === 'tools'
-                  ? 'My Tools'
-                  : activeSecondaryTab === 'profile'
-                  ? 'My Credentials'
-                  : activeSecondaryTab === 'biography'
-                  ? 'Biography'
-                  : activeSecondaryTab === 'awards'
-                  ? 'My Awards'
-                  : activeSecondaryTab}
-              </span>
-            </div>
-          </div>
-        )}
-        <div className="transition-all duration-300 ease-in-out">
+          {/* ===================================================================== */}
+          {/* LARGE MAIN CONTENT AREA (Beside Side Panel on Desktop)                */}
+          {/* ===================================================================== */}
+          <main className="col-span-1 md:col-span-8 lg:col-span-9 min-w-0 transition-all duration-300 ease-in-out">
           {/* ========================================================================= */}
-          {/* TAB 0: MY DETAILS PAGE (Content Moved from Top Card of My Profile)        */}
+          {/* TAB 0: MY DETAILS PAGE (Standard Structured Profile Presentation)         */}
           {/* ========================================================================= */}
           {activeSecondaryTab === 'details' && (
             <div id="my-details-page-section" className="space-y-6 animate-in fade-in duration-300">
-              <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/60">
-                {/* Ocean Reflection Background Image Container with Live Animated Waves */}
-                <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-                  <img
-                    src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2000&q=80"
-                    alt="Ocean reflection surface"
-                    className="h-full w-full object-cover object-center scale-105 opacity-20 mix-blend-multiply transition-opacity duration-300"
-                  />
-
-                  {/* Real Fluid Animated Waves Canvas */}
-                  <OceanWavesCanvas />
-
-                  {/* Depth Scrims for text contrast and seamless fade into background */}
+              {/* 1. EXECUTIVE IDENTITY HERO BANNER */}
+              <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-sm">
+                {/* Backdrop with ambient canvas wave and subtle persona gradient */}
+                <div className="relative h-32 sm:h-36 md:h-40 w-full overflow-hidden bg-slate-100">
                   <div
-                    className="absolute inset-0 transition-colors duration-300"
+                    className="absolute inset-0"
                     style={{
-                      background:
-                        'linear-gradient(to bottom, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.8) 60%, #ffffff 100%)',
+                      background: `linear-gradient(135deg, ${persona.badgeBg} 0%, #ffffff 50%, ${persona.lightBg} 100%)`,
                     }}
                   />
+                  <div className="absolute inset-0 opacity-25 mix-blend-multiply pointer-events-none">
+                    <OceanWavesCanvas />
+                  </div>
                   <div
-                    className="absolute inset-0 transition-colors duration-300"
-                    style={{
-                      background:
-                        'radial-gradient(ellipse at center, rgba(14, 165, 233, 0.14), transparent, rgba(255, 255, 255, 0.95))',
-                    }}
+                    className="absolute top-0 right-0 w-80 h-80 rounded-full blur-3xl pointer-events-none"
+                    style={{ backgroundColor: persona.glow }}
                   />
+
+                  {/* Header Top-Right Action Controls */}
+                  <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-10 flex items-center gap-2">
+                    {canEditCard1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isEditingCard1) {
+                            setIsEditingCard1(false);
+                          } else {
+                            handleStartEditCard1();
+                          }
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer select-none active:scale-95 ${
+                          isEditingCard1
+                            ? 'bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100'
+                            : 'bg-white/95 hover:bg-white text-slate-900 border border-slate-200/90 hover:border-slate-300'
+                        }`}
+                        title={isEditingCard1 ? 'Close profile editor' : 'Edit profile information & photo'}
+                      >
+                        {isEditingCard1 ? (
+                          <>
+                            <X className="h-3.5 w-3.5" />
+                            <span>Close Editor</span>
+                          </>
+                        ) : (
+                          <>
+                            <Edit3 className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
+                            <span>Edit Profile</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={copyProfileLink}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/95 hover:bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 shadow-xs transition-all cursor-pointer select-none active:scale-95"
+                      title="Share profile link"
+                    >
+                      <Share2 className="h-3.5 w-3.5 text-slate-500" />
+                      <span className="hidden sm:inline">Share</span>
+                    </button>
+
+                    {!isOwnProfile && (
+                      <>
+                        {isArtProfessionalOrStudent && (
+                          <button
+                            type="button"
+                            onClick={() => toggleFollow(creator.id)}
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer ${
+                              isFollowing(creator.id)
+                                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
+                                : 'text-white hover:opacity-95'
+                            }`}
+                            style={!isFollowing(creator.id) ? { backgroundColor: persona.mainColor } : undefined}
+                          >
+                            <UserPlus className="h-3.5 w-3.5" />
+                            <span>{isFollowing(creator.id) ? 'Following' : 'Follow'}</span>
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
 
-                {/* Ambient background glow styled with user's Color Persona */}
-                <div
-                  className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] rounded-full blur-[130px] pointer-events-none z-0"
-                  style={{ backgroundColor: persona.glow }}
-                />
+                {/* Profile Identity Body */}
+                <div className="relative px-5 sm:px-7 pb-6 pt-0">
+                  <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 -mt-12 sm:-mt-14 mb-4">
+                    {/* Left: Avatar + Primary Identity */}
+                    <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-5 text-center sm:text-left">
+                      {/* Avatar with Badges & Edit Hover */}
+                      <div className="relative shrink-0 group/avatar">
+                        <img
+                          src={liveCreator.avatar || creator.avatar}
+                          alt={liveCreator.name || creator.name}
+                          className="h-24 w-24 sm:h-28 sm:w-28 md:h-32 md:w-32 rounded-3xl object-cover ring-4 ring-white shadow-md border border-slate-200/90 bg-white"
+                        />
+                        {canEditCard1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleStartEditCard1();
+                              const el = document.getElementById('details-inline-editor');
+                              if (el) el.scrollIntoView({ behavior: 'smooth' });
+                            }}
+                            className="absolute inset-0 rounded-3xl bg-slate-950/40 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[11px] font-bold cursor-pointer"
+                            title="Update profile picture"
+                          >
+                            <Camera className="h-5 w-5 mb-0.5" />
+                            <span>Change</span>
+                          </button>
+                        )}
 
-                {/* Unified Profile Card with Persona Color Accent */}
-                <div
-                  className="relative z-10 bg-white/90 backdrop-blur-md p-4 sm:p-8 lg:p-9"
-                  style={{ borderTop: `3.5px solid ${persona.mainColor}` }}
-                >
-                  <div className="w-full flex flex-col justify-between space-y-6">
-                    <div className="space-y-4">
-                      {/* 1. Header Identity & Portrait Row + Right Column (Edit Profile & Seals Rectangle Box) */}
-                      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
-                        {/* Left Column: Portrait + Identity Information */}
-                        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-6 flex-1 min-w-0">
-                          {/* Onboarding Page 1: 1:1 Cropped Profile Portrait with Badges */}
-                          <div className="relative shrink-0 mx-auto sm:mx-0">
-                            <div className="relative group/avatar">
-                              <img
-                                src={liveCreator.avatar || creator.avatar}
-                                alt={liveCreator.name || creator.name}
-                                className="h-32 w-32 sm:h-36 sm:w-36 md:h-40 md:w-40 aspect-square rounded-3xl object-cover ring-4 ring-white shadow-xl shadow-slate-300/50 border border-slate-200/80"
-                              />
-                              {canEditCard1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    handleStartEditCard1();
-                                    setTimeout(() => {
-                                      const el = document.getElementById('my-profile-edit-section');
-                                      if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                    }, 100);
-                                  }}
-                                  className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/80 hover:bg-slate-950 text-white shadow-md border-2 border-white transition-all hover:scale-110 active:scale-95 cursor-pointer z-10"
-                                  title="Change / Update Profile Photo"
-                                >
-                                  <Camera className="h-4 w-4" />
-                                </button>
-                              )}
-                              {/* Visual Seal Emblem on Avatar: dynamically switches between Basic Logo and Prime Seal */}
-                              <div
-                                className="absolute -bottom-2.5 -right-2.5 drop-shadow-xl cursor-pointer transition-transform hover:scale-110 active:scale-95 z-10"
-                                onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                                title={
-                                  isPrime
-                                    ? `${registeredUserType} Prime Seal Active · Click to inspect official credential`
-                                    : `${registeredUserType} Basic Seal Active · Click to inspect official credential`
-                                }
-                              >
-                                <img
-                                  src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
-                                  alt={isPrime ? `${registeredUserType} Prime Seal` : `${registeredUserType} Basic Seal`}
-                                  className="h-11 w-11 sm:h-13 sm:w-13 object-contain rounded-full bg-white ring-2 ring-white drop-shadow-md select-none"
-                                />
-                                {isPrime && (
-                                  <span className="absolute -bottom-0.5 -right-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[10px] font-black shadow-xs ring-1 ring-white">
-                                    ★
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
+                        {/* Seal Emblem badge on avatar */}
+                        <div
+                          className="absolute -bottom-2 -right-2 drop-shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-10"
+                          onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                          title={
+                            isPrime
+                              ? `${registeredUserType} Prime Seal Active · Click to inspect official credential`
+                              : `${registeredUserType} Basic Seal Active · Click to inspect official credential`
+                          }
+                        >
+                          <img
+                            src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                            alt={isPrime ? `${registeredUserType} Prime Seal` : `${registeredUserType} Basic Seal`}
+                            className="h-10 w-10 sm:h-11 sm:w-11 object-contain rounded-full bg-white ring-2 ring-white drop-shadow-sm select-none"
+                          />
+                          {isPrime && (
+                            <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[9px] font-black shadow-xs ring-1 ring-white">
+                              ★
+                            </span>
+                          )}
+                        </div>
+                      </div>
 
-                          <div className="min-w-0 flex-1 text-center sm:text-left space-y-1.5">
-                            {/* Moniker & Full Name */}
-                            <div className="pt-1">
-                              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:gap-3">
-                                <h1
-                                  className="fredericka-the-great-regular hero-banner-title font-fredericka text-2xl sm:text-3xl lg:text-4xl text-slate-900 leading-snug tracking-wide"
-                                  style={{
-                                    fontFamily: '"Fredericka the Great", serif',
-                                    fontSize: 'clamp(1.5rem, 2.65vw, 2.25rem)',
-                                  }}
-                                >
-                                  <span
-                                    className="text-slate-900 inline-block drop-shadow-xs"
-                                    style={{ fontFamily: '"Fredericka the Great", serif' }}
-                                  >
-                                    {creator.artistName || creator.name}
-                                  </span>
-                                </h1>
-
-                                {/* Prominent Designation Tag with Persona Icon & Color */}
-                                <span
-                                  className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-base sm:text-lg font-black shadow-2xs tracking-wide transition-all border"
-                                  style={{
-                                    backgroundColor: persona.badgeBg,
-                                    color: persona.badgeText,
-                                    borderColor: persona.badgeBorder,
-                                  }}
-                                >
-                                  {isStudent && <GraduationCap className="h-5 w-5" style={{ color: persona.mainColor }} />}
-                                  {isArtist && <Palette className="h-5 w-5" style={{ color: persona.mainColor }} />}
-                                  {isExplorer && <Compass className="h-5 w-5" style={{ color: persona.mainColor }} />}
-                                  <span>{registeredUserType}</span>
-                                </span>
-
-                                {/* Unique & Permanent 8-Character Artist Ocean ID for Professional Artists */}
-                                {isArtist && (
-                                  <div
-                                    onClick={() => {
-                                      if (navigator.clipboard) {
-                                        navigator.clipboard.writeText(artistOceanId);
-                                        showToast(`📋 Copied Artist Ocean ID: ${artistOceanId}`);
-                                      }
-                                    }}
-                                    className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 text-white shadow-2xs border border-slate-700 select-none cursor-pointer group/aoid transition-all hover:scale-105 active:scale-95"
-                                    title="Permanent 8-Character Artist Ocean ID for Professional Artists (Click to copy)"
-                                  >
-                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#00A3FF] text-[10px] font-black text-slate-950 font-['Montserrat']">
-                                      AO
-                                    </span>
-                                    <div className="flex items-center gap-1.5">
-                                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-['Roboto_Condensed']">
-                                        Artist Ocean ID:
-                                      </span>
-                                      <span className="font-mono font-black text-xs sm:text-sm tracking-wider text-[#00E5C8]">
-                                        {artistOceanId}
-                                      </span>
-                                    </div>
-                                    <Copy className="h-3 w-3 text-slate-400 group-hover/aoid:text-white transition-colors ml-0.5" />
-                                  </div>
-                                )}
-
-                                {/* Beautiful Followers Counter Snippet (For Art Professional & Art Student) */}
-                                {isArtProfessionalOrStudent && (
-                                  <div
-                                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl border bg-white/95 shadow-2xs hover:shadow-xs transition-all border-slate-200/90 group/counter select-none"
-                                    style={{
-                                      background: `linear-gradient(135deg, #ffffff 65%, ${persona.lightBg})`,
-                                      borderColor: persona.border,
-                                    }}
-                                    title={`${followersCount.toLocaleString()} community followers on Artistocean`}
-                                  >
-                                    <div
-                                      className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-xl text-white shadow-2xs shrink-0 transition-transform group-hover/counter:scale-110"
-                                      style={{ backgroundColor: persona.mainColor }}
-                                    >
-                                      <Users className="h-3 w-3 sm:h-3.5 sm:w-3.5 stroke-[2.5]" />
-                                    </div>
-                                    <div className="flex flex-col text-left leading-none">
-                                      <div className="flex items-baseline gap-1">
-                                        <span className="font-mono font-black text-sm sm:text-base text-slate-900 tracking-tight">
-                                          {followersCount.toLocaleString()}
-                                        </span>
-                                        <span className="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider">
-                                          Followers
-                                        </span>
-                                      </div>
-                                      <span className="text-[9px] font-medium text-slate-400 mt-0.5">
-                                        Audience
-                                      </span>
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* Beautiful Following Artist Count Snippet (Clickable -> Opens Dedicated Following Artists Page) */}
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setIsFollowingPageOpen(true);
-                                    setActiveSecondaryTab('following');
-                                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                                  }}
-                                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl border border-slate-200/90 bg-white/95 shadow-2xs hover:shadow-md hover:scale-[1.02] active:scale-95 transition-all group/following select-none cursor-pointer text-left"
-                                  style={{
-                                    background: `linear-gradient(135deg, #ffffff 65%, ${persona.lightBg})`,
-                                    borderColor: persona.border,
-                                  }}
-                                  title={`Click to open page of all ${followingCount.toLocaleString()} followed artists on Artistocean`}
-                                >
-                                  <div
-                                    className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-xl text-white shadow-2xs shrink-0 transition-transform group-hover/following:scale-110"
-                                    style={{ backgroundColor: persona.mainColor }}
-                                  >
-                                    <UserCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5 stroke-[2.5]" />
-                                  </div>
-                                  <div className="flex flex-col text-left leading-none">
-                                    <div className="flex items-baseline gap-1">
-                                      <span className="font-mono font-black text-sm sm:text-base text-slate-900 tracking-tight">
-                                        {followingCount.toLocaleString()}
-                                      </span>
-                                      <span className="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider group-hover/following:underline">
-                                        Following
-                                      </span>
-                                    </div>
-                                    <span
-                                      className="text-[9px] font-bold mt-0.5 flex items-center gap-0.5"
-                                      style={{ color: persona.mainColor }}
-                                    >
-                                      <span>Artists · View All</span>
-                                      <ChevronRight className="h-2.5 w-2.5" />
-                                    </span>
-                                  </div>
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Simple Display of Art Disciplines (Real-time for All Users) */}
-                            {currentDisciplines.length > 0 && (
-                              <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-1.5 text-xs">
-                                <span className="text-[11px] font-bold text-slate-500 tracking-wide uppercase">
-                                  {currentDisciplines.length === 1 ? 'Art Discipline:' : 'Art Disciplines:'}
-                                </span>
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  {currentDisciplines.map((discipline) => (
-                                    <span
-                                      key={discipline}
-                                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border shadow-2xs select-none"
-                                      style={{
-                                        backgroundColor: persona.badgeBg,
-                                        color: persona.badgeText,
-                                        borderColor: persona.badgeBorder,
-                                      }}
-                                    >
-                                      {discipline === 'Music' ? (
-                                        <Music className="h-3 w-3 shrink-0" style={{ color: persona.mainColor }} />
-                                      ) : discipline === 'Photography' || discipline === 'Film' ? (
-                                        <Camera className="h-3 w-3 shrink-0" style={{ color: persona.mainColor }} />
-                                      ) : discipline === 'Writing' ? (
-                                        <BookOpen className="h-3 w-3 shrink-0" style={{ color: persona.mainColor }} />
-                                      ) : (
-                                        <Palette className="h-3 w-3 shrink-0" style={{ color: persona.mainColor }} />
-                                      )}
-                                      <span>{discipline}</span>
-                                    </span>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Location & Membership Metadata */}
-                            <div className="pt-0.5 flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-xs text-slate-600">
-                              <span className="flex items-center gap-1.5 font-medium text-slate-700">
-                                <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: persona.mainColor }} />
-                                <span>
-                                  {[creator.locality, creator.district, creator.state, creator.country]
-                                    .filter(Boolean)
-                                    .join(', ')}
-                                </span>
-                              </span>
-                              {isStudent && (
-                                <>
-                                  <span aria-hidden="true" className="text-slate-300">·</span>
-                                  <span className="flex items-center gap-1.5 font-medium text-slate-700">
-                                    <School className="h-3.5 w-3.5 shrink-0" style={{ color: persona.mainColor }} />
-                                    <span>Chitrakala Parishath · BFA Apprentice</span>
-                                  </span>
-                                </>
-                              )}
-                              {isArtist && (
-                                <>
-                                  <span aria-hidden="true" className="text-slate-300">·</span>
-                                  <span className="flex items-center gap-1.5 font-medium text-slate-700">
-                                    <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: persona.mainColor }} />
-                                    <span>{creator.artStyle || 'Kannada Folk / Fusion'} · {creator.experienceYears || 8}+ Years</span>
-                                  </span>
-                                </>
-                              )}
-                              <span aria-hidden="true" className="text-slate-300">·</span>
-                              <span className="flex items-center gap-1.5 text-slate-500">
-                                <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                                <span>
-                                  {isStudent
-                                    ? `Apprentice since ${creator.joinedAt || '2024'}`
-                                    : isArtist
-                                    ? `Master Practitioner since ${creator.joinedAt || '2024'}`
-                                    : `Patron since ${creator.joinedAt || '2024'}`}
-                                </span>
-                              </span>
-                            </div>
-
-                            {/* Bio */}
-                            <p
-                              className="pt-0.5 text-xs text-slate-600 line-clamp-2 leading-relaxed italic border-l-2 pl-2.5 my-1 text-left sm:text-left"
-                              style={{ borderColor: persona.mainColor }}
-                            >
-                              "{creator.bio ||
-                                'Art enthusiast, gallery patron & heritage collector exploring contemporary Indian visual arts, acoustic folk rhythms, and local stagecraft.'}"
-                            </p>
-
-                            {/* Biography Quick Action Button */}
-                            <div className="pt-1.5 flex items-center justify-center sm:justify-start">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveSecondaryTab(!isExplorer ? 'biography' : 'profile');
-                                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                                }}
-                                className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-2xs transition-all active:scale-[0.98] cursor-pointer hover:opacity-95"
-                                style={{
-                                  backgroundColor: persona.badgeBg,
-                                  borderColor: persona.badgeBorder,
-                                  color: persona.badgeText,
-                                }}
-                                title="View Artist Biography"
-                              >
-                                <FileText className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
-                                <span>Biography</span>
-                              </button>
-                            </div>
-                          </div>
+                      {/* Name & Primary Role */}
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                          <h1 className="font-display font-extrabold text-xl sm:text-2xl md:text-3xl text-slate-900 tracking-tight leading-tight">
+                            {creator.artistName || creator.name}
+                          </h1>
+                          <span
+                            className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold border shadow-2xs"
+                            style={{
+                              backgroundColor: persona.badgeBg,
+                              color: persona.badgeText,
+                              borderColor: persona.badgeBorder,
+                            }}
+                          >
+                            {isStudent && <GraduationCap className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />}
+                            {isArtist && <Palette className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />}
+                            {isExplorer && <Compass className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />}
+                            <span>{registeredUserType}</span>
+                          </span>
                         </div>
 
-                        {/* Right Column: Edit Profile Action & Rectangle Box with Both Seals */}
-                        <div className="shrink-0 flex flex-col items-center lg:items-end gap-3 self-center lg:self-start w-full sm:w-auto">
-                          {/* Edit Profile Action */}
-                          {canEditCard1 && (
-                            <div className="flex items-center justify-center lg:justify-end w-full">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  handleStartEditCard1();
-                                  setTimeout(() => {
-                                    const el = document.getElementById('my-profile-edit-section');
-                                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                  }, 100);
-                                }}
-                                className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-xl border shadow-2xs transition-all cursor-pointer active:scale-95 hover:opacity-90"
-                                style={{
-                                  backgroundColor: persona.badgeBg,
-                                  color: persona.badgeText,
-                                  borderColor: persona.badgeBorder,
-                                }}
-                                title="Edit Profile Information"
-                              >
-                                <Edit3 className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
-                                <span>Edit Profile</span>
-                              </button>
-                            </div>
-                          )}
+                        {creator.artistName && creator.artistName !== creator.name && (
+                          <p className="text-xs text-slate-500 font-medium">
+                            Legal Name: <span className="text-slate-700 font-semibold">{creator.name}</span>
+                          </p>
+                        )}
 
-                          {/* Rectangle Box with Both Logos (Changes dynamically to Prime Seal upon upgrade) */}
-                          <div className={`w-full sm:w-auto rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between sm:justify-start gap-4 sm:gap-5 md:gap-6 transition-all duration-300 ${
-                            isPrime
-                              ? 'bg-gradient-to-r from-amber-50/90 via-amber-100/50 to-amber-50/90 border-2 border-amber-300/90 shadow-md shadow-amber-200/50'
-                              : 'bg-slate-100/90 border border-slate-200/90'
-                          }`}>
-                            {/* Both Logos in exact original JPG format */}
-                            <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                              <div
-                                onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                                className="cursor-pointer transition-transform hover:scale-105 active:scale-95 relative group"
-                                title={isPrime ? `${registeredUserType} Prime Seal Active · Click to inspect` : `${registeredUserType} Basic Seal Active (Default Plan) · Click to inspect`}
-                              >
-                                <img
-                                  src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
-                                  alt={isPrime ? `${registeredUserType} Prime Seal` : `${registeredUserType} Basic Seal`}
-                                  className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 object-contain drop-shadow-sm select-none"
-                                />
-                                {isPrime && (
-                                  <span className="absolute -top-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-xs font-black shadow-md ring-2 ring-white">
-                                    ★
-                                  </span>
-                                )}
-                              </div>
-                              <div
-                                onClick={() => setSealInspectorModal('verified-user')}
-                                className="cursor-pointer transition-transform hover:scale-105 active:scale-95 relative group"
-                                title="Artist Ocean Verified User Badge · Click to inspect"
-                              >
-                                <img
-                                  src={getSealUrl(verifiedJpg)}
-                                  alt="Artist Ocean Verified User Badge"
-                                  className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 object-contain drop-shadow-sm select-none"
-                                />
-                                <span className="absolute -top-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white text-xs font-bold shadow-md ring-2 ring-white">
-                                  ✓
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Prime Benefits & Upgrade */}
-                            <div className="flex flex-col items-start gap-2.5 pr-1">
-                              <div className="text-left leading-tight">
-                                <span className="block text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
-                                  {isPrime ? 'Prime Active' : 'Basic Seal'}
-                                </span>
-                                <span className={`block text-xs sm:text-sm font-bold tracking-tight ${isPrime ? 'text-amber-800' : 'text-slate-600'}`}>
-                                  {isPrime ? `${registeredUserType} Prime Seal Active` : `${registeredUserType} Default Plan`}
-                                </span>
-                                {isArtist && (
-                                  <div className="pt-1 mt-0.5 border-t border-slate-200/80 w-full flex items-center justify-between gap-2 text-xs">
-                                    <span className="text-[10px] font-bold text-slate-500 font-['Roboto_Condensed'] uppercase">
-                                      AO ID:
-                                    </span>
-                                    <span className="font-mono font-black text-xs px-2 py-0.5 rounded bg-slate-900 text-[#00E5C8]">
-                                      {artistOceanId}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                              {isOwnProfile && (
-                                isPrime ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setActiveSecondaryTab('prime');
-                                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                                    }}
-                                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-black shadow-xs transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
-                                  >
-                                    <Crown className="h-3.5 w-3.5 mr-1 fill-slate-950" />
-                                    Prime Details
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setPaymentSuccess(false);
-                                      setExplorerPaymentModalOpen(true);
-                                    }}
-                                    className="inline-flex items-center justify-center px-5 py-2 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-xs sm:text-sm font-bold italic shadow-xs transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
-                                  >
-                                    Upgrade
-                                  </button>
-                                )
-                              )}
-                            </div>
-                          </div>
+                        {/* Location, Discipline & Member Duration */}
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-slate-500">
+                          <span className="inline-flex items-center gap-1 text-slate-700 font-medium">
+                            <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: persona.mainColor }} />
+                            <span>{[creator.locality, creator.district, creator.state].filter(Boolean).join(', ') || 'Bengaluru, Karnataka'}</span>
+                          </span>
+                          <span aria-hidden="true" className="text-slate-300">·</span>
+                          <span className="text-slate-600 font-medium">
+                            {liveCreator.primaryCategory || creator.primaryCategory || 'Visual Art'}
+                          </span>
+                          <span aria-hidden="true" className="text-slate-300">·</span>
+                          <span className="inline-flex items-center gap-1 text-slate-500">
+                            <Calendar className="h-3 w-3 text-slate-400 shrink-0" />
+                            <span>Member since {creator.joinedAt || '2024'}</span>
+                          </span>
                         </div>
                       </div>
                     </div>
 
-                    {/* 2. CONSOLIDATED ACTION BUTTONS BAR */}
-                    <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                      {/* WhatsApp Message Trigger */}
+                    {/* Right: Permanent AO ID (Artists) + Contact Fast Buttons */}
+                    <div className="flex flex-wrap items-center justify-center md:justify-end gap-2.5 shrink-0 pt-2 md:pt-0">
+                      {isArtist && (
+                        <div
+                          onClick={() => {
+                            if (navigator.clipboard) {
+                              navigator.clipboard.writeText(artistOceanId);
+                              showToast(`📋 Copied Artist Ocean ID: ${artistOceanId}`);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white shadow-2xs border border-slate-700 select-none cursor-pointer transition-all hover:scale-105 active:scale-95"
+                          title="Unique 8-Character Artist Ocean ID (Click to copy)"
+                        >
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                            AO ID:
+                          </span>
+                          <span className="font-mono font-black text-xs text-[#00E5C8]">
+                            {artistOceanId}
+                          </span>
+                          <Copy className="h-3 w-3 text-slate-400 hover:text-white" />
+                        </div>
+                      )}
+
+                      {/* WhatsApp Contact */}
                       <button
                         type="button"
                         onClick={handleWhatsAppClick}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all shadow-2xs active:scale-[0.98] cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer ${
                           canDirectContactWhatsApp
                             ? 'border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
-                            : 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                            : 'border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
                         }`}
                         title={
-                          isOwnProfile
-                            ? `Your WhatsApp: +91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)} (Verified)`
-                            : canDirectContactWhatsApp
-                            ? `Message on WhatsApp (+91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)})`
-                            : 'Direct WhatsApp Contact (Prime Upgrade Needed)'
+                          canDirectContactWhatsApp
+                            ? `WhatsApp: +91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)}`
+                            : 'WhatsApp Contact (Prime feature)'
                         }
                       >
-                        <WhatsAppIcon className="h-4 w-4 text-emerald-600 shrink-0" />
+                        <WhatsAppIcon className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                         <span>WhatsApp</span>
                       </button>
 
-                      {/* Phone Number Trigger */}
+                      {/* Phone Contact */}
                       <button
                         type="button"
                         onClick={handlePhoneClick}
-                        className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer"
-                        style={
-                          canViewFullPhone
-                            ? {
-                                backgroundColor: persona.badgeBg,
-                                borderColor: persona.badgeBorder,
-                                color: persona.badgeText,
-                              }
-                            : {
-                                backgroundColor: '#ffffff',
-                                borderColor: '#e2e8f0',
-                                color: '#334155',
-                              }
-                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-all active:scale-95 cursor-pointer"
                         title={
-                          isOwnProfile
-                            ? `Your Phone Number: +91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)} · Click to copy`
-                            : canViewFullPhone
-                            ? `Phone Number: +91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)} · Click to copy`
-                            : 'Phone Number (Prime Upgrade Needed)'
+                          canViewFullPhone
+                            ? `Phone: +91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)} (Click to copy)`
+                            : 'Direct phone calls (Prime feature)'
                         }
                       >
-                        <Phone className="h-3.5 w-3.5" style={{ color: canViewFullPhone ? persona.mainColor : '#94a3b8' }} />
-                        <span>Mobile</span>
-                        {explorerCopiedPhone && (
-                          <Check className="h-3 w-3 text-emerald-600" />
-                        )}
+                        <Phone className="h-3.5 w-3.5 text-slate-500" />
+                        <span>
+                          {canViewFullPhone
+                            ? `+91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)}`
+                            : '+91 ••••• •••' + explorerMobile.slice(-2)}
+                        </span>
+                        {explorerCopiedPhone && <Check className="h-3 w-3 text-emerald-600" />}
                       </button>
 
-                      {/* Social Media Icons Area */}
-                      {creatorSocials.length > 0 ? (
-                        <div className="flex items-center gap-1.5 py-0.5">
+                      {/* Social Strip */}
+                      {creatorSocials.length > 0 && (
+                        <div className="flex items-center gap-1 pl-1">
                           <SocialIconsStrip
                             creatorSocials={creatorSocials}
                             onNavigateToSocialTab={() => {
                               setActiveSecondaryTab('social');
-                              scrollToWorkspace();
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
                             }}
                           />
                         </div>
-                      ) : isOwnProfile ? (
+                      )}
+                    </div>
+                  </div>
+
+                  {/* High-Level Profile Metrics Strip */}
+                  <div className="pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                    <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+                      <div className="font-mono font-bold text-base sm:text-lg text-slate-900 tabular-nums">
+                        {followersCount.toLocaleString()}
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-500">Audience / Followers</div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsFollowingPageOpen(true);
+                        setActiveSecondaryTab('following');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="p-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-100 hover:border-slate-200 transition-all cursor-pointer group text-center"
+                      title="View all followed artists"
+                    >
+                      <div className="font-mono font-bold text-base sm:text-lg text-slate-900 group-hover:underline tabular-nums">
+                        {followingCount.toLocaleString()}
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-500 flex items-center justify-center gap-0.5">
+                        <span>Following Artists</span>
+                        <ChevronRight className="h-3 w-3 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSecondaryTab('circles');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="p-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-100 hover:border-slate-200 transition-all cursor-pointer group text-center"
+                      title="View regional circles"
+                    >
+                      <div className="font-mono font-bold text-base sm:text-lg text-slate-900 group-hover:underline tabular-nums">
+                        {explorerCircles.length}
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-500 flex items-center justify-center gap-0.5">
+                        <span>Regional Circles</span>
+                        <ChevronRight className="h-3 w-3 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                      </div>
+                    </button>
+
+                    <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+                      <div className="font-bold text-xs sm:text-sm text-slate-900 truncate">
+                        {isPrime ? 'Prime Active' : 'Basic Plan'}
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-500">Membership Tier</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. IN-PAGE PROFILE EDITOR (Revealed when user clicks 'Edit Profile') */}
+              {isEditingCard1 && (
+                <div
+                  id="details-inline-editor"
+                  className="rounded-3xl border-2 bg-white p-5 sm:p-7 shadow-md animate-in fade-in duration-200 space-y-6"
+                  style={{ borderColor: persona.mainColor }}
+                >
+                  <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+                        style={{ backgroundColor: persona.mainColor }}
+                      >
+                        <Edit3 className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <h3 className="font-display font-bold text-base sm:text-lg text-slate-900">
+                          Edit Profile Details
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          Update your public persona, contact information, disciplines, and profile photo
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingCard1(false)}
+                      className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                      title="Cancel editing"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleSaveCard1Edits} className="space-y-6">
+                    {/* A. Profile Photo Editor Section */}
+                    <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3.5">
+                          <img
+                            src={editFormData.avatar || liveCreator.avatar || creator.avatar}
+                            alt="Profile preview"
+                            className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 shadow-xs"
+                            style={{ borderColor: persona.mainColor }}
+                          />
+                          <div>
+                            <h4 className="font-bold text-sm text-slate-900">Profile Picture</h4>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Recommended 1:1 square photo (PNG, JPG, or WebP)
+                            </p>
+                            <div className="flex items-center gap-2 mt-2 flex-wrap">
+                              <button
+                                type="button"
+                                onClick={() => photoInputRef.current?.click()}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-2xs transition-all hover:opacity-90 active:scale-95 cursor-pointer"
+                                style={{ backgroundColor: persona.mainColor }}
+                              >
+                                <Upload className="h-3.5 w-3.5" />
+                                <span>Upload Photo</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleOpenCropOnCurrent}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs cursor-pointer active:scale-95"
+                              >
+                                <Crop className="h-3.5 w-3.5 text-slate-500" />
+                                <span>Adjust Crop & Zoom</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setIsCustomUrlOpen(!isCustomUrlOpen)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs cursor-pointer"
+                              >
+                                <ImageIcon className="h-3.5 w-3.5 text-slate-500" />
+                                <span>{isCustomUrlOpen ? 'Close URL Box' : 'Image URL'}</span>
+                              </button>
+                              <input
+                                ref={photoInputRef}
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp,image/jpg"
+                                onChange={handlePhotoFileChange}
+                                className="hidden"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {isCustomUrlOpen && (
+                        <div className="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
+                          <label className="text-xs font-bold text-slate-700 block">
+                            Direct Image Link (URL)
+                          </label>
+                          <div className="flex gap-2">
+                            <input
+                              type="url"
+                              placeholder="https://..."
+                              value={customUrlInput}
+                              onChange={(e) => setCustomUrlInput(e.target.value)}
+                              className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const trimmed = customUrlInput.trim();
+                                if (!trimmed) return;
+                                setEditFormData((prev) => ({ ...prev, avatar: trimmed }));
+                                setIsCustomUrlOpen(false);
+                                setCustomUrlInput('');
+                                showToast('✅ Profile photo updated from URL!');
+                              }}
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold text-white cursor-pointer"
+                              style={{ backgroundColor: persona.mainColor }}
+                            >
+                              Apply
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Presets */}
+                      <div className="pt-2 border-t border-slate-200/80">
+                        <span className="text-[11px] font-semibold text-slate-600 block mb-1.5">
+                          Or select a curated portrait preset:
+                        </span>
+                        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                          {SAMPLE_AVATAR_PRESETS.map((preset, idx) => {
+                            const isSelected = editFormData.avatar === preset.url;
+                            return (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => setEditFormData({ ...editFormData, avatar: preset.url })}
+                                className={`group relative rounded-xl overflow-hidden border-2 p-0.5 text-left transition-all cursor-pointer ${
+                                  isSelected ? 'scale-105 shadow-sm' : 'border-slate-200 hover:border-slate-300'
+                                }`}
+                                style={isSelected ? { borderColor: persona.mainColor } : undefined}
+                                title={preset.label}
+                              >
+                                <img
+                                  src={preset.url}
+                                  alt={preset.label}
+                                  className="h-10 w-full object-cover rounded-lg"
+                                />
+                                <span className="text-[9px] font-semibold text-slate-600 truncate block mt-0.5 px-0.5">
+                                  {preset.label.split(' ')[0]}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* B. Form Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">
+                          Display / Moniker Name <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={editFormData.artistName}
+                          onChange={(e) => setEditFormData({ ...editFormData, artistName: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">
+                          Legal Full Name <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={editFormData.name}
+                          onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Gender</label>
+                        <select
+                          value={editFormData.gender}
+                          onChange={(e) => setEditFormData({ ...editFormData, gender: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                        >
+                          <option value="Female">Female</option>
+                          <option value="Male">Male</option>
+                          <option value="Non-Binary">Non-Binary</option>
+                          <option value="Prefer not to say">Prefer not to say</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Email Address</label>
+                        <input
+                          type="email"
+                          value={editFormData.email}
+                          onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Mobile / WhatsApp (+91)</label>
+                        <input
+                          type="tel"
+                          maxLength={10}
+                          value={editFormData.mobileNumber}
+                          onChange={(e) =>
+                            setEditFormData({
+                              ...editFormData,
+                              mobileNumber: e.target.value.replace(/\D/g, ''),
+                            })
+                          }
+                          placeholder="9980154321"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Who is this profile for?</label>
+                        <select
+                          value={editFormData.profileType}
+                          onChange={(e) => setEditFormData({ ...editFormData, profileType: e.target.value as any })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                        >
+                          <option value="Individual">Individual</option>
+                          <option value="Music Band / Ensemble">Music Band / Ensemble</option>
+                          <option value="Collective / Troupe">Collective / Troupe</option>
+                          <option value="Art School">Art School</option>
+                          <option value="Organization">Organization</option>
+                          <option value="Institution">Institution</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">City / Locality</label>
+                        <input
+                          type="text"
+                          value={editFormData.locality}
+                          onChange={(e) => setEditFormData({ ...editFormData, locality: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">District</label>
+                        <input
+                          type="text"
+                          value={editFormData.district}
+                          onChange={(e) => setEditFormData({ ...editFormData, district: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">State</label>
+                        <input
+                          type="text"
+                          value={editFormData.state}
+                          onChange={(e) => setEditFormData({ ...editFormData, state: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Country</label>
+                        <input
+                          type="text"
+                          value={editFormData.country}
+                          onChange={(e) => setEditFormData({ ...editFormData, country: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Bio Statement */}
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1 text-xs">
+                        Short Bio / Artist Statement
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={editFormData.bio}
+                        onChange={(e) => setEditFormData({ ...editFormData, bio: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-none"
+                      />
+                    </div>
+
+                    {/* Professional Services */}
+                    <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <label className="font-bold text-slate-800">
+                          Art Professional Services (Commissions, workshops, performances)
+                        </label>
+                        <span className="font-mono text-slate-500 text-[11px]">
+                          {(editFormData.professionalServices || '').length} / 150 chars
+                        </span>
+                      </div>
+                      <textarea
+                        rows={2}
+                        maxLength={150}
+                        value={editFormData.professionalServices || ''}
+                        onChange={(e) =>
+                          setEditFormData({
+                            ...editFormData,
+                            professionalServices: e.target.value.slice(0, 150),
+                          })
+                        }
+                        placeholder="e.g. Custom Mural Commissions · Masterclasses · Indie Scoring"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-none"
+                      />
+                    </div>
+
+                    {/* C. Discipline Management for Art Explorers */}
+                    {editFormData.userType === 'Art Explorer' && (
+                      <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
+                        <div className="flex items-center justify-between text-xs">
+                          <label className="font-bold text-slate-800">
+                            Active Art Disciplines ({editFormData.categories?.length || 1} Selected)
+                          </label>
+                          <span className="text-[11px] text-slate-500">Each discipline assigns 3 regional circles</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(editFormData.categories || ['Visual Art']).map((cat) => (
+                            <span
+                              key={cat}
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold border bg-white text-slate-800 shadow-2xs"
+                            >
+                              <span>{cat}</span>
+                              {(editFormData.categories || []).length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const updated = (editFormData.categories || []).filter((c) => c !== cat);
+                                    setEditFormData({
+                                      ...editFormData,
+                                      categories: updated,
+                                      primaryCategory: updated[0] || 'Visual Art',
+                                    });
+                                  }}
+                                  className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                                  title={`Remove ${cat}`}
+                                >
+                                  ✕
+                                </button>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+
+                        {/* Add more disciplines */}
+                        <div className="pt-2 border-t border-slate-200">
+                          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                            + Click to Add More Disciplines:
+                          </span>
+                          <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                            {ALL_CULTURAL_DISCIPLINES.map((discipline) => {
+                              const isSelected = (editFormData.categories || []).includes(discipline);
+                              return (
+                                <button
+                                  key={discipline}
+                                  type="button"
+                                  disabled={isSelected}
+                                  onClick={() => {
+                                    const current = editFormData.categories || [];
+                                    if (!current.includes(discipline)) {
+                                      setEditFormData({
+                                        ...editFormData,
+                                        categories: [...current, discipline],
+                                      });
+                                    }
+                                  }}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+                                    isSelected
+                                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                      : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 cursor-pointer'
+                                  }`}
+                                >
+                                  {isSelected ? `✓ ${discipline}` : `+ ${discipline}`}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Action Bar */}
+                    <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingCard1(false)}
+                        className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-5 py-2 rounded-xl text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer hover:opacity-95 active:scale-95"
+                        style={{ backgroundColor: persona.mainColor }}
+                      >
+                        <Save className="h-4 w-4" />
+                        <span>Save Profile Changes</span>
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              {/* 3. STRUCTURED 2-COLUMN PRESENTATION CARDS */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                {/* CARD A: PERSONAL & ACCOUNT IDENTITY */}
+                <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
+                          style={{ backgroundColor: persona.mainColor }}
+                        >
+                          <User className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
+                            Personal & Account Information
+                          </h3>
+                          <p className="text-[11px] text-slate-500">
+                            Identity and primary contact registered on Artistocean
+                          </p>
+                        </div>
+                      </div>
+
+                      {canEditCard1 && (
                         <button
                           type="button"
                           onClick={() => {
-                            setActiveSecondaryTab('social');
-                            scrollToWorkspace();
+                            handleStartEditCard1();
+                            const el = document.getElementById('details-inline-editor');
+                            if (el) el.scrollIntoView({ behavior: 'smooth' });
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
-                          title="Connect your social media platforms"
+                          className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
                         >
-                          <Plus className="h-3.5 w-3.5 text-slate-500" />
-                          <span>+ Social Media</span>
+                          <Edit3 className="h-3 w-3" style={{ color: persona.mainColor }} />
+                          <span>Edit</span>
                         </button>
-                      ) : null}
+                      )}
+                    </div>
 
-                      {/* Share Button */}
-                      <button
-                        onClick={copyProfileLink}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
-                        title="Share Explorer Card"
-                      >
-                        <Share2 className="h-3.5 w-3.5 text-slate-500" />
-                        <span>Share</span>
-                      </button>
+                    <div className="divide-y divide-slate-100 text-xs">
+                      <div className="py-2.5 flex items-center justify-between">
+                        <span className="text-slate-500 font-medium">Full Legal Name</span>
+                        <span className="font-semibold text-slate-900">{creator.name}</span>
+                      </div>
 
-                      {!isOwnProfile && (
-                        <>
-                          {isArtProfessionalOrStudent && (
-                            <button
-                              type="button"
-                              onClick={() => toggleFollow(creator.id)}
-                              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold shadow-2xs transition-all active:scale-[0.98] cursor-pointer ${
-                                isFollowing(creator.id)
-                                  ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
-                                  : 'text-white hover:opacity-95'
-                              }`}
-                              style={!isFollowing(creator.id) ? { backgroundColor: persona.mainColor, borderColor: persona.mainColor } : undefined}
-                              title={isFollowing(creator.id) ? 'Unfollow Creator' : 'Follow Creator'}
-                            >
-                              <UserPlus className="h-3.5 w-3.5" />
-                              <span>{isFollowing(creator.id) ? 'Following' : 'Follow'}</span>
-                            </button>
-                          )}
+                      <div className="py-2.5 flex items-center justify-between">
+                        <span className="text-slate-500 font-medium">Display / Moniker Name</span>
+                        <span className="font-semibold text-slate-900">{creator.artistName || creator.name}</span>
+                      </div>
+
+                      <div className="py-2.5 flex items-center justify-between">
+                        <span className="text-slate-500 font-medium">Gender</span>
+                        <span className="text-slate-700">{creator.gender || 'Female'}</span>
+                      </div>
+
+                      <div className="py-2.5 flex items-center justify-between">
+                        <span className="text-slate-500 font-medium">Entity Type</span>
+                        <span className="text-slate-700">{registeredProfileType}</span>
+                      </div>
+
+                      <div className="py-2.5 flex items-center justify-between">
+                        <span className="text-slate-500 font-medium">Email Address</span>
+                        <div className="flex items-center gap-1.5 font-mono text-slate-900">
+                          <span>{registeredEmail}</span>
+                          <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                            ✓ Verified
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="py-2.5 flex items-center justify-between">
+                        <span className="text-slate-500 font-medium">Mobile / WhatsApp</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-slate-900">
+                            {canViewFullPhone
+                              ? `+91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)}`
+                              : '+91 ••••• •••' + explorerMobile.slice(-2)}
+                          </span>
                           <button
                             type="button"
-                            onClick={() => {
-                              if (isLoggedOut) {
-                                setActiveModal('login');
-                              } else {
-                                openChatWithCreator(creator.id);
-                              }
-                            }}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-2xs transition-all active:scale-[0.98] cursor-pointer hover:opacity-95"
+                            onClick={handlePhoneClick}
+                            className="p-1 rounded-md hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer"
+                            title="Copy phone"
+                          >
+                            <Copy className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>Account Security: Phone & Email OTP</span>
+                    <span className="font-semibold text-emerald-700">● Active</span>
+                  </div>
+                </div>
+
+                {/* CARD B: ARTISTIC SPECIALIZATION & PRACTICE */}
+                <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
+                          style={{ backgroundColor: persona.mainColor }}
+                        >
+                          <Palette className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
+                            Art Specialization & Disciplines
+                          </h3>
+                          <p className="text-[11px] text-slate-500">
+                            Creative practice, styles, and commissioned services
+                          </p>
+                        </div>
+                      </div>
+
+                      {isExplorer && (
+                        <button
+                          type="button"
+                          onClick={() => setAddDisciplineModalOpen(true)}
+                          className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
+                          title="Add new art discipline"
+                        >
+                          <Plus className="h-3 w-3" style={{ color: persona.mainColor }} />
+                          <span>Add</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="divide-y divide-slate-100 text-xs">
+                      <div className="py-2.5 flex items-center justify-between">
+                        <span className="text-slate-500 font-medium">Primary Discipline</span>
+                        <span
+                          className="font-bold px-2.5 py-0.5 rounded-full border text-xs"
+                          style={{
+                            backgroundColor: persona.badgeBg,
+                            color: persona.badgeText,
+                            borderColor: persona.badgeBorder,
+                          }}
+                        >
+                          {liveCreator.primaryCategory || creator.primaryCategory || 'Visual Art'}
+                        </span>
+                      </div>
+
+                      <div className="py-2.5">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-slate-500 font-medium">
+                            {currentDisciplines.length > 1 ? 'All Selected Disciplines' : 'Active Discipline'}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {currentDisciplines.length} discipline{currentDisciplines.length === 1 ? '' : 's'}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {currentDisciplines.map((cat) => (
+                            <span
+                              key={cat}
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 text-xs font-semibold shadow-2xs"
+                            >
+                              <span>{cat}</span>
+                              {isExplorer && currentDisciplines.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveDiscipline(cat)}
+                                  className="text-slate-400 hover:text-rose-600 text-[10px] ml-0.5 cursor-pointer"
+                                  title={`Remove ${cat}`}
+                                >
+                                  ✕
+                                </button>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="py-2.5 flex items-center justify-between">
+                        <span className="text-slate-500 font-medium">Creative Style / Genre</span>
+                        <span className="font-semibold text-slate-800">
+                          {creator.artStyle || 'Contemporary & Heritage Folk'}
+                        </span>
+                      </div>
+
+                      {isStudent && (
+                        <div className="py-2.5 flex items-center justify-between">
+                          <span className="text-slate-500 font-medium">Institution & Apprenticeship</span>
+                          <span className="font-semibold text-slate-800">
+                            Chitrakala Parishath · BFA Scholar
+                          </span>
+                        </div>
+                      )}
+
+                      {isArtist && (
+                        <div className="py-2.5 flex items-center justify-between">
+                          <span className="text-slate-500 font-medium">Professional Experience</span>
+                          <span className="font-semibold text-slate-800 font-mono">
+                            {creator.experienceYears || 8}+ Years
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="py-2.5">
+                        <span className="text-slate-500 font-medium block mb-1">Professional Services</span>
+                        <p className="text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs leading-relaxed">
+                          {liveCreator.professionalServices ||
+                            creator.professionalServices ||
+                            'Original studio commissions, exhibition showcases, acoustic performances, and creative advisory.'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>Inherited by Digital Visiting Card</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSecondaryTab('tools');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="font-bold hover:underline cursor-pointer"
+                      style={{ color: persona.mainColor }}
+                    >
+                      View Visiting Card →
+                    </button>
+                  </div>
+                </div>
+
+                {/* CARD C: LOCATION & CULTURAL JURISDICTION */}
+                <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
+                          style={{ backgroundColor: persona.mainColor }}
+                        >
+                          <MapPin className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
+                            Location & Regional Circles
+                          </h3>
+                          <p className="text-[11px] text-slate-500">
+                            Geographic jurisdiction and assigned cultural circles
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveSecondaryTab('circles');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
+                      >
+                        <Globe2 className="h-3 w-3" style={{ color: persona.mainColor }} />
+                        <span>View Circles</span>
+                      </button>
+                    </div>
+
+                    <div className="divide-y divide-slate-100 text-xs">
+                      <div className="py-2.5 flex items-center justify-between">
+                        <span className="text-slate-500 font-medium">City / Locality</span>
+                        <span className="font-semibold text-slate-900">{creator.locality || 'Indiranagar'}</span>
+                      </div>
+
+                      <div className="py-2.5 flex items-center justify-between">
+                        <span className="text-slate-500 font-medium">District</span>
+                        <span className="font-semibold text-slate-900">{creator.district || 'Bengaluru'}</span>
+                      </div>
+
+                      <div className="py-2.5 flex items-center justify-between">
+                        <span className="text-slate-500 font-medium">State / Province</span>
+                        <span className="font-semibold text-slate-900">{creator.state || 'Karnataka'}</span>
+                      </div>
+
+                      <div className="py-2.5 flex items-center justify-between">
+                        <span className="text-slate-500 font-medium">Country</span>
+                        <span className="font-semibold text-slate-900">{creator.country || 'India'}</span>
+                      </div>
+
+                      <div className="py-2.5">
+                        <span className="text-slate-500 font-medium block mb-1.5">Assigned Regional Tiers</span>
+                        <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+                          <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold">
+                            Pan-India
+                            <span className="block text-[9px] font-normal text-amber-700">National Guild</span>
+                          </div>
+                          <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">
+                            State Guild
+                            <span className="block text-[9px] font-normal text-emerald-700">Regional Arts</span>
+                          </div>
+                          <div
+                            className="p-2 rounded-xl border font-bold"
                             style={{
                               backgroundColor: persona.badgeBg,
                               borderColor: persona.badgeBorder,
                               color: persona.badgeText,
                             }}
                           >
-                            <MessageCircle className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
-                            <span>Message</span>
-                          </button>
-                        </>
-                      )}
+                            Hyperlocal
+                            <span className="block text-[9px] font-normal opacity-85">District Hub</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
+
+                  <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>{explorerCircles.length} Circles automatically mapped to your location</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSecondaryTab('circles');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="font-bold hover:underline cursor-pointer"
+                      style={{ color: persona.mainColor }}
+                    >
+                      Open Circles Hub →
+                    </button>
+                  </div>
+                </div>
+
+                {/* CARD D: MEMBERSHIP & OFFICIAL SEALS */}
+                <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
+                          style={{ backgroundColor: persona.mainColor }}
+                        >
+                          <ShieldCheck className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
+                            Membership & Verified Credentials
+                          </h3>
+                          <p className="text-[11px] text-slate-500">
+                            Official seals, authentication, and platform privileges
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
+                        title="Inspect official credential seals"
+                      >
+                        <Eye className="h-3 w-3" style={{ color: persona.mainColor }} />
+                        <span>Inspect</span>
+                      </button>
+                    </div>
+
+                    {/* Seal Inspection Box */}
+                    <div
+                      className={`p-4 rounded-2xl border transition-all mb-3.5 flex items-center justify-between gap-4 ${
+                        isPrime
+                          ? 'bg-gradient-to-r from-amber-50/90 via-amber-100/50 to-amber-50/90 border-amber-300 shadow-sm'
+                          : 'bg-slate-50/80 border-slate-200/90'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 shrink-0">
+                        {/* Primary Seal */}
+                        <div
+                          onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                          className="cursor-pointer transition-transform hover:scale-105 active:scale-95 relative group"
+                          title={isPrime ? 'Prime Seal Active · Click to inspect' : 'Basic Seal Active · Click to inspect'}
+                        >
+                          <img
+                            src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                            alt={isPrime ? 'Prime Seal' : 'Basic Seal'}
+                            className="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-sm select-none"
+                          />
+                          {isPrime && (
+                            <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[10px] font-black shadow-xs ring-1 ring-white">
+                              ★
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Verified User Badge */}
+                        <div
+                          onClick={() => setSealInspectorModal('verified-user')}
+                          className="cursor-pointer transition-transform hover:scale-105 active:scale-95 relative group"
+                          title="Verified User Badge · Click to inspect"
+                        >
+                          <img
+                            src={getSealUrl(verifiedJpg)}
+                            alt="Verified User Badge"
+                            className="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-sm select-none"
+                          />
+                          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px] font-bold shadow-xs ring-1 ring-white">
+                            ✓
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="font-display font-bold text-sm sm:text-base text-slate-900">
+                          {isPrime ? 'Art Explorer Prime Seal' : 'Art Explorer Basic Seal'}
+                        </div>
+                        <div className="text-xs text-slate-600 mt-0.5">
+                          {isPrime
+                            ? 'Full 1-on-1 contact & 0% booking commission active'
+                            : 'Standard community access plan with basic privileges'}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Privileges checklist */}
+                    <div className="space-y-1.5 text-xs text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                        <span>Official Artist Ocean Verified Profile Record</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                        <span>Full access to 3 assigned Regional Circles</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                        <span>Digital Visiting Card & QR Studio Pass</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between">
+                    {isOwnProfile && (
+                      isPrime ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveSecondaryTab('prime');
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-xs transition-all cursor-pointer"
+                        >
+                          <Crown className="h-3.5 w-3.5" />
+                          <span>View Prime Perks</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPaymentSuccess(false);
+                            setExplorerPaymentModalOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>Upgrade to Prime Seal (₹499)</span>
+                        </button>
+                      )
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSecondaryTab('profile');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline cursor-pointer ml-auto"
+                    >
+                      View Full Credentials Registry →
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. BIO & ARTISTIC STATEMENT SHOWCASE (Full Width Editorial Card) */}
+              <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-7 shadow-sm space-y-3.5">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
+                      style={{ backgroundColor: persona.mainColor }}
+                    >
+                      <FileText className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
+                        About & Creative Journey Statement
+                      </h3>
+                      <p className="text-[11px] text-slate-500">
+                        Personal statement, creative philosophy, and background
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveSecondaryTab(!isExplorer ? 'biography' : 'profile');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>Full Biography</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-2">
+                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed italic">
+                    "{creator.bio ||
+                      (isStudent
+                        ? 'Visual Arts apprentice and BFA scholar focusing on botanical printmaking, tempera murals, and traditional handmade bark paper techniques.'
+                        : isArtist
+                        ? 'Dedicated multi-instrumentalist and acoustic archivist blending classical sitar, tanpura, and regional Kannada folk idioms with modular soundscapes.'
+                        : 'Dedicated cultural patron, gallery collector, and acoustic enthusiast exploring contemporary Indian visual arts, acoustic folk traditions, and regional theatre craft across India.')}"
+                  </p>
                 </div>
               </div>
             </div>
@@ -2998,24 +3752,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                   </div>
                                 </div>
 
-                                {/* Direct Chat Button */}
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openChatWithCreator(artist.id);
-                                  }}
-                                  className="rounded-xl p-2.5 border transition-all shadow-2xs shrink-0 cursor-pointer active:scale-95"
-                                  style={{
-                                    backgroundColor: aPersona.badgeBg,
-                                    borderColor: aPersona.badgeBorder,
-                                    color: aPersona.mainColor,
-                                  }}
-                                  title={`Direct chat with ${artist.artistName || artist.name}`}
-                                  aria-label={`Direct chat with ${artist.artistName || artist.name}`}
-                                >
-                                  <MessageCircle className="h-4 w-4" style={{ color: aPersona.mainColor }} />
-                                </button>
                               </div>
 
                               {/* Bio Excerpt */}
@@ -3094,15 +3830,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               </button>
 
                               <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => openChatWithCreator(artist.id)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-all shadow-2xs cursor-pointer"
-                                  title="Chat"
-                                >
-                                  <MessageCircle className="h-3 w-3 text-cyan-600" />
-                                  <span>Chat</span>
-                                </button>
                                 <button
                                   type="button"
                                   onClick={() => navigateToProfile(artist.id)}
@@ -3198,14 +3925,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                     onClick={(e) => e.stopPropagation()}
                                   >
                                     <div className="inline-flex items-center gap-1.5 justify-end">
-                                      <button
-                                        type="button"
-                                        onClick={() => openChatWithCreator(artist.id)}
-                                        className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600"
-                                        title="Chat"
-                                      >
-                                        <MessageCircle className="h-3.5 w-3.5" style={{ color: aPersona.mainColor }} />
-                                      </button>
                                       <button
                                         type="button"
                                         onClick={() => toggleFollow(artist.id)}
@@ -6977,6 +7696,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               registeredUserType={registeredUserType}
             />
           )}
+          </main>
         </div>
       </div>
 

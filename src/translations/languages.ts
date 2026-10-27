@@ -21,6 +21,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   en: {
     nav_home: 'Home',
     nav_wall: 'AO Wall',
+    nav_academia: 'Academia',
     nav_discover: 'Explore Artists',
     nav_circles: 'My Circles',
     nav_profile: 'My Profile',
@@ -46,6 +47,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   kn: {
     nav_home: 'ಮುಖಪುಟ',
     nav_wall: 'ಎಒ ವಾಲ್',
+    nav_academia: 'ಅಕಾಡೆಮಿ',
     nav_discover: 'ಅನ್ವೇಷಿಸಿ',
     nav_circles: 'ನನ್ನ ವೃತ್ತಗಳು',
     nav_profile: 'ನನ್ನ ಪ್ರೊಫೈಲ್',
@@ -71,6 +73,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   hi: {
     nav_home: 'होम',
     nav_wall: 'एओ वॉल',
+    nav_academia: 'अकादमिक',
     nav_discover: 'खोजें',
     nav_circles: 'मेरी मंडलियां',
     nav_profile: 'मेरी प्रोफाइल',
@@ -96,6 +99,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   ta: {
     nav_home: 'முகப்பு',
     nav_wall: 'ஏஓ சுவர்',
+    nav_academia: 'கல்விக்கூடங்கள்',
     nav_discover: 'கண்டறிக',
     nav_circles: 'என் வட்டங்கள்',
     nav_profile: 'என் சுயவிவரம்',
@@ -121,6 +125,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   bn: {
     nav_home: 'নীড়পাতা',
     nav_wall: 'এও ওয়াল',
+    nav_academia: 'শিক্ষা প্রতিষ্ঠান',
     nav_discover: 'আবিষ্কার',
     nav_circles: 'আমার সার্কেল',
     nav_profile: 'আমার প্রোফাইল',
@@ -146,6 +151,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   es: {
     nav_home: 'Inicio',
     nav_wall: 'Muro AO',
+    nav_academia: 'Academia',
     nav_discover: 'Descubrir',
     nav_circles: 'Mis Círculos',
     nav_profile: 'Mi Perfil',
@@ -171,6 +177,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   fr: {
     nav_home: 'Accueil',
     nav_wall: 'Mur AO',
+    nav_academia: 'Académie',
     nav_discover: 'Découvrir',
     nav_circles: 'Mes Cercles',
     nav_profile: 'Mon Profil',
@@ -196,6 +203,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   ja: {
     nav_home: 'ホーム',
     nav_wall: 'AOウォール',
+    nav_academia: 'アカデミア',
     nav_discover: '見つける',
     nav_circles: 'マイサークル',
     nav_profile: 'マイページ',

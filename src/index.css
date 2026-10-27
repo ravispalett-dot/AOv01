@@ -540,6 +540,18 @@ button:focus-visible {
   color: #0f172a !important;
 }
 
+.logged-out-light .bg-slate-900.text-white,
+.logged-out-light .bg-slate-900 .text-white,
+.logged-out-light .bg-cyan-600.text-white,
+.logged-out-light .bg-cyan-600 .text-white,
+.logged-out-light .bg-cyan-500.text-white,
+.logged-out-light .bg-cyan-500 .text-white,
+.logged-out-light .bg-emerald-600.text-white,
+.logged-out-light .bg-emerald-600 .text-white,
+.logged-out-light .onboarding-white-text {
+  color: #ffffff !important;
+}
+
 .logged-out-light .text-neutral-100,
 .logged-out-light .text-neutral-200 {
   color: #1e293b !important;

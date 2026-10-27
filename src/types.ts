@@ -252,12 +252,83 @@ export interface ArtistAward {
   createdAt?: string;
 }
 
+export interface BandMember {
+  id: string;
+  name: string;
+  role: string;
+  instrument: string;
+  avatar?: string;
+  isFounder?: boolean;
+}
+
+export interface BandRelease {
+  id: string;
+  title: string;
+  releaseType: 'Single' | 'EP' | 'Album' | 'Live Session';
+  year: string;
+  duration: string;
+  coverUrl: string;
+  streamUrl?: string;
+  featured?: boolean;
+}
+
+export interface BandPerformance {
+  id: string;
+  eventName: string;
+  date: string;
+  place: string;
+  description: string;
+  images: string[];
+}
+
+export interface BandProfileDetails {
+  registrantName: string;
+  registrantEmail: string;
+  registrantAvatar?: string;
+  registrantGender?: string;
+  bandName: string;
+  bandEmail: string;
+  bandWebsite: string;
+  bandLogo: string;
+  bandBanner?: string;
+  bandType: 'Band' | 'Choir' | 'Orchestra' | 'Instrumental Ensemble' | 'Other';
+  bandTypeOther?: string;
+  shortIntro: string;
+  yearEstablished?: string;
+  primaryGenre: string;
+  subgenre?: string;
+  languagesPerformed: string[];
+  musicStyles: string[];
+  availableForLive: boolean;
+  members?: BandMember[];
+  bandArtistIds?: string[];
+  performances?: BandPerformance[];
+  releases?: BandRelease[];
+  upcomingShows?: {
+    id: string;
+    title: string;
+    date: string;
+    time?: string;
+    venue: string;
+    city: string;
+    description?: string;
+    status: 'Confirmed' | 'Open Booking' | 'Sold Out';
+  }[];
+  technicalRider?: {
+    stageSize: string;
+    soundSystem: string;
+    backlineNotes: string;
+    hospitalityNotes: string;
+  };
+}
+
 export interface CreatorProfile {
   id: string;
   userId: string;
   name: string;
   artistName: string;
   avatar: string;
+  coverPhoto?: string;
   bio: string;
   experienceYears: number;
   primaryCategory: CreativeCategory;
@@ -279,6 +350,7 @@ export interface CreatorProfile {
   professionalServices?: string;
   artProfessionalServices?: string;
   awards?: ArtistAward[];
+  bandDetails?: BandProfileDetails;
   tier: CreatorTier;
   verificationStatus: VerificationStatus;
   isSuspended?: boolean;

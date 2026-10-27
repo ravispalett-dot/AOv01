@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, CheckCircle2, MessageCircle, ArrowRight } from 'lucide-react';
+import { MapPin, CheckCircle2, ArrowRight } from 'lucide-react';
 import { CreatorProfile } from '../types';
 import { getUserPersona } from '../utils/userPersona';
 
@@ -13,7 +13,7 @@ interface CreatorsNearYouWidgetProps {
   setActiveModal: (modal: any) => void;
   showToast: (msg: string) => void;
   navigateToProfile: (id: string) => void;
-  openChatWithCreator: (id: string) => void;
+  openChatWithCreator?: (id: string) => void;
   toggleFollow: (id: string) => void;
   isFollowing: (id: string) => boolean;
   setCurrentView: (view: any) => void;
@@ -162,19 +162,6 @@ export const CreatorsNearYouWidget: React.FC<CreatorsNearYouWidgetProps> = ({
                   </button>
                 ) : (
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {!compact && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openChatWithCreator(creator.id);
-                        }}
-                        className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors"
-                        title={`Message ${creator.artistName}`}
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" />
-                      </button>
-                    )}
                     <button
                       type="button"
                       onClick={(e) => handleFollowClick(e, creator.id)}

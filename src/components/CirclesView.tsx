@@ -12,7 +12,6 @@ import {
   Music,
   Share2,
   Lock,
-  MessageCircle,
   ShieldCheck,
   UserCheck,
   Layers,
@@ -95,7 +94,6 @@ export const CirclesView: React.FC = () => {
     creations,
     posts,
     navigateToProfile,
-    openChatWithCreator,
     setSelectedCreation,
   } = useApp();
 
@@ -330,17 +328,6 @@ export const CirclesView: React.FC = () => {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openChatWithCreator(member.id);
-                          }}
-                          className="rounded-xl p-2 bg-white border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-colors shadow-2xs cursor-pointer"
-                          style={{ borderColor: undefined }}
-                          title={`Chat with ${member.artistName}`}
-                        >
-                          <MessageCircle className="h-3.5 w-3.5" />
-                        </button>
                         <span className="text-xs font-semibold" style={{ color: persona.mainColor }}>View →</span>
                       </div>
                     </div>

@@ -2,7 +2,6 @@ import http from 'http';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -34,6 +33,11 @@ async function startServer() {
   const PORT = Number(process.env.PORT) || portArg || 3000;
   const HOST = process.env.HOST || hostArg || '0.0.0.0';
 
+  // Bind port immediately so reverse proxy & control plane never hit ECONNREFUSED
+  server.listen(PORT, HOST, () => {
+    console.log(`Artistocean server listening on http://${HOST}:${PORT}`);
+  });
+
   app.use(express.json());
 
   // Anti-cache headers to ensure browsers and reverse proxies always fetch fresh updates
@@ -56,22 +60,20 @@ async function startServer() {
 
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey) {
-        // Fallback response if GEMINI_API_KEY is not configured
         return res.json({
           reply:
             "Thank you for reaching out! I received your message on Artistocean. As soon as the platform's API key is connected, live AI-assisted conversation will stream directly.",
         });
       }
 
+      const { GoogleGenAI } = await import('@google/genai');
       const ai = new GoogleGenAI({ apiKey });
 
-      // Transform messages to Gemini format: { role: 'user' | 'model', parts: [{ text }] }
       const contents = messages.map((m: { role: string; text: string }) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: m.text }],
       }));
 
-      // Call Gemini model
       const response = await ai.models.generateContent({
         model: model || 'gemini-3.8-flash',
         contents,
@@ -91,20 +93,102 @@ async function startServer() {
     }
   });
 
+  // Gemini AI Band Description Generator Endpoint (gemini-3.8-flash)
+  app.post('/api/generate-band-bio', async (req, res) => {
+    try {
+      const {
+        bandName,
+        bandType,
+        primaryGenre,
+        subgenre,
+        languagesPerformed,
+        musicStyles,
+        yearEstablished,
+        city,
+        state,
+        currentIntro,
+      } = req.body;
+
+      const prompt = `Write an authentic, compelling, professional band press biography and creative story for the music group:
+Band/Ensemble Name: ${bandName || 'The Deccan Resonance Collective'}
+Band Type: ${bandType || 'Band'}
+Primary Genre: ${primaryGenre || 'Progressive Fusion'}
+Subgenre: ${subgenre || 'Carnatic Contemporary Rock'}
+Languages: ${Array.isArray(languagesPerformed) ? languagesPerformed.join(', ') : languagesPerformed || 'Kannada, Hindi, English'}
+Music Styles & Specialties: ${Array.isArray(musicStyles) ? musicStyles.join(', ') : musicStyles || 'Acoustic instrumentation, progressive rhythm, vocal harmonies'}
+Year Established: ${yearEstablished || '2021'}
+Origin / Location: ${city || 'Bengaluru'}, ${state || 'Karnataka'}, India
+Current notes: ${currentIntro || 'Passionate collective pushing musical frontiers'}
+
+Requirements:
+- Target length: Minimum 300 to 450 words.
+- Tone: Prestigious, vibrant, evocative, and professional (suitable for festival curators, concert programmers, and cultural patrons).
+- Structure:
+  1. Origin, artistic roots, and foundational sonic identity.
+  2. Signature instrumentation, multilingual synergy, and collaborative ethos.
+  3. Live stage impact, audience connection, and cultural mission across India and global music spaces.
+- Plain text paragraphs separated by double newlines. Do NOT include markdown headers or bullet points.`;
+
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        // Fallback rich crafted 300+ word biography if API key is not yet set
+        const bioFallback = `${bandName || 'The Deccan Resonance Collective'} is a vanguard ${bandType || 'musical ensemble'} founded in ${yearEstablished || '2021'} in the cultural heartland of ${city || 'Bengaluru'}, ${state || 'Karnataka'}. Bridging heritage traditions with contemporary exploratory soundscapes, the group has carved a distinctive identity rooted in ${primaryGenre || 'Progressive Fusion'}${subgenre ? ` and ${subgenre}` : ''}. Their sonic architecture draws deeply upon rich rhythmic complexities, melodic ragas, and dynamic acoustic arrangements that resonate across diverse audiences and generational sensibilities.\n\nPerforming across ${Array.isArray(languagesPerformed) ? languagesPerformed.join(', ') : languagesPerformed || 'multiple languages including Kannada, Hindi, and English'}, the ensemble treats multilingual expression as a bridge of unity. Their musicality interweaves traditional acoustic timbres with electrifying modern arrangements, crafting an immersive sonic journey where classical discipline meets unrestrained improvisational vigor. Each performance reflects a meticulous dedication to nuance—from intimate unplugged acoustic moments to thunderous, full-spectrum climaxes that electrify live festival grounds and historic amphitheaters alike.\n\nBeyond technical virtuosity, ${bandName || 'the collective'} is driven by a profound cultural purpose: to create enduring musical art that honors its regional roots while engaging in fearless dialogue with contemporary global music. Through their platform on Artistocean, the band collaborates closely with classical soloists, percussion virtuosos, and contemporary instrumentalists, forging a dynamic community of Art Explorers and patrons. Whether headlining packed auditorium concerts or holding intimate acoustic courtyard sessions, ${bandName || 'they'} continue to push the horizon of live performance and recorded sound.`;
+        return res.json({ bio: bioFallback });
+      }
+
+      const { GoogleGenAI } = await import('@google/genai');
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.8-flash',
+        contents: prompt,
+        config: {
+          systemInstruction:
+            'You are an acclaimed music journalist, artistic director, and band biographer. Write comprehensive, vivid prose exceeding 300 words without markdown headers or bullets.',
+        },
+      });
+
+      const generatedBio = response.text?.trim() || '';
+      return res.json({ bio: generatedBio });
+    } catch (error: any) {
+      console.error('Error generating band bio:', error);
+      return res.status(500).json({
+        error: 'Failed to generate band biography',
+        details: error?.message || String(error),
+      });
+    }
+  });
+
   // Mount Vite middleware in development
   if (process.env.NODE_ENV !== 'production') {
-    const { createServer: createViteServer } = await import('vite');
     const isHmrDisabled = process.env.DISABLE_HMR === 'true';
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        hmr: isHmrDisabled ? false : true,
-        watch: isHmrDisabled ? null : {},
-        allowedHosts: true,
-      },
-      appType: 'spa',
+    const vitePromise = import('vite').then(({ createServer: createViteServer }) =>
+      createViteServer({
+        server: {
+          middlewareMode: true,
+          hmr: isHmrDisabled ? false : true,
+          watch: isHmrDisabled ? null : {},
+          allowedHosts: true,
+        },
+        appType: 'spa',
+      })
+    );
+
+    app.use(async (req, res, next) => {
+      try {
+        const vite = await vitePromise;
+        return vite.middlewares(req, res, next);
+      } catch (err) {
+        next(err);
+      }
     });
-    app.use(vite.middlewares);
   } else {
     // Serve production static assets
     app.use(express.static(path.resolve(__dirname, 'dist')));
@@ -112,10 +196,6 @@ async function startServer() {
       res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
     });
   }
-
-  server.listen(PORT, HOST, () => {
-    console.log(`Artistocean server listening on http://${HOST}:${PORT}`);
-  });
 
   const shutdown = () => {
     server.close(() => {

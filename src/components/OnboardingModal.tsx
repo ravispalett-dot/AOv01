@@ -44,6 +44,9 @@ import {
   ExternalLink,
   CheckCheck,
   AlertTriangle,
+  Calendar,
+  Radio,
+  Mic2,
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
@@ -151,13 +154,33 @@ export const ART_DISCIPLINES: {
 const EMPTY_PROFILE_THUMBNAIL =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160' width='160' height='160'%3E%3Crect width='160' height='160' fill='%23f1f5f9' rx='32'/%3E%3Ccircle cx='80' cy='62' r='28' fill='%2394a3b8'/%3E%3Cpath d='M36 136c0-24.3 19.7-44 44-44s44 19.7 44 44' fill='%2394a3b8'/%3E%3C/svg%3E";
 
-const STAGES = [
+const INDIVIDUAL_STAGES = [
   { number: 1, label: 'Identity', title: 'Creative Identity' },
   { number: 2, label: 'Discipline', title: 'Art Discipline' },
   { number: 3, label: 'Location', title: 'Location (India)' },
   { number: 4, label: 'Verification', title: 'Mobile Verification' },
   { number: 5, label: 'Studio Pass', title: 'Creator Pass & Launch' },
 ];
+
+const BAND_STAGES = [
+  { number: 1, label: 'Identity', title: 'Creative Identity' },
+  { number: 2, label: 'Group Identity', title: 'Group Identity' },
+  { number: 3, label: 'Musical Identity', title: 'Musical Identity' },
+  { number: 4, label: 'Location & Circles', title: 'Location & Circles' },
+  { number: 5, label: 'Verification', title: 'Mobile Verification' },
+  { number: 6, label: 'Band Pass', title: 'Band Creator Pass & Launch' },
+];
+
+// Helper to count words for minimum requirement enforcement
+export const countWords = (text: string): number => {
+  const trimmed = (text || '').trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).filter(Boolean).length;
+};
+
+// 318-word production-ready musical biography template for bands and ensembles
+const SAMPLE_BAND_BIO =
+  "Formed with a shared passion for genre-defying sonic exploration and artistic unity, our ensemble weaves together traditional melodic sensibilities with contemporary progressive rock, jazz improvisation, and ambient electronic soundscapes. Grounded in years of dedicated musicianship, collective songwriting, and studio experimentation, our sound is characterized by dynamic polyrhythms, rich acoustic and electric instrumentation, layered multi-part vocal harmonies, and evocative storytelling that resonates deeply across diverse audiences, cultural venues, and concert halls nationwide.\n\nOur lineup brings together seasoned vocalists, instrumentalists, sound designers, and arrangers who draw deep inspiration from timeless classical roots while fearlessly pushing modern production boundaries. Over our creative journey, we have performed extensively across premier national music festivals, cultural auditoriums, university amphitheaters, and intimate club gigs, building a vibrant and devoted community of music lovers who appreciate authentic artistic expression and sonic craft.\n\nOur core creative philosophy centers on artistic honesty, spontaneous live energy, and continuous auditory experimentation. We believe that live music is a transformative shared human experience that dissolves barriers, heals spirits, and bridges cultural divides. Every single live performance is approached with meticulous attention to detail, organic arrangements, and heartfelt spontaneity, ensuring an immersive, powerful, and unforgettable auditory journey for every listener in attendance.\n\nAs we embark on this exciting chapter on ArtistOcean, we are actively collaborating with multidisciplinary visual creators, poets, choreographers, and audio producers to craft unique multimedia live experiences. We are preparing to release our upcoming full-length original studio album, alongside intimate acoustic live session recordings, official music videos, and behind-the-scenes rehearsal documentaries. We look forward to connecting with regional music chapters, booking agents, festival curators, and passionate listeners across India and around the globe. We are fully equipped, rehearsed, and open for live concert tours, festival bookings, college cultural events, and private showcases. We warmly invite you to join our musical voyage and immerse yourself in our living sonic universe.";
 
 export const OnboardingModal: React.FC = () => {
   const {
@@ -172,18 +195,25 @@ export const OnboardingModal: React.FC = () => {
     previousPageBeforeAuth,
   } = useApp();
 
-  // Step 5 link copied state
+  // Step link copied state
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Steps:
   // 1: Name, Gender, Profile Photo (Empty thumbnail / Upload with 1:1 Crop), User Type, Profile Type & Email ID
-  // 2: Art Discipline (1 selection only; if "Other", mandatory input asking for the discipline)
-  // 3: Location Details (Country fixed to India, State dropdown, District dropdown, City/Village text)
-  // 4: Mobile & OTP Verification (Mandatory mobile OTP verification)
-  // 5: Dedicated Full-Bleed Confirmation & Launch Studio
+  // Individual Flow:
+  // 2: Art Discipline
+  // 3: Location Details (India, State, District, City)
+  // 4: Mobile & OTP Verification
+  // 5: Creator Pass & Launch Studio
+  // Band / Ensemble Flow:
+  // 2: Group Identity (Band Name, Band Email, Band Website, Logo with 1:1 Crop, Type, Intro min 300 words, Year)
+  // 3: Musical Identity (Genres, Subgenres, Languages, Styles, Live shows)
+  // 4: Location & Circle Adding (India, State, District, City + 3 Pre-seeded Circles)
+  // 5: Mobile & OTP Verification
+  // 6: Band Creator Pass & Launch Studio
   const [step, setStep] = useState<number>(1);
 
-  // Field: Name, Gender & Email ID
+  // Field: Name, Gender & Email ID (Registrant details on Step 1)
   const [name, setName] = useState('');
   const [gender, setGender] = useState<'Female' | 'Male' | 'Non-Binary' | 'Prefer not to say' | ''>('');
   const [email, setEmail] = useState('');
@@ -194,6 +224,10 @@ export const OnboardingModal: React.FC = () => {
   const [isCustomPhoto, setIsCustomPhoto] = useState(false);
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const [imageToCrop, setImageToCrop] = useState('');
+
+  // Dedicated file input ref for Band Logo
+  const bandLogoInputRef = useRef<HTMLInputElement>(null);
+  const [targetCropType, setTargetCropType] = useState<'avatar' | 'bandLogo'>('avatar');
 
   // Field: User Type (Art Explorer, Art Student, Professional Artist)
   const [userType, setUserType] = useState<UserType>('Professional Artist');
@@ -207,13 +241,13 @@ export const OnboardingModal: React.FC = () => {
   const [selectedDiscipline, setSelectedDiscipline] = useState<CreativeCategory>('Music');
   const [otherDiscipline, setOtherDiscipline] = useState('');
 
-  // Field: Location Details - Stage 3
+  // Field: Location Details
   const country = 'India'; // Country is always selected to India
   const [state, setState] = useState('Karnataka');
   const [district, setDistrict] = useState('Bengaluru Urban');
   const [cityVillage, setCityVillage] = useState('');
 
-  // Field: Mobile & OTP Verification - Stage 4
+  // Field: Mobile & OTP Verification
   const countryCode = '+91';
   const [mobileNumber, setMobileNumber] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -228,6 +262,30 @@ export const OnboardingModal: React.FC = () => {
 
   // Available districts based on selected state
   const availableDistricts = INDIA_STATES_DATA[state] || ['Default District'];
+
+  // Dedicated Music Band / Ensemble Onboarding State
+  const [inBandFlow, setInBandFlow] = useState(false);
+  const [bandName, setBandName] = useState('');
+  const [bandEmail, setBandEmail] = useState('');
+  const [bandWebsite, setBandWebsite] = useState('');
+  const [bandLogo, setBandLogo] = useState(EMPTY_PROFILE_THUMBNAIL);
+  const [isCustomBandLogo, setIsCustomBandLogo] = useState(false);
+  const [bandType, setBandType] = useState<'Band' | 'Choir' | 'Orchestra' | 'Instrumental Ensemble' | 'Other'>('Band');
+  const [bandTypeOther, setBandTypeOther] = useState('');
+  const [bandIntro, setBandIntro] = useState('');
+  const [bandYearEstablished, setBandYearEstablished] = useState('');
+
+  // Step 3 Musical Identity state
+  const [bandPrimaryGenre, setBandPrimaryGenre] = useState('Rock / Alternative');
+  const [bandSubgenre, setBandSubgenre] = useState('');
+  const [bandLanguages, setBandLanguages] = useState<string[]>(['English', 'Hindi']);
+  const [customLanguageInput, setCustomLanguageInput] = useState('');
+  const [bandStyles, setBandStyles] = useState<string[]>(['Original Compositions', 'Live Improvisation']);
+  const [customStyleInput, setCustomStyleInput] = useState('');
+  const [bandAvailableForLive, setBandAvailableForLive] = useState<boolean>(true);
+
+  // Active stages list adapting to Band vs Individual
+  const STAGES = inBandFlow ? BAND_STAGES : INDIVIDUAL_STAGES;
 
   // Update district when state changes
   const handleStateChange = (newState: string) => {
@@ -257,9 +315,39 @@ export const OnboardingModal: React.FC = () => {
 
     compressImageFile(file, 800, 800, 0.85).then((result) => {
       if (result) {
+        setTargetCropType('avatar');
         setImageToCrop(result);
         setCropModalOpen(true);
       }
+    }).catch(() => {
+      showToast('Could not process this image. Please try another file.');
+    });
+    e.target.value = '';
+  };
+
+  // Dedicated Band Logo Browse & Upload -> Opens 1:1 Crop Modal
+  const handleBandLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      return;
+    }
+
+    if (file.size > 12 * 1024 * 1024) {
+      showToast('Image file size should be less than 12MB');
+      return;
+    }
+
+    compressImageFile(file, 800, 800, 0.85).then((result) => {
+      if (result) {
+        setTargetCropType('bandLogo');
+        setImageToCrop(result);
+        setCropModalOpen(true);
+      }
+    }).catch(() => {
+      showToast('Could not process this band logo image. Please try another.');
     });
     e.target.value = '';
   };
@@ -270,14 +358,32 @@ export const OnboardingModal: React.FC = () => {
       fileInputRef.current?.click();
       return;
     }
+    setTargetCropType('avatar');
     setImageToCrop(avatar);
     setCropModalOpen(true);
   };
 
+  const handleOpenCropForBand = () => {
+    if (!isCustomBandLogo || bandLogo === EMPTY_PROFILE_THUMBNAIL) {
+      showToast('Please browse and select a band logo first');
+      bandLogoInputRef.current?.click();
+      return;
+    }
+    setTargetCropType('bandLogo');
+    setImageToCrop(bandLogo);
+    setCropModalOpen(true);
+  };
+
   const handleCropComplete = (croppedDataUrl: string) => {
-    setAvatar(croppedDataUrl);
-    setIsCustomPhoto(true);
-    showToast('Profile photo cropped to 1:1 square ratio!');
+    if (targetCropType === 'bandLogo') {
+      setBandLogo(croppedDataUrl);
+      setIsCustomBandLogo(true);
+      showToast('Band logo cropped to 1:1 square ratio!');
+    } else {
+      setAvatar(croppedDataUrl);
+      setIsCustomPhoto(true);
+      showToast('Profile photo cropped to 1:1 square ratio!');
+    }
   };
 
   // Timer countdown for OTP resend
@@ -294,6 +400,7 @@ export const OnboardingModal: React.FC = () => {
   useEffect(() => {
     if (activeModal === 'onboarding') {
       setShowExitConfirm(false);
+      setInBandFlow(false);
       setStep(1);
       setName('');
       setGender('');
@@ -314,13 +421,47 @@ export const OnboardingModal: React.FC = () => {
       setIsMobileVerified(false);
       setCountdown(0);
       setOtpError('');
+      // Reset band fields
+      setBandName('');
+      setBandLogo(EMPTY_PROFILE_THUMBNAIL);
+      setIsCustomBandLogo(false);
+      setBandType('Band');
+      setBandTypeOther('');
+      setBandIntro('');
+      setBandYearEstablished('');
+      setBandPrimaryGenre('Rock / Alternative');
+      setBandSubgenre('');
+      setBandLanguages(['English', 'Hindi']);
+      setCustomLanguageInput('');
+      setBandStyles(['Original Compositions', 'Live Improvisation']);
+      setCustomStyleInput('');
+      setBandAvailableForLive(true);
     }
   }, [activeModal]);
+
+  // Listen for institutional onboarding intent from Academia landing page
+  useEffect(() => {
+    const handleInstitutionalOnboarding = (e: Event) => {
+      const customEvent = e as CustomEvent<{ profileType?: ProfileType; userType?: UserType }>;
+      if (customEvent.detail?.profileType) {
+        setProfileType(customEvent.detail.profileType);
+      }
+      if (customEvent.detail?.userType) {
+        setUserType(customEvent.detail.userType);
+      }
+    };
+    window.addEventListener('artistocean:open-institutional-onboarding', handleInstitutionalOnboarding);
+    return () => {
+      window.removeEventListener('artistocean:open-institutional-onboarding', handleInstitutionalOnboarding);
+    };
+  }, []);
 
   const getPreviousPageName = () => {
     switch (previousPageBeforeAuth?.view) {
       case 'landing':
         return 'Home Screen';
+      case 'academia':
+        return 'Academia';
       case 'discover':
         return 'Explore Artists';
       case 'home':
@@ -342,9 +483,10 @@ export const OnboardingModal: React.FC = () => {
     setStep(1);
   };
 
-  // Intercept exit action to show confirmation during active onboarding (steps 1-4)
+  // Intercept exit action to show confirmation during active onboarding
   const handleExitClick = () => {
-    if (step === 5) {
+    const finalStep = inBandFlow ? 6 : 5;
+    if (step === finalStep) {
       handleLaunchProfile();
     } else {
       setShowExitConfirm(true);
@@ -364,10 +506,11 @@ export const OnboardingModal: React.FC = () => {
   // Close & return to previous page on Escape key, prompting confirmation if in active onboarding
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const finalStep = inBandFlow ? 6 : 5;
       if (e.key === 'Escape' && activeModal === 'onboarding' && !cropModalOpen) {
         if (showExitConfirm) {
           setShowExitConfirm(false);
-        } else if (step < 5) {
+        } else if (step < finalStep) {
           setShowExitConfirm(true);
         } else {
           handleCloseModal();
@@ -376,15 +519,21 @@ export const OnboardingModal: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeModal, cropModalOpen, showExitConfirm, step, returnToPreviousPage]);
+  }, [activeModal, cropModalOpen, showExitConfirm, step, inBandFlow, returnToPreviousPage]);
 
   const handleLaunchProfile = () => {
+    const isBand = profileType === 'Music Band / Ensemble' || inBandFlow;
+    const displayName = isBand && bandName.trim() ? bandName.trim() : (name || 'Creator');
     setActiveModal(null);
     setCurrentView('profile');
     if (currentUser?.profileId) {
       setSelectedCreatorId(currentUser.profileId);
     }
-    showToast(`Welcome to your artist studio, ${name || 'Creator'}!`);
+    showToast(
+      isBand
+        ? `Welcome to your Band Profile & Landing Page, ${displayName}!`
+        : `Welcome to your artist studio, ${displayName}!`
+    );
   };
 
   const handlePublishFirstCreation = () => {
@@ -409,11 +558,13 @@ export const OnboardingModal: React.FC = () => {
   };
 
   const handleCopyProfileLink = () => {
-    const handleName = (name || 'creator').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const url = `${window.location.origin}/#profile-${handleName}`;
+    const isBand = profileType === 'Music Band / Ensemble' || inBandFlow;
+    const targetName = isBand && bandName.trim() ? bandName.trim() : (name || 'creator');
+    const handleName = targetName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const url = `${window.location.origin}/#${isBand ? 'band-profile' : 'profile'}-${handleName}`;
     navigator.clipboard?.writeText(url).then(() => {
       setCopiedLink(true);
-      showToast('Artist profile link copied to clipboard!');
+      showToast(`${isBand ? 'Band Profile landing page' : 'Artist profile'} link copied to clipboard!`);
       setTimeout(() => setCopiedLink(false), 2500);
     }).catch(() => {
       setCopiedLink(true);
@@ -423,12 +574,14 @@ export const OnboardingModal: React.FC = () => {
   };
 
   const handleSharePass = () => {
-    const handleName = (name || 'creator').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const url = `${window.location.origin}/#profile-${handleName}`;
+    const isBand = profileType === 'Music Band / Ensemble' || inBandFlow;
+    const targetName = isBand && bandName.trim() ? bandName.trim() : (name || 'creator');
+    const handleName = targetName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const url = `${window.location.origin}/#${isBand ? 'band-profile' : 'profile'}-${handleName}`;
     if (navigator.share) {
       navigator.share({
-        title: `${name} · ArtistOcean Digital Creator Pass`,
-        text: `Check out ${name}'s verified creator profile and artworks on ArtistOcean!`,
+        title: `${targetName} · ArtistOcean ${isBand ? 'Band Profile & Pass' : 'Digital Creator Pass'}`,
+        text: `Check out ${targetName}'s verified ${isBand ? 'Band Profile landing page' : 'creator profile'} on ArtistOcean!`,
         url,
       }).catch(() => {});
     } else {
@@ -477,68 +630,128 @@ export const OnboardingModal: React.FC = () => {
       return;
     }
 
-    const isMultipleDisciplines = userType === 'Art Explorer';
-    const finalCategories: CreativeCategory[] = isMultipleDisciplines
+    const isBand = profileType === 'Music Band / Ensemble';
+    const effectiveName = isBand && bandName.trim() ? bandName.trim() : (name.trim() || 'Independent Artist');
+
+    const isMultipleDisciplines = userType === 'Art Explorer' && !isBand;
+    const finalCategories: CreativeCategory[] = isBand
+      ? ['Music']
+      : isMultipleDisciplines
       ? selectedDisciplines
       : [selectedDiscipline];
 
-    const effectiveDisciplineName =
-      selectedDiscipline === 'Other' && otherDiscipline.trim()
-        ? otherDiscipline.trim()
-        : isMultipleDisciplines
-        ? selectedDisciplines.join(', ')
-        : selectedDiscipline;
+    const effectiveDisciplineName = isBand
+      ? `Music · ${bandType}${bandPrimaryGenre ? ` (${bandPrimaryGenre})` : ''}`
+      : selectedDiscipline === 'Other' && otherDiscipline.trim()
+      ? otherDiscipline.trim()
+      : isMultipleDisciplines
+      ? selectedDisciplines.join(', ')
+      : selectedDiscipline;
 
-    const finalBio =
-      bio.trim() ||
-      `${userType} in ${effectiveDisciplineName} · Based in ${cityVillage}, ${district}, ${state}, India`;
+    const finalBio = isBand
+      ? (bandIntro.trim() || `${bandType} based in ${cityVillage || 'Bengaluru'}, ${district || 'Bengaluru Urban'}, ${state || 'Karnataka'}. Genre: ${bandPrimaryGenre}${bandSubgenre ? ` (${bandSubgenre})` : ''}. Available for live shows: ${bandAvailableForLive ? 'Yes' : 'No'}`)
+      : (bio.trim() || `${userType} in ${effectiveDisciplineName} · Based in ${cityVillage}, ${district}, ${state}, India`);
+
+    const finalEmail = isBand
+      ? (bandEmail.trim() || email.trim() || `band-${Date.now()}@artistocean.com`)
+      : (email.trim() || `artist-${Date.now()}@artistocean.com`);
+
+    const resolvedBandLogo =
+      isBand && (isCustomBandLogo || isCustomPhoto)
+        ? bandLogo !== EMPTY_PROFILE_THUMBNAIL
+          ? bandLogo
+          : avatar
+        : avatar;
 
     completeOnboarding({
-      name: name.trim() || 'Independent Artist',
-      artistName: name.trim() || 'Independent Artist',
-      email: email.trim() || `artist-${Date.now()}@artistocean.com`,
-      userType,
+      name: effectiveName,
+      artistName: effectiveName,
+      email: finalEmail,
+      userType: isBand ? 'Professional Artist' : userType,
       profileType,
       gender: gender || 'Prefer not to say',
       categories: finalCategories,
-      primaryCategory: finalCategories[0] || 'Visual Art',
+      primaryCategory: isBand ? 'Music' : (finalCategories[0] || 'Visual Art'),
       mobileNumber: `${countryCode} ${mobileNumber.trim()}`,
       country: 'India',
       state: state.trim() || 'Karnataka',
       district: district.trim() || 'Bengaluru Urban',
       cityVillage: cityVillage.trim() || 'Bengaluru',
-      avatar, // Uploaded & 1:1 cropped photo used across application
+      avatar: resolvedBandLogo,
       bio: finalBio,
-      artStyle: effectiveDisciplineName,
+      artStyle: isBand ? `${bandType} · ${bandPrimaryGenre}${bandSubgenre ? ` (${bandSubgenre})` : ''}` : effectiveDisciplineName,
+      creatorType: isBand ? 'group' : 'independent',
+      groupName: isBand ? bandName.trim() : undefined,
+      socials: isBand && bandWebsite.trim() ? [{ platform: 'website', url: bandWebsite.trim() }] : undefined,
+      bandDetails: isBand
+        ? {
+            registrantName: name.trim() || 'Authorized Band Registrant',
+            registrantEmail: email.trim() || finalEmail,
+            registrantAvatar: isCustomPhoto ? avatar : undefined,
+            registrantGender: gender || 'Prefer not to say',
+            bandName: bandName.trim() || effectiveName,
+            bandEmail: bandEmail.trim() || finalEmail,
+            bandWebsite: bandWebsite.trim() || 'https://artistocean.art',
+            bandLogo: resolvedBandLogo,
+            bandType,
+            bandTypeOther: bandType === 'Other' ? bandTypeOther.trim() : undefined,
+            shortIntro: bandIntro.trim() || finalBio,
+            yearEstablished: bandYearEstablished.trim() || '2022',
+            primaryGenre: bandPrimaryGenre,
+            subgenre: bandSubgenre.trim() || undefined,
+            languagesPerformed: bandLanguages,
+            musicStyles: bandStyles,
+            availableForLive: bandAvailableForLive,
+          }
+        : undefined,
     });
 
-    setStep(5);
-    showToast(`Welcome to Artistocean, ${name}! Your artist profile is ready.`);
+    setStep(isBand ? 6 : 5);
+    showToast(
+      isBand
+        ? `Band Pass issued for ${effectiveName}! Your Band Profile Landing Page & Dashboard is ready.`
+        : `Welcome to ArtistOcean, ${effectiveName}! Your profile is ready.`
+    );
   };
 
   // Computed meta values for discipline and pass details
   const disciplineMeta = ART_DISCIPLINES.find((d) => d.name === selectedDiscipline) || ART_DISCIPLINES[0];
-  const DisciplineIcon = disciplineMeta?.icon || Palette;
+  const DisciplineIcon = profileType === 'Music Band / Ensemble' ? Music : (disciplineMeta?.icon || Palette);
   const cleanMobileSuffix = mobileNumber.replace(/\D/g, '').slice(-4) || '2026';
   const stateCode = (state.slice(0, 2) || 'IN').toUpperCase();
   const memberId = `AO-${stateCode}-2026-${cleanMobileSuffix}`;
   const displayDiscipline =
-    userType === 'Art Explorer'
+    profileType === 'Music Band / Ensemble'
+      ? `Music · ${bandType} (${bandPrimaryGenre})`
+      : userType === 'Art Explorer'
       ? selectedDisciplines.join(', ')
       : selectedDiscipline === 'Other' && otherDiscipline.trim()
       ? `${otherDiscipline} (Other)`
       : selectedDiscipline;
 
-  const currentStageTitle =
-    step === 1
+  const isConfirmationStep = inBandFlow ? step === 6 : step === 5;
+
+  const currentStageTitle = inBandFlow
+    ? step === 1
       ? 'Stage 01 · Creative Identity'
       : step === 2
-      ? 'Stage 02 · Art Discipline'
+      ? 'Stage 02 · Group Identity'
       : step === 3
-      ? 'Stage 03 · Regional Location'
+      ? 'Stage 03 · Musical Identity'
       : step === 4
-      ? 'Stage 04 · Mobile Verification'
-      : 'Stage 05 · Official Creator Pass & Studio Launch';
+      ? 'Stage 04 · Location and Circle Adding'
+      : step === 5
+      ? 'Stage 05 · Mobile Verification'
+      : 'Stage 06 · Official Band Pass & Studio Launch'
+    : step === 1
+    ? 'Stage 01 · Creative Identity'
+    : step === 2
+    ? 'Stage 02 · Art Discipline'
+    : step === 3
+    ? 'Stage 03 · Regional Location'
+    : step === 4
+    ? 'Stage 04 · Mobile Verification'
+    : 'Stage 05 · Official Creator Pass & Studio Launch';
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-white text-slate-900 min-h-screen flex flex-col font-sans selection:bg-cyan-100 selection:text-cyan-950 animate-in fade-in duration-300">
@@ -572,88 +785,183 @@ export const OnboardingModal: React.FC = () => {
       </div>
 
       {/* ================= FULL-BLEED STICKY TOP NAVIGATION BAR ================= */}
-      <header className="sticky top-0 z-40 w-full px-6 sm:px-10 py-4 bg-white/90 backdrop-blur-md border-b border-slate-200/90 flex items-center justify-between shadow-xs">
-        {/* Zone 1: Brand & Kicker */}
-        <div className="flex items-center gap-3">
-          <ArtistOceanLogo isDark={false} size="sm" showText={true} />
-          <span className="hidden sm:inline-block text-slate-300">·</span>
-          <span className="hidden sm:inline-block text-xs font-semibold uppercase tracking-wider text-cyan-800 font-mono">
-            {step === 5 ? 'Registration Confirmed' : 'Creator Registration'}
-          </span>
-        </div>
+      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs">
+        <div className="w-full px-4 sm:px-8 lg:px-10 py-3.5 flex items-center justify-between gap-3">
+          {/* Zone 1: Brand & Kicker */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <ArtistOceanLogo isDark={false} size="sm" showText={true} />
+            <span className="hidden xl:inline-block text-slate-300">·</span>
+            <span className="hidden xl:inline-block text-xs font-semibold uppercase tracking-wider text-cyan-800 font-mono">
+              {isConfirmationStep ? 'Registration Confirmed' : inBandFlow ? 'Band Registration' : 'Creator Registration'}
+            </span>
+          </div>
 
-        {/* Zone 2: 5-Stage Breadcrumbs / Tracker */}
-        <div className="hidden lg:flex items-center gap-1.5 text-xs font-medium">
-          {STAGES.map((s) => {
-            const isCurrent = step === s.number;
-            const isPast = step > s.number;
-            return (
-              <button
-                key={s.number}
-                type="button"
-                onClick={() => {
-                  if (isPast) setStep(s.number);
-                }}
-                disabled={!isPast && !isCurrent}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-all ${
-                  isCurrent
-                    ? 'bg-slate-900 text-white font-bold shadow-xs'
-                    : isPast
-                    ? 'text-slate-600 hover:text-slate-900 cursor-pointer hover:bg-slate-100/70'
-                    : 'text-slate-400 cursor-not-allowed opacity-60'
-                }`}
-              >
-                <span
-                  className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
-                    isPast
-                      ? 'bg-emerald-600 text-white'
-                      : isCurrent
-                      ? 'text-white'
-                      : 'bg-slate-200 text-slate-500'
-                  }`}
-                  style={isCurrent ? { backgroundColor: persona.mainColor } : undefined}
-                >
-                  {isPast ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : s.number}
-                </span>
-                <span>{s.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Zone 3: Exit Affordance - Returns to previous page of triggering on-boarding or signup */}
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-500">
-            {step === 5 ? 'Stage 5 of 5 · Ready' : `Step ${step} of 4`}
-          </span>
-          <button
-            type="button"
-            onClick={handleExitClick}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-950 px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white/90 hover:bg-white hover:border-slate-400 transition-all cursor-pointer shadow-xs active:scale-95"
-            title={
-              step === 5
-                ? 'Launch profile'
-                : `Exit and return to ${getPreviousPageName()}`
-            }
-            aria-label={`Exit and return to ${getPreviousPageName()}`}
+          {/* Zone 2: Desktop Dynamic Progress Indicator */}
+          <nav
+            aria-label="Onboarding progress"
+            className="hidden lg:flex items-center gap-1.5 text-xs"
           >
-            {step < 5 && <ArrowLeft className="h-3.5 w-3.5 text-slate-500" />}
-            <span>{step === 5 ? 'Launch' : 'Exit'}</span>
-            <X className="h-4 w-4 text-slate-500" />
-          </button>
+            {STAGES.map((s, idx) => {
+              const isCurrent = step === s.number;
+              const isPast = step > s.number;
+              return (
+                <React.Fragment key={s.number}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isPast) setStep(s.number);
+                    }}
+                    disabled={!isPast && !isCurrent}
+                    aria-current={isCurrent ? 'step' : undefined}
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-1 ${
+                      isCurrent
+                        ? 'bg-slate-900 border-slate-900 text-white onboarding-white-text font-bold shadow-xs ring-2 ring-cyan-500/25'
+                        : isPast
+                        ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950 font-semibold hover:bg-emerald-100/80 hover:border-emerald-300 cursor-pointer'
+                        : 'bg-slate-50 border-slate-200/90 text-slate-700 font-semibold cursor-default'
+                    }`}
+                    style={isCurrent ? { color: '#ffffff' } : undefined}
+                  >
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold leading-none ${
+                        isPast
+                          ? 'bg-emerald-600 text-white onboarding-white-text'
+                          : isCurrent
+                          ? 'bg-cyan-500 text-white onboarding-white-text shadow-2xs'
+                          : 'bg-slate-200 text-slate-700'
+                      }`}
+                      style={isPast || isCurrent ? { color: '#ffffff' } : undefined}
+                    >
+                      {isPast ? (
+                        <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
+                      ) : (
+                        s.number
+                      )}
+                    </span>
+                    <span
+                      className={`whitespace-nowrap tracking-tight ${
+                        isCurrent
+                          ? 'text-white onboarding-white-text font-bold'
+                          : isPast
+                          ? 'text-emerald-950 font-semibold'
+                          : 'text-slate-700 font-semibold'
+                      }`}
+                      style={isCurrent ? { color: '#ffffff' } : undefined}
+                    >
+                      {s.label}
+                    </span>
+                  </button>
+                  {idx < STAGES.length - 1 && (
+                    <span
+                      className={`h-px w-2.5 shrink-0 transition-colors ${
+                        isPast ? 'bg-emerald-400' : 'bg-slate-300'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </nav>
+
+          {/* Zone 3: Step Count & Exit Affordance */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200/80 px-2.5 py-1 rounded-lg">
+              {isConfirmationStep ? `Step ${STAGES.length} of ${STAGES.length} · Ready` : `Step ${step} of ${STAGES.length}`}
+            </span>
+            <button
+              type="button"
+              onClick={handleExitClick}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-950 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 transition-all cursor-pointer shadow-2xs active:scale-95"
+              title={
+                isConfirmationStep
+                  ? 'Launch profile'
+                  : `Exit and return to ${getPreviousPageName()}`
+              }
+              aria-label={`Exit and return to ${getPreviousPageName()}`}
+            >
+              {!isConfirmationStep && <ArrowLeft className="h-3.5 w-3.5 text-slate-500" />}
+              <span>{isConfirmationStep ? 'Launch' : 'Exit'}</span>
+              <X className="h-4 w-4 text-slate-500" />
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile & Tablet Dynamic Stage Progress Bar (Adapts cleanly without crowding) */}
+        <nav
+          aria-label="Mobile onboarding progress"
+          className="lg:hidden px-3 sm:px-6 pb-3 pt-1 border-t border-slate-100 bg-slate-50/60"
+        >
+          <div
+            className="grid gap-1 sm:gap-1.5"
+            style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(0, 1fr))` }}
+          >
+            {STAGES.map((s) => {
+              const isCurrent = step === s.number;
+              const isPast = step > s.number;
+              return (
+                <button
+                  key={s.number}
+                  type="button"
+                  onClick={() => {
+                    if (isPast) setStep(s.number);
+                  }}
+                  disabled={!isPast && !isCurrent}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-1 py-1.5 rounded-xl border text-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${
+                    isCurrent
+                      ? 'bg-slate-900 border-slate-900 text-white onboarding-white-text font-bold shadow-xs ring-1 ring-cyan-500/30'
+                      : isPast
+                      ? 'bg-emerald-50/90 border-emerald-200 text-emerald-950 font-semibold cursor-pointer'
+                      : 'bg-white border-slate-200/90 text-slate-700 font-semibold cursor-default'
+                  }`}
+                  style={isCurrent ? { color: '#ffffff' } : undefined}
+                >
+                  <span
+                    className={`flex h-4 w-4 sm:h-5 sm:w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold leading-none ${
+                      isPast
+                        ? 'bg-emerald-600 text-white onboarding-white-text'
+                        : isCurrent
+                        ? 'bg-cyan-500 text-white onboarding-white-text'
+                        : 'bg-slate-200 text-slate-700'
+                    }`}
+                    style={isPast || isCurrent ? { color: '#ffffff' } : undefined}
+                  >
+                    {isPast ? (
+                      <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
+                    ) : (
+                      s.number
+                    )}
+                  </span>
+                  <span
+                    className={`text-[9px] sm:text-[11px] leading-tight truncate max-w-full ${
+                      isCurrent
+                        ? 'text-white onboarding-white-text font-bold'
+                        : isPast
+                        ? 'text-emerald-950 font-semibold'
+                        : 'text-slate-700 font-semibold'
+                    }`}
+                    style={isCurrent ? { color: '#ffffff' } : undefined}
+                  >
+                    {s.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* Full-Bleed Progress Bar Fill */}
+        <div className="w-full h-1 bg-slate-100 overflow-hidden">
+          <div
+            className="h-full bg-gradient-to-r from-cyan-500 via-sky-500 to-indigo-500 transition-all duration-300 ease-out"
+            style={{ width: `${(step / STAGES.length) * 100}%` }}
+          />
         </div>
       </header>
 
-      {/* ================= FULL-BLEED PROGRESS INDICATOR ================= */}
-      <div className="w-full h-1 bg-slate-100 overflow-hidden relative z-40">
-        <div
-          className="h-full bg-gradient-to-r from-cyan-500 via-sky-400 to-indigo-500 transition-all duration-400 ease-out"
-          style={{ width: `${(step / 5) * 100}%` }}
-        />
-      </div>
-
-      {/* ================= STAGES 1 TO 4 CONTENT WRAPPER ================= */}
-      {step <= 4 && (
+      {/* ================= STAGES 1 TO 5 CONTENT WRAPPER ================= */}
+      {!isConfirmationStep && (
         <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 relative z-10">
           {/* Section Header with Logged-Out Aesthetics */}
           <div className="border-b border-slate-200/80 pb-6 text-center sm:text-left">
@@ -663,50 +971,109 @@ export const OnboardingModal: React.FC = () => {
             </div>
 
             <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
-              {step === 1 && (
+              {inBandFlow ? (
                 <>
-                  Your Creative Identity.{' '}
-                  <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
-                    Begin in the ocean.
-                  </span>
+                  {step === 1 && (
+                    <>
+                      Your Creative Identity.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Band Registrant.
+                      </span>
+                    </>
+                  )}
+                  {step === 2 && (
+                    <>
+                      Create your band profile.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Group Identity.
+                      </span>
+                    </>
+                  )}
+                  {step === 3 && (
+                    <>
+                      Tell us about your music.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Musical Identity.
+                      </span>
+                    </>
+                  )}
+                  {step === 4 && (
+                    <>
+                      Location and Circle Adding.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Regional Music Guilds.
+                      </span>
+                    </>
+                  )}
+                  {step === 5 && (
+                    <>
+                      Mobile Authentication.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Activate your band pass.
+                      </span>
+                    </>
+                  )}
                 </>
-              )}
-              {step === 2 && (
+              ) : (
                 <>
-                  Select Your Discipline.{' '}
-                  <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
-                    Define your craft.
-                  </span>
-                </>
-              )}
-              {step === 3 && (
-                <>
-                  Specify Your Location.{' '}
-                  <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
-                    Connect across India.
-                  </span>
-                </>
-              )}
-              {step === 4 && (
-                <>
-                  Mobile Authentication.{' '}
-                  <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
-                    Activate your pass.
-                  </span>
+                  {step === 1 && (
+                    <>
+                      Your Creative Identity.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Begin in the ocean.
+                      </span>
+                    </>
+                  )}
+                  {step === 2 && (
+                    <>
+                      Select Your Discipline.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Define your craft.
+                      </span>
+                    </>
+                  )}
+                  {step === 3 && (
+                    <>
+                      Specify Your Location.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Connect across India.
+                      </span>
+                    </>
+                  )}
+                  {step === 4 && (
+                    <>
+                      Mobile Authentication.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Activate your pass.
+                      </span>
+                    </>
+                  )}
                 </>
               )}
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-600 mt-2 font-normal leading-relaxed">
-              {step === 1 && 'Upload your portrait, choose your art persona, and set your profile details.'}
-              {step === 2 && 'Pick the discipline that defines your creations. (Art Explorers may select multiple)'}
-              {step === 3 && 'Your territory connects you automatically with local and state creative circles.'}
-              {step === 4 && 'Authenticate your 10-digit mobile number with SMS OTP to activate your creator pass.'}
+              {inBandFlow ? (
+                <>
+                  {step === 1 && 'Confirm your personal identity as the authorized registrant and representative for the ensemble.'}
+                  {step === 2 && 'Set up your ensemble name, official band email, website, 1:1 logo, classification, and detailed introduction (300+ words).'}
+                  {step === 3 && 'Define your primary genres, languages performed, music specialties, and live show availability.'}
+                  {step === 4 && 'Specify your home territory across India to automatically join verified regional music circles.'}
+                  {step === 5 && 'Authenticate your 10-digit mobile number with SMS OTP to activate your ensemble pass.'}
+                </>
+              ) : (
+                <>
+                  {step === 1 && 'Upload your portrait, choose your art persona, and set your profile details.'}
+                  {step === 2 && 'Pick the discipline that defines your creations. (Art Explorers may select multiple)'}
+                  {step === 3 && 'Your territory connects you automatically with local and state creative circles.'}
+                  {step === 4 && 'Authenticate your 10-digit mobile number with SMS OTP to activate your creator pass.'}
+                </>
+              )}
             </p>
           </div>
 
         {/* ================= STAGE 1: Identity ================= */}
-        {step === 1 && (
+        {step === 1 && !inBandFlow && (
           <div className="space-y-6 animate-in fade-in duration-150">
             {/* 1. Profile Photo Upload & 1:1 Cropping Card */}
             <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-4">
@@ -817,36 +1184,47 @@ export const OnboardingModal: React.FC = () => {
                 </div>
               </div>
 
-              {/* Gender Selector */}
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
-                  Gender <span className="text-rose-500">*</span>
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {[
-                    { value: 'Female', label: 'Female' },
-                    { value: 'Male', label: 'Male' },
-                    { value: 'Non-Binary', label: 'Non-Binary' },
-                    { value: 'Prefer not to say', label: 'Prefer not to say' },
-                  ].map((item) => {
-                    const isSelected = gender === item.value;
-                    return (
-                      <button
-                        key={item.value}
-                        type="button"
-                        onClick={() => setGender(item.value as any)}
-                        className={`py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all text-center cursor-pointer ${
-                          isSelected
-                            ? 'border-cyan-500 bg-cyan-50/80 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-500/20'
-                            : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
+              {/* Gender Selector (Only for Individual creator profiles) */}
+              {profileType === 'Individual' && (
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    Gender <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {[
+                      { value: 'Female', label: 'Female' },
+                      { value: 'Male', label: 'Male' },
+                      { value: 'Non-Binary', label: 'Non-Binary' },
+                      { value: 'Prefer not to say', label: 'Prefer not to say' },
+                    ].map((item) => {
+                      const isSelected = gender === item.value;
+                      return (
+                        <button
+                          key={item.value}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => setGender(item.value as any)}
+                          className={`relative py-3 px-3.5 pr-8 rounded-xl border text-xs transition-all text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
+                            isSelected
+                              ? 'border-cyan-600 bg-cyan-50/60 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-600/25 hover:bg-cyan-50/85'
+                              : 'border-slate-200 bg-white text-slate-700 font-semibold hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
+                          }`}
+                        >
+                          <span className="block truncate">{item.label}</span>
+                          {isSelected && (
+                            <span
+                              className="absolute top-2.5 right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-cyan-600 text-white shadow-2xs"
+                              aria-hidden="true"
+                            >
+                              <Check className="h-2.5 w-2.5 stroke-[3]" />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Email Address */}
               <div>
@@ -868,77 +1246,10 @@ export const OnboardingModal: React.FC = () => {
             </div>
 
             {/* 3. Role & Profile Structure */}
-            <div className="space-y-4 pt-2">
+            <div className="space-y-5 pt-2">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
-                  Creative Persona / Role <span className="text-rose-500">*</span>
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {USER_TYPES.map((u) => {
-                    const isSelected = userType === u.type;
-                    const Icon = u.icon;
-                    const uPersona = getUserPersona(u.type);
-                    return (
-                      <button
-                        key={u.type}
-                        type="button"
-                        onClick={() => {
-                          setUserType(u.type);
-                          if (u.type !== 'Art Explorer') {
-                            // Enforce single discipline for Art Student and Professional Artist
-                            setSelectedDisciplines([selectedDiscipline]);
-                          }
-                        }}
-                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                          isSelected
-                            ? 'font-bold shadow-xs'
-                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-700'
-                        }`}
-                        style={
-                          isSelected
-                            ? {
-                                backgroundColor: uPersona.badgeBg,
-                                borderColor: uPersona.mainColor,
-                                color: uPersona.badgeText,
-                                boxShadow: `0 2px 10px ${uPersona.glow}`,
-                              }
-                            : undefined
-                        }
-                      >
-                        <div>
-                          <div className="flex items-center gap-2 mb-1.5">
-                            <Icon
-                              className="h-4 w-4"
-                              style={{ color: isSelected ? uPersona.mainColor : undefined }}
-                            />
-                            <span className="text-xs font-bold" style={{ color: isSelected ? uPersona.badgeText : undefined }}>
-                              {u.title}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-500 leading-snug">{u.desc}</p>
-                        </div>
-                        <div
-                          className="mt-2.5 pt-2 border-t border-slate-200/60 flex items-center gap-1.5 text-[10px] font-semibold"
-                          style={{
-                            borderColor: isSelected ? uPersona.badgeBorder : undefined,
-                            color: isSelected ? uPersona.accentText : 'text-slate-600',
-                          }}
-                        >
-                          <Users
-                            className="h-3 w-3"
-                            style={{ color: isSelected ? uPersona.mainColor : undefined }}
-                          />
-                          <span>{u.circlesBadge}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
-                  Profile Entity Type <span className="text-rose-500">*</span>
+                  Who is this profile for? <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {PROFILE_TYPES.map((p) => {
@@ -947,23 +1258,129 @@ export const OnboardingModal: React.FC = () => {
                       <button
                         key={p.type}
                         type="button"
-                        onClick={() => setProfileType(p.type)}
-                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          setProfileType(p.type);
+                          if (p.type !== 'Individual' && userType === 'Art Explorer') {
+                            setUserType('Professional Artist');
+                            setSelectedDisciplines([selectedDiscipline]);
+                          }
+                        }}
+                        className={`relative p-3.5 pr-8 rounded-xl border text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
                           isSelected
-                            ? 'border-cyan-500 bg-cyan-50/80 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-500/30'
-                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-700'
+                            ? 'border-cyan-600 bg-cyan-50/60 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-600/25 hover:bg-cyan-50/85'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
                         }`}
                       >
+                        {isSelected && (
+                          <span
+                            className="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-cyan-600 text-white shadow-2xs"
+                            aria-hidden="true"
+                          >
+                            <Check className="h-3 w-3 stroke-[3]" />
+                          </span>
+                        )}
                         <div className="flex items-center gap-1.5 mb-0.5">
                           <span className="text-sm">{p.emoji}</span>
-                          <span className="text-xs font-semibold">{p.title}</span>
+                          <span
+                            className={`text-xs ${
+                              isSelected ? 'font-bold text-cyan-950' : 'font-semibold text-slate-800'
+                            }`}
+                          >
+                            {p.title}
+                          </span>
                         </div>
-                        <p className="text-[10px] text-slate-500 line-clamp-1">{p.desc}</p>
+                        <p
+                          className={`text-[10px] line-clamp-1 ${
+                            isSelected ? 'text-slate-700 font-normal' : 'text-slate-500'
+                          }`}
+                        >
+                          {p.desc}
+                        </p>
                       </button>
                     );
                   })}
                 </div>
               </div>
+
+              {profileType === 'Individual' && (
+                <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    Your Creative Journey / Artist Role <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {USER_TYPES.map((u) => {
+                      const isSelected = userType === u.type;
+                      const Icon = u.icon;
+                      return (
+                        <button
+                          key={u.type}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => {
+                            setUserType(u.type);
+                            if (u.type !== 'Art Explorer') {
+                              // Enforce single discipline for Art Student and Professional Artist
+                              setSelectedDisciplines([selectedDiscipline]);
+                            }
+                          }}
+                          className={`relative p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
+                            isSelected
+                              ? 'border-cyan-600 bg-cyan-50/60 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-600/25 hover:bg-cyan-50/85'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
+                          }`}
+                        >
+                          {isSelected && (
+                            <span
+                              className="absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-full bg-cyan-600 text-white shadow-2xs"
+                              aria-hidden="true"
+                            >
+                              <Check className="h-3 w-3 stroke-[3]" />
+                            </span>
+                          )}
+                          <div className="pr-6">
+                            <div className="flex items-center gap-2 mb-1.5">
+                              <Icon
+                                className={`h-4 w-4 shrink-0 ${
+                                  isSelected ? 'text-cyan-700' : 'text-slate-500'
+                                }`}
+                              />
+                              <span
+                                className={`text-xs font-bold ${
+                                  isSelected ? 'text-cyan-950' : 'text-slate-800'
+                                }`}
+                              >
+                                {u.title}
+                              </span>
+                            </div>
+                            <p
+                              className={`text-[11px] leading-snug ${
+                                isSelected ? 'text-slate-700 font-normal' : 'text-slate-500'
+                              }`}
+                            >
+                              {u.desc}
+                            </p>
+                          </div>
+                          <div
+                            className={`mt-2.5 pt-2 border-t flex items-center gap-1.5 text-[10px] font-semibold ${
+                              isSelected
+                                ? 'border-cyan-200/80 text-cyan-800'
+                                : 'border-slate-200/60 text-slate-600'
+                            }`}
+                          >
+                            <Users
+                              className={`h-3 w-3 shrink-0 ${
+                                isSelected ? 'text-cyan-700' : 'text-slate-400'
+                              }`}
+                            />
+                            <span>{u.circlesBadge}</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Stage 1 Actions */}
@@ -971,7 +1388,7 @@ export const OnboardingModal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleExitClick}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer py-1.5 px-3 rounded-xl hover:bg-slate-100"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer py-1.5 px-3 rounded-xl hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2"
                 title={`Cancel and return to ${getPreviousPageName()}`}
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
@@ -980,35 +1397,937 @@ export const OnboardingModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
+                  // Step 1: Mandatory validation for Full Name / Moniker and Email Address
                   if (!name.trim()) {
                     showToast('Please enter your full name / moniker');
-                    return;
-                  }
-                  if (!gender) {
-                    showToast('Please specify your gender');
                     return;
                   }
                   if (!email.trim()) {
                     showToast('Please enter your email address');
                     return;
                   }
+                  if (!email.includes('@') || !email.includes('.')) {
+                    showToast('Please enter a valid email address');
+                    return;
+                  }
+
+                  if (profileType === 'Music Band / Ensemble') {
+                    // Do NOT overwrite bandName with name - they must be completely different!
+                    setInBandFlow(true);
+                    setStep(2);
+                    showToast(`Registrant confirmed: ${name.trim()}. Now create your band profile!`);
+                    return;
+                  }
+
+                  if (!gender && profileType === 'Individual') {
+                    showToast('Please specify your gender');
+                    return;
+                  }
+
                   setStep(2);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer hover:opacity-95"
-                style={{
-                  backgroundColor: persona.mainColor,
-                  boxShadow: `0 2px 8px ${persona.glow}`,
-                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm shadow-cyan-600/20 active:scale-95 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2"
               >
-                <span>Next: Art Discipline</span>
+                <span>
+                  {profileType === 'Music Band / Ensemble'
+                    ? 'Create your band profile'
+                    : 'Next: Art Discipline'}
+                </span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </div>
         )}
 
-        {/* ================= STAGE 2: Art Discipline ================= */}
-        {step === 2 && (
+        {/* ================= DEDICATED BAND / ENSEMBLE ONBOARDING FLOW ================= */}
+
+        {/* STEP 2 · GROUP IDENTITY: Create your band profile */}
+        {inBandFlow && step === 2 && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Hidden dedicated file input for Band Logo upload (fixed from disappearing bug) */}
+            <input
+              type="file"
+              ref={bandLogoInputRef}
+              accept="image/*"
+              onChange={handleBandLogoUpload}
+              className="hidden"
+            />
+
+            {/* 1. Band Registrant Reconfirmation Banner (Reflecting Step 1 filled information) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200/90 bg-cyan-50/60 shadow-xs space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-cyan-200/60 pb-2.5">
+                <div className="flex items-center gap-2 text-cyan-950 text-xs font-bold uppercase tracking-wider">
+                  <User className="h-4 w-4 text-cyan-700" />
+                  <span>Band Registrant Reconfirmation</span>
+                </div>
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100/80 px-2.5 py-0.5 rounded-full border border-emerald-300">
+                  <CheckCircle2 className="h-3 w-3 text-emerald-600 stroke-[2.5]" />
+                  Step 1 Identity Confirmed
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-white/90 border border-cyan-100 shadow-2xs space-y-0.5">
+                  <span className="text-[10px] uppercase font-bold text-slate-500 block tracking-wider">
+                    Registrant / Artist Moniker
+                  </span>
+                  <span className="text-sm font-bold text-slate-900 block truncate">
+                    {name || 'Registered Artist'}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-white/90 border border-cyan-100 shadow-2xs space-y-0.5">
+                  <span className="text-[10px] uppercase font-bold text-slate-500 block tracking-wider">
+                    Registrant Account Email
+                  </span>
+                  <span className="text-sm font-bold text-slate-900 block truncate">
+                    {email || 'artist@domain.com'}
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-cyan-950/80 leading-relaxed pt-0.5">
+                You are registered as the primary representative and band administrator. Now define your ensemble's distinct public identity below.
+              </p>
+            </div>
+
+            {/* 2. Band / Ensemble Name & Band Email Address (Completely distinct from Registrant) */}
+            <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5 flex items-center justify-between">
+                  <span>Band / Ensemble Name <span className="text-rose-500">*</span></span>
+                  <span className="text-[11px] text-slate-400 font-normal">Distinct from your personal moniker</span>
+                </label>
+                <div className="relative">
+                  <Music className="absolute left-3.5 top-3 h-4 w-4 text-cyan-600" />
+                  <input
+                    type="text"
+                    value={bandName}
+                    onChange={(e) => setBandName(e.target.value)}
+                    placeholder="e.g. The Ragamuffin Collective / Bangalore Chamber Choir / Agam"
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                    Band Email Address <span className="text-rose-500">*</span>
+                  </label>
+                  {email && !bandEmail && (
+                    <button
+                      type="button"
+                      onClick={() => setBandEmail(email)}
+                      className="text-[11px] font-semibold text-cyan-700 hover:text-cyan-900 hover:underline cursor-pointer"
+                    >
+                      Use Registrant Email ({email})
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="email"
+                    value={bandEmail}
+                    onChange={(e) => setBandEmail(e.target.value)}
+                    placeholder="e.g. booking@theband.com / band@domain.com"
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Official contact email for performance bookings, festival inquiries, and fan communications.
+                </p>
+              </div>
+
+              {/* 3. Required Field: Band Website */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5 flex items-center justify-between">
+                  <span>Band Website <span className="text-rose-500">*</span></span>
+                  <span className="text-[11px] text-slate-400 font-normal">Required field</span>
+                </label>
+                <div className="relative">
+                  <Globe2 className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="url"
+                    value={bandWebsite}
+                    onChange={(e) => setBandWebsite(e.target.value)}
+                    placeholder="e.g. https://www.theoceantrio.com or https://theband.bandcamp.com"
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Official website, streaming landing page, Bandcamp, or Linktree URL.
+                </p>
+              </div>
+            </div>
+
+            {/* 4. Profile Picture or Band Logo * (Fixed 1:1 Upload & Cropping with Presets) */}
+            <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center justify-between">
+                <span>Profile Picture or Band Logo <span className="text-rose-500">*</span></span>
+                <span className="text-[11px] text-slate-500 font-normal">Fixed 1:1 Square Ratio</span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center gap-5">
+                <div className="relative group shrink-0">
+                  {isCustomBandLogo && bandLogo !== EMPTY_PROFILE_THUMBNAIL ? (
+                    <>
+                      <img
+                        src={bandLogo}
+                        alt="Band logo preview"
+                        className="h-24 w-24 rounded-2xl object-cover border-2 border-slate-300 shadow-sm transition-all group-hover:scale-105 aspect-square bg-slate-950"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleOpenCropForBand}
+                        className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                        title="Crop / Adjust 1:1"
+                      >
+                        <Crop className="h-4 w-4 text-cyan-400" />
+                        <span>Crop 1:1</span>
+                      </button>
+                      <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-[9px] font-bold px-1.5 py-0.2 rounded-full shadow-xs">
+                        1:1
+                      </span>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => bandLogoInputRef.current?.click()}
+                      className="h-24 w-24 rounded-2xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-1.5 transition-all hover:border-cyan-500 hover:text-cyan-700 hover:bg-cyan-50/40 text-slate-400 cursor-pointer shadow-xs"
+                      title="Click to browse and upload band logo"
+                    >
+                      <Music className="h-8 w-8 opacity-60 text-cyan-700" />
+                      <span className="text-[9px] font-bold uppercase tracking-wider">
+                        Upload Logo
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex-1 text-center sm:text-left space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
+                    <button
+                      type="button"
+                      onClick={() => bandLogoInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-4 py-2 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>Browse Band Logo</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleOpenCropForBand}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all active:scale-95 cursor-pointer shadow-xs"
+                      title="Open 1:1 Crop Tool"
+                    >
+                      <Crop className="h-3.5 w-3.5 text-cyan-600" />
+                      <span>Crop (1:1 Ratio)</span>
+                    </button>
+
+                    {isCustomBandLogo && bandLogo !== EMPTY_PROFILE_THUMBNAIL && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                        <Check className="h-3 w-3 stroke-[3] text-emerald-600" />
+                        1:1 Logo Ready
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Preset Band Emblems for Instant Selection */}
+                  <div className="pt-1 flex flex-wrap items-center gap-2 justify-center sm:justify-start text-[11px] text-slate-500">
+                    <span className="font-semibold text-slate-700">Or pick an official emblem:</span>
+                    {[
+                      {
+                        name: 'Wave Lyre',
+                        icon: '🌊',
+                        data: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2306b6d4'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='200' height='200' rx='36' fill='%230f172a'/%3E%3Ccircle cx='100' cy='100' r='76' fill='none' stroke='url(%23g1)' stroke-width='4' stroke-dasharray='6 6'/%3E%3Cpath d='M70 140 C70 90 85 60 100 60 C115 60 130 90 130 140' fill='none' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round'/%3E%3Cline x1='85' y1='75' x2='85' y2='135' stroke='%23a5f3fc' stroke-width='2.5'/%3E%3Cline x1='100' y1='62' x2='100' y2='138' stroke='%23ffffff' stroke-width='3'/%3E%3Cline x1='115' y1='75' x2='115' y2='135' stroke='%23a5f3fc' stroke-width='2.5'/%3E%3Ccircle cx='100' cy='150' r='8' fill='%2338bdf8'/%3E%3C/svg%3E",
+                      },
+                      {
+                        name: 'Sonic Crest',
+                        icon: '⚡',
+                        data: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='36' fill='%231e1b4b'/%3E%3Cpath d='M60 100 L75 70 L90 130 L105 55 L120 145 L135 80 L150 100' fill='none' stroke='%23818cf8' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='105' cy='55' r='5' fill='%23c7d2fe'/%3E%3Ccircle cx='120' cy='145' r='5' fill='%23c7d2fe'/%3E%3C/svg%3E",
+                      },
+                      {
+                        name: 'Acoustic Sun',
+                        icon: '☀️',
+                        data: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='36' fill='%2318181b'/%3E%3Ccircle cx='100' cy='100' r='38' fill='none' stroke='%23f59e0b' stroke-width='6'/%3E%3Ccircle cx='100' cy='100' r='18' fill='%23d97706'/%3E%3Cpath d='M100 40 L100 52 M100 148 L100 160 M40 100 L52 100 M148 100 L160 100 M58 58 L67 67 M133 133 L142 142 M58 142 L67 133 M133 67 L142 58' stroke='%23fbbf24' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E",
+                      },
+                      {
+                        name: 'Symphony Crown',
+                        icon: '👑',
+                        data: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='36' fill='%23042f2e'/%3E%3Cpath d='M60 130 L70 80 L100 105 L130 80 L140 130 Z' fill='none' stroke='%232dd4bf' stroke-width='5' stroke-linejoin='round'/%3E%3Ccircle cx='70' cy='75' r='6' fill='%2399f6e4'/%3E%3Ccircle cx='100' cy='98' r='6' fill='%2399f6e4'/%3E%3Ccircle cx='130' cy='75' r='6' fill='%2399f6e4'/%3E%3Cline x1='60' y1='142' x2='140' y2='142' stroke='%232dd4bf' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E",
+                      },
+                    ].map((emblem) => (
+                      <button
+                        key={emblem.name}
+                        type="button"
+                        onClick={() => {
+                          setBandLogo(emblem.data);
+                          setIsCustomBandLogo(true);
+                          showToast(`Selected "${emblem.name}" 1:1 Band Emblem`);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-cyan-50 hover:border-cyan-300 text-slate-700 text-xs font-medium cursor-pointer transition-colors shadow-2xs"
+                      >
+                        <span>{emblem.icon}</span>
+                        <span>{emblem.name}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <p className="text-[11px] leading-relaxed text-slate-500">
+                    Upload your official band emblem, album insignia, or ensemble portrait in fixed 1:1 square ratio.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 5. Band type: Band, Choir, Orchestra, Instrumental Ensemble, Other */}
+            <div className="space-y-3">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Band Type <span className="text-rose-500">*</span>
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  { type: 'Band', label: 'Band', desc: 'Rock, Indie, Jazz, Metal, Pop, or Folk Band', icon: Music, emoji: '🎸' },
+                  { type: 'Choir', label: 'Choir', desc: 'Choral ensemble, vocal guild, gospel group', icon: Users, emoji: '👥' },
+                  { type: 'Orchestra', label: 'Orchestra', desc: 'Symphony, philharmonic, or chamber orchestra', icon: Sparkles, emoji: '🎻' },
+                  { type: 'Instrumental Ensemble', label: 'Instrumental Ensemble', desc: 'Classical, Carnatic/Hindustani, brass, percussion', icon: Layers, emoji: '🥁' },
+                  { type: 'Other', label: 'Other', desc: 'DJ duo, acoustic collective, marching band, custom', icon: HelpCircle, emoji: '✨' },
+                ].map((item) => {
+                  const isSelected = bandType === item.type;
+                  return (
+                    <button
+                      key={item.type}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setBandType(item.type as any)}
+                      className={`relative p-3.5 rounded-xl border text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${
+                        isSelected
+                          ? 'border-cyan-600 bg-cyan-50/60 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-600/25'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
+                      }`}
+                    >
+                      {isSelected && (
+                        <span className="absolute top-2.5 right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-cyan-600 text-white">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-base">{item.emoji}</span>
+                        <span className="text-xs font-bold">{item.label}</span>
+                      </div>
+                      <p className="text-[10px] text-slate-500 font-normal leading-tight">{item.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {bandType === 'Other' && (
+                <div className="pt-2 animate-in fade-in">
+                  <input
+                    type="text"
+                    value={bandTypeOther}
+                    onChange={(e) => setBandTypeOther(e.target.value)}
+                    placeholder="Specify ensemble type (e.g. Electronic Duo, Brass Marching Band, Fusion Percussion Troupe)"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* 6. Short introduction (Minimum 300 Words Required) */}
+            <div className="space-y-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Short Introduction <span className="text-rose-500">*</span>
+                </label>
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg border ${
+                      countWords(bandIntro) >= 300
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                        : 'bg-amber-50 text-amber-800 border-amber-300'
+                    }`}
+                  >
+                    {countWords(bandIntro) >= 300 ? (
+                      <Check className="h-3 w-3 stroke-[3] text-emerald-600" />
+                    ) : (
+                      <AlertTriangle className="h-3 w-3 text-amber-600" />
+                    )}
+                    <span>
+                      {countWords(bandIntro)} / 300 words min
+                      {countWords(bandIntro) < 300 && ` (${300 - countWords(bandIntro)} more required)`}
+                    </span>
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBandIntro(SAMPLE_BAND_BIO);
+                      setBio(SAMPLE_BAND_BIO);
+                      showToast('Inserted 318-word production band bio template!');
+                    }}
+                    className="text-[11px] font-bold text-cyan-700 hover:text-cyan-900 underline cursor-pointer"
+                    title="Click to insert a high-quality 318-word sample bio template"
+                  >
+                    Load Sample 300-Word Bio
+                  </button>
+                </div>
+              </div>
+
+              <textarea
+                rows={6}
+                value={bandIntro}
+                onChange={(e) => {
+                  setBandIntro(e.target.value);
+                  setBio(e.target.value);
+                }}
+                placeholder="Introduce your band or ensemble in detail (minimum 300 words required). Describe your musical origins, creative vision, member lineup, genre fusions, live performance history, and artistic goals..."
+                className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all resize-y ${
+                  countWords(bandIntro) > 0 && countWords(bandIntro) < 300
+                    ? 'border-amber-400 focus:border-amber-500 focus:ring-amber-500/20'
+                    : 'border-slate-300 focus:border-cyan-500 focus:ring-cyan-500/20'
+                }`}
+              />
+
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                {countWords(bandIntro) >= 300 ? (
+                  <span className="text-emerald-700 font-semibold">
+                    ✓ Word count requirement met ({countWords(bandIntro)} words). Your comprehensive band bio will be displayed on your verified artist profile.
+                  </span>
+                ) : (
+                  <span>
+                    A comprehensive biography helps event curators, venues, and listeners connect with your sound. Minimum <strong>300 words</strong> required to proceed.
+                  </span>
+                )}
+              </p>
+            </div>
+
+            {/* 7. Year established (optional) */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                Year Established <span className="text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <div className="relative max-w-xs">
+                <Calendar className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  maxLength={4}
+                  value={bandYearEstablished}
+                  onChange={(e) => setBandYearEstablished(e.target.value.replace(/\D/g, ''))}
+                  placeholder="e.g. 2018"
+                  className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                />
+              </div>
+            </div>
+
+            {/* Step 2 Actions */}
+            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => {
+                  setInBandFlow(false);
+                  setStep(1);
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-1.5 px-3 rounded-xl hover:bg-slate-100"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back to Identity</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!bandName.trim()) {
+                    showToast('Please enter your Band / Ensemble name');
+                    return;
+                  }
+                  if (!bandEmail.trim()) {
+                    showToast('Please enter your Band Email Address');
+                    return;
+                  }
+                  if (!bandEmail.includes('@') || !bandEmail.includes('.')) {
+                    showToast('Please enter a valid band email address');
+                    return;
+                  }
+                  if (!bandWebsite.trim()) {
+                    showToast('Please enter your Band Website URL');
+                    return;
+                  }
+                  if (!isCustomBandLogo || bandLogo === EMPTY_PROFILE_THUMBNAIL) {
+                    showToast('Please upload your Profile Picture or Band Logo (Fixed 1:1 Square Ratio)');
+                    return;
+                  }
+                  if (bandType === 'Other' && !bandTypeOther.trim()) {
+                    showToast('Please specify your custom ensemble type');
+                    return;
+                  }
+                  if (countWords(bandIntro) < 300) {
+                    showToast(`Short introduction requires at least 300 words (currently ${countWords(bandIntro)} words)`);
+                    return;
+                  }
+                  setStep(3);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <span>Next: Musical Identity</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3 · MUSICAL IDENTITY: Tell us about your music */}
+        {inBandFlow && step === 3 && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* 1. Primary genre and subgenre */}
+            <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                Primary Genre & Subgenre <span className="text-rose-500">*</span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {[
+                  'Rock / Alternative',
+                  'Classical / Carnatic / Hindustani',
+                  'Indie / Folk Fusion',
+                  'Jazz / Blues / Soul',
+                  'Pop / Electronic',
+                  'Metal / Heavy Rock',
+                  'Acoustic / Instrumental',
+                  'Devotional / Sufi / Ghazal',
+                  'World Music / Experimental',
+                ].map((genre) => {
+                  const isSelected = bandPrimaryGenre === genre;
+                  return (
+                    <button
+                      key={genre}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setBandPrimaryGenre(genre)}
+                      className={`p-3 rounded-xl border text-xs text-left transition-all cursor-pointer font-medium ${
+                        isSelected
+                          ? 'border-cyan-600 bg-cyan-50/80 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-600/30'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      {genre}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                  Specific Subgenre
+                </label>
+                <input
+                  type="text"
+                  value={bandSubgenre}
+                  onChange={(e) => setBandSubgenre(e.target.value)}
+                  placeholder="e.g. Progressive Rock, Carnatic Metal, Post-Punk, Lo-Fi Indie, Folk-Roots"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                />
+              </div>
+            </div>
+
+            {/* 2. Languages performed */}
+            <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-3.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center justify-between">
+                <span>Languages Performed <span className="text-rose-500">*</span></span>
+                <span className="text-[11px] text-slate-500 font-normal">Select all that apply</span>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {[
+                  'English',
+                  'Hindi',
+                  'Kannada',
+                  'Tamil',
+                  'Telugu',
+                  'Malayalam',
+                  'Bengali',
+                  'Marathi',
+                  'Punjabi',
+                  'Sanskrit',
+                  'Instrumental (No Vocals)',
+                  'Multi-Lingual',
+                ].map((lang) => {
+                  const isSelected = bandLanguages.includes(lang);
+                  return (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => {
+                        if (isSelected) {
+                          if (bandLanguages.length > 1) {
+                            setBandLanguages(bandLanguages.filter((l) => l !== lang));
+                          } else {
+                            showToast('Select at least one performance language or Instrumental');
+                          }
+                        } else {
+                          setBandLanguages([...bandLanguages, lang]);
+                        }
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        isSelected
+                          ? 'border-cyan-600 bg-cyan-600 text-white shadow-xs'
+                          : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
+                      }`}
+                    >
+                      {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                      <span>{lang}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex gap-2 pt-1 max-w-sm">
+                <input
+                  type="text"
+                  value={customLanguageInput}
+                  onChange={(e) => setCustomLanguageInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && customLanguageInput.trim()) {
+                      e.preventDefault();
+                      if (!bandLanguages.includes(customLanguageInput.trim())) {
+                        setBandLanguages([...bandLanguages, customLanguageInput.trim()]);
+                      }
+                      setCustomLanguageInput('');
+                    }
+                  }}
+                  placeholder="Add custom language..."
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-cyan-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (customLanguageInput.trim() && !bandLanguages.includes(customLanguageInput.trim())) {
+                      setBandLanguages([...bandLanguages, customLanguageInput.trim()]);
+                      setCustomLanguageInput('');
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-xs font-semibold text-slate-800 cursor-pointer"
+                >
+                  Add
+                </button>
+              </div>
+            </div>
+
+            {/* 3. Music styles or specialties */}
+            <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-3.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                Music Styles or Specialties
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {[
+                  'Original Compositions',
+                  'Live Improvisation',
+                  'Classical Re-interpretations',
+                  'Film & Cinema Soundtracks',
+                  'A cappella & Polyphonic',
+                  'Acoustic Unplugged',
+                  'Traditional Folk Grooves',
+                  'Heavy Percussion',
+                  'Brass Section',
+                ].map((style) => {
+                  const isSelected = bandStyles.includes(style);
+                  return (
+                    <button
+                      key={style}
+                      type="button"
+                      onClick={() => {
+                        if (isSelected) {
+                          setBandStyles(bandStyles.filter((s) => s !== style));
+                        } else {
+                          setBandStyles([...bandStyles, style]);
+                        }
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        isSelected
+                          ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
+                          : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
+                      }`}
+                    >
+                      {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                      <span>{style}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex gap-2 pt-1 max-w-sm">
+                <input
+                  type="text"
+                  value={customStyleInput}
+                  onChange={(e) => setCustomStyleInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && customStyleInput.trim()) {
+                      e.preventDefault();
+                      if (!bandStyles.includes(customStyleInput.trim())) {
+                        setBandStyles([...bandStyles, customStyleInput.trim()]);
+                      }
+                      setCustomStyleInput('');
+                    }
+                  }}
+                  placeholder="Add custom style (e.g. Sitar Ambient)..."
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (customStyleInput.trim() && !bandStyles.includes(customStyleInput.trim())) {
+                      setBandStyles([...bandStyles, customStyleInput.trim()]);
+                      setCustomStyleInput('');
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-xs font-semibold text-slate-800 cursor-pointer"
+                >
+                  Add
+                </button>
+              </div>
+            </div>
+
+            {/* 4. Available for live performances? Yes / No */}
+            <div className="space-y-3">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Available for Live Performances? <span className="text-rose-500">*</span>
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  aria-pressed={bandAvailableForLive}
+                  onClick={() => setBandAvailableForLive(true)}
+                  className={`relative p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3.5 ${
+                    bandAvailableForLive
+                      ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950 font-bold shadow-xs ring-1 ring-emerald-600/30'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="h-10 w-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <Radio className="h-5 w-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold">Yes — Open for Live Shows</span>
+                      <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                    </div>
+                    <p className="text-xs text-slate-600 font-normal leading-relaxed">
+                      Open to festival bookings, club gigs, college fests, and live concerts.
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={!bandAvailableForLive}
+                  onClick={() => setBandAvailableForLive(false)}
+                  className={`relative p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3.5 ${
+                    !bandAvailableForLive
+                      ? 'border-cyan-600 bg-cyan-50/70 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-600/30'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="h-10 w-10 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center shrink-0">
+                    <Mic2 className="h-5 w-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-sm font-bold">No — Studio / Recording Only</div>
+                    <p className="text-xs text-slate-600 font-normal leading-relaxed">
+                      Focused on recording, digital streaming, songwriting, and online releases.
+                    </p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* Step 3 Actions */}
+            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-1.5 px-3 rounded-xl hover:bg-slate-100"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back to Group Identity</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!bandPrimaryGenre) {
+                    showToast('Please select your primary genre');
+                    return;
+                  }
+                  if (bandLanguages.length === 0) {
+                    showToast('Please select at least one language');
+                    return;
+                  }
+                  setStep(4);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <span>Next: Location & Circles</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 4 · Location and Circle Adding */}
+        {inBandFlow && step === 4 && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            <div className="space-y-4">
+              {/* Country Field (Fixed to India) */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                  Country
+                </label>
+                <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-sm font-medium">
+                  <span className="text-base">🇮🇳</span>
+                  <span>India (Fixed Territory for Cultural Registry)</span>
+                </div>
+              </div>
+
+              {/* State & District Dropdowns */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    State / Union Territory <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={state}
+                    onChange={(e) => handleStateChange(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  >
+                    {ALL_INDIAN_STATES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    District <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  >
+                    {availableDistricts.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* City or Village Input */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                  City / Village / Neighborhood <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <MapPin className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={cityVillage}
+                    onChange={(e) => setCityVillage(e.target.value)}
+                    placeholder="e.g. Indiranagar, Bengaluru / Bandra, Mumbai"
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Regional Circle Auto-Enrollment Preview for Music Band */}
+            <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50/90 space-y-3.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <div className="flex items-center gap-2 text-cyan-900 text-xs font-bold uppercase tracking-wider">
+                  <Users className="h-4 w-4 text-cyan-700" />
+                  <span>3 Pre-Seeded Music Circles Automatically Unlocked</span>
+                </div>
+                <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200 inline-flex items-center gap-1">
+                  <Check className="h-3 w-3 text-emerald-600 stroke-[3]" />
+                  Auto-Enrolled Default
+                </span>
+              </div>
+
+              <p className="text-xs text-slate-600 leading-relaxed">
+                As a verified <strong>Music Band / Ensemble ({bandType})</strong> based in <strong>{district}, {state}</strong>, your ensemble is automatically enrolled in 3 regional Music Circles:
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-slate-700 pt-1">
+                <div className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs font-medium space-y-1">
+                  <div className="text-[10px] font-bold uppercase text-slate-400">National Level</div>
+                  <div className="text-slate-900 font-bold truncate flex items-center gap-1.5">
+                    <Music className="h-3.5 w-3.5 text-cyan-600" />
+                    <span>India → Music Circle</span>
+                  </div>
+                  <p className="text-[10px] text-slate-500">All-India network for bands, music releases, and nationwide discovery.</p>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs font-medium space-y-1">
+                  <div className="text-[10px] font-bold uppercase text-slate-400">State Level</div>
+                  <div className="text-slate-900 font-bold truncate flex items-center gap-1.5">
+                    <Music className="h-3.5 w-3.5 text-sky-600" />
+                    <span>{state} → Music Circle</span>
+                  </div>
+                  <p className="text-[10px] text-slate-500">State-wide guild for concert tours, sound engineers, and festivals.</p>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs font-medium space-y-1">
+                  <div className="text-[10px] font-bold uppercase text-slate-400">District Level</div>
+                  <div className="text-slate-900 font-bold truncate flex items-center gap-1.5">
+                    <Music className="h-3.5 w-3.5 text-indigo-600" />
+                    <span>{district} → Music Chapter</span>
+                  </div>
+                  <p className="text-[10px] text-slate-500">Hyperlocal district community for jam rooms, local gigs, and venues.</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Step 4 Actions */}
+            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setStep(3)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-1.5 px-3 rounded-xl hover:bg-slate-100"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back to Musical Identity</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!cityVillage.trim()) {
+                    showToast('Please enter your city, village, or neighborhood');
+                    return;
+                  }
+                  setStep(5);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <span>Next: Mobile Verification</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ================= INDIVIDUAL STAGE 2: Art Discipline ================= */}
+        {step === 2 && !inBandFlow && (
           <div className="space-y-6 animate-in fade-in duration-150">
             {/* Live Discipline & Circle Calculation Rule Banner */}
             <div
@@ -1246,7 +2565,7 @@ export const OnboardingModal: React.FC = () => {
         )}
 
         {/* ================= STAGE 3: Location Details (India) ================= */}
-        {step === 3 && (
+        {step === 3 && !inBandFlow && (
           <div className="space-y-6 animate-in fade-in duration-150">
             <div className="space-y-4">
               {/* Country Field (Fixed to India) */}
@@ -1430,8 +2749,8 @@ export const OnboardingModal: React.FC = () => {
           </div>
         )}
 
-        {/* ================= STAGE 4: Mobile Verification (OTP) ================= */}
-        {step === 4 && (
+        {/* ================= STAGE 4 (Individual) / STAGE 5 (Band): Mobile Verification (OTP) ================= */}
+        {((!inBandFlow && step === 4) || (inBandFlow && step === 5)) && (
           <div className="space-y-6 animate-in fade-in duration-150">
             <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-5">
               <div className="flex items-center gap-2.5 text-slate-800 text-xs font-bold uppercase tracking-wider">
@@ -1550,15 +2869,15 @@ export const OnboardingModal: React.FC = () => {
               )}
             </div>
 
-            {/* Stage 4 Actions */}
+            {/* Stage Verification Actions */}
             <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setStep(3)}
+                onClick={() => setStep(inBandFlow ? 4 : 3)}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span>Back to Location</span>
+                <span>{inBandFlow ? 'Back to Location & Circles' : 'Back to Location'}</span>
               </button>
 
               <button
@@ -1579,7 +2898,13 @@ export const OnboardingModal: React.FC = () => {
                     : undefined
                 }
               >
-                <span>{isMobileVerified ? 'Complete Registration & Issue Pass' : 'Verify Mobile OTP to Complete'}</span>
+                <span>
+                  {isMobileVerified
+                    ? inBandFlow
+                      ? 'Complete Band Registration & Issue Pass'
+                      : 'Complete Registration & Issue Pass'
+                    : 'Verify Mobile OTP to Complete'}
+                </span>
                 <CheckCircle2 className="h-4 w-4" />
               </button>
             </div>
@@ -1588,19 +2913,21 @@ export const OnboardingModal: React.FC = () => {
       </main>
       )}
 
-      {/* ================= STAGE 5: CONFIRMATION & STUDIO LAUNCH PAGE ================= */}
+      {/* ================= FINAL STAGE: CONFIRMATION & STUDIO LAUNCH PAGE ================= */}
       {/* Follows Frontend-Design standards & Logged-out state aesthetics:
           Zero-pill discipline for metadata, museum-grade credential card,
           single dominant visual focal anchor, authentic unboxed separators,
           and clear launch pathways. */}
-      {step === 5 && (
+      {isConfirmationStep && (
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-14 space-y-10 relative z-10 animate-in fade-in duration-300">
           {/* Hero Welcome & Celebration Herald */}
           <div className="text-center space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs border border-emerald-300/80 bg-white/95 text-emerald-900 shadow-md shadow-emerald-100/60 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full animate-pulse bg-emerald-600" />
               <span className="font-semibold uppercase tracking-wider text-[11px]">
-                Registration Confirmed · Official Artist Pass Issued
+                {profileType === 'Music Band / Ensemble'
+                  ? 'Band Registration Confirmed · Official Band Pass & Landing Page Ready'
+                  : 'Registration Confirmed · Official Artist Pass Issued'}
               </span>
             </div>
 
@@ -1613,37 +2940,68 @@ export const OnboardingModal: React.FC = () => {
                 className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent inline-block"
                 style={{ fontFamily: '"Fredericka the Great", serif' }}
               >
-                {name || 'Creator'}
+                {profileType === 'Music Band / Ensemble' && bandName ? bandName : (name || 'Creator')}
               </span>
               .
             </h1>
 
             <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto font-normal leading-relaxed">
-              Your creator credentials are authenticated and your regional presence is activated. You are now officially enrolled in India's dedicated cultural arts network.
+              {profileType === 'Music Band / Ensemble'
+                ? `Your Official Band Pass is authenticated and your dedicated Band Profile Landing Page & Command Dashboard is now live across India's cultural arts network.`
+                : `Your creator credentials are authenticated and your regional presence is activated. You are now officially enrolled in India's dedicated cultural arts network.`}
             </p>
 
-            {/* 4-Stage Verification Milestone Ribbon (Unboxed zero-pill text with separators) */}
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 text-xs text-slate-600">
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                <span>01. Creative Identity ({name})</span>
-              </span>
-              <span className="text-slate-300" aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                <span>02. Art Discipline ({displayDiscipline})</span>
-              </span>
-              <span className="text-slate-300" aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                <span>03. Territory ({cityVillage ? `${cityVillage}, ` : ''}{district}, {state})</span>
-              </span>
-              <span className="text-slate-300" aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                <span>04. Mobile OTP (+91 {cleanMobileSuffix})</span>
-              </span>
-            </div>
+            {/* Verification Milestone Ribbon (Unboxed zero-pill text with separators) */}
+            {profileType === 'Music Band / Ensemble' ? (
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 text-xs text-slate-600">
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                  <span>01. Registrant ({name || 'Authorized Rep'})</span>
+                </span>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                  <span>02. Group Identity ({bandName || 'Ensemble'})</span>
+                </span>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                  <span>03. Musical Identity ({bandPrimaryGenre})</span>
+                </span>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                  <span>04. Territory ({cityVillage ? `${cityVillage}, ` : ''}{district}, {state})</span>
+                </span>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                  <span>05. Mobile OTP (+91 {cleanMobileSuffix})</span>
+                </span>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 text-xs text-slate-600">
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                  <span>01. Creative Identity ({name})</span>
+                </span>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                  <span>02. Art Discipline ({displayDiscipline})</span>
+                </span>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                  <span>03. Territory ({cityVillage ? `${cityVillage}, ` : ''}{district}, {state})</span>
+                </span>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
+                  <span>04. Mobile OTP (+91 {cleanMobileSuffix})</span>
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Two-Column Master Grid */}
@@ -1670,7 +3028,7 @@ export const OnboardingModal: React.FC = () => {
                         ArtistOcean
                       </div>
                       <div className="text-xs font-semibold text-slate-800">
-                        Digital Creator Pass
+                        {profileType === 'Music Band / Ensemble' ? 'Official Band Pass' : 'Digital Creator Pass'}
                       </div>
                     </div>
                   </div>
@@ -1688,8 +3046,8 @@ export const OnboardingModal: React.FC = () => {
                   <div className="flex items-start gap-4">
                     <div className="relative shrink-0">
                       <img
-                        src={avatar}
-                        alt={name}
+                        src={profileType === 'Music Band / Ensemble' && isCustomBandLogo && bandLogo !== EMPTY_PROFILE_THUMBNAIL ? bandLogo : avatar}
+                        alt={profileType === 'Music Band / Ensemble' && bandName ? bandName : (name || 'Independent Artist')}
                         className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-2 border-slate-300 shadow-md aspect-square bg-slate-100"
                       />
                       <div className="absolute -bottom-2 -right-1 drop-shadow-md">
@@ -1708,7 +3066,7 @@ export const OnboardingModal: React.FC = () => {
                         </div>
                       </div>
                       <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
-                        {name || 'Independent Artist'}
+                        {profileType === 'Music Band / Ensemble' && bandName ? bandName : (name || 'Independent Artist')}
                       </h3>
                       <div className="flex items-center gap-1.5 text-xs text-slate-600">
                         <span
@@ -1720,15 +3078,22 @@ export const OnboardingModal: React.FC = () => {
                           }}
                         >
                           <span>{persona.icon}</span>
-                          <span>{userType}</span>
+                          <span>{profileType === 'Music Band / Ensemble' ? bandType : userType}</span>
                         </span>
                         <span className="text-slate-400">·</span>
                         <span className="text-slate-600">{profileType}</span>
                       </div>
-                      {gender && (
+                      {profileType === 'Music Band / Ensemble' ? (
                         <div className="text-[11px] text-slate-500">
-                          Gender: {gender}
+                          Live Status: {bandAvailableForLive ? 'Open for Shows' : 'Studio Only'}
+                          {bandYearEstablished ? ` · Est. ${bandYearEstablished}` : ''}
                         </div>
+                      ) : (
+                        gender && (
+                          <div className="text-[11px] text-slate-500">
+                            Gender: {gender}
+                          </div>
+                        )
                       )}
                     </div>
                   </div>
@@ -1759,9 +3124,23 @@ export const OnboardingModal: React.FC = () => {
                     <div className="flex items-center gap-2 text-slate-700">
                       <Mail className="h-4 w-4 text-amber-600 shrink-0" />
                       <span className="truncate">
-                        <strong className="text-slate-900 font-semibold">Email:</strong> {email || 'artist@artistocean.com'}
+                        <strong className="text-slate-900 font-semibold">
+                          {profileType === 'Music Band / Ensemble' ? 'Band Email:' : 'Email:'}
+                        </strong>{' '}
+                        {profileType === 'Music Band / Ensemble'
+                          ? bandEmail || email || 'band@artistocean.com'
+                          : email || 'artist@artistocean.com'}
                       </span>
                     </div>
+
+                    {profileType === 'Music Band / Ensemble' && bandWebsite && (
+                      <div className="flex items-center gap-2 text-slate-700">
+                        <Globe2 className="h-4 w-4 text-indigo-600 shrink-0" />
+                        <span className="truncate">
+                          <strong className="text-slate-900 font-semibold">Website:</strong> {bandWebsite}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1800,13 +3179,23 @@ export const OnboardingModal: React.FC = () => {
                   <span className="font-mono text-[11px] text-cyan-700 font-bold">AO-REG-IN</span>
                 </div>
                 <div className="space-y-1.5 text-slate-700">
+                  {profileType === 'Music Band / Ensemble' && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Band / Ensemble:</span>
+                      <span className="font-bold text-slate-900">{bandName || 'Registered Ensemble'}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Registry Member:</span>
+                    <span className="text-slate-500">
+                      {profileType === 'Music Band / Ensemble' ? 'Authorized Registrant:' : 'Registry Member:'}
+                    </span>
                     <span className="font-semibold text-slate-900">{name || 'Independent Artist'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Classification:</span>
-                    <span className="font-medium text-slate-900">{userType}</span>
+                    <span className="font-medium text-slate-900">
+                      {profileType === 'Music Band / Ensemble' ? `${bandType} · Music Band / Ensemble` : userType}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Territory Jurisdiction:</span>
@@ -1842,7 +3231,9 @@ export const OnboardingModal: React.FC = () => {
               {/* Platform Unlocks Box */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold uppercase tracking-wider text-slate-800">Platform Unlocks Active</span>
+                  <span className="font-bold uppercase tracking-wider text-slate-800">
+                    {profileType === 'Music Band / Ensemble' ? 'Band Profile & Platform Unlocks Active' : 'Platform Unlocks Active'}
+                  </span>
                   <span className="text-emerald-700 font-semibold">3 of 3 Provisioned</span>
                 </div>
 
@@ -1851,7 +3242,7 @@ export const OnboardingModal: React.FC = () => {
                   <div className="p-4 rounded-2xl border border-slate-200 bg-white/85 backdrop-blur-md space-y-1.5 shadow-2xs">
                     <div className="flex items-center gap-2 text-cyan-700">
                       <Users className="h-4 w-4" />
-                      <span className="text-[11px] font-bold uppercase">3 Circles</span>
+                      <span className="text-[11px] font-bold uppercase">3 Music Circles</span>
                     </div>
                     <div className="text-xs font-bold text-slate-900 leading-tight">
                       {state} & {district}
@@ -1865,13 +3256,17 @@ export const OnboardingModal: React.FC = () => {
                   <div className="p-4 rounded-2xl border border-slate-200 bg-white/85 backdrop-blur-md space-y-1.5 shadow-2xs">
                     <div className="flex items-center gap-2 text-amber-700">
                       <Compass className="h-4 w-4" />
-                      <span className="text-[11px] font-bold uppercase">AO Wall</span>
+                      <span className="text-[11px] font-bold uppercase">
+                        {profileType === 'Music Band / Ensemble' ? 'Band Landing Page' : 'AO Wall'}
+                      </span>
                     </div>
                     <div className="text-xs font-bold text-slate-900 leading-tight">
-                      Live for Discovery
+                      {profileType === 'Music Band / Ensemble' ? 'Public & Press Ready' : 'Live for Discovery'}
                     </div>
                     <p className="text-[11px] text-slate-500 leading-snug">
-                      Indexed for art explorers and curators across India.
+                      {profileType === 'Music Band / Ensemble'
+                        ? 'Full landing page with press bio, lineup, discography & live status.'
+                        : 'Indexed for art explorers and curators across India.'}
                     </p>
                   </div>
 
@@ -1879,17 +3274,59 @@ export const OnboardingModal: React.FC = () => {
                   <div className="p-4 rounded-2xl border border-slate-200 bg-white/85 backdrop-blur-md space-y-1.5 shadow-2xs">
                     <div className="flex items-center gap-2 text-emerald-700">
                       <Sparkles className="h-4 w-4" />
-                      <span className="text-[11px] font-bold uppercase">Studio Hub</span>
+                      <span className="text-[11px] font-bold uppercase">
+                        {profileType === 'Music Band / Ensemble' ? 'Band Dashboard' : 'Studio Hub'}
+                      </span>
                     </div>
                     <div className="text-xs font-bold text-slate-900 leading-tight">
-                      Portfolio Space
+                      {profileType === 'Music Band / Ensemble' ? 'Command Center' : 'Portfolio Space'}
                     </div>
                     <p className="text-[11px] text-slate-500 leading-snug">
-                      Ready to host artworks, soundscapes, and creative posts.
+                      {profileType === 'Music Band / Ensemble'
+                        ? 'Manage members, releases, technical rider, bookings & metrics.'
+                        : 'Ready to host artworks, soundscapes, and creative posts.'}
                     </p>
                   </div>
                 </div>
               </div>
+
+              {/* Dedicated Band Landing Page Preview Summary Card (when Music Band / Ensemble) */}
+              {profileType === 'Music Band / Ensemble' && (
+                <div className="p-5 rounded-3xl border border-cyan-200/90 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white shadow-xl space-y-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-cyan-300">
+                        Band Profile · Landing Page & Dashboard Generated
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-white border border-white/15">
+                      Navigation: “Band Profile”
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                    <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                      <span className="text-[10px] text-slate-400 uppercase block">Genre & Style</span>
+                      <span className="font-bold text-white truncate block">{bandPrimaryGenre}</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                      <span className="text-[10px] text-slate-400 uppercase block">Languages</span>
+                      <span className="font-bold text-white truncate block">{bandLanguages.join(', ')}</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                      <span className="text-[10px] text-slate-400 uppercase block">Editorial Bio</span>
+                      <span className="font-bold text-emerald-300 truncate block">{countWords(bandIntro)} Words</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                      <span className="text-[10px] text-slate-400 uppercase block">Live Booking</span>
+                      <span className="font-bold text-cyan-300 truncate block">
+                        {bandAvailableForLive ? 'Open for Shows' : 'Studio Only'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Launch Pathways Section */}
               <div className="space-y-4 pt-2">
@@ -1900,7 +3337,7 @@ export const OnboardingModal: React.FC = () => {
                   <span className="text-xs text-slate-500">Next Action</span>
                 </div>
 
-                {/* Primary Hero CTA: Enter Artist Profile */}
+                {/* Primary Hero CTA: Enter Band Profile / Artist Profile */}
                 <button
                   type="button"
                   onClick={handleLaunchProfile}
@@ -1912,13 +3349,19 @@ export const OnboardingModal: React.FC = () => {
                 >
                   <div className="space-y-1 pr-4">
                     <div className="text-[11px] font-extrabold uppercase tracking-wider text-white/90">
-                      Recommended First Step
+                      {profileType === 'Music Band / Ensemble'
+                        ? 'Band Pass Onboarding Complete · Launch Band Landing Page'
+                        : 'Recommended First Step'}
                     </div>
                     <h4 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">
-                      Enter My Artist Studio & Profile
+                      {profileType === 'Music Band / Ensemble'
+                        ? 'Open Band Profile (Landing Page & Dashboard)'
+                        : 'Enter My Artist Studio & Profile'}
                     </h4>
                     <p className="text-xs sm:text-sm text-white/85 font-medium">
-                      Review your live profile, customize your portfolio banner, and explore your creator settings.
+                      {profileType === 'Music Band / Ensemble'
+                        ? 'Explore your live Band Landing Page, executive Band Dashboard, member lineup, discography, technical rider, and regional music circles.'
+                        : 'Review your live profile, customize your portfolio banner, and explore your creator settings.'}
                     </p>
                   </div>
                   <div className="h-12 w-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0 shadow-md group-hover:scale-105 transition-transform">

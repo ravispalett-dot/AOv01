@@ -1,7 +1,6 @@
 import React from 'react';
 import { CreatorProfile } from '../types';
 import { useApp } from '../context/AppContext';
-import { MessageCircle } from 'lucide-react';
 import { MembershipSeal } from './seals/MembershipSeal';
 import { getUserPersona } from '../utils/userPersona';
 
@@ -15,7 +14,6 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
     isFollowing,
     toggleFollow,
     navigateToProfile,
-    openChatWithCreator,
     currentUser,
     isArtExplorer,
     setActiveModal,
@@ -44,16 +42,6 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
       return;
     }
     toggleFollow(creator.id);
-  };
-
-  const handleChatClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!currentUser) {
-      setActiveModal('login');
-      showToast('Please sign in or create an account to message artists.');
-      return;
-    }
-    openChatWithCreator(creator.id);
   };
 
   return (
@@ -148,22 +136,6 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
               </div>
             </div>
           </div>
-
-          {/* Chat Icon Button (Area opposite to thumbnail image) */}
-          <button
-            type="button"
-            onClick={handleChatClick}
-            className="rounded-xl p-2.5 border transition-all shrink-0 shadow-sm flex items-center justify-center cursor-pointer"
-            style={{
-              backgroundColor: creatorPersona.badgeBg,
-              borderColor: creatorPersona.badgeBorder,
-              color: creatorPersona.mainColor,
-            }}
-            title={`Chat with ${creator.artistName}`}
-            aria-label={`Chat with ${creator.artistName}`}
-          >
-            <MessageCircle className="h-4 w-4" style={{ color: creatorPersona.mainColor }} />
-          </button>
         </div>
 
         {/* Bio */}

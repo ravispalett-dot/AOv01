@@ -4,7 +4,7 @@ import { ShieldAlert, RefreshCw, Trash2 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   const { currentView, setCurrentView, setIsAdmin, resetToDefaults, deleteAllUserData, isArtExplorer, currentUser, showToast } = useApp();
-  const isLightMode = !currentUser || isArtExplorer || currentView === 'landing' || currentView === 'profile' || currentView === 'discover' || currentView === 'circles' || currentView === 'circle-detail';
+  const isLightMode = !currentUser || isArtExplorer || currentView === 'landing' || currentView === 'profile' || currentView === 'discover' || currentView === 'circles' || currentView === 'circle-detail' || currentView === 'academia';
 
   return (
     <footer
@@ -33,6 +33,12 @@ export const Footer: React.FC = () => {
               className={isLightMode ? 'hover:text-slate-900 transition-colors' : 'hover:text-white transition-colors'}
             >
               About Platform
+            </button>
+            <button
+              onClick={() => setCurrentView('academia')}
+              className={isLightMode ? 'hover:text-slate-900 text-teal-600 font-medium transition-colors' : 'text-teal-400 hover:text-white transition-colors'}
+            >
+              Academia
             </button>
             <button
               onClick={() => setCurrentView('discover')}

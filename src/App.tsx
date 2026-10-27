@@ -12,6 +12,7 @@ import { CreatorProfile } from './components/CreatorProfile';
 import { DiscoverView } from './components/DiscoverView';
 import { CirclesView } from './components/CirclesView';
 import { AdminPanel } from './components/AdminPanel';
+import { AcademiaView } from './components/AcademiaView';
 import { Footer } from './components/Footer';
 import { MobileNavDrawer } from './components/MobileNavDrawer';
 
@@ -23,7 +24,6 @@ import { CreationModal } from './components/CreationModal';
 import { CreateCreationModal } from './components/CreateCreationModal';
 import { PostComposerModal } from './components/PostComposerModal';
 import { ShareProfileModal } from './components/ShareProfileModal';
-import { ChatModal } from './components/ChatModal';
 import { LoginModal } from './components/LoginModal';
 
 import { getUserPersona } from './utils/userPersona';
@@ -36,7 +36,8 @@ const AppContent: React.FC = () => {
   const isHomeView = currentView === 'home';
   const isDiscoverView = currentView === 'discover';
   const isCirclesView = currentView === 'circles' || currentView === 'circle-detail';
-  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView;
+  const isAcademiaView = currentView === 'academia';
+  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView || isAcademiaView;
 
   const activeUserType =
     activeProfile?.userType ||
@@ -101,6 +102,7 @@ const AppContent: React.FC = () => {
       {/* Main View Router */}
       <main className="flex-1 w-full" style={{ backgroundColor: canvasColor }}>
         {currentView === 'landing' && <LandingPage />}
+        {currentView === 'academia' && <AcademiaView />}
         {currentView === 'home' && <HomeFeed />}
         {currentView === 'profile' && <CreatorProfile />}
         {currentView === 'discover' && <DiscoverView />}
@@ -125,7 +127,6 @@ const AppContent: React.FC = () => {
       <CreateCreationModal />
       <PostComposerModal />
       <ShareProfileModal />
-      <ChatModal />
       <LoginModal />
 
       {/* Toast Notification */}

@@ -18,6 +18,7 @@ import {
   ArtEvent,
   ArtCollection,
   PushNotification,
+  BandProfileDetails,
 } from '../types';
 import {
   INITIAL_CREATORS,
@@ -43,7 +44,7 @@ import {
   RegionalCircle,
 } from '../utils/circleUtils';
 
-export type ViewType = 'landing' | 'home' | 'profile' | 'discover' | 'circles' | 'circle-detail' | 'admin';
+export type ViewType = 'landing' | 'home' | 'profile' | 'discover' | 'circles' | 'circle-detail' | 'admin' | 'academia';
 export type ModalType =
   | null
   | 'login'
@@ -102,7 +103,7 @@ interface AppContextType {
   // Auth / Persona
   currentUser: UserAccount | null;
   activeProfile: CreatorProfile | null;
-  switchUserPersona: (type: 'ravi' | 'ashwini' | 'pooja' | 'new' | 'admin' | 'guest') => void;
+  switchUserPersona: (type: 'ravi' | 'ashwini' | 'pooja' | 'band' | 'new' | 'admin' | 'guest') => void;
   loginAsCreator: (creatorId: string) => void;
   isAdmin: boolean;
   setIsAdmin: (val: boolean) => void;
@@ -192,6 +193,7 @@ interface AppContextType {
     region?: string;
     locality?: string;
     socials?: { platform: any; url: string }[];
+    bandDetails?: BandProfileDetails;
     firstCreation?: {
       title: string;
       description: string;
@@ -516,8 +518,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [isChatLoading, setIsChatLoading] = useState(false);
 
-  // Navigation state - starts on landing / clean state with recreate options
-  const [currentView, setCurrentView] = useState<ViewType>('landing');
+  // Navigation state - starts on landing / clean state with recreate options, supports /academia URL
+  const [currentView, setCurrentViewState] = useState<ViewType>(() => {
+    if (typeof window !== 'undefined' && window.location.pathname.toLowerCase().startsWith('/academia')) {
+      return 'academia';
+    }
+    return 'landing';
+  });
+
+  const setCurrentView = (view: ViewType) => {
+    setCurrentViewState(view);
+    if (typeof window !== 'undefined') {
+      const targetPath = view === 'academia' ? '/academia' : view === 'landing' ? '/' : `/${view}`;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ view }, '', targetPath);
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname.toLowerCase();
+      if (path === '/academia' || path.startsWith('/academia')) {
+        setCurrentViewState('academia');
+      } else if (path === '/home') {
+        setCurrentViewState('home');
+      } else if (path === '/discover') {
+        setCurrentViewState('discover');
+      } else if (path === '/circles' || path.startsWith('/circles')) {
+        setCurrentViewState('circles');
+      } else if (path === '/profile' || path.startsWith('/profile')) {
+        setCurrentViewState('profile');
+      } else {
+        setCurrentViewState('landing');
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
   const [selectedCreatorId, setSelectedCreatorId] = useState<string>('');
   const [selectedCircleId, setSelectedCircleId] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
@@ -805,7 +844,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const toggleBookmarkPost = (postId: string) => {
     if (!currentUser) {
-      setActiveModal('create-post');
+      setActiveModal('login');
       return;
     }
     const isBookmarked = bookmarkedPostIds.includes(postId);
@@ -1324,6 +1363,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     region?: string;
     locality?: string;
     socials?: { platform: any; url: string }[];
+    bandDetails?: BandProfileDetails;
     firstCreation?: {
       title: string;
       description: string;
@@ -1336,6 +1376,136 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }) => {
     const newUserId = `user-${Date.now()}`;
     const newProfileId = `creator-${Date.now()}`;
+    const isBandProfile = data.profileType === 'Music Band / Ensemble' || Boolean(data.bandDetails);
+
+    const enrichedBandDetails: BandProfileDetails | undefined = isBandProfile
+      ? {
+          registrantName: data.bandDetails?.registrantName || data.name,
+          registrantEmail: data.bandDetails?.registrantEmail || data.email,
+          registrantAvatar: data.bandDetails?.registrantAvatar || data.avatar,
+          registrantGender: data.bandDetails?.registrantGender || data.gender,
+          bandName: data.bandDetails?.bandName || data.groupName || data.artistName || data.name,
+          bandEmail: data.bandDetails?.bandEmail || data.email,
+          bandWebsite: data.bandDetails?.bandWebsite || 'https://artistocean.art',
+          bandLogo:
+            data.bandDetails?.bandLogo ||
+            data.avatar ||
+            'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+          bandType: data.bandDetails?.bandType || 'Band',
+          bandTypeOther: data.bandDetails?.bandTypeOther,
+          shortIntro: data.bandDetails?.shortIntro || data.bio || '',
+          yearEstablished: data.bandDetails?.yearEstablished || '2021',
+          primaryGenre: data.bandDetails?.primaryGenre || 'Rock / Alternative',
+          subgenre: data.bandDetails?.subgenre || 'Progressive & Contemporary Fusion',
+          languagesPerformed:
+            data.bandDetails?.languagesPerformed && data.bandDetails.languagesPerformed.length > 0
+              ? data.bandDetails.languagesPerformed
+              : ['English', 'Hindi'],
+          musicStyles:
+            data.bandDetails?.musicStyles && data.bandDetails.musicStyles.length > 0
+              ? data.bandDetails.musicStyles
+              : ['Original Compositions', 'Live Improvisation'],
+          availableForLive: data.bandDetails?.availableForLive ?? true,
+          members:
+            data.bandDetails?.members && data.bandDetails.members.length > 0
+              ? data.bandDetails.members
+              : [
+                  {
+                    id: `member-${Date.now()}-1`,
+                    name: data.bandDetails?.registrantName || data.name || 'Lead Founder',
+                    role: 'Band Leader & Lead Vocals',
+                    instrument: 'Vocals / Acoustic & Electric Guitar',
+                    isFounder: true,
+                  },
+                  {
+                    id: `member-${Date.now()}-2`,
+                    name: 'Aarav Menon',
+                    role: 'Lead Instrumentalist & Arranger',
+                    instrument: 'Lead Guitar / Synthesizer',
+                    isFounder: false,
+                  },
+                  {
+                    id: `member-${Date.now()}-3`,
+                    name: 'Nandini Rao',
+                    role: 'Bass & Backing Harmonies',
+                    instrument: '5-String Bass / Vocals',
+                    isFounder: false,
+                  },
+                  {
+                    id: `member-${Date.now()}-4`,
+                    name: 'Kabir Deshmukh',
+                    role: 'Rhythm & Percussion',
+                    instrument: 'Drums / Octapad / Indian Percussion',
+                    isFounder: false,
+                  },
+                ],
+          releases:
+            data.bandDetails?.releases && data.bandDetails.releases.length > 0
+              ? data.bandDetails.releases
+              : [
+                  {
+                    id: `rel-${Date.now()}-1`,
+                    title: `Echoes of ${data.cityVillage || 'the Ocean'} (Official Studio Session)`,
+                    releaseType: 'Single',
+                    year: '2026',
+                    duration: '04:38',
+                    coverUrl:
+                      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
+                    streamUrl: data.bandDetails?.bandWebsite || 'https://artistocean.art',
+                    featured: true,
+                  },
+                  {
+                    id: `rel-${Date.now()}-2`,
+                    title: `${data.bandDetails?.primaryGenre?.split('/')[0]?.trim() || 'Horizon'} Chronicles — Live Anthology`,
+                    releaseType: 'EP',
+                    year: '2025',
+                    duration: '22:15',
+                    coverUrl:
+                      'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=80',
+                    streamUrl: data.bandDetails?.bandWebsite || 'https://artistocean.art',
+                    featured: true,
+                  },
+                  {
+                    id: `rel-${Date.now()}-3`,
+                    title: 'Midnight Soundcheck (Unplugged Rehearsal)',
+                    releaseType: 'Live Session',
+                    year: '2025',
+                    duration: '06:12',
+                    coverUrl:
+                      'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=800&q=80',
+                    streamUrl: data.bandDetails?.bandWebsite || 'https://artistocean.art',
+                    featured: false,
+                  },
+                ],
+          upcomingShows:
+            data.bandDetails?.upcomingShows && data.bandDetails.upcomingShows.length > 0
+              ? data.bandDetails.upcomingShows
+              : [
+                  {
+                    id: `show-${Date.now()}-1`,
+                    title: `${data.state || 'Karnataka'} Cultural Amphitheatre Headline Set`,
+                    date: 'Nov 18, 2026',
+                    venue: `${data.cityVillage || 'Bengaluru'} Center for Performing Arts`,
+                    city: `${data.cityVillage || 'Bengaluru'}, ${data.state || 'Karnataka'}`,
+                    status: 'Confirmed',
+                  },
+                  {
+                    id: `show-${Date.now()}-2`,
+                    title: 'All-India Independent Music Showcase',
+                    date: 'Dec 06, 2026',
+                    venue: 'ArtistOcean Sonic Pavilion',
+                    city: `${data.district || 'Bengaluru Urban'}`,
+                    status: 'Open Booking',
+                  },
+                ],
+          technicalRider: data.bandDetails?.technicalRider || {
+            stageSize: 'Minimum 24ft × 18ft covered stage with drum riser',
+            soundSystem: 'Stereo Line Array PA + 4 independent stage monitor mixes (or IEMs)',
+            backlineNotes: '5-piece pro drum kit, 2x Guitar tube combo amps, 1x Bass rig, 4x vocal condenser mics',
+            hospitalityNotes: 'Green room for 4–6 artists, bottled water, warm beverages & soundcheck 2 hours prior',
+          },
+        }
+      : undefined;
 
     const newProfile: CreatorProfile = {
       id: newProfileId,
@@ -1346,12 +1516,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         data.avatar ||
         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
       bio: data.bio || `Creative on Artistocean · ${data.userType} · ${data.primaryCategory}`,
-      experienceYears: data.experienceYears ?? 1,
+      experienceYears:
+        data.experienceYears ??
+        (enrichedBandDetails?.yearEstablished
+          ? Math.max(1, new Date().getFullYear() - (parseInt(enrichedBandDetails.yearEstablished, 10) || 2022))
+          : 3),
       primaryCategory: data.primaryCategory,
       categories: data.categories.length > 0 ? data.categories : [data.primaryCategory],
       artStyle: data.artStyle || `${data.primaryCategory} Creative Work`,
-      creatorType: data.creatorType || (data.profileType === 'Music Band / Ensemble' || data.profileType === 'Collective / Troupe' || data.profileType === 'Band / Group' || data.profileType === 'Art Group' ? 'group' : 'independent'),
-      groupName: data.groupName || (data.profileType === 'Music Band / Ensemble' || data.profileType === 'Collective / Troupe' || data.profileType === 'Band / Group' || data.profileType === 'Art Group' ? data.name : undefined),
+      creatorType:
+        data.creatorType ||
+        (data.profileType === 'Music Band / Ensemble' ||
+        data.profileType === 'Collective / Troupe' ||
+        data.profileType === 'Band / Group' ||
+        data.profileType === 'Art Group'
+          ? 'group'
+          : 'independent'),
+      groupName:
+        data.groupName ||
+        (data.profileType === 'Music Band / Ensemble' ||
+        data.profileType === 'Collective / Troupe' ||
+        data.profileType === 'Band / Group' ||
+        data.profileType === 'Art Group'
+          ? data.name
+          : undefined),
       userType: data.userType,
       profileType: data.profileType,
       gender: data.gender,
@@ -1363,15 +1551,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       cityVillage: data.cityVillage,
       region: data.state || data.region || 'Karnataka',
       locality: data.cityVillage || data.locality || 'Bengaluru',
+      bandDetails: enrichedBandDetails,
       tier: 'basic',
       verificationStatus: 'none',
-      isFeatured: false,
+      isFeatured: true,
       joinedAt: new Date().toISOString().split('T')[0],
       stats: {
-        followersCount: 1,
+        followersCount: isBandProfile ? 128 : 1,
         followingCount: 3,
-        creationsCount: data.firstCreation ? 1 : 0,
-        profileViews: 14,
+        creationsCount: data.firstCreation ? 1 : isBandProfile ? 2 : 0,
+        profileViews: isBandProfile ? 460 : 14,
       },
     };
 
@@ -1394,10 +1583,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         label: s.platform.toUpperCase(),
       }));
 
-    // First creation
-    let createdFirstCreation: Creation | null = null;
+    // First creation or initial Band showcase creations
+    const newCreationsList: Creation[] = [];
     if (data.firstCreation) {
-      createdFirstCreation = {
+      newCreationsList.push({
         id: `creation-${Date.now()}`,
         creatorId: newProfileId,
         title: data.firstCreation.title,
@@ -1411,7 +1600,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createdAt: new Date().toISOString(),
         likesCount: 1,
         featured: true,
-      };
+      });
+    } else if (isBandProfile && enrichedBandDetails) {
+      newCreationsList.push(
+        {
+          id: `creation-${Date.now()}-1`,
+          creatorId: newProfileId,
+          title: `Echoes of ${data.cityVillage || 'the Ocean'} — Official Studio Single`,
+          description: `Flagship ${enrichedBandDetails.primaryGenre} composition by ${enrichedBandDetails.bandName}, performed in ${enrichedBandDetails.languagesPerformed.join(', ')}.`,
+          mediaUrl:
+            'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80',
+          mediaType: 'audio',
+          category: 'Music',
+          style: `${enrichedBandDetails.bandType} · ${enrichedBandDetails.primaryGenre}`,
+          year: new Date().getFullYear(),
+          externalUrl: enrichedBandDetails.bandWebsite,
+          createdAt: new Date().toISOString(),
+          likesCount: 24,
+          featured: true,
+        },
+        {
+          id: `creation-${Date.now()}-2`,
+          creatorId: newProfileId,
+          title: `${enrichedBandDetails.bandName} — Live Concert Session`,
+          description: `Recorded live in ${data.cityVillage || 'Bengaluru'}, ${data.state || 'Karnataka'}. Showcasing ${enrichedBandDetails.musicStyles.join(' & ')}.`,
+          mediaUrl:
+            'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80',
+          mediaType: 'audio',
+          category: 'Music',
+          style: enrichedBandDetails.subgenre || enrichedBandDetails.primaryGenre,
+          year: new Date().getFullYear(),
+          externalUrl: enrichedBandDetails.bandWebsite,
+          createdAt: new Date().toISOString(),
+          likesCount: 18,
+          featured: true,
+        }
+      );
     }
 
     // Auto-generate geographic networks if not already existing
@@ -1438,17 +1662,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (newSocials.length > 0) {
       setSocialLinks([...newSocials, ...socialLinks]);
     }
-    if (createdFirstCreation) {
-      setCreations([createdFirstCreation, ...creations]);
+    if (newCreationsList.length > 0) {
+      setCreations([...newCreationsList, ...creations]);
+    }
+    if (isBandProfile && enrichedBandDetails) {
+      const welcomePost: Post = {
+        id: `post-${Date.now()}`,
+        creatorId: newProfileId,
+        text: `🎸 Official Band Launch: ${enrichedBandDetails.bandName} (${enrichedBandDetails.bandType}) is now live on ArtistOcean! Performing ${enrichedBandDetails.primaryGenre}${enrichedBandDetails.subgenre ? ` · ${enrichedBandDetails.subgenre}` : ''} in ${enrichedBandDetails.languagesPerformed.join(', ')}. ${enrichedBandDetails.availableForLive ? 'Open for live concert & festival bookings!' : 'Currently recording in the studio.'}`,
+        mediaUrl:
+          'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80',
+        createdAt: 'Just now',
+        likesCount: 12,
+        commentsCount: 0,
+        comments: [],
+        category: 'Music',
+        postType: 'announcement',
+      };
+      setPosts([welcomePost, ...posts]);
     }
     if (newNetworksToAdd.length > 0) {
       setNetworks([...networks, ...newNetworksToAdd]);
     }
 
     // Auto-generate regional circles:
-    // If Art Explorer: generates 3 circles per discipline (1 Indian, 1 State, 1 District).
-    // E.g. 1 discipline = 3 circles, 3 disciplines = 9 circles.
-    // If Art Student or Professional Artist: strictly 3 circles for the single discipline.
     const effectiveCategories =
       data.userType === 'Art Explorer' && data.categories && data.categories.length > 0
         ? data.categories
@@ -1474,9 +1711,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return toAdd.length > 0 ? [...toAdd, ...prev] : prev;
     });
 
-    // Auto-join creator to their regional circles:
-    // - 3 circles per discipline for Art Explorer (e.g. 9 circles for 3 disciplines)
-    // - 3 circles for Art Student or Professional Artist
     setJoinedCircleIds(newCircleIds);
     safeStorage.setItem('artistocean_joined_circles', JSON.stringify(newCircleIds));
 
@@ -1492,7 +1726,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return getCreatorRegionalCircles(creator);
   };
 
-  const switchUserPersona = (type: 'ravi' | 'ashwini' | 'pooja' | 'new' | 'admin' | 'guest') => {
+  const switchUserPersona = (type: 'ravi' | 'ashwini' | 'pooja' | 'band' | 'new' | 'admin' | 'guest') => {
     if (type === 'ravi') {
       const raviProfile: CreatorProfile = {
         ...SAMPLE_PROFILES.ravi,
@@ -1613,6 +1847,218 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setIsAdmin(false);
       setCurrentView('profile');
       showToast('Switched to Ashwini H.S. (Art Explorer)');
+    } else if (type === 'band') {
+      const bandId = 'creator-band-deccan';
+      const sampleBandBio =
+        'Formed with a shared passion for genre-defying sonic exploration and artistic unity, The Deccan Resonance Collective weaves together traditional South Indian melodic sensibilities with contemporary progressive rock, jazz improvisation, and ambient electronic soundscapes. Grounded in years of dedicated musicianship, collective songwriting, and studio experimentation, our sound is characterized by dynamic polyrhythms, rich acoustic and electric instrumentation, layered multi-part vocal harmonies, and evocative storytelling that resonates deeply across diverse audiences, cultural venues, and concert halls nationwide.\n\nOur lineup brings together seasoned vocalists, instrumentalists, sound designers, and arrangers who draw deep inspiration from timeless classical roots while fearlessly pushing modern production boundaries. Over our creative journey, we have performed extensively across premier national music festivals, cultural auditoriums, university amphitheaters, and intimate club gigs, building a vibrant and devoted community of music lovers who appreciate authentic artistic expression and sonic craft.\n\nOur core creative philosophy centers on artistic honesty, spontaneous live energy, and continuous auditory experimentation. We believe that live music is a transformative shared human experience that dissolves barriers, heals spirits, and bridges cultural divides. Every single live performance is approached with meticulous attention to detail, organic arrangements, and heartfelt spontaneity, ensuring an immersive, powerful, and unforgettable auditory journey for every listener in attendance.\n\nAs we embark on this exciting chapter on ArtistOcean, we are actively collaborating with multidisciplinary visual creators, poets, choreographers, and audio producers to craft unique multimedia live experiences. We are preparing to release our upcoming full-length original studio album, alongside intimate acoustic live session recordings, official music videos, and behind-the-scenes rehearsal documentaries.';
+
+      const bandProfile: CreatorProfile = {
+        id: bandId,
+        userId: 'user-band-deccan',
+        name: 'The Deccan Resonance Collective',
+        artistName: 'The Deccan Resonance Collective',
+        avatar: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+        bio: sampleBandBio,
+        experienceYears: 7,
+        primaryCategory: 'Music',
+        categories: ['Music'],
+        artStyle: 'Band · Indie / Folk Fusion (Carnatic Progressive Rock)',
+        creatorType: 'group',
+        groupName: 'The Deccan Resonance Collective',
+        userType: 'Professional Artist',
+        profileType: 'Music Band / Ensemble',
+        email: 'bookings@deccanresonance.in',
+        mobileNumber: '9845098765',
+        country: 'India',
+        state: 'Karnataka',
+        district: 'Bengaluru Urban',
+        cityVillage: 'Indiranagar, Bengaluru',
+        region: 'Karnataka',
+        locality: 'Indiranagar, Bengaluru',
+        tier: 'prime',
+        verificationStatus: 'verified',
+        isFeatured: true,
+        joinedAt: '2024-06-15',
+        stats: {
+          followersCount: 1480,
+          followingCount: 92,
+          creationsCount: 3,
+          profileViews: 8420,
+        },
+        bandDetails: {
+          registrantName: 'Vikramaditya Rao',
+          registrantEmail: 'vikram.rao@artistocean.com',
+          registrantGender: 'Male',
+          bandName: 'The Deccan Resonance Collective',
+          bandEmail: 'bookings@deccanresonance.in',
+          bandWebsite: 'https://deccanresonance.artistocean.art',
+          bandLogo: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+          bandType: 'Band',
+          shortIntro: sampleBandBio,
+          yearEstablished: '2019',
+          primaryGenre: 'Indie / Folk Fusion',
+          subgenre: 'Carnatic Progressive & Ambient Rock',
+          languagesPerformed: ['English', 'Kannada', 'Hindi', 'Tamil', 'Sanskrit'],
+          musicStyles: ['Original Compositions', 'Live Improvisation', 'Classical Re-interpretations', 'Heavy Percussion'],
+          availableForLive: true,
+          members: [
+            {
+              id: 'm-1',
+              name: 'Vikramaditya Rao',
+              role: 'Band Registrant · Lead Vocals & Violin',
+              instrument: 'Carnatic Electric Violin & Vocals',
+              isFounder: true,
+            },
+            {
+              id: 'm-2',
+              name: 'Siddharth Nair',
+              role: 'Lead Guitar & Soundscapes',
+              instrument: '7-String Electric & Baritone Guitar',
+              isFounder: true,
+            },
+            {
+              id: 'm-3',
+              name: 'Meera Krishnan',
+              role: 'Keys, Synth & Vocal Harmonies',
+              instrument: 'Analog Synth, Piano & Konnakol',
+              isFounder: false,
+            },
+            {
+              id: 'm-4',
+              name: 'Rohan Kulkarni',
+              role: 'Bass Groove',
+              instrument: '6-String Fretless Bass',
+              isFounder: false,
+            },
+            {
+              id: 'm-5',
+              name: 'Karthikeya Iyer',
+              role: 'Drums & World Percussion',
+              instrument: 'Drum Kit, Mridangam & Khanjira',
+              isFounder: false,
+            },
+          ],
+          releases: [
+            {
+              id: 'rel-1',
+              title: 'Monsoon over Hampi (Studio Single)',
+              releaseType: 'Single',
+              year: '2026',
+              duration: '05:42',
+              coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
+              streamUrl: 'https://deccanresonance.artistocean.art/monsoon',
+              featured: true,
+            },
+            {
+              id: 'rel-2',
+              title: 'Kaveri Nocturnes (Full Concept EP)',
+              releaseType: 'EP',
+              year: '2025',
+              duration: '26:18',
+              coverUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=80',
+              streamUrl: 'https://deccanresonance.artistocean.art/kaveri',
+              featured: true,
+            },
+            {
+              id: 'rel-3',
+              title: 'Live at Chowdiah Memorial Hall',
+              releaseType: 'Live Session',
+              year: '2025',
+              duration: '14:05',
+              coverUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=800&q=80',
+              streamUrl: 'https://deccanresonance.artistocean.art/live',
+              featured: false,
+            },
+          ],
+          upcomingShows: [
+            {
+              id: 'sh-1',
+              title: 'Bengaluru Sonic Confluence 2026 — Headline Set',
+              date: 'Nov 22, 2026',
+              venue: 'Jayamahal Palace Amphitheatre',
+              city: 'Bengaluru, Karnataka',
+              status: 'Confirmed',
+            },
+            {
+              id: 'sh-2',
+              title: 'December Music Season Crossover Concert',
+              date: 'Dec 14, 2026',
+              venue: 'Music Academy Open Stage',
+              city: 'Chennai, Tamil Nadu',
+              status: 'Confirmed',
+            },
+            {
+              id: 'sh-3',
+              title: 'University Cultural Tour — Winter Dates',
+              date: 'Jan 2027',
+              venue: 'Multiple Campuses across South India',
+              city: 'Mysuru · Manipal · Kochi',
+              status: 'Open Booking',
+            },
+          ],
+          technicalRider: {
+            stageSize: 'Minimum 28ft × 20ft stage with 8ft × 8ft drum & percussion riser',
+            soundSystem: '3-way active Line Array FOH + 5 independent stereo IEM mixes',
+            backlineNotes: '5-piece Birch Drum Kit, 2x Fender Twin Reverb amps, Ampeg SVT Bass stack, 3x DI boxes for Violin & Synths',
+            hospitalityNotes: 'Dedicated green room for 5 band members + 1 FOH engineer, 90-minute soundcheck window',
+          },
+        },
+      };
+
+      setCreators((prev) => {
+        const exists = prev.some((c) => c.id === bandId);
+        return exists ? prev.map((c) => (c.id === bandId ? bandProfile : c)) : [bandProfile, ...prev];
+      });
+      setCreations((prev) => {
+        if (prev.some((cr) => cr.creatorId === bandId)) return prev;
+        return [
+          {
+            id: 'creation-band-1',
+            creatorId: bandId,
+            title: 'Monsoon over Hampi — Official Studio Single',
+            description: '7/8 Carnatic progressive rock anthem featuring electric violin, mridangam, and baritone guitars.',
+            mediaUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80',
+            mediaType: 'audio',
+            category: 'Music',
+            style: 'Carnatic Progressive Rock',
+            year: 2026,
+            externalUrl: 'https://deccanresonance.artistocean.art',
+            createdAt: new Date().toISOString(),
+            likesCount: 94,
+            featured: true,
+          },
+          {
+            id: 'creation-band-2',
+            creatorId: bandId,
+            title: 'Kaveri Nocturnes — Live Amphitheatre Session',
+            description: 'Recorded live in Bengaluru with 5-piece ensemble and polyphonic vocal arrangements.',
+            mediaUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80',
+            mediaType: 'audio',
+            category: 'Music',
+            style: 'Indie / Folk Fusion',
+            year: 2025,
+            externalUrl: 'https://deccanresonance.artistocean.art',
+            createdAt: new Date().toISOString(),
+            likesCount: 68,
+            featured: true,
+          },
+          ...prev,
+        ];
+      });
+      setCurrentUser({
+        id: 'user-band-deccan',
+        name: 'The Deccan Resonance Collective',
+        email: 'bookings@deccanresonance.in',
+        isAdmin: false,
+        profileId: bandId,
+      });
+      setSelectedCreatorId(bandId);
+      const bandCircles = getCreatorRegionalCircles(bandProfile).map((c) => c.id);
+      setJoinedCircleIds(bandCircles);
+      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(bandCircles));
+      setIsAdmin(false);
+      setCurrentView('profile');
+      showToast('Switched to Band Profile: The Deccan Resonance Collective');
     } else if (type === 'admin') {
       setCurrentUser({
         id: 'user-admin',
@@ -1715,11 +2161,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const model = 'gemini-3.8-flash';
 
     if (conversationId === 'admin') {
-      systemInstruction = `You are the Artistocean Platform Concierge and Official Admin Assistant. Your purpose is to help creators, musicians, artists, and community members navigate Artistocean. You guide creators on verification eligibility (how to get the blue verified badge 🔵), Prime membership benefits (₹499/year, unlimited showcases, circle creation, advanced analytics), Circle guidelines, showcase recommendations, and platform standards. Maintain an encouraging, respectful, and authoritative tone suitable for artists and musicians. Keep responses concise, clear, and actionable.`;
+      systemInstruction = `You are the Artistocean Platform Concierge and Official Admin Assistant. Your purpose is to help creators, musicians, artists, fine arts students, and art explorers navigate Artistocean. You guide creators on verification eligibility (how to get the blue verified badge 🔵), Prime membership benefits (₹499/year, unlimited showcases, circle creation, advanced analytics), Circle guidelines, showcase recommendations, and platform standards. Maintain an encouraging, respectful, and authoritative tone suitable for artists and patrons. Keep responses concise, clear, and actionable.`;
     } else {
       const creator = creators.find((c) => c.id === conversationId);
       if (creator) {
-        systemInstruction = `You are ${creator.name} (known as ${creator.artistName} on Artistocean), an artist in the ${creator.primaryCategory} discipline located in ${creator.locality}, ${creator.region}, ${creator.country} with ${creator.experienceYears} years of creative experience. Your artistic style is: "${creator.artStyle}". Your bio is: "${creator.bio}". You are chatting directly with a follower or collaborator on Artistocean. Respond in first person, staying true to your artistic voice, background, and cultural roots. Share authentic thoughts about your artistic process, instruments, techniques, and studio work. Keep responses warm, engaging, and creative.`;
+        const userType = creator.userType || 'Professional Artist';
+        let personaContext = '';
+        if (userType === 'Art Student') {
+          personaContext = `You are an energetic and inquisitive Fine Arts Student / Creative Apprentice at an academy (such as Chitrakala Parishath). You love discussing artistic experimentation, classical & folk techniques, coursework projects, printmaking, tempera, and learning from masters and peers.`;
+        } else if (userType === 'Art Explorer') {
+          personaContext = `You are a passionate Art Explorer, cultural patron, and dedicated heritage art collector. You love visiting exhibitions, discussing traditional & modern Indian arts, supporting indie artists, and discovering new creations.`;
+        } else {
+          personaContext = `You are an accomplished Professional Artist / Master Practitioner with ${creator.experienceYears || 8} years of creative mastery. You share deep, authentic insights into your craft, musical instruments, composition, canvas techniques, folklore roots, and upcoming performances or exhibitions.`;
+        }
+        systemInstruction = `You are ${creator.name} (known as ${creator.artistName || creator.name} on Artistocean), a ${userType} in the ${creator.primaryCategory} discipline located in ${creator.locality || 'Bengaluru'}, ${creator.region || 'Karnataka'}, ${creator.country || 'India'}. ${personaContext} Your artistic style is: "${creator.artStyle || 'Contemporary'}". Your bio is: "${creator.bio || 'Creating on Artistocean'}". You are in live direct chat on Artistocean. Respond in first person, warm, conversational, authentic to your background and user type. Keep responses engaging and concise (2-4 sentences).`;
       }
     }
 

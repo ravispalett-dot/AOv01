@@ -12,7 +12,6 @@ import {
   MapPin,
   Compass,
   ArrowRight,
-  MessageCircle,
   X,
   SlidersHorizontal,
   LayoutGrid,
@@ -41,7 +40,6 @@ export const DiscoverView: React.FC = () => {
     navigateToProfile,
     isFollowing,
     toggleFollow,
-    openChatWithCreator,
     wallSearchQuery,
     setWallSearchQuery,
     setActiveModal,
@@ -299,15 +297,6 @@ export const DiscoverView: React.FC = () => {
       return;
     }
     toggleFollow(creatorId);
-  };
-
-  const handleMessageAction = (creatorId: string) => {
-    if (!currentUser) {
-      setActiveModal('login');
-      showToast('Please sign in to message artists.');
-      return;
-    }
-    openChatWithCreator(creatorId);
   };
 
   // Reusable Filter Panel Content grounded in Onboarding Data
@@ -1230,23 +1219,6 @@ export const DiscoverView: React.FC = () => {
                               </div>
                             </div>
                           </div>
-
-                          {/* Quick Message Button */}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleMessageAction(creator.id);
-                            }}
-                            className={`rounded-lg p-1.5 border transition-all shrink-0 ${
-                              isLightMode
-                                ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
-                                : 'bg-[#0c0f16] hover:bg-[#1a2030] border-[#1d2332] text-neutral-400 hover:text-white'
-                            }`}
-                            title={`Message ${creator.artistName}`}
-                          >
-                            <MessageCircle className="h-3.5 w-3.5" />
-                          </button>
                         </div>
 
                         {/* Onboarding Entity Type & Gender Pills */}
@@ -1462,22 +1434,6 @@ export const DiscoverView: React.FC = () => {
 
                       {/* Right Actions */}
                       <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleMessageAction(creator.id);
-                          }}
-                          className={`p-1.5 rounded-lg border transition-colors ${
-                            isLightMode
-                              ? 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                              : 'border-[#222838] bg-[#0c0f16] hover:bg-[#181d2a] text-neutral-300'
-                          }`}
-                          title="Message"
-                        >
-                          <MessageCircle className="h-3.5 w-3.5" />
-                        </button>
-
                         <button
                           type="button"
                           onClick={(e) => {

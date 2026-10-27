@@ -4,6 +4,7 @@ import { Creation, Post, CreativeCategory, CreatorProfile as CreatorProfileData 
 import { ArtExplorerProfile } from './ArtExplorerProfile';
 import { ArtStudentProfile } from './ArtStudentProfile';
 import { ProfessionalArtistProfile } from './ProfessionalArtistProfile';
+import { BandProfileLanding } from './BandProfileLanding';
 import { MembershipSeal } from './seals/MembershipSeal';
 import { getUserPersona } from '../utils/userPersona';
 import {
@@ -26,7 +27,6 @@ import {
   ArrowRight,
   Globe2,
   Music,
-  MessageCircle,
   Phone,
   PhoneCall,
   Lock,
@@ -82,7 +82,6 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
     addComment,
     getCreatorNetworks,
     getRegionalCirclesForCreator,
-    openChatWithCreator,
     currentUser,
     setCurrentView,
     showToast,
@@ -896,14 +895,6 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                       </>
                     )}
                   </button>
-
-                  <button
-                    onClick={() => openChatWithCreator(creator.id)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-800 px-3.5 py-2.5 text-xs font-semibold text-neutral-200 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors"
-                  >
-                    <MessageCircle className="h-4 w-4 text-cyan-400" />
-                    <span>Message</span>
-                  </button>
                 </>
               ) : (
                 <>
@@ -1386,16 +1377,6 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
         {/* TAB 2: 📝 POSTS */}
         {activeTab === 'posts' && (
           <div className="max-w-2xl mx-auto space-y-6">
-            {isOwnProfile && (
-              <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4">
-                <button
-                  onClick={() => setActiveModal('create-post')}
-                  className="w-full text-left rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-3 text-xs text-neutral-400 hover:border-neutral-700 hover:text-neutral-300 transition-colors"
-                >
-                  Share an update, creative milestone, or behind-the-scenes thought...
-                </button>
-              </div>
-            )}
 
             {creatorPosts.length === 0 ? (
               <div className="rounded-2xl border border-neutral-850 bg-neutral-900/40 p-12 text-center">
@@ -2062,6 +2043,28 @@ export const CreatorProfile: React.FC = () => {
                 <ArrowRight className="h-3 w-3" />
               </div>
             </button>
+            {/* Option 4: Recreate Music Band / Ensemble (Band Profile) */}
+            <button
+              onClick={() => switchUserPersona('band')}
+              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-cyan-600 bg-slate-50/60 hover:bg-cyan-50/40 transition-all text-left shadow-2xs group cursor-pointer"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-2xl">🎸</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200">
+                  Band Profile
+                </span>
+              </div>
+              <h3 className="font-bold text-sm text-slate-900 group-hover:text-cyan-700 transition-colors">
+                Recreate Band Profile
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
+                The Deccan Resonance Collective with Band Landing Page, Command Dashboard, Lineup & Tech Rider.
+              </p>
+              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-cyan-700 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                <span>Recreate Band Profile</span>
+                <ArrowRight className="h-3 w-3" />
+              </div>
+            </button>
           </div>
 
           {/* Primary Action: Full Custom Profile Creation */}
@@ -2071,7 +2074,7 @@ export const CreatorProfile: React.FC = () => {
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-6 py-3 text-xs sm:text-sm font-bold text-white transition-all shadow-md shadow-cyan-600/25 active:scale-95 cursor-pointer"
             >
               <Sparkles className="h-4 w-4" />
-              <span>Create Custom User & Profile (4 Steps)</span>
+              <span>Create Custom User & Profile</span>
             </button>
 
             <button
@@ -2087,6 +2090,11 @@ export const CreatorProfile: React.FC = () => {
     );
   }
 
-  // Unified Master Standard Profile across ALL user types (Art Explorer, Art Student, Professional Artist)
+  // Dedicated Band Profile Landing Page & Command Dashboard for Music Band / Ensemble
+  if (creator.profileType === 'Music Band / Ensemble' || Boolean(creator.bandDetails)) {
+    return <BandProfileLanding creator={creator} />;
+  }
+
+  // Unified Master Standard Profile across Individual user types (Art Explorer, Art Student, Professional Artist)
   return <ArtExplorerProfile creator={creator} />;
 };

@@ -12,12 +12,13 @@ import {
   CheckCircle2,
   LogOut,
   UserCheck,
-  MessageCircle,
   LogIn,
   Check,
   Trash2,
   Sparkles,
   Menu,
+  School,
+  Music,
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { NotificationTickerBar } from './NotificationTickerBar';
@@ -34,7 +35,6 @@ export const Navbar: React.FC = () => {
     setIsAdmin,
     setActiveModal,
     navigateToProfile,
-    openChatWithAdmin,
     showToast,
     t,
     selectedCreatorId,
@@ -55,6 +55,8 @@ export const Navbar: React.FC = () => {
 
   const isLoggedOut = !currentUser;
   const activePersona = getUserPersona(activeProfile?.userType || (currentUser ? 'Art Explorer' : null));
+  const isBandProfile =
+    activeProfile?.profileType === 'Music Band / Ensemble' || Boolean(activeProfile?.bandDetails);
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/90 bg-white/95 backdrop-blur-md text-slate-800 shadow-2xs transition-colors duration-200">
@@ -118,6 +120,22 @@ export const Navbar: React.FC = () => {
               {t('nav_wall')}
             </button>
 
+            {(isLoggedOut || !isBandProfile) && (
+              <button
+                onClick={() => setCurrentView('academia')}
+                className={`transition-colors flex items-center gap-1.5 ${
+                  currentView === 'academia'
+                    ? 'font-bold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+                style={currentView === 'academia' ? { color: '#0284c7', fontWeight: 700 } : undefined}
+                title="ArtistOcean Academia · Educational Institutions & Art Academies"
+              >
+                <School className="h-4 w-4" />
+                <span>{t('nav_academia')}</span>
+              </button>
+            )}
+
             {/* Profile link */}
             <button
               onClick={() => {
@@ -144,10 +162,16 @@ export const Navbar: React.FC = () => {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
               style={currentView === 'profile' && !isLoggedOut && !isAdmin ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
-              title={isLoggedOut ? "Please log in or sign up to view profile" : "View Profile"}
+              title={
+                isLoggedOut
+                  ? 'Please log in or sign up to view profile'
+                  : isBandProfile
+                  ? 'View Band Profile & Landing Page'
+                  : 'View Profile'
+              }
             >
-              <User className="h-4 w-4" />
-              <span>{t('nav_profile')}</span>
+              {isBandProfile ? <Music className="h-4 w-4" /> : <User className="h-4 w-4" />}
+              <span>{isBandProfile ? 'Band Profile' : t('nav_profile')}</span>
               {isLoggedOut && (
                 <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 border border-slate-200">
                   Login
@@ -171,30 +195,24 @@ export const Navbar: React.FC = () => {
 
             {!isLoggedOut && (
               <>
-                <button
-                  onClick={() => {
-                    setSelectedCircleId(null);
-                    setCurrentView('circles');
-                  }}
-                  className={`transition-colors flex items-center gap-1.5 ${
-                    currentView === 'circles' || currentView === 'circle-detail'
-                      ? 'font-semibold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                  style={(currentView === 'circles' || currentView === 'circle-detail') ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
-                  title="My Circles"
-                >
-                  <Users className="h-4 w-4" />
-                  {t('nav_circles')}
-                </button>
-
-                <button
-                  onClick={() => openChatWithAdmin()}
-                  className="transition-colors flex items-center gap-1.5 text-slate-600 hover:text-cyan-700"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  {t('nav_chat')}
-                </button>
+                {!isBandProfile && (
+                  <button
+                    onClick={() => {
+                      setSelectedCircleId(null);
+                      setCurrentView('circles');
+                    }}
+                    className={`transition-colors flex items-center gap-1.5 ${
+                      currentView === 'circles' || currentView === 'circle-detail'
+                        ? 'font-semibold'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                    style={(currentView === 'circles' || currentView === 'circle-detail') ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
+                    title="My Circles"
+                  >
+                    <Users className="h-4 w-4" />
+                    {t('nav_circles')}
+                  </button>
+                )}
 
                 {isAdmin && (
                   <button
@@ -310,6 +328,19 @@ export const Navbar: React.FC = () => {
                         </div>
                       </button>
 
+                      <button
+                        onClick={() => switchUserPersona('band')}
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs hover:bg-cyan-50 text-left transition-colors cursor-pointer"
+                      >
+                        <div>
+                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                            <span>🎸 Deccan Resonance</span>
+                            <span className="text-[10px] bg-cyan-50 text-cyan-800 border border-cyan-200 font-bold px-1.5 py-0.5 rounded">Band Profile</span>
+                          </div>
+                          <div className="text-[11px] text-slate-500">Band Landing Page, dashboard, lineup & rider</div>
+                        </div>
+                      </button>
+
                       {/* All 14 Art Disciplines — Professional Artists Quick Switch */}
                       <div className="pt-1.5 mt-1.5 border-t border-slate-100">
                         <div className="px-2.5 py-1 flex items-center justify-between">
@@ -376,22 +407,8 @@ export const Navbar: React.FC = () => {
               </div>
             </div>
           ) : (
-            /* Logged In State: Lighter Theme with Post button, Logout button, Persona switcher */
+            /* Logged In State: Lighter Theme with Logout button, Persona switcher */
             <div className="flex items-center gap-1.5 sm:gap-2">
-              {currentUser && (
-                <button
-                  onClick={() => setActiveModal('create-post')}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition-all cursor-pointer hover:opacity-95 active:scale-95"
-                  style={{
-                    backgroundColor: activePersona.mainColor,
-                    boxShadow: `0 2px 6px ${activePersona.glow}`,
-                  }}
-                >
-                  <PlusCircle className="h-3.5 w-3.5" />
-                  <span>{t('nav_post')}</span>
-                </button>
-              )}
-
               {/* Logout Button in lighter theme (Desktop/Tablet) */}
               <button
                 onClick={() => {
@@ -497,6 +514,22 @@ export const Navbar: React.FC = () => {
                         </div>
                         {activeProfile?.id === 'creator-ashwini' && !isAdmin && (
                           <CheckCircle2 className="h-4 w-4 text-[#ee653f]" />
+                        )}
+                      </button>
+
+                      <button
+                        onClick={() => switchUserPersona('band')}
+                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-slate-800 hover:bg-cyan-50/70 transition-colors text-left"
+                      >
+                        <div>
+                          <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                            Deccan Resonance
+                            <span className="text-[10px] text-cyan-800 font-bold bg-cyan-50 px-1.5 py-0.5 rounded border border-cyan-200">● Band Profile</span>
+                          </div>
+                          <div className="text-[11px] text-slate-500">Music Band / Ensemble · Landing Page & Dashboard</div>
+                        </div>
+                        {activeProfile?.id === 'creator-band-deccan' && !isAdmin && (
+                          <CheckCircle2 className="h-4 w-4 text-cyan-600" />
                         )}
                       </button>
 

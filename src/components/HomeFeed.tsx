@@ -21,7 +21,6 @@ import {
   MapPin,
   Compass,
   ArrowRight,
-  MessageCircle,
   Search,
   X,
   User,
@@ -1572,40 +1571,6 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                           Create Account
                         </button>
                       </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Quick Post Box for Logged-In Users */}
-                {currentUser && (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={
-                          activeProfile?.avatar ||
-                          'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=100&q=80'
-                        }
-                        alt="Avatar"
-                        className="h-10 w-10 rounded-xl object-cover border-2 shadow-xs shrink-0"
-                        style={{ borderColor: currentPersona.mainColor }}
-                      />
-                      <button
-                        onClick={() => setActiveModal('create-post')}
-                        className="flex-1 text-left rounded-xl border border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-800 px-4 py-2.5 text-xs transition-colors cursor-pointer"
-                      >
-                        Share an update, work-in-progress, event, or announcement on the Global Wall...
-                      </button>
-                      <button
-                        onClick={() => setActiveModal('create-post')}
-                        className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition-all shadow-xs active:scale-95 shrink-0 cursor-pointer hover:opacity-95"
-                        style={{
-                          backgroundColor: currentPersona.mainColor,
-                          boxShadow: `0 2px 8px ${currentPersona.glow}`,
-                        }}
-                      >
-                        <PlusCircle className="h-3.5 w-3.5" />
-                        <span>Post</span>
-                      </button>
                     </div>
                   </div>
                 )}
