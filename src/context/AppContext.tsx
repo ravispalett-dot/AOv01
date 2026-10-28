@@ -56,7 +56,8 @@ export type ModalType =
   | 'create-creation'
   | 'create-circle'
   | 'analytics'
-  | 'view-creation';
+  | 'view-creation'
+  | 'create-band';
 
 export type ProfileSecondaryTab =
   | 'details'
@@ -70,6 +71,25 @@ export type ProfileSecondaryTab =
   | 'biography'
   | 'awards'
   | 'following';
+
+export interface CreateBandInput {
+  bandName: string;
+  bandType: 'Band' | 'Choir' | 'Orchestra' | 'Instrumental Ensemble' | 'Other';
+  bandTypeOther?: string;
+  primaryGenre: string;
+  subgenre?: string;
+  languagesPerformed: string[];
+  musicStyles: string[];
+  availableForLive: boolean;
+  shortIntro: string;
+  yearEstablished: string;
+  bandEmail: string;
+  bandWebsite?: string;
+  bandLogo?: string;
+  state?: string;
+  district?: string;
+  cityVillage?: string;
+}
 
 interface AppContextType {
   // Navigation & UI
@@ -204,6 +224,10 @@ interface AppContextType {
       externalUrl?: string;
     };
   }) => void;
+
+  // Professional Artist Band / Ensemble Management
+  createBandForArtist: (data: CreateBandInput) => CreatorProfile;
+  getArtistCreatedBand: (artistId?: string) => CreatorProfile | undefined;
 
   // Admin moderation
   toggleFeatureCreator: (creatorId: string) => void;
@@ -736,11 +760,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const activeProfile =
+    (currentUser?.profileId ? creators.find((c) => c.id === currentUser.profileId) : undefined) ||
     creators.find(
       (c) =>
-        c.userId === currentUser?.id ||
-        (currentUser?.profileId && c.id === currentUser.profileId)
-    ) || null;
+        c.userId === currentUser?.id &&
+        c.profileType !== 'Music Band / Ensemble' &&
+        !c.bandDetails
+    ) ||
+    creators.find((c) => c.userId === currentUser?.id) ||
+    null;
 
   // Synchronize joined circles strictly to the active profile's 3 preseeded regional circles
   useEffect(() => {
@@ -1726,6 +1754,201 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return getCreatorRegionalCircles(creator);
   };
 
+  const getArtistCreatedBand = (artistId?: string): CreatorProfile | undefined => {
+    const targetId = artistId || activeProfile?.id || currentUser?.profileId;
+    const targetEmail = activeProfile?.email || currentUser?.email;
+    const targetUserId = currentUser?.id;
+    if (!targetId && !targetUserId) return undefined;
+
+    return creators.find((c) =>
+      (c.profileType === 'Music Band / Ensemble' || Boolean(c.bandDetails)) &&
+      (
+        (activeProfile?.createdBandId && activeProfile.createdBandId === c.id) ||
+        (c.bandDetails?.registrantId && c.bandDetails.registrantId === targetId) ||
+        (Boolean(targetUserId) && c.userId === targetUserId && c.id !== targetId) ||
+        (Boolean(targetEmail) && c.bandDetails?.registrantEmail && c.bandDetails.registrantEmail.toLowerCase() === targetEmail!.toLowerCase() && c.id !== targetId)
+      )
+    );
+  };
+
+  const createBandForArtist = (data: CreateBandInput): CreatorProfile => {
+    const bandId = `creator-band-${Date.now()}`;
+    const registrantArtist = activeProfile || creators.find((c) => c.id === currentUser?.profileId);
+    const registrantName = registrantArtist?.name || currentUser?.name || 'Professional Artist';
+    const registrantEmail = registrantArtist?.email || currentUser?.email || data.bandEmail;
+    const registrantAvatar = registrantArtist?.avatar;
+    const registrantGender = registrantArtist?.gender;
+    const artistId = registrantArtist?.id || 'creator-artist';
+
+    const sampleBio =
+      data.shortIntro.trim() ||
+      `Formed with a shared passion for sonic exploration and artistic unity, ${data.bandName} weaves together ${data.primaryGenre} with contemporary progressive arrangements, spontaneous live improvisation, and evocative storytelling. Grounded in years of dedicated musicianship, collective songwriting, and studio experimentation, our sound resonates deeply across diverse audiences and concert halls nationwide.\n\nOur lineup brings together seasoned vocalists, instrumentalists, and arrangers who draw deep inspiration from timeless musical roots while fearlessly pushing modern production boundaries. Over our creative journey, we have performed across premier festivals, cultural auditoriums, and intimate concert spaces.\n\nOur core philosophy centers on artistic honesty and spontaneous live energy. Every live performance is approached with meticulous attention to detail and organic arrangements, ensuring an immersive auditory journey for every listener in attendance.`;
+
+    const newBandProfile: CreatorProfile = {
+      id: bandId,
+      userId: currentUser?.id || `user-band-${Date.now()}`,
+      name: data.bandName,
+      artistName: data.bandName,
+      avatar:
+        data.bandLogo ||
+        'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+      bio: sampleBio,
+      experienceYears: Math.max(1, new Date().getFullYear() - (parseInt(data.yearEstablished, 10) || 2022)),
+      primaryCategory: 'Music',
+      categories: ['Music'],
+      artStyle: `${data.bandType} · ${data.primaryGenre}${data.subgenre ? ` (${data.subgenre})` : ''}`,
+      creatorType: 'group',
+      groupName: data.bandName,
+      userType: 'Professional Artist',
+      profileType: 'Music Band / Ensemble',
+      email: data.bandEmail,
+      mobileNumber: registrantArtist?.mobileNumber || '9845098765',
+      country: 'India',
+      state: data.state || registrantArtist?.state || 'Karnataka',
+      district: data.district || registrantArtist?.district || 'Bengaluru Urban',
+      cityVillage: data.cityVillage || registrantArtist?.cityVillage || 'Bengaluru',
+      region: data.state || registrantArtist?.state || 'Karnataka',
+      locality: data.cityVillage || registrantArtist?.locality || 'Indiranagar, Bengaluru',
+      tier: 'prime',
+      verificationStatus: 'verified',
+      isFeatured: true,
+      joinedAt: new Date().toISOString().split('T')[0],
+      stats: {
+        followersCount: 160,
+        followingCount: 14,
+        creationsCount: 2,
+        profileViews: 580,
+      },
+      bandDetails: {
+        registrantId: artistId,
+        registrantName,
+        registrantEmail,
+        registrantAvatar,
+        registrantGender,
+        bandName: data.bandName,
+        bandEmail: data.bandEmail,
+        bandWebsite: data.bandWebsite || 'https://artistocean.art',
+        bandLogo:
+          data.bandLogo ||
+          'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+        bandType: data.bandType,
+        bandTypeOther: data.bandTypeOther,
+        shortIntro: sampleBio,
+        yearEstablished: data.yearEstablished || '2022',
+        primaryGenre: data.primaryGenre,
+        subgenre: data.subgenre || 'Contemporary & Live Fusion',
+        languagesPerformed: data.languagesPerformed.length > 0 ? data.languagesPerformed : ['English', 'Kannada', 'Hindi'],
+        musicStyles: data.musicStyles.length > 0 ? data.musicStyles : ['Original Compositions', 'Live Improvisation'],
+        availableForLive: data.availableForLive,
+        bandArtistIds: [artistId],
+        members: [
+          {
+            id: `m-${Date.now()}-1`,
+            name: registrantName,
+            role: 'Band Leader & Founder',
+            instrument: registrantArtist?.primaryCategory === 'Music' ? 'Lead Vocals & Multi-instrumentalist' : 'Founder & Creative Director',
+            avatar: registrantAvatar,
+            isFounder: true,
+          },
+          {
+            id: `m-${Date.now()}-2`,
+            name: 'Siddharth Nair',
+            role: 'Lead Guitar & Soundscapes',
+            instrument: '7-String Electric & Acoustic Guitar',
+            isFounder: true,
+          },
+          {
+            id: `m-${Date.now()}-3`,
+            name: 'Ananya Deshpande',
+            role: 'Percussion & Rhythm Specialist',
+            instrument: 'Mridangam, Ghatam & Acoustic Drum Kit',
+            isFounder: false,
+          },
+        ],
+        performances: [
+          {
+            id: `perf-${Date.now()}-1`,
+            eventName: 'Indie Wave National Music Festival',
+            date: '18 Nov 2024',
+            place: 'Chitrakala Parishath Amphitheatre, Bengaluru',
+            description: 'Headline 90-minute live set featuring our full ensemble arrangements.',
+            images: [
+              'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=600&q=80',
+              'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=600&q=80',
+            ],
+          },
+        ],
+        releases: [
+          {
+            id: `rel-${Date.now()}-1`,
+            title: 'Resonance in Monsoon',
+            releaseType: 'EP',
+            year: '2024',
+            duration: '22:40 (4 Tracks)',
+            coverUrl:
+              data.bandLogo ||
+              'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+            featured: true,
+          },
+        ],
+        technicalRider: {
+          stageSize: 'Minimum 24ft × 18ft covered stage with drum riser',
+          soundSystem: 'Stereo Line Array PA + 4 independent stage monitor mixes (or IEMs)',
+          backlineNotes: '5-piece pro drum kit, 2x Guitar tube combo amps, 1x Bass rig, vocal condenser mics',
+          hospitalityNotes: 'Green room, bottled water, warm beverages & soundcheck 2 hours prior',
+        },
+      },
+    };
+
+    const sampleCreation: Creation = {
+      id: `creation-band-${Date.now()}`,
+      creatorId: bandId,
+      title: `${data.bandName} - Live Debut Rhapsody`,
+      description: `Official studio & live recording of our debut production in ${data.primaryGenre}.`,
+      mediaUrl:
+        data.bandLogo ||
+        'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+      mediaType: 'audio',
+      category: 'Music',
+      style: `${data.primaryGenre} Original`,
+      year: parseInt(data.yearEstablished, 10) || 2024,
+      createdAt: new Date().toISOString(),
+      likesCount: 54,
+      featured: true,
+      albumName: 'Resonance in Monsoon',
+      albumCover:
+        data.bandLogo ||
+        'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+      duration: '05:32',
+    };
+
+    const samplePost: Post = {
+      id: `post-band-${Date.now()}`,
+      creatorId: bandId,
+      text: `🎸 We are thrilled to officially launch the Music Band / Ensemble Page for ${data.bandName}! As an official ensemble on Artistocean, stay tuned for live gig dates, studio stems, and collaboration calls!`,
+      mediaUrl:
+        data.bandLogo ||
+        'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+      createdAt: new Date().toISOString(),
+      likesCount: 38,
+      commentsCount: 6,
+      reachCount: 340,
+      category: 'Music',
+      isTrending: true,
+    };
+
+    setCreators((prev) => {
+      const updated = prev.map((c) => (c.id === artistId ? { ...c, createdBandId: bandId } : c));
+      return [newBandProfile, ...updated];
+    });
+
+    setCreations((prev) => [sampleCreation, ...prev]);
+    setPosts((prev) => [samplePost, ...prev]);
+
+    showToast(`🎸 Music Band / Ensemble "${data.bandName}" created successfully!`);
+    return newBandProfile;
+  };
+
   const switchUserPersona = (type: 'ravi' | 'ashwini' | 'pooja' | 'band' | 'new' | 'admin' | 'guest') => {
     if (type === 'ravi') {
       const raviProfile: CreatorProfile = {
@@ -2373,6 +2596,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         downgradeToBasic,
         updateCreatorProfile,
         completeOnboarding,
+        createBandForArtist,
+        getArtistCreatedBand,
         toggleFeatureCreator,
         toggleSuspendCreator,
         deletePost,

@@ -49,14 +49,14 @@
   input,
   textarea,
   label,
-  h1:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.business-card-user-name):not(.id-card-user-name),
-  h2:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.business-card-user-name):not(.id-card-user-name),
-  h3:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.business-card-user-name):not(.id-card-user-name),
-  h4:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name),
+  h1:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.business-card-user-name):not(.id-card-user-name):not(.band-section-page-headline):not(.band-page-headline):not(.band-headline),
+  h2:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.business-card-user-name):not(.id-card-user-name):not(.band-section-page-headline):not(.band-page-headline):not(.band-headline),
+  h3:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.business-card-user-name):not(.id-card-user-name):not(.band-section-page-headline):not(.band-page-headline):not(.band-headline),
+  h4:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.band-section-page-headline):not(.band-page-headline):not(.band-headline),
   h5,
   h6,
-  .font-display:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.business-card-user-name):not(.id-card-user-name),
-  .font-sans:not(.fredericka-the-great-regular):not(.font-fredericka):not(.fredericka-user-name),
+  .font-display:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.business-card-user-name):not(.id-card-user-name):not(.band-section-page-headline):not(.band-page-headline):not(.band-headline),
+  .font-sans:not(.fredericka-the-great-regular):not(.font-fredericka):not(.fredericka-user-name):not(.band-section-page-headline):not(.band-page-headline):not(.band-headline),
   .font-arimo {
     font-family: 'Arimo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   }
@@ -122,7 +122,13 @@
 .business-card-user-name,
 .business-card-user-name *,
 .id-card-user-name,
-.id-card-user-name * {
+.id-card-user-name *,
+.band-section-page-headline,
+.band-section-page-headline *,
+.band-page-headline,
+.band-page-headline *,
+.band-headline,
+.band-headline * {
   font-family: "Fredericka the Great", cursive, serif !important;
   font-weight: 400 !important;
   font-style: normal !important;

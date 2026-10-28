@@ -228,6 +228,37 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     (liveCreator.userType || creator.userType) === 'Professional Artist' ||
     ((liveCreator.userType || creator.userType) as string) === 'Art Professional';
   const isArtProfessionalOrStudent = isArtist || isStudent;
+
+  // Music Band / Ensemble created by or associated with this Professional Artist
+  const createdBand = React.useMemo(() => {
+    if (!isArtist) return undefined;
+    return creators.find(
+      (c) =>
+        (c.profileType === 'Music Band / Ensemble' || Boolean(c.bandDetails)) &&
+        c.id !== liveCreator.id &&
+        (
+          (liveCreator.createdBandId && liveCreator.createdBandId === c.id) ||
+          (c.bandDetails?.registrantId && c.bandDetails.registrantId === liveCreator.id) ||
+          (isOwnProfile && currentUser?.id && c.userId === currentUser.id) ||
+          (Boolean(liveCreator.email) &&
+            c.bandDetails?.registrantEmail &&
+            c.bandDetails.registrantEmail.toLowerCase() === liveCreator.email!.toLowerCase())
+        )
+    );
+  }, [creators, isArtist, liveCreator, isOwnProfile, currentUser]);
+
+  const hasCreatedBand = Boolean(createdBand);
+
+  const handleGoToMusicBand = () => {
+    if (createdBand) {
+      navigateToProfile(createdBand.id);
+      showToast(`🎸 Viewing ${createdBand.name} (Band Profile)`);
+    }
+  };
+
+  const handleOpenCreateBandModal = () => {
+    setActiveModal('create-band');
+  };
   const explicitPrimary = liveCreator.primaryCategory;
   const hasExplicitPrimary = Boolean(explicitPrimary);
 
@@ -1524,104 +1555,96 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                 {/* Profile Identity Body */}
                 <div className="relative px-5 sm:px-7 pb-6 pt-0">
-                  <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 -mt-12 sm:-mt-14 mb-4">
-                    {/* Left: Avatar + Primary Identity */}
-                    <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-5 text-center sm:text-left">
-                      {/* Avatar with Badges & Edit Hover */}
-                      <div className="relative shrink-0 group/avatar">
-                        <img
-                          src={liveCreator.avatar || creator.avatar}
-                          alt={liveCreator.name || creator.name}
-                          className="h-24 w-24 sm:h-28 sm:w-28 md:h-32 md:w-32 rounded-3xl object-cover ring-4 ring-white shadow-md border border-slate-200/90 bg-white"
-                        />
-                        {canEditCard1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleStartEditCard1();
-                              const el = document.getElementById('details-inline-editor');
-                              if (el) el.scrollIntoView({ behavior: 'smooth' });
-                            }}
-                            className="absolute inset-0 rounded-3xl bg-slate-950/40 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[11px] font-bold cursor-pointer"
-                            title="Update profile picture"
-                          >
-                            <Camera className="h-5 w-5 mb-0.5" />
-                            <span>Change</span>
-                          </button>
-                        )}
-
-                        {/* Seal Emblem badge on avatar */}
-                        <div
-                          className="absolute -bottom-2 -right-2 drop-shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-10"
-                          onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                          title={
-                            isPrime
-                              ? `${registeredUserType} Prime Seal Active · Click to inspect official credential`
-                              : `${registeredUserType} Basic Seal Active · Click to inspect official credential`
-                          }
+                  {/* Top Row: Overlapping Avatar (Left) + Profile Switch & AO ID (Right, inside white body) */}
+                  <div className="flex flex-col sm:flex-row items-center sm:items-end justify-between gap-4 -mt-12 sm:-mt-14 mb-4">
+                    {/* Avatar with Badges & Edit Hover */}
+                    <div className="relative shrink-0 group/avatar">
+                      <img
+                        src={liveCreator.avatar || creator.avatar}
+                        alt={liveCreator.name || creator.name}
+                        className="h-24 w-24 sm:h-28 sm:w-28 md:h-32 md:w-32 rounded-3xl object-cover ring-4 ring-white shadow-md border border-slate-200/90 bg-white"
+                      />
+                      {canEditCard1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleStartEditCard1();
+                            const el = document.getElementById('details-inline-editor');
+                            if (el) el.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                          className="absolute inset-0 rounded-3xl bg-slate-950/40 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[11px] font-bold cursor-pointer"
+                          title="Update profile picture"
                         >
-                          <img
-                            src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
-                            alt={isPrime ? `${registeredUserType} Prime Seal` : `${registeredUserType} Basic Seal`}
-                            className="h-10 w-10 sm:h-11 sm:w-11 object-contain rounded-full bg-white ring-2 ring-white drop-shadow-sm select-none"
-                          />
-                          {isPrime && (
-                            <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[9px] font-black shadow-xs ring-1 ring-white">
-                              ★
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                          <Camera className="h-5 w-5 mb-0.5" />
+                          <span>Change</span>
+                        </button>
+                      )}
 
-                      {/* Name & Primary Role */}
-                      <div className="space-y-1.5 min-w-0">
-                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                          <h1 className="font-display font-extrabold text-xl sm:text-2xl md:text-3xl text-slate-900 tracking-tight leading-tight">
-                            {creator.artistName || creator.name}
-                          </h1>
-                          <span
-                            className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold border shadow-2xs"
-                            style={{
-                              backgroundColor: persona.badgeBg,
-                              color: persona.badgeText,
-                              borderColor: persona.badgeBorder,
-                            }}
-                          >
-                            {isStudent && <GraduationCap className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />}
-                            {isArtist && <Palette className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />}
-                            {isExplorer && <Compass className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />}
-                            <span>{registeredUserType}</span>
+                      {/* Seal Emblem badge on avatar */}
+                      <div
+                        className="absolute -bottom-2 -right-2 drop-shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-10"
+                        onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                        title={
+                          isPrime
+                            ? `${registeredUserType} Prime Seal Active · Click to inspect official credential`
+                            : `${registeredUserType} Basic Seal Active · Click to inspect official credential`
+                        }
+                      >
+                        <img
+                          src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                          alt={isPrime ? `${registeredUserType} Prime Seal` : `${registeredUserType} Basic Seal`}
+                          className="h-10 w-10 sm:h-11 sm:w-11 object-contain rounded-full bg-white ring-2 ring-white drop-shadow-sm select-none"
+                        />
+                        {isPrime && (
+                          <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[9px] font-black shadow-xs ring-1 ring-white">
+                            ★
                           </span>
-                        </div>
-
-                        {creator.artistName && creator.artistName !== creator.name && (
-                          <p className="text-xs text-slate-500 font-medium">
-                            Legal Name: <span className="text-slate-700 font-semibold">{creator.name}</span>
-                          </p>
                         )}
-
-                        {/* Location, Discipline & Member Duration */}
-                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-slate-500">
-                          <span className="inline-flex items-center gap-1 text-slate-700 font-medium">
-                            <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: persona.mainColor }} />
-                            <span>{[creator.locality, creator.district, creator.state].filter(Boolean).join(', ') || 'Bengaluru, Karnataka'}</span>
-                          </span>
-                          <span aria-hidden="true" className="text-slate-300">·</span>
-                          <span className="text-slate-600 font-medium">
-                            {liveCreator.primaryCategory || creator.primaryCategory || 'Visual Art'}
-                          </span>
-                          <span aria-hidden="true" className="text-slate-300">·</span>
-                          <span className="inline-flex items-center gap-1 text-slate-500">
-                            <Calendar className="h-3 w-3 text-slate-400 shrink-0" />
-                            <span>Member since {creator.joinedAt || '2024'}</span>
-                          </span>
-                        </div>
                       </div>
                     </div>
 
-                    {/* Right: Permanent AO ID (Artists) + Contact Fast Buttons */}
-                    <div className="flex flex-wrap items-center justify-center md:justify-end gap-2.5 shrink-0 pt-2 md:pt-0">
-                      {isArtist && (
+                    {/* Top-Right Inside White Card: Profile Switch + Permanent AO ID (Artists) */}
+                    {isArtist && (
+                      <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 sm:pt-14">
+                        {(isOwnProfile || hasCreatedBand) && (
+                          <div
+                            className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/90 shadow-2xs"
+                            role="group"
+                            aria-label="Switch between Artist Profile and Band Profile"
+                          >
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-2xs cursor-default"
+                              style={{ backgroundColor: persona.mainColor }}
+                              title="Currently viewing Professional Artist Profile"
+                            >
+                              <User className="h-3.5 w-3.5 shrink-0" />
+                              <span>Artist Profile</span>
+                            </button>
+                            {hasCreatedBand ? (
+                              <button
+                                type="button"
+                                onClick={handleGoToMusicBand}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
+                                title={`Switch to ${createdBand?.name} (Band Profile)`}
+                              >
+                                <Music className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
+                                <span>Band Profile</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={handleOpenCreateBandModal}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
+                                title="Create Music Band / Ensemble Page"
+                              >
+                                <Plus className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
+                                <span>Create Band</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+
                         <div
                           onClick={() => {
                             if (navigator.clipboard) {
@@ -1640,8 +1663,59 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           </span>
                           <Copy className="h-3 w-3 text-slate-400 hover:text-white" />
                         </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Main Identity Info (Left) + Fast Contact & Socials (Right) */}
+                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-4">
+                    {/* Name, Primary Role, Legal Name & Location */}
+                    <div className="space-y-1.5 min-w-0 flex-1 text-center sm:text-left">
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                        <h1 className="font-display font-extrabold text-xl sm:text-2xl md:text-3xl text-slate-900 tracking-tight leading-tight">
+                          {creator.artistName || creator.name}
+                        </h1>
+                        <span
+                          className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold border shadow-2xs shrink-0"
+                          style={{
+                            backgroundColor: persona.badgeBg,
+                            color: persona.badgeText,
+                            borderColor: persona.badgeBorder,
+                          }}
+                        >
+                          {isStudent && <GraduationCap className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />}
+                          {isArtist && <Palette className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />}
+                          {isExplorer && <Compass className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />}
+                          <span>{registeredUserType}</span>
+                        </span>
+                      </div>
+
+                      {creator.artistName && creator.artistName !== creator.name && (
+                        <p className="text-xs text-slate-500 font-medium">
+                          Legal Name: <span className="text-slate-700 font-semibold">{creator.name}</span>
+                        </p>
                       )}
 
+                      {/* Location, Discipline & Member Duration */}
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-slate-500">
+                        <span className="inline-flex items-center gap-1 text-slate-700 font-medium">
+                          <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: persona.mainColor }} />
+                          <span>{[creator.locality, creator.district, creator.state].filter(Boolean).join(', ') || 'Bengaluru, Karnataka'}</span>
+                        </span>
+                        <span aria-hidden="true" className="text-slate-300">·</span>
+                        <span className="text-slate-600 font-medium">
+                          {liveCreator.primaryCategory || creator.primaryCategory || 'Visual Art'}
+                        </span>
+                        <span aria-hidden="true" className="text-slate-300">·</span>
+                        <span className="inline-flex items-center gap-1 text-slate-500">
+                          <Calendar className="h-3 w-3 text-slate-400 shrink-0" />
+                          <span>Member since {creator.joinedAt || '2024'}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Contact Fast Buttons & Social Strip */}
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start lg:justify-end gap-2.5 shrink-0">
                       {/* WhatsApp Contact */}
                       <button
                         type="button"
@@ -1683,7 +1757,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                       {/* Social Strip */}
                       {creatorSocials.length > 0 && (
-                        <div className="flex items-center gap-1 pl-1">
+                        <div className="flex items-center gap-1 pl-0.5">
                           <SocialIconsStrip
                             creatorSocials={creatorSocials}
                             onNavigateToSocialTab={() => {
@@ -4096,8 +4170,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               {/* Prime Membership Details & Privileges Container (Moved from Top Card) */}
               <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs space-y-6">
                 {/* Header */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3.5">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3.5 min-w-0 flex-1">
                     {/* Seal displayed in tab "My Prime" - changes from Basic to Prime when upgraded */}
                     <div
                       className="cursor-pointer transition-transform hover:scale-105 active:scale-95 shrink-0 drop-shadow-md"
@@ -4893,12 +4967,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 {/* Main Events Container */}
                 <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs">
                   {/* Header Banner */}
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
-                    <div className="flex items-center gap-3.5">
+                  <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
+                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-slate-950 shadow-md shadow-amber-200/60">
                         <Calendar className="h-6 w-6" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h2 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight">
                             Events Calendar & Cultural Schedule
@@ -4914,7 +4988,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     </div>
 
                     {/* View Switcher: Calendar & Schedule / All Grid / My Entry Passes */}
-                    <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 shrink-0 self-start md:self-auto">
+                    <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 shrink-0 self-start xl:self-auto">
                       <button
                         type="button"
                         onClick={() => setEventsViewMode('calendar')}
@@ -6069,7 +6143,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
           {/* TAB 7: MY CREDENTIALS & INLINE PROFILE EDITOR */}
           {(activeSecondaryTab === 'profile' || (activeSecondaryTab === 'details' && isEditingCard1)) && (
-            <div id="onboarding-credentials-section" className="space-y-8 animate-in fade-in duration-300 mt-6">
+            <div
+              id="onboarding-credentials-section"
+              className={`space-y-8 animate-in fade-in duration-300 ${activeSecondaryTab === 'details' ? 'mt-6' : ''}`}
+            >
               {/* Onboarding Credentials Container (Moved from Top Card) */}
               <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs space-y-6">
                 {/* Header */}

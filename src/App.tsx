@@ -25,6 +25,7 @@ import { CreateCreationModal } from './components/CreateCreationModal';
 import { PostComposerModal } from './components/PostComposerModal';
 import { ShareProfileModal } from './components/ShareProfileModal';
 import { LoginModal } from './components/LoginModal';
+import { CreateBandModal } from './components/CreateBandModal';
 
 import { getUserPersona } from './utils/userPersona';
 
@@ -128,6 +129,7 @@ const AppContent: React.FC = () => {
       <PostComposerModal />
       <ShareProfileModal />
       <LoginModal />
+      <CreateBandModal />
 
       {/* Toast Notification */}
       {toastMessage && (

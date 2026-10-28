@@ -31,6 +31,8 @@ import {
   Award,
   Compass,
   ArrowRight,
+  ArrowLeft,
+  User,
   Volume2,
   CheckCircle2,
   Crown,
@@ -142,11 +144,62 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
   } = useApp();
 
   const liveCreator = creators.find((c) => c.id === creator.id) || creator;
+
+  // All existing "Professional Artist" pages in the application (excluding Music Band profiles)
+  const allProfessionalArtists = useMemo(() => {
+    return creators.filter(
+      (c) =>
+        c.userType === 'Professional Artist' &&
+        c.id !== liveCreator.id &&
+        c.profileType !== 'Music Band / Ensemble' &&
+        !c.bandDetails
+    );
+  }, [creators, liveCreator.id]);
+
+  // Resolve the Professional Artist who created this Band Profile via "My Profile" card button
+  const creatorProfessionalArtist = useMemo(() => {
+    return (
+      creators.find(
+        (c) =>
+          c.id !== liveCreator.id &&
+          c.profileType !== 'Music Band / Ensemble' &&
+          !c.bandDetails &&
+          (
+            (liveCreator.bandDetails?.registrantId && c.id === liveCreator.bandDetails.registrantId) ||
+            (c.createdBandId && c.createdBandId === liveCreator.id) ||
+            (liveCreator.bandDetails?.registrantEmail &&
+              c.email &&
+              c.email.toLowerCase() === liveCreator.bandDetails.registrantEmail.toLowerCase()) ||
+            (activeProfile &&
+              activeProfile.id === c.id &&
+              activeProfile.userType === 'Professional Artist')
+          )
+      ) ||
+      allProfessionalArtists.find((c) => c.id === 'creator-ravi') ||
+      allProfessionalArtists[0] ||
+      null
+    );
+  }, [creators, liveCreator, activeProfile, allProfessionalArtists]);
+
+  const handleReturnToArtistProfile = () => {
+    if (creatorProfessionalArtist) {
+      navigateToProfile(creatorProfessionalArtist.id);
+      showToast(
+        `Returned to ${creatorProfessionalArtist.artistName || creatorProfessionalArtist.name} (Professional Artist Profile)`
+      );
+    }
+  };
+
   const isOwnProfile =
     !currentUser ||
     activeProfile?.id === liveCreator.id ||
     currentUser?.profileId === liveCreator.id ||
     currentUser?.id === liveCreator.userId ||
+    Boolean(
+      creatorProfessionalArtist &&
+        (activeProfile?.id === creatorProfessionalArtist.id ||
+          currentUser?.profileId === creatorProfessionalArtist.id)
+    ) ||
     Boolean(currentUser?.isAdmin);
 
   // Visitor Preview toggle
@@ -160,13 +213,6 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
   const isPrime = liveCreator.tier === 'prime';
   const following = currentUser ? isFollowing(liveCreator.id) : false;
   const persona = getUserPersona(liveCreator.userType || 'Professional Artist');
-
-  // All existing "Professional Artist" pages in the application
-  const allProfessionalArtists = useMemo(() => {
-    return creators.filter(
-      (c) => c.userType === 'Professional Artist' && c.id !== liveCreator.id
-    );
-  }, [creators, liveCreator.id]);
 
   // Default Band Artist IDs (pulls Professional Artists from the app)
   const defaultBandArtistIds = useMemo(() => {
@@ -1176,8 +1222,33 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
               </div>
             </div>
 
-            {/* Right: Quick Action CTAs */}
+            {/* Right: Quick Action CTAs + Profile Switch inside Card */}
             <div className="flex flex-col sm:flex-row lg:flex-col items-stretch gap-2.5 w-full sm:w-auto shrink-0">
+              {creatorProfessionalArtist && (
+                <div
+                  className="inline-flex items-center p-1 rounded-xl bg-slate-900/95 border border-cyan-500/40 shadow-lg backdrop-blur-md"
+                  role="group"
+                  aria-label="Switch between Professional Artist Profile and Band Profile"
+                >
+                  <button
+                    type="button"
+                    onClick={handleReturnToArtistProfile}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer active:scale-95"
+                    title={`Switch to ${creatorProfessionalArtist.artistName || creatorProfessionalArtist.name} (Professional Artist Profile)`}
+                  >
+                    <User className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                    <span>Artist Profile</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-black bg-cyan-400 text-slate-950 shadow-sm cursor-default"
+                    title="Currently viewing Band Profile"
+                  >
+                    <Music className="h-3.5 w-3.5 shrink-0" />
+                    <span>Band Profile</span>
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -1394,11 +1465,14 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-400/30">
                           <Sparkles className="h-4 w-4" />
                         </span>
-                        <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
+                        <h2
+                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-2xl sm:text-3xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
+                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
+                        >
                           About the Band / Ensemble
                         </h2>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-200 font-medium">
+                      <p className="text-xs sm:text-sm text-gray-300 font-medium">
                         Official Press Biography, Artistic Roots & Sonic Identity
                       </p>
                     </div>
@@ -1593,11 +1667,14 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         <span className="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-400 border border-indigo-400/30">
                           <Building2 className="h-4 w-4" />
                         </span>
-                        <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
+                        <h2
+                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-2xl sm:text-3xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
+                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
+                        >
                           Basic Information & Onboarding Profile
                         </h2>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-400">
+                      <p className="text-xs sm:text-sm text-gray-300 font-medium">
                         Core Identity, Hero Banner, Brand Logo, Authorized Registrant & Regional Circles
                       </p>
                     </div>
@@ -1897,6 +1974,28 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
             {/* ========================================================================= */}
             {activeSection === 'dashboard' && (
               <section className="space-y-8 animate-fadeIn">
+                {/* Dashboard Section Page Headline */}
+                <div className="rounded-3xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 shadow-2xl">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-400/30">
+                          <LayoutDashboard className="h-4 w-4" />
+                        </span>
+                        <h2
+                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-2xl sm:text-3xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
+                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
+                        >
+                          Command Dashboard & Production
+                        </h2>
+                      </div>
+                      <p className="text-xs sm:text-sm text-gray-300 font-medium">
+                        Live Performance Showcase, Tour Dates, Studio Releases & Tech Rider
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
                 {/* 4 Top KPI Command Cards */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                   {/* KPI 1: Brand Artists */}
@@ -2030,11 +2129,14 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-400/30">
                           <Images className="h-4 w-4" />
                         </span>
-                        <h3 className="font-display text-lg sm:text-xl font-bold text-white">
+                        <h3
+                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-xl sm:text-2xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
+                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
+                        >
                           Concert & Performance Showcase
                         </h3>
                       </div>
-                      <p className="text-xs text-slate-200 font-medium">
+                      <p className="text-xs text-gray-300 font-medium">
                         Images, Event Name, Date of Performance, Place & Description
                       </p>
                     </div>
@@ -2142,11 +2244,14 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         <span className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-400/30">
                           <Calendar className="h-4 w-4" />
                         </span>
-                        <h3 className="font-display text-lg sm:text-xl font-bold text-white">
+                        <h3
+                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-xl sm:text-2xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
+                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
+                        >
                           Upcoming Performances & Tour Dates
                         </h3>
                       </div>
-                      <p className="text-xs text-slate-200 font-medium">
+                      <p className="text-xs text-gray-300 font-medium">
                         Confirmed concert dates, venues, timings, and ticket booking status
                       </p>
                     </div>
@@ -2254,11 +2359,14 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         <span className="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-400 border border-indigo-400/30">
                           <Radio className="h-4 w-4" />
                         </span>
-                        <h3 className="font-display text-lg sm:text-xl font-bold text-white">
+                        <h3
+                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-xl sm:text-2xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
+                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
+                        >
                           Releases & Recorded Works
                         </h3>
                       </div>
-                      <p className="text-xs text-slate-200 font-medium">
+                      <p className="text-xs text-gray-300 font-medium">
                         Official studio recordings, streaming singles, and concert recordings
                       </p>
                     </div>
@@ -2336,11 +2444,14 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         <span className="p-1.5 rounded-lg bg-teal-500/20 text-teal-400 border border-teal-400/30">
                           <Activity className="h-4 w-4" />
                         </span>
-                        <h3 className="font-display text-lg sm:text-xl font-bold text-white">
+                        <h3
+                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-xl sm:text-2xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
+                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
+                        >
                           Studio Tools & Operations
                         </h3>
                       </div>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-gray-300 font-medium">
                         Digital Visiting Card, Technical Stage Rider & Band Honors
                       </p>
                     </div>
@@ -2466,11 +2577,14 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         <span className="p-1.5 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-400/30">
                           <Users className="h-4 w-4" />
                         </span>
-                        <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
+                        <h2
+                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-2xl sm:text-3xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
+                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
+                        >
                           Brand Artists on Artistocean
                         </h2>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-200 font-medium">
+                      <p className="text-xs sm:text-sm text-gray-300 font-medium">
                         Professional Artist platform profiles associated and performing with {band.bandName}
                       </p>
                     </div>
@@ -2627,11 +2741,14 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         <span className="p-1.5 rounded-lg bg-teal-500/20 text-teal-400 border border-teal-400/30">
                           <MessageSquare className="h-4 w-4" />
                         </span>
-                        <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
+                        <h2
+                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-2xl sm:text-3xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
+                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
+                        >
                           Wall of Posts & Band Activity
                         </h2>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-400">
+                      <p className="text-xs sm:text-sm text-gray-300 font-medium">
                         Live concert drops, rehearsal thoughts, tour announcements, and fan interactions
                       </p>
                     </div>
@@ -2801,11 +2918,14 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                       <span className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-400/30">
                         <Mail className="h-4 w-4" />
                       </span>
-                      <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
+                      <h2
+                        className="band-section-page-headline font-fredericka fredericka-the-great-regular text-2xl sm:text-3xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
+                        style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
+                      >
                         Contact Details & Booking Desk
                       </h2>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-200 font-medium">
+                    <p className="text-xs sm:text-sm text-gray-300 font-medium">
                       Reach {band.bandName} for festival headlining, private concerts, collaborations, and media press
                     </p>
                   </div>
@@ -2814,7 +2934,10 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                     {/* Left Col: Direct Performance & Booking Inquiry Form */}
                     <div className="lg:col-span-7 p-6 rounded-2xl bg-white/5 border border-white/10 space-y-5">
                       <div className="space-y-1">
-                        <h3 className="font-bold text-base text-white flex items-center gap-2">
+                        <h3
+                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-xl sm:text-2xl font-normal text-cyan-400 tracking-wide drop-shadow-sm flex items-center gap-2"
+                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
+                        >
                           <Calendar className="h-4 w-4 text-cyan-400" />
                           <span>Direct Concert / Performance Inquiry</span>
                         </h3>

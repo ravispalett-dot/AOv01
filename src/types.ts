@@ -282,6 +282,7 @@ export interface BandPerformance {
 }
 
 export interface BandProfileDetails {
+  registrantId?: string;
   registrantName: string;
   registrantEmail: string;
   registrantAvatar?: string;
@@ -351,6 +352,7 @@ export interface CreatorProfile {
   artProfessionalServices?: string;
   awards?: ArtistAward[];
   bandDetails?: BandProfileDetails;
+  createdBandId?: string;
   tier: CreatorTier;
   verificationStatus: VerificationStatus;
   isSuspended?: boolean;
