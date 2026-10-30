@@ -414,6 +414,7 @@ export interface UserAccount {
   avatar?: string;
   isAdmin?: boolean;
   profileId: string;
+  profileType?: ProfileType;
 }
 
 export interface ChatMessage {

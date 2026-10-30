@@ -2,6 +2,7 @@ import React from 'react';
 import { MapPin, CheckCircle2, ArrowRight } from 'lucide-react';
 import { CreatorProfile } from '../types';
 import { getUserPersona } from '../utils/userPersona';
+import { useApp } from '../context/AppContext';
 
 interface CreatorsNearYouWidgetProps {
   creators: CreatorProfile[];
@@ -35,15 +36,15 @@ export const CreatorsNearYouWidget: React.FC<CreatorsNearYouWidgetProps> = ({
   setCurrentView,
   compact = false,
 }) => {
+  const { navigateToPublicProfile } = useApp();
   const activePersona = getUserPersona(activeProfile?.userType);
 
   const handleCreatorClick = (creatorId: string) => {
-    if (!currentUser) {
-      setActiveModal('login');
-      showToast('Please sign in or create an account to view artist profiles.');
-      return;
+    if (navigateToPublicProfile) {
+      navigateToPublicProfile(creatorId);
+    } else {
+      navigateToProfile(creatorId);
     }
-    navigateToProfile(creatorId);
   };
 
   const handleFollowClick = (e: React.MouseEvent, creatorId: string) => {

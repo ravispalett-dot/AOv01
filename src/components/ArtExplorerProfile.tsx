@@ -31,6 +31,7 @@ import { CraftShowcase } from './CraftShowcase';
 import { DesignShowcase } from './DesignShowcase';
 import { OtherShowcase } from './OtherShowcase';
 import { MyAwardsTab, getDefaultAwardsForCreator } from './MyAwardsTab';
+import { PublicProfileView } from './PublicProfileView';
 import { compressImageFile } from '../utils/imageUtils';
 
 // Curated 1:1 artist & explorer avatar presets for quick portrait changes
@@ -97,6 +98,7 @@ import {
   Volume2,
   Send,
   Filter,
+  Globe,
   Globe2,
   Flame,
   ChevronRight,
@@ -238,6 +240,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
         c.id !== liveCreator.id &&
         (
           (liveCreator.createdBandId && liveCreator.createdBandId === c.id) ||
+          ((liveCreator.id === 'creator-ravi' || liveCreator.userId === 'user-ravi') && c.id === 'creator-band-deccan') ||
           (c.bandDetails?.registrantId && c.bandDetails.registrantId === liveCreator.id) ||
           (isOwnProfile && currentUser?.id && c.userId === currentUser.id) ||
           (Boolean(liveCreator.email) &&
@@ -638,6 +641,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   // Secondary Navigation Tabs State
   // 'details' ("My Details") holds the content moved from the Top Card of My Profile
   type ExplorerSecondaryTab =
+    | 'public-profile'
     | 'details'
     | 'artists'
     | 'circles'
@@ -650,6 +654,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     | 'awards'
     | 'following';
   const [activeSecondaryTab, setActiveSecondaryTabState] = useState<ExplorerSecondaryTab>(() => {
+    if (!currentUser) return 'public-profile';
     if (activeProfileTab) {
       if (activeProfileTab === 'artists' && isExplorer) return 'circles';
       return activeProfileTab;
@@ -658,12 +663,21 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   });
 
   const setActiveSecondaryTab = (tab: ExplorerSecondaryTab) => {
+    if (!currentUser && tab !== 'public-profile') {
+      setActiveModal('login');
+      return;
+    }
     setActiveSecondaryTabState(tab);
     setActiveProfileTab(tab);
   };
 
   // Sync external tab changes (e.g. from Main Menu tabs)
   useEffect(() => {
+    if (!currentUser) {
+      setIsFollowingPageOpen(false);
+      setActiveSecondaryTabState('public-profile');
+      return;
+    }
     if (activeProfileTab === 'following') {
       setIsFollowingPageOpen(true);
       setActiveSecondaryTabState('following');
@@ -674,23 +688,32 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       setIsFollowingPageOpen(false);
       setActiveSecondaryTabState('details');
     }
-  }, [activeProfileTab, isExplorer]);
+  }, [activeProfileTab, isExplorer, currentUser]);
 
   // Sync default tab when switching between profiles/personas
   useEffect(() => {
+    if (!currentUser) {
+      setIsFollowingPageOpen(false);
+      setActiveSecondaryTabState('public-profile');
+      return;
+    }
     if (!activeProfileTab) {
       setIsFollowingPageOpen(false);
       setActiveSecondaryTabState('details');
     }
-  }, [creator.id, isExplorer, activeProfileTab]);
+  }, [creator.id, isExplorer, activeProfileTab, currentUser]);
 
   useEffect(() => {
     const handleResetSubpage = () => {
       setIsFollowingPageOpen(false);
-      setActiveSecondaryTabState('details');
+      setActiveSecondaryTabState(!currentUser ? 'public-profile' : 'details');
     };
     const handleSetProfileTab = (e: any) => {
       const tab = e.detail?.tab as ExplorerSecondaryTab;
+      if (!currentUser && tab && tab !== 'public-profile') {
+        setActiveModal('login');
+        return;
+      }
       if (tab) {
         if (tab === 'following') {
           setIsFollowingPageOpen(true);
@@ -708,10 +731,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       window.removeEventListener('artistocean:reset-profile-subpage', handleResetSubpage);
       window.removeEventListener('artistocean:set-profile-tab', handleSetProfileTab);
     };
-  }, [isExplorer]);
+  }, [isExplorer, currentUser, setActiveModal]);
 
   // "My Prime" is private to the logged-in owner; "My Showcase" is hidden for Art Explorer; "My Awards" is strictly only for Art Student & Professional Artist
   useEffect(() => {
+    if (!currentUser && activeSecondaryTab !== 'public-profile') {
+      setActiveSecondaryTabState('public-profile');
+      return;
+    }
     if (!isOwnProfile && activeSecondaryTab === 'prime') {
       setActiveSecondaryTab('details');
     }
@@ -721,7 +748,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     if (!isArtProfessionalOrStudent && activeSecondaryTab === 'awards') {
       setActiveSecondaryTab('details');
     }
-  }, [isOwnProfile, isExplorer, isArtProfessionalOrStudent, activeSecondaryTab]);
+  }, [isOwnProfile, isExplorer, isArtProfessionalOrStudent, activeSecondaryTab, currentUser]);
 
   // Biography Tab dedicated editable state
   const [isEditingBiography, setIsEditingBiography] = useState(false);
@@ -1052,34 +1079,95 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
   return (
     <div
-      className="min-h-screen text-slate-900 pb-28 transition-colors"
+      className={
+        activeSecondaryTab === 'public-profile'
+          ? 'min-h-screen w-full text-slate-900 p-0 transition-colors'
+          : 'min-h-screen text-slate-900 pb-28 transition-colors'
+      }
       style={{ backgroundColor: persona.pageBg }}
     >
       {/* ========================================================================= */}
       {/* DESKTOP 2-COLUMN LAYOUT: LEFT SIDE PANEL (Sub-Pages) + RIGHT CONTENT AREA */}
-      {/* (Mobile continues to use the compact mobile header + MobileNavDrawer)     */}
+      {/* (When public-profile is selected, displays as a full edge-to-edge landing page) */}
       {/* ========================================================================= */}
-      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 py-6 sm:py-8">
-        {/* On mobile: Show current profile page header & quick return to My Details */}
-        <div className="md:hidden flex items-center justify-between p-3 mb-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <img
-              src={liveCreator.avatar || creator.avatar}
-              alt={liveCreator.name || creator.name}
-              className="h-8 w-8 rounded-xl object-cover border border-slate-200 shrink-0"
-            />
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-slate-900 truncate leading-tight">
-                {creator.artistName || creator.name}
-              </p>
-              <p className="text-[10px] font-semibold truncate" style={{ color: persona.mainColor }}>
-                {registeredUserType}
-              </p>
+      <div className={activeSecondaryTab === 'public-profile' ? 'w-full p-0' : 'w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 py-6 sm:py-8'}>
+        {/* On mobile: Show current profile page header & quick return to My Details (only for sub-pages, not public-profile) */}
+        {activeSecondaryTab !== 'public-profile' && (
+          <div className="md:hidden flex items-center justify-between p-3 mb-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src={liveCreator.avatar || creator.avatar}
+                alt={liveCreator.name || creator.name}
+                className="h-8 w-8 rounded-xl object-cover border border-slate-200 shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-slate-900 truncate leading-tight">
+                  {creator.artistName || creator.name}
+                </p>
+                <p className="text-[10px] font-semibold truncate" style={{ color: persona.mainColor }}>
+                  {registeredUserType}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsFollowingPageOpen(false);
+                  setActiveSecondaryTab('public-profile');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-xs active:scale-95 cursor-pointer"
+                title="View complete non-editable Public Profile"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                <span>Public Profile</span>
+              </button>
+              <span
+                className="text-xs font-bold px-2.5 py-1 rounded-lg border"
+                style={{
+                  backgroundColor: persona.badgeBg,
+                  borderColor: persona.badgeBorder,
+                  color: persona.badgeText,
+                }}
+              >
+                {activeSecondaryTab === 'details'
+                  ? 'My Details'
+                  : activeSecondaryTab === 'artists'
+                  ? 'My Showcase'
+                  : activeSecondaryTab === 'circles'
+                  ? 'My Circles'
+                  : activeSecondaryTab === 'prime'
+                  ? 'My Prime'
+                  : activeSecondaryTab === 'social'
+                  ? 'My Social'
+                  : activeSecondaryTab === 'events'
+                  ? 'My Events'
+                  : activeSecondaryTab === 'tools'
+                  ? 'My Tools'
+                  : activeSecondaryTab === 'profile'
+                  ? 'My Credentials'
+                  : activeSecondaryTab === 'biography'
+                  ? 'Biography'
+                  : activeSecondaryTab === 'awards'
+                  ? 'My Awards'
+                  : activeSecondaryTab === 'following'
+                  ? 'Following'
+                  : activeSecondaryTab}
+              </span>
             </div>
           </div>
+        )}
 
-          <div className="flex items-center gap-2 shrink-0">
-            {activeSecondaryTab !== 'details' && (
+        {/* On mobile: Standard Profile Switch between My Profile & Band Profile */}
+        {activeSecondaryTab !== 'public-profile' && isArtist && (isOwnProfile || hasCreatedBand) && (
+          <div className="md:hidden mb-5">
+            <div
+              className="inline-flex items-center w-full p-1 rounded-xl bg-white border border-slate-200/90 shadow-2xs"
+              role="group"
+              aria-label="Switch between My Profile and Band Profile"
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -1087,56 +1175,48 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   setActiveSecondaryTab('details');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xs active:scale-95 cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-white shadow-2xs cursor-pointer active:scale-95"
+                style={{ backgroundColor: persona.mainColor }}
+                title="Currently viewing My Profile"
               >
-                <User className="h-3.5 w-3.5" />
-                <span>My Details</span>
+                <User className="h-3.5 w-3.5 shrink-0" />
+                <span>My Profile</span>
               </button>
-            )}
-            <span
-              className="text-xs font-bold px-2.5 py-1 rounded-lg border"
-              style={{
-                backgroundColor: persona.badgeBg,
-                borderColor: persona.badgeBorder,
-                color: persona.badgeText,
-              }}
-            >
-              {activeSecondaryTab === 'details'
-                ? 'My Details'
-                : activeSecondaryTab === 'artists'
-                ? 'My Showcase'
-                : activeSecondaryTab === 'circles'
-                ? 'My Circles'
-                : activeSecondaryTab === 'prime'
-                ? 'My Prime'
-                : activeSecondaryTab === 'social'
-                ? 'My Social'
-                : activeSecondaryTab === 'events'
-                ? 'My Events'
-                : activeSecondaryTab === 'tools'
-                ? 'My Tools'
-                : activeSecondaryTab === 'profile'
-                ? 'My Credentials'
-                : activeSecondaryTab === 'biography'
-                ? 'Biography'
-                : activeSecondaryTab === 'awards'
-                ? 'My Awards'
-                : activeSecondaryTab === 'following'
-                ? 'Following'
-                : activeSecondaryTab}
-            </span>
+              {hasCreatedBand ? (
+                <button
+                  type="button"
+                  onClick={handleGoToMusicBand}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:text-cyan-700 hover:bg-slate-50 transition-all cursor-pointer active:scale-95"
+                  title={`Switch to ${createdBand?.name || 'Band Profile'}`}
+                >
+                  <Music className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
+                  <span>Band Profile</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleOpenCreateBandModal}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-cyan-700 hover:bg-slate-50 transition-all cursor-pointer active:scale-95"
+                  title="Create Music Band / Ensemble Page"
+                >
+                  <Plus className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
+                  <span>Create Band</span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Master 12-Column Grid: Side Panel (3 cols on desktop) + Main Content Area (9 cols on desktop) */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-start">
+        {/* Master Layout: Full Page for Public Profile (12 cols), or 2-Column Side Panel + Main for sub-pages */}
+        <div className={activeSecondaryTab === 'public-profile' ? 'w-full' : 'grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-start'}>
           {/* ===================================================================== */}
-          {/* DESKTOP LEFT SIDE PANEL: All My Profile Sub-Pages                     */}
+          {/* DESKTOP LEFT SIDE PANEL: All My Profile Sub-Pages (Hidden on Public Profile) */}
           {/* ===================================================================== */}
-          <aside
-            aria-label="My Profile Sub-Pages Side Panel"
-            className="hidden md:block md:col-span-4 lg:col-span-3 md:sticky md:top-20 md:max-h-[calc(100vh-6rem)] md:overflow-y-auto pr-1 scrollbar-thin space-y-4"
-          >
+          {activeSecondaryTab !== 'public-profile' && (
+            <aside
+              aria-label="My Profile Sub-Pages Side Panel"
+              className="hidden md:block md:col-span-4 lg:col-span-3 md:sticky md:top-20 md:max-h-[calc(100vh-6rem)] md:overflow-y-auto pr-1 scrollbar-thin space-y-4"
+            >
             <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4 text-slate-800 transition-all">
               {/* Compact Profile Identity Header */}
               <div
@@ -1178,6 +1258,51 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 </div>
               </div>
 
+              {/* Standard Profile Switch between My Profile & Band Profile: Visible on ALL sub-pages */}
+              {isArtist && (isOwnProfile || hasCreatedBand) && (
+                <div
+                  className="inline-flex items-center w-full p-1 rounded-xl bg-slate-100 border border-slate-200/90 shadow-2xs"
+                  role="group"
+                  aria-label="Switch between My Profile and Band Profile"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsFollowingPageOpen(false);
+                      setActiveSecondaryTab('details');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-2xs cursor-pointer active:scale-95"
+                    style={{ backgroundColor: persona.mainColor }}
+                    title="Currently viewing My Profile"
+                  >
+                    <User className="h-3.5 w-3.5 shrink-0" />
+                    <span>My Profile</span>
+                  </button>
+                  {hasCreatedBand ? (
+                    <button
+                      type="button"
+                      onClick={handleGoToMusicBand}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
+                      title={`Switch to ${createdBand?.name || 'Band Profile'}`}
+                    >
+                      <Music className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
+                      <span>Band Profile</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleOpenCreateBandModal}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
+                      title="Create Music Band / Ensemble Page"
+                    >
+                      <Plus className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
+                      <span>Create Band</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
               {/* Sub-Pages Directory Header */}
               <div className="flex items-center justify-between pt-1 pb-2 border-b border-slate-100">
                 <span className="font-display font-bold text-[11px] uppercase tracking-wider text-slate-500">
@@ -1193,6 +1318,57 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 >
                   {isOwnProfile ? 'Studio Hub' : 'Artist Profile'}
                 </span>
+              </div>
+
+              {/* TOP LEVEL CARD: PUBLIC PROFILE (Above "My Details") */}
+              <div className="pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsFollowingPageOpen(false);
+                    setActiveSecondaryTab('public-profile');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="w-full group text-left rounded-2xl p-3 sm:p-3.5 border transition-all cursor-pointer relative overflow-hidden shadow-2xs hover:shadow-md active:scale-[0.99] bg-gradient-to-r from-cyan-50/80 via-white to-indigo-50/60 hover:from-cyan-100 hover:to-indigo-100/80 border-cyan-300/80 text-slate-900 hover:border-cyan-400"
+                  title="Open complete non-editable system-generated Public Profile"
+                >
+                  {/* Decorative glowing gradient top bar */}
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-indigo-500 to-amber-400" />
+
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-xl shadow-2xs shrink-0 transition-transform group-hover:scale-110 bg-white border border-cyan-200 text-cyan-700">
+                        <Globe className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-display font-black text-xs tracking-tight truncate">
+                            Public Profile
+                          </span>
+                          <span className="relative flex h-2 w-2 shrink-0">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
+                          </span>
+                        </div>
+                        <span className="text-[10px] block leading-tight truncate text-slate-500 font-medium">
+                          Complete System View
+                        </span>
+                      </div>
+                    </div>
+
+                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider shrink-0 bg-cyan-50 text-cyan-800 border-cyan-200 shadow-2xs font-bold">
+                      Public
+                    </span>
+                  </div>
+
+                  <div className="text-[10px] flex items-center justify-between pt-2 border-t font-medium border-cyan-100/90 text-slate-600">
+                    <span className="flex items-center gap-1.5 truncate">
+                      <ShieldCheck className="h-3 w-3 text-emerald-500 shrink-0" />
+                      <span>Non-editable · All pages unified</span>
+                    </span>
+                    <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-1 text-slate-400" />
+                  </div>
+                </button>
               </div>
 
               {/* Vertical Sub-Page Navigation Items */}
@@ -1460,11 +1636,50 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               </div>
             </div>
           </aside>
+          )}
 
           {/* ===================================================================== */}
-          {/* LARGE MAIN CONTENT AREA (Beside Side Panel on Desktop)                */}
+          {/* MAIN CONTENT AREA: Full-page (w-full / col-span-12) for Public Profile */}
+          {/* or col-span-8/9 beside side panel for sub-pages                        */}
           {/* ===================================================================== */}
-          <main className="col-span-1 md:col-span-8 lg:col-span-9 min-w-0 transition-all duration-300 ease-in-out">
+          <main className={activeSecondaryTab === 'public-profile' ? 'w-full min-w-0 transition-all duration-300 ease-in-out' : 'col-span-1 md:col-span-8 lg:col-span-9 min-w-0 transition-all duration-300 ease-in-out'}>
+          {/* ========================================================================= */}
+          {/* TAB: PUBLIC PROFILE (Complete System-Generated Non-Editable View)         */}
+          {/* ========================================================================= */}
+          {activeSecondaryTab === 'public-profile' && (
+            <PublicProfileView
+              creator={liveCreator}
+              persona={persona}
+              registeredUserType={registeredUserType}
+              isArtist={isArtist}
+              isStudent={isStudent}
+              isExplorer={isExplorer}
+              isPrime={isPrime}
+              isOwnProfile={isOwnProfile}
+              creations={creations}
+              posts={posts}
+              events={events}
+              socialLinks={creatorSocials}
+              explorerCircles={explorerCircles}
+              districtCircle={districtCircle}
+              stateCircle={stateCircle}
+              countryCircle={countryCircle}
+              createdBand={createdBand}
+              onReturnToDetails={() => {
+                setActiveSecondaryTab('details');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onReturnToExplore={() => {
+                setCurrentView('discover');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateToCircle={navigateToCircle}
+              onNavigateToProfile={navigateToProfile}
+              onGoToMusicBand={handleGoToMusicBand}
+              showToast={showToast}
+            />
+          )}
+
           {/* ========================================================================= */}
           {/* TAB 0: MY DETAILS PAGE (Standard Structured Profile Presentation)         */}
           {/* ========================================================================= */}
@@ -1610,23 +1825,23 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <div
                             className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/90 shadow-2xs"
                             role="group"
-                            aria-label="Switch between Artist Profile and Band Profile"
+                            aria-label="Switch between My Profile and Band Profile"
                           >
                             <button
                               type="button"
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-2xs cursor-default"
                               style={{ backgroundColor: persona.mainColor }}
-                              title="Currently viewing Professional Artist Profile"
+                              title="Currently viewing My Profile"
                             >
                               <User className="h-3.5 w-3.5 shrink-0" />
-                              <span>Artist Profile</span>
+                              <span>My Profile</span>
                             </button>
                             {hasCreatedBand ? (
                               <button
                                 type="button"
                                 onClick={handleGoToMusicBand}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
-                                title={`Switch to ${createdBand?.name} (Band Profile)`}
+                                title={`Switch to ${createdBand?.name || 'Band Profile'}`}
                               >
                                 <Music className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
                                 <span>Band Profile</span>
@@ -1672,7 +1887,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     {/* Name, Primary Role, Legal Name & Location */}
                     <div className="space-y-1.5 min-w-0 flex-1 text-center sm:text-left">
                       <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                        <h1 className="font-display font-extrabold text-xl sm:text-2xl md:text-3xl text-slate-900 tracking-tight leading-tight">
+                        <h1
+                          className="fredericka-the-great-regular hero-banner-title hero-banner-font font-fredericka text-2xl sm:text-3xl md:text-4xl text-cyan-700 tracking-wide leading-tight"
+                          style={{
+                            fontFamily: '"Fredericka the Great", cursive, serif',
+                            letterSpacing: '0.02em',
+                            color: '#0e7490',
+                          }}
+                        >
                           {creator.artistName || creator.name}
                         </h1>
                         <span

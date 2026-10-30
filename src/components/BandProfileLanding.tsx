@@ -185,7 +185,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     if (creatorProfessionalArtist) {
       navigateToProfile(creatorProfessionalArtist.id);
       showToast(
-        `Returned to ${creatorProfessionalArtist.artistName || creatorProfessionalArtist.name} (Professional Artist Profile)`
+        `Returned to ${creatorProfessionalArtist.artistName || creatorProfessionalArtist.name} (My Profile)`
       );
     }
   };
@@ -1133,15 +1133,21 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   </button>
                 </div>
 
-                {/* Hero Band Name: Fredericka the Great hero banner font (50% scale, grey font color) */}
+                {/* Hero Band Name: Fredericka the Great hero banner font from home screen */}
                 <h1
-                  className="fredericka-the-great-regular hero-banner-title hero-banner-font font-fredericka text-2xl sm:text-3xl md:text-4xl lg:text-5xl tracking-wide text-gray-300 leading-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.95)]"
+                  className="fredericka-the-great-regular hero-banner-title hero-banner-font font-fredericka text-3xl sm:text-4xl md:text-5xl lg:text-6xl tracking-wide text-cyan-300 leading-tight drop-shadow-[0_4px_24px_rgba(6,182,212,0.45)]"
                   style={{
-                    fontFamily: '"Fredericka the Great", serif',
+                    fontFamily: '"Fredericka the Great", cursive, serif',
                     letterSpacing: '0.03em',
+                    color: '#22d3ee',
                   }}
                 >
-                  {band.bandName}
+                  <span
+                    className="fredericka-the-great-regular text-cyan-300"
+                    style={{ fontFamily: '"Fredericka the Great", cursive, serif', color: '#22d3ee' }}
+                  >
+                    {band.bandName}
+                  </span>
                 </h1>
 
                 {/* Simple & Clean Body Info Content Presentation */}
@@ -1228,16 +1234,16 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                 <div
                   className="inline-flex items-center p-1 rounded-xl bg-slate-900/95 border border-cyan-500/40 shadow-lg backdrop-blur-md"
                   role="group"
-                  aria-label="Switch between Professional Artist Profile and Band Profile"
+                  aria-label="Switch between My Profile and Band Profile"
                 >
                   <button
                     type="button"
                     onClick={handleReturnToArtistProfile}
                     className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer active:scale-95"
-                    title={`Switch to ${creatorProfessionalArtist.artistName || creatorProfessionalArtist.name} (Professional Artist Profile)`}
+                    title={`Switch to ${creatorProfessionalArtist.artistName || creatorProfessionalArtist.name} (My Profile)`}
                   >
                     <User className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                    <span>Artist Profile</span>
+                    <span>My Profile</span>
                   </button>
                   <button
                     type="button"

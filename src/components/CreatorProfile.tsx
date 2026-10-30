@@ -542,10 +542,11 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   <>
                     <div className="flex flex-wrap items-center gap-3">
                       <h1
-                        className="fredericka-the-great-regular hero-banner-title font-fredericka text-2xl sm:text-3xl text-white tracking-wide"
+                        className="fredericka-the-great-regular hero-banner-title font-fredericka text-2xl sm:text-3xl text-cyan-400 tracking-wide"
                         style={{
                           fontFamily: '"Fredericka the Great", serif',
                           fontSize: 'clamp(1.5rem, 2.65vw, 2.25rem)',
+                          color: '#22d3ee',
                         }}
                       >
                         {creator.artistName}

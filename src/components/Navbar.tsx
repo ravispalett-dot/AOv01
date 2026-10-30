@@ -58,6 +58,18 @@ export const Navbar: React.FC = () => {
   const isBandProfile =
     activeProfile?.profileType === 'Music Band / Ensemble' || Boolean(activeProfile?.bandDetails);
 
+  const currentCreator =
+    (currentUser?.profileId ? creators.find((c) => c.id === currentUser.profileId) : undefined) ||
+    activeProfile;
+  const isArtSchool = Boolean(
+    currentUser?.profileType === 'Art School' ||
+    currentCreator?.profileType === 'Art School' ||
+    activeProfile?.profileType === 'Art School'
+  );
+  // Main Menu item "Academia" appears only to users who sign up as "Art School" or login as "Art School",
+  // and also appears to Logged out state users. For all other logged-in users, it does not appear.
+  const showAcademia = isLoggedOut || isArtSchool;
+
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/90 bg-white/95 backdrop-blur-md text-slate-800 shadow-2xs transition-colors duration-200">
       {/* Header Above Notification Text Running Menu (Prioritizing Recent Push Notifications) */}
@@ -120,7 +132,7 @@ export const Navbar: React.FC = () => {
               {t('nav_wall')}
             </button>
 
-            {(isLoggedOut || !isBandProfile) && (
+            {showAcademia && (
               <button
                 onClick={() => setCurrentView('academia')}
                 className={`transition-colors flex items-center gap-1.5 ${
@@ -341,6 +353,19 @@ export const Navbar: React.FC = () => {
                         </div>
                       </button>
 
+                      <button
+                        onClick={() => switchUserPersona('art-school')}
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs hover:bg-sky-50 text-left transition-colors cursor-pointer"
+                      >
+                        <div>
+                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                            <span>🏫 Chitrakala Parishath Academy</span>
+                            <span className="text-[10px] bg-sky-50 text-sky-800 border border-sky-200 font-bold px-1.5 py-0.5 rounded">Art School</span>
+                          </div>
+                          <div className="text-[11px] text-slate-500">Art School & Academy Profile (Has Academia menu)</div>
+                        </div>
+                      </button>
+
                       {/* All 14 Art Disciplines — Professional Artists Quick Switch */}
                       <div className="pt-1.5 mt-1.5 border-t border-slate-100">
                         <div className="px-2.5 py-1 flex items-center justify-between">
@@ -530,6 +555,22 @@ export const Navbar: React.FC = () => {
                         </div>
                         {activeProfile?.id === 'creator-band-deccan' && !isAdmin && (
                           <CheckCircle2 className="h-4 w-4 text-cyan-600" />
+                        )}
+                      </button>
+
+                      <button
+                        onClick={() => switchUserPersona('art-school')}
+                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-slate-800 hover:bg-sky-50/70 transition-colors text-left"
+                      >
+                        <div>
+                          <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                            Chitrakala Parishath Academy
+                            <span className="text-[10px] text-sky-800 font-bold bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200">● Art School</span>
+                          </div>
+                          <div className="text-[11px] text-slate-500">Fine Arts Academy & Institution Profile (Sees Academia menu)</div>
+                        </div>
+                        {activeProfile?.id === 'creator-chitrakala-parishath' && !isAdmin && (
+                          <CheckCircle2 className="h-4 w-4 text-sky-600" />
                         )}
                       </button>
 

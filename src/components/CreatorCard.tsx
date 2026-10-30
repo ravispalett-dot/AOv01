@@ -14,6 +14,7 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
     isFollowing,
     toggleFollow,
     navigateToProfile,
+    navigateToPublicProfile,
     currentUser,
     isArtExplorer,
     setActiveModal,
@@ -26,12 +27,7 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
 
   const handleProfileClick = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    if (!currentUser) {
-      setActiveModal('login');
-      showToast('Please sign in or create an account to view artist profiles.');
-      return;
-    }
-    navigateToProfile(creator.id);
+    navigateToPublicProfile(creator.id);
   };
 
   const handleFollowClick = (e: React.MouseEvent) => {
@@ -179,13 +175,14 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
           <button
             type="button"
             onClick={handleProfileClick}
-            className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               isLightMode
-                ? 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                : 'border-neutral-800 bg-neutral-900 text-neutral-300 hover:text-white'
+                ? 'border-sky-200 bg-sky-50/80 text-sky-900 hover:bg-sky-100 hover:text-sky-950 shadow-2xs'
+                : 'border-sky-800 bg-sky-950/60 text-sky-200 hover:bg-sky-900'
             }`}
+            title={`View ${creator.artistName || creator.name}'s Public Profile`}
           >
-            Profile →
+            Public Profile →
           </button>
         </div>
       </div>

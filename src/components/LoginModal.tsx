@@ -220,7 +220,6 @@ export const LoginModal: React.FC = () => {
         return;
       }
 
-      // 2. Preset core persona numbers
       if (cleanMobileDigits === '9800000001') {
         switchUserPersona('admin');
         showToast('Logged in as Platform Admin');
@@ -233,6 +232,12 @@ export const LoginModal: React.FC = () => {
       } else if (cleanMobileDigits === '9845012345') {
         switchUserPersona('ravi');
         showToast('Welcome back, Ravi Shankar V.!');
+      } else if (cleanMobileDigits === '9845099881') {
+        switchUserPersona('art-school');
+        showToast('Welcome back, Chitrakala Parishath Academy!');
+      } else if (cleanMobileDigits === '9845098765') {
+        switchUserPersona('band');
+        showToast('Welcome back, The Deccan Resonance Collective!');
       } else {
         // 3. New mobile number: create session profile so user is seamlessly logged in
         const suffix = cleanMobileDigits.slice(-4) || '1001';
@@ -376,6 +381,78 @@ export const LoginModal: React.FC = () => {
                 <span>Send OTP (Default OTP: 1234)</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
+
+              {/* Quick Persona Test Bar including Art School */}
+              <div className="p-3 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                    Quick Persona Switch:
+                  </span>
+                  <span className="text-[10px] text-slate-400">1-click test</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      switchUserPersona('art-school');
+                      setActiveModal(null);
+                      showToast('Logged in as Chitrakala Parishath Academy (Art School)');
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-bold transition-colors cursor-pointer shadow-2xs"
+                    title="Art School Profile (Shows Academia menu item in top nav)"
+                  >
+                    🏫 Art School (Academia Visible)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      switchUserPersona('ravi');
+                      setActiveModal(null);
+                      showToast('Logged in as Ravi Shankar V. (Professional Artist)');
+                    }}
+                    className="px-2 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
+                    title="Professional Artist (Academia hidden in top nav)"
+                  >
+                    🎵 Artist
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      switchUserPersona('pooja');
+                      setActiveModal(null);
+                      showToast('Logged in as Pooja Hegde (Art Student)');
+                    }}
+                    className="px-2 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-900 border border-blue-200 text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
+                    title="Art Student (Academia hidden in top nav)"
+                  >
+                    🎓 Student
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      switchUserPersona('ashwini');
+                      setActiveModal(null);
+                      showToast('Logged in as Ashwini H.S. (Art Explorer)');
+                    }}
+                    className="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-900 border border-rose-200 text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
+                    title="Art Explorer (Academia hidden in top nav)"
+                  >
+                    🧭 Explorer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      switchUserPersona('band');
+                      setActiveModal(null);
+                      showToast('Logged in as Deccan Resonance (Band Profile)');
+                    }}
+                    className="px-2 py-1 rounded-lg bg-white hover:bg-cyan-50 text-cyan-900 border border-cyan-200 text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
+                    title="Band Profile (Academia hidden in top nav)"
+                  >
+                    🎸 Band
+                  </button>
+                </div>
+              </div>
 
               {/* ================= TEST LOGIN DIRECTORY: ALL 14 ART DISCIPLINES ================= */}
               <div className="rounded-2xl border border-[#f9d2a6] bg-[#fef7ee]/60 p-3.5 space-y-2.5">

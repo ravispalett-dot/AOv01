@@ -38,6 +38,7 @@ export const DiscoverView: React.FC = () => {
     creators,
     creations,
     navigateToProfile,
+    navigateToPublicProfile,
     isFollowing,
     toggleFollow,
     wallSearchQuery,
@@ -282,12 +283,7 @@ export const DiscoverView: React.FC = () => {
   ]);
 
   const handleCreatorClick = (creatorId: string) => {
-    if (!currentUser) {
-      setActiveModal('login');
-      showToast('Please sign in or create an account to view artist profiles.');
-      return;
-    }
-    navigateToProfile(creatorId);
+    navigateToPublicProfile(creatorId);
   };
 
   const handleFollowAction = (creatorId: string) => {
@@ -1334,13 +1330,14 @@ export const DiscoverView: React.FC = () => {
                               e.stopPropagation();
                               handleCreatorClick(creator.id);
                             }}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition-colors ${
+                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold border transition-colors cursor-pointer ${
                               isLightMode
-                                ? 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                                : 'border-[#222838] bg-[#0c0f16] hover:bg-[#181d2a] text-neutral-300'
+                                ? 'border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-900 shadow-2xs'
+                                : 'border-sky-800 bg-sky-950/60 hover:bg-sky-900 text-sky-200'
                             }`}
+                            title={`View ${creator.artistName || creator.name}'s complete Public Profile`}
                           >
-                            Profile →
+                            Public Profile →
                           </button>
                         </div>
                       </div>
@@ -1465,13 +1462,14 @@ export const DiscoverView: React.FC = () => {
                             e.stopPropagation();
                             handleCreatorClick(creator.id);
                           }}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                          className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                             isLightMode
-                              ? 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                              : 'border-[#222838] bg-[#0c0f16] hover:bg-[#181d2a] text-neutral-300'
+                              ? 'border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-900 shadow-2xs'
+                              : 'border-sky-800 bg-sky-950/60 hover:bg-sky-900 text-sky-200'
                           }`}
+                          title={`View ${creator.artistName || creator.name}'s complete Public Profile`}
                         >
-                          Profile →
+                          Public Profile →
                         </button>
                       </div>
                     </div>

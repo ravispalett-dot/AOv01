@@ -12,6 +12,7 @@ import {
   Fingerprint,
   Compass,
   LayoutGrid,
+  Music,
 } from 'lucide-react';
 
 export const LandingPage: React.FC = () => {
@@ -22,7 +23,10 @@ export const LandingPage: React.FC = () => {
     navigateToProfile,
     currentUser,
     setWallSearchQuery,
+    getArtistCreatedBand,
   } = useApp();
+
+  const createdBand = getArtistCreatedBand();
 
   return (
     <div className="min-h-screen bg-white text-slate-900 transition-colors duration-300">
@@ -92,6 +96,18 @@ export const LandingPage: React.FC = () => {
           </p>
 
           <div className="mt-4 md:mt-5 flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
+            {createdBand && (
+              <button
+                type="button"
+                onClick={() => navigateToProfile(createdBand.id)}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-7 py-3.5 text-sm font-bold text-white transition-all hover:from-purple-500 hover:to-indigo-500 hover:shadow-xl hover:shadow-purple-500/25 active:scale-[0.98] cursor-pointer shadow-lg"
+              >
+                <Music className="h-4 w-4 text-purple-200" />
+                <span>View Band Profile: {createdBand.name}</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
+
             {!currentUser ? (
               <>
                 <button

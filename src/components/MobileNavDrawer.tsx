@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   School,
   Music,
+  Globe,
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { getUserPersona } from '../utils/userPersona';
@@ -75,6 +76,15 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   const activePersona = getUserPersona(activeProfile?.userType || (currentUser ? 'Art Explorer' : null));
 
   const profileCreator = activeProfile || creators.find((c) => c.id === currentUser?.profileId) || creators[0];
+  const isArtSchool = Boolean(
+    currentUser?.profileType === 'Art School' ||
+    profileCreator?.profileType === 'Art School' ||
+    activeProfile?.profileType === 'Art School'
+  );
+  // Main Menu item "Academia" appears only to users who sign up as "Art School" or login as "Art School",
+  // and also appears to Logged out state users. For all other logged-in users, it does not appear.
+  const showAcademia = isLoggedOut || isArtSchool;
+
   const isBandProfile =
     profileCreator?.profileType === 'Music Band / Ensemble' || Boolean(profileCreator?.bandDetails);
   const isExplorer = (profileCreator?.userType) === 'Art Explorer';
@@ -92,6 +102,13 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   const followingCount = followedCreatorIds.length;
 
   const profileTabs = [
+    {
+      id: 'public-profile' as ProfileSecondaryTab,
+      label: 'Public Profile',
+      icon: Globe,
+      count: undefined,
+      badge: 'Live Public View',
+    },
     {
       id: 'details' as ProfileSecondaryTab,
       label: 'My Details',
@@ -391,7 +408,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
               <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
             </button>
 
-            {(isLoggedOut || !isBandProfile) && (
+            {showAcademia && (
               <button
                 type="button"
                 onClick={() => handleNavigate('academia')}
@@ -700,6 +717,25 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                   </div>
                   <span className="text-[9px] bg-cyan-50 text-cyan-800 border border-cyan-200 font-bold px-1.5 py-0.5 rounded">
                     Band Profile
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    switchUserPersona('art-school');
+                    onClose();
+                  }}
+                  className="flex w-full items-center justify-between p-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 text-left transition-colors cursor-pointer"
+                >
+                  <div>
+                    <div className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
+                      <span>🏫 Chitrakala Parishath Academy</span>
+                    </div>
+                    <div className="text-[10px] text-slate-500">Art School & Academy (Has Academia menu)</div>
+                  </div>
+                  <span className="text-[9px] bg-sky-50 text-sky-800 border border-sky-200 font-bold px-1.5 py-0.5 rounded">
+                    Art School
                   </span>
                 </button>
 

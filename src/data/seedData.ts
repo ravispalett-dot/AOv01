@@ -308,6 +308,7 @@ export const SEED_CREATORS: CreatorProfile[] = [
     profileType: 'Individual',
     gender: 'Male',
     email: 'ravi@artistocean.com',
+    createdBandId: 'creator-band-deccan',
     mobileNumber: '9880198765',
     country: 'India',
     state: 'Karnataka',

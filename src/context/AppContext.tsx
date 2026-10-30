@@ -60,6 +60,7 @@ export type ModalType =
   | 'create-band';
 
 export type ProfileSecondaryTab =
+  | 'public-profile'
   | 'details'
   | 'artists'
   | 'circles'
@@ -123,7 +124,7 @@ interface AppContextType {
   // Auth / Persona
   currentUser: UserAccount | null;
   activeProfile: CreatorProfile | null;
-  switchUserPersona: (type: 'ravi' | 'ashwini' | 'pooja' | 'band' | 'new' | 'admin' | 'guest') => void;
+  switchUserPersona: (type: 'ravi' | 'ashwini' | 'pooja' | 'band' | 'art-school' | 'new' | 'admin' | 'guest') => void;
   loginAsCreator: (creatorId: string) => void;
   isAdmin: boolean;
   setIsAdmin: (val: boolean) => void;
@@ -162,6 +163,7 @@ interface AppContextType {
 
   // Actions
   navigateToProfile: (creatorId: string) => void;
+  navigateToPublicProfile: (creatorId: string) => void;
   navigateToCircle: (circleId: string, circleData?: Circle) => void;
   toggleFollow: (creatorId: string) => void;
   isFollowing: (creatorId: string) => boolean;
@@ -341,6 +343,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return combined.map((c: CreatorProfile) => {
             if (c.userType === 'Art Explorer' && !hasPaidPrime && c.id === 'creator-ashwini') {
               return { ...c, tier: 'basic' as const };
+            }
+            if (c.id === 'creator-ravi' && !c.createdBandId) {
+              return { ...c, createdBandId: 'creator-band-deccan', email: c.email || 'ravispalett@gmail.com' };
+            }
+            if (c.id === 'creator-band-deccan' && c.bandDetails && !c.bandDetails.registrantId) {
+              return {
+                ...c,
+                bandDetails: {
+                  ...c.bandDetails,
+                  registrantId: 'creator-ravi',
+                  registrantName: 'Ravi Shankar V.',
+                  registrantEmail: 'ravispalett@gmail.com',
+                },
+              };
             }
             return c;
           });
@@ -784,6 +800,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setActiveProfileTab('details');
     setCurrentView('profile');
     window.dispatchEvent(new CustomEvent('artistocean:reset-profile-subpage'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToPublicProfile = (creatorId: string) => {
+    const targetId = creatorId || selectedCreatorId || activeProfile?.id || currentUser?.profileId || (creators[0]?.id ?? '');
+    if (targetId) setSelectedCreatorId(targetId);
+    setActiveProfileTab('public-profile');
+    setCurrentView('profile');
+    window.dispatchEvent(new CustomEvent('artistocean:set-profile-tab', { detail: { tab: 'public-profile', creatorId: targetId } }));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1598,6 +1623,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       email: data.email,
       isAdmin: false,
       profileId: newProfileId,
+      profileType: data.profileType,
     };
 
     // Social links
@@ -1949,7 +1975,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return newBandProfile;
   };
 
-  const switchUserPersona = (type: 'ravi' | 'ashwini' | 'pooja' | 'band' | 'new' | 'admin' | 'guest') => {
+  const switchUserPersona = (type: 'ravi' | 'ashwini' | 'pooja' | 'band' | 'art-school' | 'new' | 'admin' | 'guest') => {
     if (type === 'ravi') {
       const raviProfile: CreatorProfile = {
         ...SAMPLE_PROFILES.ravi,
@@ -2109,8 +2135,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           profileViews: 8420,
         },
         bandDetails: {
-          registrantName: 'Vikramaditya Rao',
-          registrantEmail: 'vikram.rao@artistocean.com',
+          registrantId: 'creator-ravi',
+          registrantName: 'Ravi Shankar V.',
+          registrantEmail: 'ravispalett@gmail.com',
           registrantGender: 'Male',
           bandName: 'The Deccan Resonance Collective',
           bandEmail: 'bookings@deccanresonance.in',
@@ -2282,6 +2309,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setIsAdmin(false);
       setCurrentView('profile');
       showToast('Switched to Band Profile: The Deccan Resonance Collective');
+    } else if (type === 'art-school') {
+      const artSchoolId = 'creator-chitrakala-parishath';
+      const artSchoolProfile: CreatorProfile = {
+        ...SAMPLE_PROFILES.artSchool,
+        mobileNumber: '9845099881',
+      };
+      setCreators((prev) => {
+        const exists = prev.some((c) => c.id === artSchoolId);
+        return exists ? prev.map((c) => (c.id === artSchoolId ? artSchoolProfile : c)) : [artSchoolProfile, ...prev];
+      });
+      setCurrentUser({
+        id: 'user-chitrakala-parishath',
+        name: 'Chitrakala Parishath Academy of Fine Arts',
+        email: 'admissions@chitrakalaparishath.edu.in',
+        isAdmin: false,
+        profileId: artSchoolId,
+        profileType: 'Art School',
+      });
+      setSelectedCreatorId(artSchoolId);
+      const schoolCircles = getCreatorRegionalCircles(artSchoolProfile).map((c) => c.id);
+      setJoinedCircleIds(schoolCircles);
+      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(schoolCircles));
+      setIsAdmin(false);
+      setCurrentView('profile');
+      showToast('Switched to Art School: Chitrakala Parishath Academy of Fine Arts');
     } else if (type === 'admin') {
       setCurrentUser({
         id: 'user-admin',
@@ -2317,6 +2369,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       email: target.email || `${target.artistName.toLowerCase().replace(/\s+/g, '')}@artistocean.com`,
       isAdmin: false,
       profileId: target.id,
+      profileType: target.profileType,
     };
     setCurrentUser(userAcc);
     setSelectedCreatorId(target.id);
@@ -2575,6 +2628,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addCreationToCollection,
         removeCreationFromCollection,
         navigateToProfile,
+        navigateToPublicProfile,
         navigateToCircle,
         toggleFollow,
         isFollowing,
