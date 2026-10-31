@@ -326,6 +326,7 @@ export interface BandProfileDetails {
 export interface CreatorProfile {
   id: string;
   userId: string;
+  aoId?: string;
   name: string;
   artistName: string;
   avatar: string;

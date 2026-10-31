@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
-import { CreativeCategory, UserType, ProfileType } from '../types';
+import { CreativeCategory, UserType, ProfileType, CreatorProfile } from '../types';
 import { INDIA_STATES_DATA, ALL_INDIAN_STATES } from '../data/indiaLocations';
 import {
   ART_DISCIPLINES,
@@ -27,11 +27,21 @@ import {
   Filter,
   Check,
   Sparkles,
+  MessageSquare,
 } from 'lucide-react';
 import { getUserPersona } from '../utils/userPersona';
+import { getArtistOceanId } from '../utils/artistOceanId';
+
+const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.81 2.42a8.204 8.204 0 0 1 2.41 5.82c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.39-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.216 8.216 0 0 1-1.23-4.38c0-4.54 3.7-8.24 8.24-8.24m-4.51 2.99c-.16 0-.35.06-.54.22-.2.17-.75.73-.75 1.78 0 1.07.77 2.1 88 2.25.12.16 1.48 2.25 3.58 3.16.5.22.89.36 1.2.46.5.17.96.14 1.32.08.4-.07 1.26-.51 1.44-1 .18-.5.18-.93.13-1.02-.05-.09-.18-.14-.38-.24s-1.26-.62-1.45-.69c-.2-.07-.34-.11-.48.11-.14.22-.56.69-.69.84-.13.15-.26.17-.46.07-.2-.1-.84-.31-1.6-1.0-.59-.53-1-1.18-1.12-1.38-.12-.2-.01-.31.09-.41.1-.1.22-.26.33-.39.11-.13.15-.22.22-.37.07-.15.03-.28-.02-.39-.06-.11-.48-1.16-.66-1.59-.17-.42-.35-.36-.48-.37h-.41z" />
+  </svg>
+);
 
 type SortOption = 'popular' | 'newest' | 'experience' | 'name';
 type ViewMode = 'grid' | 'list';
+
+const getCreatorAoId = getArtistOceanId;
 
 export const DiscoverView: React.FC = () => {
   const {
@@ -41,6 +51,7 @@ export const DiscoverView: React.FC = () => {
     navigateToPublicProfile,
     isFollowing,
     toggleFollow,
+    followedCreatorIds,
     wallSearchQuery,
     setWallSearchQuery,
     setActiveModal,
@@ -71,6 +82,7 @@ export const DiscoverView: React.FC = () => {
   const [selectedDistrict, setSelectedDistrict] = useState<string>('All Districts');
   const [verifiedOnly, setVerifiedOnly] = useState<boolean>(false);
   const [primeOnly, setPrimeOnly] = useState<boolean>(false);
+  const [followingOnly, setFollowingOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<SortOption>('popular');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
@@ -129,8 +141,39 @@ export const DiscoverView: React.FC = () => {
     setSelectedDistrict('All Districts');
     setVerifiedOnly(false);
     setPrimeOnly(false);
+    setFollowingOnly(false);
     setSortBy('popular');
     if (wallSearchQuery) setWallSearchQuery('');
+  };
+
+  const handleCardChatClick = (creator: CreatorProfile, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!currentUser) {
+      setActiveModal('login');
+      showToast('Please sign in or create an account to chat with artists.');
+      return;
+    }
+    navigateToPublicProfile(creator.id);
+    showToast(`Opening chat with ${creator.artistName}`);
+  };
+
+  const handleCardWhatsAppClick = (creator: CreatorProfile, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!currentUser) {
+      setActiveModal('login');
+      showToast('Please sign in to contact artists via WhatsApp.');
+      return;
+    }
+    const viewerIsPrime = activeProfile?.tier === 'prime' || Boolean(currentUser?.isAdmin);
+    const canDirectContactWhatsApp = activeProfile?.id === creator.id || viewerIsPrime || creator.tier === 'prime';
+    if (!canDirectContactWhatsApp) {
+      setActiveModal('prime');
+      showToast('Prime Feature: Direct WhatsApp contact requires upgrading to Prime.');
+      return;
+    }
+    const mobile = creator.mobileNumber || '9876543210';
+    const text = encodeURIComponent(`Hi ${creator.artistName}, I found your profile on Artistocean and would love to connect!`);
+    window.open(`https://wa.me/91${mobile}?text=${text}`, '_blank');
   };
 
   const hasActiveFilters =
@@ -141,7 +184,8 @@ export const DiscoverView: React.FC = () => {
     selectedState !== 'All States' ||
     selectedDistrict !== 'All Districts' ||
     verifiedOnly ||
-    primeOnly;
+    primeOnly ||
+    followingOnly;
 
   const activeFilterCount = [
     searchQuery.trim() !== '',
@@ -152,6 +196,7 @@ export const DiscoverView: React.FC = () => {
     selectedDistrict !== 'All Districts',
     verifiedOnly,
     primeOnly,
+    followingOnly,
   ].filter(Boolean).length;
 
   // Filter and sort creators based on Onboarding Fields
@@ -180,6 +225,8 @@ export const DiscoverView: React.FC = () => {
         const matchesProfileType = (c.profileType || '').toLowerCase().includes(cleanQ);
         const matchesUserType = (c.userType || '').toLowerCase().includes(cleanQ);
 
+        const matchesAoId = getCreatorAoId(c).toLowerCase().includes(cleanQ);
+
         const anyCreationMatch = creations
           .filter((cr) => cr.creatorId === c.id)
           .some((cr) => cr.title.toLowerCase().includes(cleanQ) || cr.style.toLowerCase().includes(cleanQ));
@@ -197,6 +244,7 @@ export const DiscoverView: React.FC = () => {
           !matchesCategory &&
           !matchesProfileType &&
           !matchesUserType &&
+          !matchesAoId &&
           !anyCreationMatch
         ) {
           return false;
@@ -248,6 +296,9 @@ export const DiscoverView: React.FC = () => {
       if (verifiedOnly && c.verificationStatus !== 'verified') return false;
       if (primeOnly && c.tier !== 'prime') return false;
 
+      // 8. Following Filter
+      if (followingOnly && !isFollowing(c.id)) return false;
+
       return true;
     });
 
@@ -279,6 +330,8 @@ export const DiscoverView: React.FC = () => {
     selectedDistrict,
     verifiedOnly,
     primeOnly,
+    followingOnly,
+    followedCreatorIds,
     sortBy,
   ]);
 
@@ -298,43 +351,6 @@ export const DiscoverView: React.FC = () => {
   // Reusable Filter Panel Content grounded in Onboarding Data
   const filterPanelContent = (
     <div className="space-y-4 text-xs">
-      {/* 1. Omnisearch Input */}
-      <div className="space-y-1">
-        <label className={`text-[11px] font-bold uppercase tracking-wider flex items-center justify-between ${
-          isLightMode ? 'text-slate-600' : 'text-neutral-400'
-        }`}>
-          <span>Search Artists</span>
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className={`text-[10px] font-medium hover:underline ${
-                isLightMode ? 'text-cyan-700' : 'text-cyan-400'
-              }`}
-            >
-              Clear
-            </button>
-          )}
-        </label>
-        <div className="relative">
-          <Search className={`absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 transition-colors ${
-            searchQuery
-              ? isLightMode ? 'text-cyan-700' : 'text-cyan-400'
-              : isLightMode ? 'text-slate-400' : 'text-neutral-500'
-          }`} />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by artist name, moniker, style, city..."
-            className={`w-full pl-8.5 pr-3 py-1.5 text-xs rounded-xl border focus:outline-none transition-all ${
-              searchQuery
-                ? 'border-slate-400 bg-white text-slate-900 font-medium ring-1 ring-slate-200'
-                : 'border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:border-slate-400'
-            }`}
-          />
-        </div>
-      </div>
-
       {/* 2. Creative Disciplines (from Onboarding ART_DISCIPLINES - all 14 disciplines) */}
       <div className="space-y-1">
         <label className="text-[11px] font-bold uppercase tracking-wider flex items-center justify-between text-slate-600">
@@ -439,33 +455,6 @@ export const DiscoverView: React.FC = () => {
               </button>
             );
           })}
-        </div>
-      </div>
-
-      {/* 3. Creative Persona: Strictly Restricted to Professional Artists */}
-      <div className="space-y-1.5 pt-2.5 border-t border-inherit">
-        <label className="text-[11px] font-bold uppercase tracking-wider flex items-center justify-between text-slate-600">
-          <span className="flex items-center gap-1.5">
-            <Award className="h-3 w-3 text-amber-700" />
-            <span>Role Restriction</span>
-          </span>
-          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
-            Strictly Enforced
-          </span>
-        </label>
-        <div className="p-2.5 rounded-xl border border-amber-200 bg-amber-50/70 text-xs space-y-1">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 font-bold text-amber-950">
-              <CheckCircle2 className="h-3.5 w-3.5 text-amber-700 shrink-0" />
-              <span>Professional Artists Only</span>
-            </div>
-            <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-200/80 text-amber-950">
-              {professionalArtists.length}
-            </span>
-          </div>
-          <p className="text-[11px] text-amber-850 leading-snug">
-            This directory strictly restricts other types of users. Art Students and Art Explorers are not shown here.
-          </p>
         </div>
       </div>
 
@@ -664,51 +653,57 @@ export const DiscoverView: React.FC = () => {
       </div>
 
       {/* 7. Verification Badges */}
-      <div className="space-y-1.5 pt-2.5 border-t border-inherit">
-        <label className="flex items-center gap-2 cursor-pointer select-none">
+      <div className="space-y-2 pt-2.5 border-t border-inherit">
+        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
+          Directory Badges
+        </label>
+
+        {/* Verified Artists Only Filter */}
+        <label
+          className={`flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer select-none ${
+            verifiedOnly
+              ? 'border-cyan-500 bg-cyan-50/80 shadow-xs'
+              : isLightMode
+              ? 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+              : 'border-neutral-800 bg-neutral-900/80 hover:border-neutral-700'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className={`h-4 w-4 shrink-0 ${verifiedOnly ? 'text-cyan-600' : 'text-slate-400'}`} />
+            <span className={`text-xs font-bold ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
+              Verified Artists Only
+            </span>
+          </div>
           <input
             type="checkbox"
             checked={verifiedOnly}
             onChange={(e) => setVerifiedOnly(e.target.checked)}
-            className="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500 h-3.5 w-3.5"
+            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
           />
-          <span
-            className={`flex items-center gap-1.5 transition-colors text-xs ${
-              verifiedOnly
-                ? isLightMode
-                  ? 'text-cyan-950 font-bold'
-                  : 'text-cyan-300 font-bold'
-                : isLightMode
-                ? 'text-slate-700 font-medium'
-                : 'text-neutral-300 font-medium'
-            }`}
-          >
-            <CheckCircle2 className={`h-3.5 w-3.5 ${verifiedOnly ? (isLightMode ? 'text-cyan-700' : 'text-cyan-400') : 'text-slate-400'}`} />
-            <span>Verified Artists Only</span>
-          </span>
         </label>
 
-        <label className="flex items-center gap-2 cursor-pointer select-none">
+        {/* Prime Tier Curators Filter */}
+        <label
+          className={`flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer select-none ${
+            primeOnly
+              ? 'border-amber-400 bg-amber-50/80 shadow-xs'
+              : isLightMode
+              ? 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+              : 'border-neutral-800 bg-neutral-900/80 hover:border-neutral-700'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            <Star className={`h-4 w-4 shrink-0 ${primeOnly ? 'text-amber-500 fill-amber-500' : 'text-slate-400'}`} />
+            <span className={`text-xs font-bold ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
+              Prime Tier Curators
+            </span>
+          </div>
           <input
             type="checkbox"
             checked={primeOnly}
             onChange={(e) => setPrimeOnly(e.target.checked)}
-            className="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500 h-3.5 w-3.5"
+            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
           />
-          <span
-            className={`flex items-center gap-1.5 transition-colors text-xs ${
-              primeOnly
-                ? isLightMode
-                  ? 'text-cyan-950 font-bold'
-                  : 'text-cyan-300 font-bold'
-                : isLightMode
-                ? 'text-slate-700 font-medium'
-                : 'text-neutral-300 font-medium'
-            }`}
-          >
-            <Star className={`h-3.5 w-3.5 ${primeOnly ? 'text-amber-500' : 'text-slate-400'}`} />
-            <span>Prime Tier Curators</span>
-          </span>
         </label>
       </div>
 
@@ -798,6 +793,51 @@ export const DiscoverView: React.FC = () => {
               )}
             </button>
 
+            {/* Search Bar */}
+            <div className="relative w-44 sm:w-56">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search artists..."
+                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-400 shadow-2xs"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            {/* Following Artists Filter Button */}
+            <button
+              type="button"
+              onClick={() => {
+                if (!currentUser) {
+                  setActiveModal('login');
+                  showToast('Please sign in to view your followed artists.');
+                  return;
+                }
+                setFollowingOnly(!followingOnly);
+              }}
+              className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                followingOnly
+                  ? 'bg-cyan-500 text-neutral-950 border-cyan-600 font-bold shadow-xs'
+                  : isLightMode
+                  ? 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                  : 'border-[#222838] bg-[#131722] text-white'
+              }`}
+              title="Filter by Following Artists"
+            >
+              <Users className="h-3.5 w-3.5" />
+              <span>Following</span>
+            </button>
+
             {/* Sort Selector */}
             <select
               value={sortBy}
@@ -852,16 +892,7 @@ export const DiscoverView: React.FC = () => {
           </div>
         </div>
 
-        {/* Strictly Restricted Directory Notice */}
-        <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-amber-200 bg-amber-50/70 text-xs text-amber-950 shadow-2xs">
-          <Award className="h-4 w-4 text-amber-700 shrink-0" />
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="font-bold">Strict Role Restriction:</span>
-            <span className="text-amber-900">
-              This page exclusively showcases user cards of <strong>Professional Artists</strong>. Other user personas (Art Students and Art Explorers) are strictly restricted.
-            </span>
-          </div>
-        </div>
+
 
         {/* Mobile Filter Drawer (Expandable when on small screens) */}
         {isMobileFilterOpen && (
@@ -1132,8 +1163,6 @@ export const DiscoverView: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {filteredCreators.map((creator) => {
                   const following = currentUser ? isFollowing(creator.id) : false;
-                  const creatorCreations = creations.filter((cr) => cr.creatorId === creator.id);
-                  const latestCreation = creatorCreations[0];
                   const creatorPersona = getUserPersona(creator.userType);
 
                   return (
@@ -1142,7 +1171,7 @@ export const DiscoverView: React.FC = () => {
                       role="button"
                       tabIndex={0}
                       onClick={() => handleCreatorClick(creator.id)}
-                      className={`rounded-2xl border p-4 flex flex-col justify-between transition-all group cursor-pointer ${
+                      className={`rounded-2xl border p-3 flex flex-col justify-between transition-all group cursor-pointer ${
                         isLightMode
                           ? 'bg-white border-slate-200/90 shadow-xs hover:shadow-md text-slate-900'
                           : 'bg-[#131722] border-[#222838] shadow-sm text-white'
@@ -1151,7 +1180,7 @@ export const DiscoverView: React.FC = () => {
                         borderTop: `3px solid ${creatorPersona.mainColor}`,
                       }}
                     >
-                      <div className="space-y-3">
+                      <div className="space-y-2">
                         {/* Author Header */}
                         <div className="flex items-start justify-between gap-2.5">
                           <div
@@ -1165,7 +1194,7 @@ export const DiscoverView: React.FC = () => {
                               <img
                                 src={creator.avatar}
                                 alt={creator.name}
-                                className={`h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-cover border shadow-xs transition-transform duration-200 group-hover/author:scale-105 ${
+                                className={`h-28 w-28 sm:h-36 sm:w-36 rounded-3xl object-cover border-2 shadow-lg transition-transform duration-200 group-hover/author:scale-105 ${
                                   isLightMode ? 'border-slate-200' : 'border-neutral-700'
                                 }`}
                                 style={{ borderColor: creatorPersona.cardBorder }}
@@ -1178,7 +1207,7 @@ export const DiscoverView: React.FC = () => {
                             </div>
 
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1 truncate">
+                              <div className="flex items-center gap-1.5 flex-wrap">
                                 <h3
                                   className={`font-display font-bold text-sm truncate transition-colors ${
                                     isLightMode
@@ -1191,6 +1220,9 @@ export const DiscoverView: React.FC = () => {
                                 {creator.verificationStatus === 'verified' && (
                                   <CheckCircle2 className="h-3 w-3 shrink-0" style={{ color: creatorPersona.mainColor }} />
                                 )}
+                                 <span className="text-[10px] font-mono px-1.5 py-0.2 rounded font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                   {getCreatorAoId(creator)}
+                                 </span>
                               </div>
 
                               {/* Onboarding Credentials: Discipline + Role */}
@@ -1255,38 +1287,6 @@ export const DiscoverView: React.FC = () => {
                         >
                           Style: <span className="font-semibold" style={{ color: creatorPersona.mainColor }}>{creator.artStyle}</span>
                         </div>
-
-                        {/* Mini Creation Preview */}
-                        {latestCreation && (
-                          <div
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleCreatorClick(creator.id);
-                            }}
-                            className={`cursor-pointer rounded-xl border p-2 flex items-center gap-2.5 transition-colors ${
-                              isLightMode
-                                ? 'bg-slate-50/80 border-slate-200/80 hover:bg-slate-100'
-                                : 'bg-[#0c0f16] border-[#1d2332] hover:bg-[#181d2a]'
-                            }`}
-                          >
-                            <img
-                              src={latestCreation.mediaUrl}
-                              alt={latestCreation.title}
-                              className="h-8 w-8 rounded-lg object-cover border border-inherit shrink-0"
-                            />
-                            <div className="min-w-0 flex-1 text-[11px]">
-                              <div
-                                className="text-[9px] uppercase font-bold truncate"
-                                style={{ color: creatorPersona.accentText }}
-                              >
-                                Work · {latestCreation.year}
-                              </div>
-                              <div className={`font-semibold truncate ${isLightMode ? 'text-slate-800' : 'text-white'}`}>
-                                {latestCreation.title}
-                              </div>
-                            </div>
-                          </div>
-                        )}
                       </div>
 
                       {/* Card Footer: Followers + Actions */}
@@ -1299,6 +1299,24 @@ export const DiscoverView: React.FC = () => {
                         </span>
 
                         <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => handleCardChatClick(creator, e)}
+                            className="p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer"
+                            title="Chat with Artist"
+                          >
+                            <MessageSquare className="h-3.5 w-3.5 text-cyan-600" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => handleCardWhatsAppClick(creator, e)}
+                            className="p-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer"
+                            title="WhatsApp Contact"
+                          >
+                            <WhatsAppIcon className="h-3.5 w-3.5 text-emerald-600" />
+                          </button>
+
                           <button
                             type="button"
                             onClick={(e) => {
@@ -1330,14 +1348,14 @@ export const DiscoverView: React.FC = () => {
                               e.stopPropagation();
                               handleCreatorClick(creator.id);
                             }}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold border transition-colors cursor-pointer ${
+                            className={`rounded-lg px-2 py-1 text-[11px] font-bold border transition-colors cursor-pointer ${
                               isLightMode
                                 ? 'border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-900 shadow-2xs'
                                 : 'border-sky-800 bg-sky-950/60 hover:bg-sky-900 text-sky-200'
                             }`}
                             title={`View ${creator.artistName || creator.name}'s complete Public Profile`}
                           >
-                            Public Profile →
+                            Profile →
                           </button>
                         </div>
                       </div>
@@ -1397,6 +1415,9 @@ export const DiscoverView: React.FC = () => {
                             {creator.verificationStatus === 'verified' && (
                               <CheckCircle2 className="h-3 w-3 shrink-0" style={{ color: creatorPersona.mainColor }} />
                             )}
+                            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                              {getCreatorAoId(creator)}
+                            </span>
                             <span className="text-slate-400 text-xs">·</span>
                             <span className="text-xs font-semibold" style={{ color: creatorPersona.accentText }}>
                               {creator.primaryCategory}

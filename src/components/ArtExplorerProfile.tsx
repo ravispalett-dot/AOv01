@@ -220,16 +220,20 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const explorerMobile = liveCreator.mobileNumber?.replace(/\D/g, '').slice(-10) || (liveCreator.id === 'creator-ashwini' ? '9980154321' : '9845012345');
   const isPrime = liveCreator.tier === 'prime';
   const isOwnProfile = activeProfile?.id === creator.id || currentUser?.profileId === creator.id || currentUser?.id === creator.userId;
-  const viewerIsPrime = activeProfile?.tier === 'prime' || Boolean(currentUser?.isAdmin);
-  const canViewFullPhone = Boolean(currentUser) && (isOwnProfile || viewerIsPrime);
-  const canDirectContactWhatsApp = Boolean(currentUser) && (isOwnProfile || viewerIsPrime);
-
   const isExplorer = (liveCreator.userType || creator.userType) === 'Art Explorer';
   const isStudent = (liveCreator.userType || creator.userType) === 'Art Student';
   const isArtist =
     (liveCreator.userType || creator.userType) === 'Professional Artist' ||
     ((liveCreator.userType || creator.userType) as string) === 'Art Professional';
   const isArtProfessionalOrStudent = isArtist || isStudent;
+
+  const viewerIsPrime = activeProfile?.tier === 'prime' || Boolean(currentUser?.isAdmin);
+  const canViewFullPhone = Boolean(currentUser) && (
+    isOwnProfile ||
+    viewerIsPrime ||
+    (!isArtProfessionalOrStudent)
+  );
+  const canDirectContactWhatsApp = canViewFullPhone;
 
   // Music Band / Ensemble created by or associated with this Professional Artist
   const createdBand = React.useMemo(() => {
@@ -264,6 +268,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   };
   const explicitPrimary = liveCreator.primaryCategory;
   const hasExplicitPrimary = Boolean(explicitPrimary);
+
+
 
   const isPhotographyDiscipline = hasExplicitPrimary
     ? explicitPrimary === 'Photography'
@@ -489,6 +495,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
         (liveCreator.categories && liveCreator.categories.includes('Music')) ||
           (liveCreator.artStyle && liveCreator.artStyle.toLowerCase().includes('music'))
       );
+  const canCreateBand = isArtist && isMusicDiscipline;
   const followersCount = liveCreator.stats?.followersCount ?? creator.stats?.followersCount ?? 0;
   const rawFollowedCreators = creators.filter((c) => c.id !== creator.id && isFollowing(c.id));
   const followedCreators =
@@ -1192,7 +1199,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   <Music className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
                   <span>Band Profile</span>
                 </button>
-              ) : (
+              ) : (isOwnProfile && canCreateBand) ? (
                 <button
                   type="button"
                   onClick={handleOpenCreateBandModal}
@@ -1202,7 +1209,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   <Plus className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
                   <span>Create Band</span>
                 </button>
-              )}
+              ) : null}
             </div>
           </div>
         )}
@@ -1259,7 +1266,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               </div>
 
               {/* Standard Profile Switch between My Profile & Band Profile: Visible on ALL sub-pages */}
-              {isArtist && (isOwnProfile || hasCreatedBand) && (
+              {isArtist && (hasCreatedBand || (isOwnProfile && canCreateBand)) && (
                 <div
                   className="inline-flex items-center w-full p-1 rounded-xl bg-slate-100 border border-slate-200/90 shadow-2xs"
                   role="group"
@@ -1289,7 +1296,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <Music className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
                       <span>Band Profile</span>
                     </button>
-                  ) : (
+                  ) : (isOwnProfile && canCreateBand) ? (
                     <button
                       type="button"
                       onClick={handleOpenCreateBandModal}
@@ -1299,7 +1306,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <Plus className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
                       <span>Create Band</span>
                     </button>
-                  )}
+                  ) : null}
                 </div>
               )}
 
@@ -1819,46 +1826,44 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     </div>
 
                     {/* Top-Right Inside White Card: Profile Switch + Permanent AO ID (Artists) */}
-                    {isArtist && (
+                    {isArtist && (hasCreatedBand || (isOwnProfile && canCreateBand)) && (
                       <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 sm:pt-14">
-                        {(isOwnProfile || hasCreatedBand) && (
-                          <div
-                            className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/90 shadow-2xs"
-                            role="group"
-                            aria-label="Switch between My Profile and Band Profile"
+                        <div
+                          className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/90 shadow-2xs"
+                          role="group"
+                          aria-label="Switch between My Profile and Band Profile"
+                        >
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-2xs cursor-default"
+                            style={{ backgroundColor: persona.mainColor }}
+                            title="Currently viewing My Profile"
                           >
+                            <User className="h-3.5 w-3.5 shrink-0" />
+                            <span>My Profile</span>
+                          </button>
+                          {hasCreatedBand ? (
                             <button
                               type="button"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-2xs cursor-default"
-                              style={{ backgroundColor: persona.mainColor }}
-                              title="Currently viewing My Profile"
+                              onClick={handleGoToMusicBand}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
+                              title={`Switch to ${createdBand?.name || 'Band Profile'}`}
                             >
-                              <User className="h-3.5 w-3.5 shrink-0" />
-                              <span>My Profile</span>
+                              <Music className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
+                              <span>Band Profile</span>
                             </button>
-                            {hasCreatedBand ? (
-                              <button
-                                type="button"
-                                onClick={handleGoToMusicBand}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
-                                title={`Switch to ${createdBand?.name || 'Band Profile'}`}
-                              >
-                                <Music className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
-                                <span>Band Profile</span>
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={handleOpenCreateBandModal}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
-                                title="Create Music Band / Ensemble Page"
-                              >
-                                <Plus className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
-                                <span>Create Band</span>
-                              </button>
-                            )}
-                          </div>
-                        )}
+                          ) : (isOwnProfile && canCreateBand) ? (
+                            <button
+                              type="button"
+                              onClick={handleOpenCreateBandModal}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
+                              title="Create Music Band / Ensemble Page"
+                            >
+                              <Plus className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
+                              <span>Create Band</span>
+                            </button>
+                          ) : null}
+                        </div>
 
                         <div
                           onClick={() => {

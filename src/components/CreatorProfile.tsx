@@ -7,6 +7,7 @@ import { ProfessionalArtistProfile } from './ProfessionalArtistProfile';
 import { BandProfileLanding } from './BandProfileLanding';
 import { MembershipSeal } from './seals/MembershipSeal';
 import { getUserPersona } from '../utils/userPersona';
+import { getArtistOceanId } from '../utils/artistOceanId';
 import {
   Share2,
   User,
@@ -200,10 +201,16 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
   };
 
   const creatorMobile = getCreatorMobileNumber(creator);
+  const artistOceanId = getArtistOceanId(creator);
   const isPrime = creator.tier === 'prime';
   const viewerIsPrime = activeProfile?.tier === 'prime' || Boolean(currentUser?.isAdmin);
-  const canViewFullPhone = Boolean(currentUser) && (isOwnProfile || viewerIsPrime);
-  const canDirectContactWhatsApp = Boolean(currentUser) && (isOwnProfile || viewerIsPrime);
+  const isTargetArtistOrStudent = creator.userType === 'Professional Artist' || creator.userType === 'Art Student';
+  const canViewFullPhone = Boolean(currentUser) && (
+    isOwnProfile ||
+    viewerIsPrime ||
+    (!isTargetArtistOrStudent)
+  );
+  const canDirectContactWhatsApp = canViewFullPhone;
 
   const handleStartEditCard1 = () => {
     setEditFormData({
@@ -602,6 +609,19 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                           <span>🟢 Basic Seal · Upgrade to Prime</span>
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (navigator.clipboard) {
+                            navigator.clipboard.writeText(artistOceanId);
+                          }
+                          showToast(`📋 Copied Artist Ocean ID: ${artistOceanId}`);
+                        }}
+                        className="inline-flex items-center gap-1 text-xs font-mono font-bold text-cyan-300 bg-cyan-950/80 hover:bg-cyan-900 px-3 py-1 rounded-full border border-cyan-500/50 shadow-xs cursor-pointer transition-all"
+                        title="Click to copy permanent Artist Ocean ID"
+                      >
+                        🆔 {artistOceanId}
+                      </button>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">

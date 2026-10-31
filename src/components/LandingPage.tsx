@@ -22,11 +22,20 @@ export const LandingPage: React.FC = () => {
     creators,
     navigateToProfile,
     currentUser,
+    activeProfile,
     setWallSearchQuery,
     getArtistCreatedBand,
   } = useApp();
 
   const createdBand = getArtistCreatedBand();
+  const currentProfile = activeProfile || creators.find((c) => c.id === currentUser?.profileId) || creators.find((c) => c.userId === currentUser?.id);
+  const isArtist = currentProfile?.userType === 'Professional Artist';
+  const isMusicDiscipline = Boolean(
+    (currentProfile?.categories && currentProfile.categories.includes('Music')) ||
+    (currentProfile?.primaryCategory === 'Music') ||
+    (currentProfile?.artStyle && currentProfile.artStyle.toLowerCase().includes('music'))
+  );
+  const canCreateBand = isArtist && isMusicDiscipline;
 
   return (
     <div className="min-h-screen bg-white text-slate-900 transition-colors duration-300">
@@ -96,14 +105,20 @@ export const LandingPage: React.FC = () => {
           </p>
 
           <div className="mt-4 md:mt-5 flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
-            {createdBand && (
+            {currentUser && canCreateBand && (
               <button
                 type="button"
-                onClick={() => navigateToProfile(createdBand.id)}
+                onClick={() => {
+                  if (createdBand) {
+                    navigateToProfile(createdBand.id);
+                  } else {
+                    setActiveModal('create-band');
+                  }
+                }}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-7 py-3.5 text-sm font-bold text-white transition-all hover:from-purple-500 hover:to-indigo-500 hover:shadow-xl hover:shadow-purple-500/25 active:scale-[0.98] cursor-pointer shadow-lg"
               >
                 <Music className="h-4 w-4 text-purple-200" />
-                <span>View Band Profile: {createdBand.name}</span>
+                <span>My Band</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             )}
@@ -140,16 +155,9 @@ export const LandingPage: React.FC = () => {
                   }}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-7 py-3.5 text-sm font-bold text-neutral-950 transition-all hover:bg-cyan-400 hover:shadow-xl hover:shadow-cyan-500/25 active:scale-[0.98] cursor-pointer"
                 >
-                  <span>View Artist Profiles & Seals</span>
+                  <Compass className="h-4 w-4" />
+                  <span>View My Profile</span>
                   <ArrowRight className="h-4 w-4" />
-                </button>
-
-                <button
-                  onClick={() => setCurrentView('discover')}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl backdrop-blur-md px-7 py-3.5 text-sm font-semibold border border-slate-300 bg-white/95 text-slate-800 hover:border-slate-400 hover:bg-slate-50 shadow-sm transition-colors cursor-pointer"
-                >
-                  <Compass className="h-4 w-4 text-cyan-600" />
-                  <span>Explore Artists</span>
                 </button>
 
                 <button

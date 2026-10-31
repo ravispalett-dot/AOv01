@@ -172,9 +172,15 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   // Profile Login & Contact Viewing Restrictions (matching earlier restrictions in ArtExplorerProfile)
   const isLoggedOut = !currentUser;
   const viewerIsPrime = activeProfile?.tier === 'prime' || Boolean(currentUser?.isAdmin);
-  const canViewFullPhone = Boolean(currentUser) && (Boolean(isOwnProfile) || viewerIsPrime);
-  const canDirectContactWhatsApp = Boolean(currentUser) && (Boolean(isOwnProfile) || viewerIsPrime);
-  const canViewFullEmail = Boolean(currentUser);
+  const isTargetArtistOrStudent = creator.userType === 'Professional Artist' || creator.userType === 'Art Student';
+  const canViewFullPhone = Boolean(currentUser) && (
+    Boolean(isOwnProfile) ||
+    viewerIsPrime ||
+    (!isTargetArtistOrStudent)
+  );
+  const canDirectContactWhatsApp = canViewFullPhone;
+  const canViewFullEmail = canViewFullPhone;
+  const canViewSocials = canViewFullPhone;
 
   // Social media links resolved based on "My Profile" of the logged-in user level:
   const loggedInUserSocials = React.useMemo(() => {
@@ -449,6 +455,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     if (isLoggedOut) {
       showToast('Please log in to view and copy studio email.');
       setActiveModal('login');
+      return;
+    }
+    if (!canViewFullEmail) {
+      setPrimeGateTrigger('phone');
+      setPrimeGateModalOpen(true);
+      showToast('Prime Feature: Viewing studio email requires upgrading to Prime.');
       return;
     }
     if (navigator.clipboard) {
@@ -2256,20 +2268,27 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     return (
                       <a
                         key={item.id}
-                        href={isLoggedOut ? '#login-required' : item.url}
-                        target={isLoggedOut ? undefined : '_blank'}
-                        rel={isLoggedOut ? undefined : 'noopener noreferrer'}
+                        href={!canViewSocials ? '#upgrade-required' : item.url}
+                        target={!canViewSocials ? undefined : '_blank'}
+                        rel={!canViewSocials ? undefined : 'noopener noreferrer'}
                         onClick={(e) => {
                           if (isLoggedOut) {
                             e.preventDefault();
                             showToast('Please log in to connect with this creator on social channels.');
                             setActiveModal('login');
+                          } else if (!canViewSocials) {
+                            e.preventDefault();
+                            setPrimeGateTrigger('phone');
+                            setPrimeGateModalOpen(true);
+                            showToast('Prime Feature: Viewing direct creator social links requires upgrading to Prime.');
                           }
                         }}
                         className="group flex flex-col justify-between p-3.5 rounded-2xl bg-white/80 hover:bg-white border border-purple-200/70 hover:border-purple-400 hover:shadow-sm transition-all duration-200 cursor-pointer text-slate-800 active:scale-[0.98] text-left"
                         title={
                           isLoggedOut
                             ? `Log in to open ${config.name}`
+                            : !canViewSocials
+                            ? `Prime Feature: Viewing social links requires upgrading to Prime`
                             : `Open ${config.name} (${item.handle || item.url})`
                         }
                       >
@@ -2280,7 +2299,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           >
                             <PlatformBrandIcon platform={item.platform} className="h-4 w-4" />
                           </span>
-                          {isLoggedOut ? (
+                          {!canViewSocials ? (
                             <Lock className="h-3.5 w-3.5 text-amber-600" />
                           ) : (
                             <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-purple-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
@@ -2291,7 +2310,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                             {config.name}
                           </span>
                           <span className="text-[11px] text-slate-500 font-mono block truncate">
-                            {isLoggedOut ? maskedHandle : item.handle || item.label || config.shortName}
+                            {!canViewSocials ? maskedHandle : item.handle || item.label || config.shortName}
                           </span>
                         </div>
                       </a>

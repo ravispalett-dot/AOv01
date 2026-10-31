@@ -1260,6 +1260,10 @@ export const OnboardingModal: React.FC = () => {
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => {
+                          if (p.type === 'Music Band / Ensemble') {
+                            setUserType('Professional Artist');
+                            showToast('Prerequisite: First sign up as a Professional Artist, then register as a Band.');
+                          }
                           setProfileType(p.type);
                           if (p.type !== 'Individual' && userType === 'Art Explorer') {
                             setUserType('Professional Artist');
@@ -1302,6 +1306,15 @@ export const OnboardingModal: React.FC = () => {
                   })}
                 </div>
               </div>
+
+              {profileType === 'Music Band / Ensemble' && (
+                <div className="p-3.5 rounded-xl bg-purple-50 border border-purple-200 text-purple-900 text-xs flex items-center gap-2.5 animate-in fade-in duration-200">
+                  <Sparkles className="h-4 w-4 text-purple-700 shrink-0" />
+                  <span>
+                    <strong>Professional Artist Prerequisite:</strong> You are first signing up as a <strong>Professional Artist</strong>, then registering your <strong>Music Band / Ensemble</strong>.
+                  </span>
+                </div>
+              )}
 
               {profileType === 'Individual' && (
                 <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
@@ -1412,10 +1425,10 @@ export const OnboardingModal: React.FC = () => {
                   }
 
                   if (profileType === 'Music Band / Ensemble') {
-                    // Do NOT overwrite bandName with name - they must be completely different!
+                    setUserType('Professional Artist');
                     setInBandFlow(true);
                     setStep(2);
-                    showToast(`Registrant confirmed: ${name.trim()}. Now create your band profile!`);
+                    showToast(`Signed up as Professional Artist. Now register your band profile!`);
                     return;
                   }
 
