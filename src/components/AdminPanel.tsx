@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { VerificationStatus } from '../types';
 import {
   ShieldAlert,
-  Users,
   CheckCircle2,
   XCircle,
-  Sparkles,
   Search,
-  AlertTriangle,
   Trash2,
   ExternalLink,
   Ban,
@@ -30,11 +26,14 @@ export const AdminPanel: React.FC = () => {
     navigateToProfile,
     resetToDefaults,
     deleteAllUserData,
+    deletedProfiles,
+    clearDeletedProfilesLog,
     showToast,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'verifications' | 'creators' | 'posts' | 'circles'>('verifications');
+  const [activeTab, setActiveTab] = useState<'verifications' | 'creators' | 'posts' | 'circles' | 'deleted'>('verifications');
   const [searchQuery, setSearchQuery] = useState('');
+  const [deletedSearchQuery, setDeletedSearchQuery] = useState('');
 
   // Dashboard Stats matching active application data
   const totalUsers = creators.length;
@@ -50,6 +49,20 @@ export const AdminPanel: React.FC = () => {
       c.artistName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.locality.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const filteredDeletedProfiles = deletedProfiles.filter((d) => {
+    const q = deletedSearchQuery.toLowerCase().trim();
+    if (!q) return true;
+    return (
+      d.name.toLowerCase().includes(q) ||
+      d.artistName.toLowerCase().includes(q) ||
+      d.aoId.toLowerCase().includes(q) ||
+      (d.email || '').toLowerCase().includes(q) ||
+      d.userType.toLowerCase().includes(q) ||
+      d.primaryCategory.toLowerCase().includes(q) ||
+      (d.reason || '').toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div
@@ -99,7 +112,7 @@ export const AdminPanel: React.FC = () => {
         </div>
 
         {/* Metric Cards (Screen 15 Specifications) */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           <div className="rounded-xl border border-neutral-800 bg-neutral-900/70 p-4">
             <span className="text-[11px] text-neutral-400">Total Users</span>
             <div className="font-display text-2xl font-bold text-white font-mono tabular-nums mt-1">
@@ -141,10 +154,21 @@ export const AdminPanel: React.FC = () => {
               {reportsCount}
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('deleted')}
+            className="rounded-xl border border-rose-900/60 bg-rose-950/30 hover:bg-rose-950/50 p-4 text-left transition-colors cursor-pointer"
+          >
+            <span className="text-[11px] text-rose-300">Deleted Profiles</span>
+            <div className="font-display text-2xl font-bold text-rose-400 font-mono tabular-nums mt-1">
+              {deletedProfiles.length}
+            </div>
+          </button>
         </div>
 
         {/* Tab Controls */}
-        <div className="flex items-center gap-2 border-b border-neutral-800 pb-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-neutral-800 pb-3">
           <button
             onClick={() => setActiveTab('verifications')}
             className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 ${
@@ -165,7 +189,7 @@ export const AdminPanel: React.FC = () => {
                 : 'text-neutral-400 hover:text-white'
             }`}
           >
-            Manage Creators & Users ({creators.length})
+            Manage Creators &amp; Users ({creators.length})
           </button>
 
           <button
@@ -188,6 +212,19 @@ export const AdminPanel: React.FC = () => {
             }`}
           >
             Manage Circles ({circles.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab('deleted')}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'deleted'
+                ? 'bg-rose-600 text-white'
+                : 'text-rose-300 hover:text-white hover:bg-rose-950/60'
+            }`}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Deleted Profiles</span>
+            <span className="font-mono">({deletedProfiles.length})</span>
           </button>
         </div>
 
@@ -496,6 +533,167 @@ export const AdminPanel: React.FC = () => {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* TAB 5: DELETED PROFILES TRACKING */}
+        {activeTab === 'deleted' && (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
+                  <Trash2 className="h-4 w-4 text-rose-400" />
+                  <span>Deleted Profiles Audit Log</span>
+                </h2>
+                <p className="text-xs text-neutral-400 mt-0.5">
+                  Tracks permanently deleted user profiles whose account data was erased from the database
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="relative w-full sm:w-64">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-500" />
+                  <input
+                    type="text"
+                    value={deletedSearchQuery}
+                    onChange={(e) => setDeletedSearchQuery(e.target.value)}
+                    placeholder="Search name, AO ID, email..."
+                    className="w-full rounded-xl border border-neutral-800 bg-neutral-900 pl-9 pr-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none"
+                  />
+                </div>
+                {deletedProfiles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearDeletedProfilesLog}
+                    className="px-3 py-1.5 rounded-xl border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-xs font-semibold text-neutral-300 hover:text-white transition-colors shrink-0 cursor-pointer"
+                  >
+                    Clear Log
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {filteredDeletedProfiles.length === 0 ? (
+              <div className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-10 text-center space-y-2">
+                <Trash2 className="h-8 w-8 text-neutral-600 mx-auto" />
+                <div className="text-sm font-semibold text-neutral-300">
+                  {deletedProfiles.length === 0
+                    ? 'No deleted profiles recorded yet.'
+                    : 'No deleted profiles match your search query.'}
+                </div>
+                <p className="text-xs text-neutral-500 max-w-md mx-auto">
+                  Whenever a user deletes their profile from the My Profile side panel, their profile identity, erased data counts, reason, and deletion timestamp are tracked here.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-2xl border border-neutral-800">
+                <table className="w-full text-left text-xs text-neutral-300">
+                  <thead className="bg-neutral-900 text-neutral-400 uppercase text-[10px] tracking-wider border-b border-neutral-800">
+                    <tr>
+                      <th className="px-4 py-3">Deleted Profile</th>
+                      <th className="px-4 py-3">Contact &amp; Role</th>
+                      <th className="px-4 py-3">Location &amp; Plan</th>
+                      <th className="px-4 py-3">User Data Purged</th>
+                      <th className="px-4 py-3">Reason</th>
+                      <th className="px-4 py-3">Deleted At</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-850">
+                    {filteredDeletedProfiles.map((d) => (
+                      <tr key={d.id} className="hover:bg-neutral-900/50 transition-colors">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2.5">
+                            {d.avatar ? (
+                              <img
+                                src={d.avatar}
+                                alt={d.artistName}
+                                className="h-9 w-9 rounded-lg object-cover opacity-75 grayscale"
+                              />
+                            ) : (
+                              <div className="h-9 w-9 rounded-lg bg-rose-950/60 border border-rose-800/50 flex items-center justify-center text-rose-300 font-bold text-xs">
+                                {(d.artistName || d.name || 'U').slice(0, 2).toUpperCase()}
+                              </div>
+                            )}
+                            <div>
+                              <div className="font-bold text-white">{d.artistName || d.name}</div>
+                              <div className="text-[11px] text-neutral-400">{d.name}</div>
+                              <div className="text-[10px] font-mono text-rose-400 mt-0.5">
+                                AO ID: {d.aoId}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3 space-y-0.5">
+                          <div className="font-semibold text-neutral-200">
+                            {d.userType} · <span className="text-cyan-400">{d.primaryCategory}</span>
+                          </div>
+                          {d.email && (
+                            <div className="text-[11px] text-neutral-400 font-mono">{d.email}</div>
+                          )}
+                          {d.mobileNumber && (
+                            <div className="text-[11px] text-neutral-500 font-mono">{d.mobileNumber}</div>
+                          )}
+                        </td>
+
+                        <td className="px-4 py-3 space-y-1">
+                          <div className="text-neutral-300">{d.location}</div>
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
+                                d.tier === 'prime'
+                                  ? 'bg-amber-500/20 text-amber-300'
+                                  : 'bg-neutral-800 text-neutral-400'
+                              }`}
+                            >
+                              {d.tier}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-md text-[10px] bg-neutral-800 text-neutral-400 uppercase">
+                              {d.verificationStatus}
+                            </span>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap gap-1 text-[10px] font-mono">
+                            <span className="px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-800 text-neutral-300">
+                              {d.removedCounts.creations} creations
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-800 text-neutral-300">
+                              {d.removedCounts.posts} posts
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-800 text-neutral-300">
+                              {d.removedCounts.socialLinks} socials
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-800 text-neutral-300">
+                              {d.removedCounts.collections} collections
+                            </span>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3 max-w-[200px]">
+                          <p className="text-[11px] text-neutral-300 line-clamp-2">
+                            {d.reason || 'User requested deletion'}
+                          </p>
+                        </td>
+
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <div className="text-xs font-mono text-neutral-200">
+                            {new Date(d.deletedAt).toLocaleDateString()}
+                          </div>
+                          <div className="text-[10px] font-mono text-neutral-500">
+                            {new Date(d.deletedAt).toLocaleTimeString()}
+                          </div>
+                          <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-rose-500/20 text-rose-300">
+                            By {d.deletedBy === 'admin' ? 'Admin' : 'Self'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
       </div>

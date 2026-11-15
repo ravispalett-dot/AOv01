@@ -19,7 +19,9 @@ import {
   ArtCollection,
   PushNotification,
   BandProfileDetails,
+  DeletedProfileRecord,
 } from '../types';
+import { getArtistOceanId } from '../utils/artistOceanId';
 import {
   INITIAL_CREATORS,
   INITIAL_CREATIONS,
@@ -71,7 +73,8 @@ export type ProfileSecondaryTab =
   | 'profile'
   | 'biography'
   | 'awards'
-  | 'following';
+  | 'following'
+  | 'delete-profile';
 
 export interface CreateBandInput {
   bandName: string;
@@ -165,6 +168,8 @@ interface AppContextType {
   navigateToProfile: (creatorId: string) => void;
   navigateToPublicProfile: (creatorId: string) => void;
   navigateToCircle: (circleId: string, circleData?: Circle) => void;
+  getProfessionalArtistId: () => string;
+  getMusicBandId: () => string | null;
   toggleFollow: (creatorId: string) => void;
   isFollowing: (creatorId: string) => boolean;
   toggleLikePost: (postId: string) => void;
@@ -192,6 +197,10 @@ interface AppContextType {
   upgradeToPrime: (profileId: string) => void;
   downgradeToBasic: (profileId: string) => void;
   updateCreatorProfile: (profileId: string, updates: Partial<CreatorProfile>) => void;
+  deleteBand: (bandId: string) => void;
+  deletedProfiles: DeletedProfileRecord[];
+  deleteUserProfile: (profileId: string, reason?: string) => void;
+  clearDeletedProfilesLog: () => void;
   completeOnboarding: (data: {
     name: string;
     artistName?: string;
@@ -318,7 +327,7 @@ export const safeStorage = {
 
 // One-time clean wipe of bloated legacy cache to ensure 100% fresh, clean state and fix any QuotaExceededError
 if (typeof window !== 'undefined') {
-  const PURGE_FLAG = 'artistocean_storage_recovery_v8';
+  const PURGE_FLAG = 'artistocean_storage_recovery_v9';
   if (safeStorage.getItem(PURGE_FLAG) !== 'true') {
     safeStorage.clear();
     try {
@@ -329,90 +338,141 @@ if (typeof window !== 'undefined') {
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Deleted profiles audit log (tracked in Admin Panel, persisted independently of user deletion)
+  const [deletedProfiles, setDeletedProfiles] = useState<DeletedProfileRecord[]>(() => {
+    const saved = safeStorage.getItem('artistocean_deleted_profiles');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  const getDeletedProfileIdSet = (): Set<string> => {
+    try {
+      const saved = safeStorage.getItem('artistocean_deleted_profiles');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return new Set(parsed.map((d: DeletedProfileRecord) => d.profileId));
+        }
+      }
+    } catch (e) {}
+    return new Set();
+  };
+
   // Load from localStorage or defaults
   const [creators, setCreators] = useState<CreatorProfile[]>(() => {
+    const deletedIds = getDeletedProfileIdSet();
     const saved = safeStorage.getItem('artistocean_creators');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const existingIds = new Set(parsed.map((c: CreatorProfile) => c.id));
-          const missing = INITIAL_CREATORS.filter((c) => !existingIds.has(c.id));
-          const combined = [...parsed, ...missing];
-          const hasPaidPrime = safeStorage.getItem('artistocean_explorer_prime_paid') === 'true';
-          return combined.map((c: CreatorProfile) => {
-            if (c.userType === 'Art Explorer' && !hasPaidPrime && c.id === 'creator-ashwini') {
-              return { ...c, tier: 'basic' as const };
-            }
-            if (c.id === 'creator-ravi' && !c.createdBandId) {
-              return { ...c, createdBandId: 'creator-band-deccan', email: c.email || 'ravispalett@gmail.com' };
-            }
-            if (c.id === 'creator-band-deccan' && c.bandDetails && !c.bandDetails.registrantId) {
-              return {
-                ...c,
-                bandDetails: {
-                  ...c.bandDetails,
-                  registrantId: 'creator-ravi',
-                  registrantName: 'Ravi Shankar V.',
-                  registrantEmail: 'ravispalett@gmail.com',
-                },
-              };
-            }
-            return c;
-          });
+        if (Array.isArray(parsed)) {
+          if (parsed.length === 0 && deletedIds.size > 0) {
+            return [];
+          }
+          if (parsed.length > 0) {
+            const filteredParsed = parsed.filter((c: CreatorProfile) => !deletedIds.has(c.id));
+            const existingIds = new Set(filteredParsed.map((c: CreatorProfile) => c.id));
+            const missing = INITIAL_CREATORS.filter((c) => !existingIds.has(c.id) && !deletedIds.has(c.id));
+            const combined = [...filteredParsed, ...missing];
+            const hasPaidPrime = safeStorage.getItem('artistocean_explorer_prime_paid') === 'true';
+            return combined.map((c: CreatorProfile) => {
+              if (c.userType === 'Art Explorer' && !hasPaidPrime && c.id === 'creator-ashwini') {
+                return { ...c, tier: 'basic' as const };
+              }
+              if (c.id === 'creator-ravi' && !c.createdBandId && !deletedIds.has('creator-band-deccan')) {
+                return { ...c, createdBandId: 'creator-band-deccan', email: c.email || 'ravispalett@gmail.com' };
+              }
+              if (c.id === 'creator-band-deccan' && c.bandDetails && !c.bandDetails.registrantId) {
+                return {
+                  ...c,
+                  bandDetails: {
+                    ...c.bandDetails,
+                    registrantId: 'creator-ravi',
+                    registrantName: 'Ravi Shankar V.',
+                    registrantEmail: 'ravispalett@gmail.com',
+                  },
+                };
+              }
+              return c;
+            });
+          }
         }
       } catch (e) {}
     }
-    return INITIAL_CREATORS;
+    return INITIAL_CREATORS.filter((c) => !deletedIds.has(c.id));
   });
 
   const [creations, setCreations] = useState<Creation[]>(() => {
+    const deletedIds = getDeletedProfileIdSet();
     const saved = safeStorage.getItem('artistocean_creations');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const existingIds = new Set(parsed.map((c: Creation) => c.id));
-          const missing = INITIAL_CREATIONS.filter((c) => !existingIds.has(c.id));
-          return [...parsed, ...missing];
+        if (Array.isArray(parsed)) {
+          if (parsed.length === 0 && deletedIds.size > 0) return [];
+          if (parsed.length > 0) {
+            const filteredParsed = parsed.filter((c: Creation) => !deletedIds.has(c.creatorId));
+            const existingIds = new Set(filteredParsed.map((c: Creation) => c.id));
+            const missing = INITIAL_CREATIONS.filter(
+              (c) => !existingIds.has(c.id) && !deletedIds.has(c.creatorId)
+            );
+            return [...filteredParsed, ...missing];
+          }
         }
       } catch (e) {}
     }
-    return INITIAL_CREATIONS;
+    return INITIAL_CREATIONS.filter((c) => !deletedIds.has(c.creatorId));
   });
 
   const [posts, setPosts] = useState<Post[]>(() => {
+    const deletedIds = getDeletedProfileIdSet();
     const saved = safeStorage.getItem('artistocean_posts');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const existingIds = new Set(parsed.map((p: Post) => p.id));
-          const missing = INITIAL_POSTS.filter((p) => !existingIds.has(p.id));
-          return [...parsed, ...missing];
+        if (Array.isArray(parsed)) {
+          if (parsed.length === 0 && deletedIds.size > 0) return [];
+          if (parsed.length > 0) {
+            const filteredParsed = parsed.filter((p: Post) => !deletedIds.has(p.creatorId));
+            const existingIds = new Set(filteredParsed.map((p: Post) => p.id));
+            const missing = INITIAL_POSTS.filter(
+              (p) => !existingIds.has(p.id) && !deletedIds.has(p.creatorId)
+            );
+            return [...filteredParsed, ...missing];
+          }
         }
       } catch (e) {}
     }
-    return INITIAL_POSTS;
+    return INITIAL_POSTS.filter((p) => !deletedIds.has(p.creatorId));
   });
 
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>(() => {
+    const deletedIds = getDeletedProfileIdSet();
     const saved = safeStorage.getItem('artistocean_social_links');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const map = new Map(parsed.map((s: SocialLink) => [s.id, s]));
-          for (const init of INITIAL_SOCIAL_LINKS) {
-            if (!map.has(init.id)) {
-              parsed.push(init);
+        if (Array.isArray(parsed)) {
+          const filteredParsed = parsed.filter((s: SocialLink) => !deletedIds.has(s.creatorId));
+          if (filteredParsed.length > 0) {
+            const map = new Map(filteredParsed.map((s: SocialLink) => [s.id, s]));
+            for (const init of INITIAL_SOCIAL_LINKS) {
+              if (!map.has(init.id) && !deletedIds.has(init.creatorId)) {
+                filteredParsed.push(init);
+              }
             }
+            return filteredParsed;
           }
-          return parsed;
+          if (deletedIds.size > 0) return [];
         }
       } catch (e) {}
     }
-    return INITIAL_SOCIAL_LINKS;
+    return INITIAL_SOCIAL_LINKS.filter((s) => !deletedIds.has(s.creatorId));
   });
 
   const [networks, setNetworks] = useState<NetworkItem[]>(() => {
@@ -713,6 +773,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [creators]);
 
   useEffect(() => {
+    safeStorage.setItem('artistocean_deleted_profiles', JSON.stringify(deletedProfiles));
+  }, [deletedProfiles]);
+
+  useEffect(() => {
     safeStorage.setItem('artistocean_creations', JSON.stringify(creations));
   }, [creations]);
 
@@ -833,6 +897,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSelectedCircleId(circleId);
     setCurrentView('circle-detail');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const getProfessionalArtistId = (): string => {
+    const isBand = (c?: CreatorProfile | null) =>
+      Boolean(c && (c.profileType === 'Music Band / Ensemble' || Boolean(c.bandDetails)));
+
+    if (activeProfile && !isBand(activeProfile)) {
+      return activeProfile.id;
+    }
+
+    if (activeProfile?.bandDetails?.registrantId) {
+      const reg = creators.find((c) => c.id === activeProfile.bandDetails?.registrantId && !isBand(c));
+      if (reg) return reg.id;
+    }
+
+    const creatorByBand = creators.find(
+      (c) =>
+        !isBand(c) &&
+        (c.createdBandId === currentUser?.profileId ||
+          c.createdBandId === activeProfile?.id ||
+          c.createdBandId === selectedCreatorId)
+    );
+    if (creatorByBand) return creatorByBand.id;
+
+    const currentCreator = creators.find((c) => c.id === currentUser?.profileId && !isBand(c));
+    if (currentCreator) return currentCreator.id;
+
+    const byUserId = creators.find((c) => c.userId === currentUser?.id && !isBand(c));
+    if (byUserId) return byUserId.id;
+
+    const fallbackArtist =
+      creators.find((c) => c.id === 'creator-ravi' && !isBand(c)) ||
+      creators.find((c) => c.userType === 'Professional Artist' && !isBand(c)) ||
+      creators.find((c) => !isBand(c));
+    return fallbackArtist?.id || '';
+  };
+
+  const getMusicBandId = (): string | null => {
+    if (activeProfile?.profileType === 'Music Band / Ensemble' || activeProfile?.bandDetails) return activeProfile.id;
+    if (activeProfile?.createdBandId) return activeProfile.createdBandId;
+    const currCreator = creators.find((c) => c.id === currentUser?.profileId);
+    if (currCreator?.createdBandId) return currCreator.createdBandId;
+    if (currCreator?.profileType === 'Music Band / Ensemble' || currCreator?.bandDetails) return currCreator.id;
+    const bandCreator = creators.find(
+      (c) =>
+        (c.profileType === 'Music Band / Ensemble' || Boolean(c.bandDetails)) &&
+        (c.bandDetails?.registrantId === activeProfile?.id ||
+          c.bandDetails?.registrantId === currentUser?.profileId ||
+          (currentUser?.id && c.userId === currentUser.id))
+    );
+    if (bandCreator) return bandCreator.id;
+    return null;
   };
 
   const isFollowing = (creatorId: string) => {
@@ -1260,6 +1376,217 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Profile information updated successfully!');
   };
 
+  const deleteBand = (bandId: string) => {
+    setCreators((prev) => {
+      const updated = prev
+        .filter((c) => c.id !== bandId)
+        .map((c) => (c.createdBandId === bandId ? { ...c, createdBandId: undefined } : c));
+      safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
+      return updated;
+    });
+    showToast('🗑️ Music Band / Ensemble deleted successfully.');
+  };
+
+  const deleteUserProfile = (profileId: string, reason?: string) => {
+    const target = creators.find((c) => c.id === profileId);
+    if (!target) {
+      showToast('Profile not found.');
+      return;
+    }
+
+    const idsToRemove = new Set<string>([profileId]);
+    if (target.profileType !== 'Music Band / Ensemble') {
+      if (target.createdBandId) {
+        idsToRemove.add(target.createdBandId);
+      }
+      for (const c of creators) {
+        if (
+          (c.profileType === 'Music Band / Ensemble' || Boolean(c.bandDetails)) &&
+          (c.bandDetails?.registrantId === profileId || c.userId === target.userId)
+        ) {
+          idsToRemove.add(c.id);
+        }
+      }
+    }
+
+    const removedCreationsList = creations.filter((cr) => idsToRemove.has(cr.creatorId));
+    const removedCreationIds = new Set(removedCreationsList.map((cr) => cr.id));
+    const removedPostsList = posts.filter((p) => idsToRemove.has(p.creatorId));
+    const removedSocialsList = socialLinks.filter((s) => idsToRemove.has(s.creatorId));
+    const removedCollectionsList = userCollections.filter((col) => idsToRemove.has(col.creatorId));
+    const removedVerificationsList = verifications.filter(
+      (v) => v.userId === target.userId || idsToRemove.has(v.userId)
+    );
+    const removedMessagesList = chatMessages.filter(
+      (m) => idsToRemove.has(m.conversationId) || idsToRemove.has(m.senderId) || m.senderId === target.userId
+    );
+
+    const isSelfDelete =
+      !currentUser?.isAdmin ||
+      currentUser?.profileId === profileId ||
+      idsToRemove.has(currentUser?.profileId || '');
+
+    const locationParts = [
+      target.cityVillage || target.locality,
+      target.district,
+      target.state || target.region,
+      target.country,
+    ].filter(Boolean);
+
+    const record: DeletedProfileRecord = {
+      id: `del-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      profileId: target.id,
+      userId: target.userId,
+      aoId: getArtistOceanId(target),
+      name: target.name,
+      artistName: target.artistName || target.name,
+      email: target.email,
+      mobileNumber: target.mobileNumber,
+      avatar: target.avatar,
+      userType: target.userType || 'Professional Artist',
+      profileType: target.profileType,
+      primaryCategory: target.primaryCategory,
+      location: locationParts.join(', ') || 'India',
+      tier: target.tier,
+      verificationStatus: target.verificationStatus,
+      joinedAt: target.joinedAt,
+      deletedAt: new Date().toISOString(),
+      deletedBy: currentUser?.isAdmin && currentUser?.profileId !== profileId ? 'admin' : 'self',
+      reason: reason?.trim() || 'User requested permanent account & data deletion',
+      removedCounts: {
+        creations: removedCreationsList.length,
+        posts: removedPostsList.length,
+        socialLinks: removedSocialsList.length,
+        collections: removedCollectionsList.length,
+        verifications: removedVerificationsList.length,
+        chatMessages: removedMessagesList.length,
+      },
+    };
+
+    const nextDeletedProfiles = [record, ...deletedProfiles];
+    setDeletedProfiles(nextDeletedProfiles);
+    safeStorage.setItem('artistocean_deleted_profiles', JSON.stringify(nextDeletedProfiles));
+
+    // Remove profile(s) from creators
+    const nextCreators = creators
+      .filter((c) => !idsToRemove.has(c.id))
+      .map((c) =>
+        c.createdBandId && idsToRemove.has(c.createdBandId) ? { ...c, createdBandId: undefined } : c
+      );
+    setCreators(nextCreators);
+    safeStorage.setItem('artistocean_creators', JSON.stringify(nextCreators));
+
+    // Remove all creations authored by this user
+    const nextCreations = creations.filter((cr) => !idsToRemove.has(cr.creatorId));
+    setCreations(nextCreations);
+    safeStorage.setItem('artistocean_creations', JSON.stringify(nextCreations));
+
+    // Remove all posts and comments authored by this user
+    const nextPosts = posts
+      .filter((p) => !idsToRemove.has(p.creatorId))
+      .map((p) => ({
+        ...p,
+        comments: (p.comments || []).filter(
+          (cm) => !idsToRemove.has(cm.userId) && cm.userId !== target.userId
+        ),
+      }));
+    setPosts(nextPosts);
+    safeStorage.setItem('artistocean_posts', JSON.stringify(nextPosts));
+
+    // Remove all linked social accounts
+    const nextSocials = socialLinks.filter((s) => !idsToRemove.has(s.creatorId));
+    setSocialLinks(nextSocials);
+    safeStorage.setItem('artistocean_social_links', JSON.stringify(nextSocials));
+
+    // Remove verification records
+    const nextVerifications = verifications.filter(
+      (v) => v.userId !== target.userId && !idsToRemove.has(v.userId)
+    );
+    setVerifications(nextVerifications);
+    safeStorage.setItem('artistocean_verifications', JSON.stringify(nextVerifications));
+
+    // Remove collections owned by user and scrub deleted creation IDs
+    const nextCollections = userCollections
+      .filter((col) => !idsToRemove.has(col.creatorId))
+      .map((col) => ({
+        ...col,
+        creationIds: col.creationIds.filter((id) => !removedCreationIds.has(id)),
+      }));
+    setUserCollections(nextCollections);
+    safeStorage.setItem('artistocean_collections', JSON.stringify(nextCollections));
+
+    // Remove chat messages associated with user
+    const nextChatMessages = chatMessages.filter(
+      (m) => !idsToRemove.has(m.conversationId) && !idsToRemove.has(m.senderId) && m.senderId !== target.userId
+    );
+    setChatMessages(nextChatMessages);
+    safeStorage.setItem('artistocean_chat_messages', JSON.stringify(nextChatMessages));
+
+    // Remove events organized by user
+    const nextEvents = events.filter((ev) => !ev.organizerId || !idsToRemove.has(ev.organizerId));
+    setEvents(nextEvents);
+    safeStorage.setItem('artistocean_events', JSON.stringify(nextEvents));
+
+    // Remove custom user-created circles (preserve preseeded circles)
+    const initialCircleIds = new Set(INITIAL_CIRCLES.map((c) => c.id));
+    const nextCircles = circles.filter(
+      (c) => initialCircleIds.has(c.id) || !idsToRemove.has(c.creatorId)
+    );
+    setCircles(nextCircles);
+    safeStorage.setItem('artistocean_circles', JSON.stringify(nextCircles));
+
+    // Clean session state if deleting current logged-in profile
+    const deletedIsCurrentSession =
+      Boolean(currentUser?.profileId && idsToRemove.has(currentUser.profileId)) ||
+      Boolean(currentUser?.id === target.userId && !currentUser?.isAdmin) ||
+      isSelfDelete;
+
+    if (deletedIsCurrentSession && !currentUser?.isAdmin) {
+      setCurrentUser(null);
+      safeStorage.removeItem('artistocean_current_user');
+      safeStorage.removeItem('artistocean_explorer_prime_paid');
+      setFollowedCreatorIds([]);
+      safeStorage.removeItem('artistocean_followed');
+      setJoinedCircleIds([]);
+      safeStorage.removeItem('artistocean_joined_circles');
+      setLikedPostIds([]);
+      setLikedCreationIds([]);
+      setBookmarkedPostIds([]);
+      safeStorage.removeItem('artistocean_bookmarked_posts');
+      setAttendingEventIds([]);
+      safeStorage.removeItem('artistocean_attending_events');
+      setSavedCreationIds([]);
+      safeStorage.removeItem('artistocean_saved_creations');
+      setIsChatOpen(false);
+      setSelectedCreatorId('');
+      setSelectedCircleId(null);
+      setSelectedCreation(null);
+      setActiveModal(null);
+      setActiveProfileTab('details');
+      setIsAdmin(false);
+      setCurrentView('landing');
+    } else if (currentUser?.isAdmin) {
+      // Admin stays logged in, redirect to admin deleted profiles log if viewing deleted profile
+      if (currentUser.profileId && idsToRemove.has(currentUser.profileId)) {
+        setCurrentUser((prev) => (prev ? { ...prev, profileId: '' } : prev));
+      }
+      setSelectedCreatorId('');
+      setActiveProfileTab('details');
+      setCurrentView('admin');
+    } else {
+      setSelectedCreatorId('');
+      setCurrentView('landing');
+    }
+
+    showToast(`Profile "${target.artistName || target.name}" and all user data permanently deleted.`);
+  };
+
+  const clearDeletedProfilesLog = () => {
+    setDeletedProfiles([]);
+    safeStorage.removeItem('artistocean_deleted_profiles');
+    showToast('Deleted profiles audit log cleared.');
+  };
+
   const addSocialLink = (creatorId: string, platform: SocialPlatform, url: string, label?: string, handle?: string) => {
     // Format url cleanly if user entered without protocol
     let formattedUrl = url.trim();
@@ -1428,137 +1755,170 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }) => {
     const newUserId = `user-${Date.now()}`;
-    const newProfileId = `creator-${Date.now()}`;
     const isBandProfile = data.profileType === 'Music Band / Ensemble' || Boolean(data.bandDetails);
 
-    const enrichedBandDetails: BandProfileDetails | undefined = isBandProfile
-      ? {
-          registrantName: data.bandDetails?.registrantName || data.name,
-          registrantEmail: data.bandDetails?.registrantEmail || data.email,
-          registrantAvatar: data.bandDetails?.registrantAvatar || data.avatar,
-          registrantGender: data.bandDetails?.registrantGender || data.gender,
-          bandName: data.bandDetails?.bandName || data.groupName || data.artistName || data.name,
-          bandEmail: data.bandDetails?.bandEmail || data.email,
-          bandWebsite: data.bandDetails?.bandWebsite || 'https://artistocean.art',
-          bandLogo:
-            data.bandDetails?.bandLogo ||
-            data.avatar ||
-            'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
-          bandType: data.bandDetails?.bandType || 'Band',
-          bandTypeOther: data.bandDetails?.bandTypeOther,
-          shortIntro: data.bandDetails?.shortIntro || data.bio || '',
-          yearEstablished: data.bandDetails?.yearEstablished || '2021',
-          primaryGenre: data.bandDetails?.primaryGenre || 'Rock / Alternative',
-          subgenre: data.bandDetails?.subgenre || 'Progressive & Contemporary Fusion',
-          languagesPerformed:
-            data.bandDetails?.languagesPerformed && data.bandDetails.languagesPerformed.length > 0
-              ? data.bandDetails.languagesPerformed
-              : ['English', 'Hindi'],
-          musicStyles:
-            data.bandDetails?.musicStyles && data.bandDetails.musicStyles.length > 0
-              ? data.bandDetails.musicStyles
-              : ['Original Compositions', 'Live Improvisation'],
-          availableForLive: data.bandDetails?.availableForLive ?? true,
-          members:
-            data.bandDetails?.members && data.bandDetails.members.length > 0
-              ? data.bandDetails.members
-              : [
-                  {
-                    id: `member-${Date.now()}-1`,
-                    name: data.bandDetails?.registrantName || data.name || 'Lead Founder',
-                    role: 'Band Leader & Lead Vocals',
-                    instrument: 'Vocals / Acoustic & Electric Guitar',
-                    isFounder: true,
-                  },
-                  {
-                    id: `member-${Date.now()}-2`,
-                    name: 'Aarav Menon',
-                    role: 'Lead Instrumentalist & Arranger',
-                    instrument: 'Lead Guitar / Synthesizer',
-                    isFounder: false,
-                  },
-                  {
-                    id: `member-${Date.now()}-3`,
-                    name: 'Nandini Rao',
-                    role: 'Bass & Backing Harmonies',
-                    instrument: '5-String Bass / Vocals',
-                    isFounder: false,
-                  },
-                  {
-                    id: `member-${Date.now()}-4`,
-                    name: 'Kabir Deshmukh',
-                    role: 'Rhythm & Percussion',
-                    instrument: 'Drums / Octapad / Indian Percussion',
-                    isFounder: false,
-                  },
-                ],
-          releases:
-            data.bandDetails?.releases && data.bandDetails.releases.length > 0
-              ? data.bandDetails.releases
-              : [
-                  {
-                    id: `rel-${Date.now()}-1`,
-                    title: `Echoes of ${data.cityVillage || 'the Ocean'} (Official Studio Session)`,
-                    releaseType: 'Single',
-                    year: '2026',
-                    duration: '04:38',
-                    coverUrl:
-                      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
-                    streamUrl: data.bandDetails?.bandWebsite || 'https://artistocean.art',
-                    featured: true,
-                  },
-                  {
-                    id: `rel-${Date.now()}-2`,
-                    title: `${data.bandDetails?.primaryGenre?.split('/')[0]?.trim() || 'Horizon'} Chronicles — Live Anthology`,
-                    releaseType: 'EP',
-                    year: '2025',
-                    duration: '22:15',
-                    coverUrl:
-                      'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=80',
-                    streamUrl: data.bandDetails?.bandWebsite || 'https://artistocean.art',
-                    featured: true,
-                  },
-                  {
-                    id: `rel-${Date.now()}-3`,
-                    title: 'Midnight Soundcheck (Unplugged Rehearsal)',
-                    releaseType: 'Live Session',
-                    year: '2025',
-                    duration: '06:12',
-                    coverUrl:
-                      'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=800&q=80',
-                    streamUrl: data.bandDetails?.bandWebsite || 'https://artistocean.art',
-                    featured: false,
-                  },
-                ],
-          upcomingShows:
-            data.bandDetails?.upcomingShows && data.bandDetails.upcomingShows.length > 0
-              ? data.bandDetails.upcomingShows
-              : [
-                  {
-                    id: `show-${Date.now()}-1`,
-                    title: `${data.state || 'Karnataka'} Cultural Amphitheatre Headline Set`,
-                    date: 'Nov 18, 2026',
-                    venue: `${data.cityVillage || 'Bengaluru'} Center for Performing Arts`,
-                    city: `${data.cityVillage || 'Bengaluru'}, ${data.state || 'Karnataka'}`,
-                    status: 'Confirmed',
-                  },
-                  {
-                    id: `show-${Date.now()}-2`,
-                    title: 'All-India Independent Music Showcase',
-                    date: 'Dec 06, 2026',
-                    venue: 'ArtistOcean Sonic Pavilion',
-                    city: `${data.district || 'Bengaluru Urban'}`,
-                    status: 'Open Booking',
-                  },
-                ],
-          technicalRider: data.bandDetails?.technicalRider || {
-            stageSize: 'Minimum 24ft × 18ft covered stage with drum riser',
-            soundSystem: 'Stereo Line Array PA + 4 independent stage monitor mixes (or IEMs)',
-            backlineNotes: '5-piece pro drum kit, 2x Guitar tube combo amps, 1x Bass rig, 4x vocal condenser mics',
-            hospitalityNotes: 'Green room for 4–6 artists, bottled water, warm beverages & soundcheck 2 hours prior',
+    if (isBandProfile) {
+      const artistProfileId = `creator-artist-${Date.now()}`;
+      const bandProfileId = `creator-band-${Date.now()}`;
+
+      const artistProfile: CreatorProfile = {
+        id: artistProfileId,
+        userId: newUserId,
+        name: data.bandDetails?.registrantName || data.name || 'Professional Artist',
+        artistName: data.bandDetails?.registrantName || data.name || 'Professional Artist',
+        avatar: data.bandDetails?.registrantAvatar || data.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+        bio: `Professional Artist & Band Registrant · Music · Based in ${data.cityVillage || 'Bengaluru'}, ${data.district || 'Bengaluru Urban'}, ${data.state || 'Karnataka'}, India`,
+        experienceYears: 5,
+        primaryCategory: 'Music',
+        categories: ['Music'],
+        artStyle: 'Music & Performance Arts',
+        creatorType: 'independent',
+        userType: 'Professional Artist',
+        profileType: 'Individual',
+        gender: data.bandDetails?.registrantGender || data.gender || 'Prefer not to say',
+        email: data.bandDetails?.registrantEmail || data.email,
+        mobileNumber: data.mobileNumber,
+        country: data.country,
+        state: data.state,
+        district: data.district,
+        cityVillage: data.cityVillage,
+        region: data.state,
+        locality: data.cityVillage,
+        createdBandId: bandProfileId,
+        tier: 'basic',
+        verificationStatus: 'none',
+        isFeatured: true,
+        joinedAt: new Date().toISOString().split('T')[0],
+        stats: { followersCount: 12, followingCount: 3, creationsCount: 1, profileViews: 45 },
+      };
+
+      const enrichedBandDetails: BandProfileDetails = {
+        registrantId: artistProfileId,
+        registrantName: artistProfile.name || 'Professional Artist',
+        registrantEmail: artistProfile.email || 'artist@artistocean.art',
+        registrantAvatar: artistProfile.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+        registrantGender: artistProfile.gender || 'Prefer not to say',
+        bandName: data.bandDetails?.bandName || data.groupName || data.name,
+        bandEmail: data.bandDetails?.bandEmail || data.email,
+        bandWebsite: data.bandDetails?.bandWebsite || 'https://artistocean.art',
+        bandLogo: data.bandDetails?.bandLogo || data.avatar || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+        bandType: data.bandDetails?.bandType || 'Band',
+        bandTypeOther: data.bandDetails?.bandTypeOther,
+        shortIntro: data.bandDetails?.shortIntro || data.bio || '',
+        yearEstablished: data.bandDetails?.yearEstablished || '2022',
+        primaryGenre: data.bandDetails?.primaryGenre || 'Rock / Alternative',
+        subgenre: data.bandDetails?.subgenre || 'Progressive & Contemporary Fusion',
+        languagesPerformed: data.bandDetails?.languagesPerformed?.length ? data.bandDetails.languagesPerformed : ['English', 'Hindi'],
+        musicStyles: data.bandDetails?.musicStyles?.length ? data.bandDetails.musicStyles : ['Original Compositions', 'Live Improvisation'],
+        availableForLive: data.bandDetails?.availableForLive ?? true,
+        members: [
+          {
+            id: `member-${Date.now()}-1`,
+            name: artistProfile.name,
+            role: 'Band Leader & Lead Vocals',
+            instrument: 'Vocals / Acoustic & Electric Guitar',
+            isFounder: true,
           },
-        }
-      : undefined;
+          {
+            id: `member-${Date.now()}-2`,
+            name: 'Aarav Menon',
+            role: 'Lead Instrumentalist & Arranger',
+            instrument: 'Lead Guitar / Synthesizer',
+            isFounder: false,
+          },
+        ],
+        releases: [
+          {
+            id: `rel-${Date.now()}-1`,
+            title: `Echoes of ${data.cityVillage || 'Bengaluru'} (Official Studio Single)`,
+            releaseType: 'Single',
+            year: '2026',
+            duration: '04:38',
+            coverUrl: data.bandDetails?.bandLogo || data.avatar || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
+            featured: true,
+          },
+        ],
+      };
+
+      const bandProfile: CreatorProfile = {
+        id: bandProfileId,
+        userId: newUserId,
+        name: enrichedBandDetails.bandName,
+        artistName: enrichedBandDetails.bandName,
+        avatar: enrichedBandDetails.bandLogo,
+        bio: enrichedBandDetails.shortIntro,
+        experienceYears: 4,
+        primaryCategory: 'Music',
+        categories: ['Music'],
+        artStyle: `${enrichedBandDetails.bandType} · ${enrichedBandDetails.primaryGenre}`,
+        creatorType: 'group',
+        groupName: enrichedBandDetails.bandName,
+        userType: 'Professional Artist',
+        profileType: 'Music Band / Ensemble',
+        email: enrichedBandDetails.bandEmail,
+        mobileNumber: data.mobileNumber,
+        country: data.country,
+        state: data.state,
+        district: data.district,
+        cityVillage: data.cityVillage,
+        region: data.state,
+        locality: data.cityVillage,
+        bandDetails: enrichedBandDetails,
+        tier: 'basic',
+        verificationStatus: 'none',
+        isFeatured: true,
+        joinedAt: new Date().toISOString().split('T')[0],
+        stats: { followersCount: 128, followingCount: 5, creationsCount: 2, profileViews: 460 },
+      };
+
+      const newUser: UserAccount = {
+        id: newUserId,
+        name: artistProfile.name,
+        email: artistProfile.email || 'artist@artistocean.art',
+        isAdmin: false,
+        profileId: artistProfileId,
+        profileType: 'Individual',
+      };
+
+      const bandCreation: Creation = {
+        id: `creation-band-${Date.now()}`,
+        creatorId: bandProfileId,
+        title: `${enrichedBandDetails.bandName} — Live Debut Rhapsody`,
+        description: `Official studio & live recording of our debut production in ${enrichedBandDetails.primaryGenre}.`,
+        mediaUrl: enrichedBandDetails.bandLogo,
+        mediaType: 'audio',
+        category: 'Music',
+        style: `${enrichedBandDetails.primaryGenre} Original`,
+        year: 2026,
+        createdAt: new Date().toISOString(),
+        likesCount: 24,
+        featured: true,
+      };
+
+      const welcomePost: Post = {
+        id: `post-${Date.now()}`,
+        creatorId: bandProfileId,
+        text: `🎸 Official Band Launch: ${enrichedBandDetails.bandName} (${enrichedBandDetails.bandType}) is now live on ArtistOcean! Performing ${enrichedBandDetails.primaryGenre}${enrichedBandDetails.subgenre ? ` · ${enrichedBandDetails.subgenre}` : ''} in ${enrichedBandDetails.languagesPerformed.join(', ')}. ${enrichedBandDetails.availableForLive ? 'Open for live concert & festival bookings!' : 'Currently recording in the studio.'}`,
+        mediaUrl: enrichedBandDetails.bandLogo,
+        createdAt: 'Just now',
+        likesCount: 16,
+        commentsCount: 0,
+        comments: [],
+        category: 'Music',
+        postType: 'announcement',
+      };
+
+      setCreators([bandProfile, artistProfile, ...creators]);
+      setCurrentUser(newUser);
+      setCreations([bandCreation, ...creations]);
+      setPosts([welcomePost, ...posts]);
+      setSelectedCreatorId(bandProfileId);
+      setCurrentView('profile');
+      showToast(`🎸 Welcome to your Music Band Page, ${enrichedBandDetails.bandName}!`);
+      return;
+    }
+
+    const newProfileId = `creator-${Date.now()}`;
 
     const newProfile: CreatorProfile = {
       id: newProfileId,
@@ -1569,30 +1929,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         data.avatar ||
         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
       bio: data.bio || `Creative on Artistocean · ${data.userType} · ${data.primaryCategory}`,
-      experienceYears:
-        data.experienceYears ??
-        (enrichedBandDetails?.yearEstablished
-          ? Math.max(1, new Date().getFullYear() - (parseInt(enrichedBandDetails.yearEstablished, 10) || 2022))
-          : 3),
+      experienceYears: data.experienceYears ?? 3,
       primaryCategory: data.primaryCategory,
       categories: data.categories.length > 0 ? data.categories : [data.primaryCategory],
       artStyle: data.artStyle || `${data.primaryCategory} Creative Work`,
-      creatorType:
-        data.creatorType ||
-        (data.profileType === 'Music Band / Ensemble' ||
-        data.profileType === 'Collective / Troupe' ||
-        data.profileType === 'Band / Group' ||
-        data.profileType === 'Art Group'
-          ? 'group'
-          : 'independent'),
-      groupName:
-        data.groupName ||
-        (data.profileType === 'Music Band / Ensemble' ||
-        data.profileType === 'Collective / Troupe' ||
-        data.profileType === 'Band / Group' ||
-        data.profileType === 'Art Group'
-          ? data.name
-          : undefined),
+      creatorType: data.creatorType || 'independent',
       userType: data.userType,
       profileType: data.profileType,
       gender: data.gender,
@@ -1604,7 +1945,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       cityVillage: data.cityVillage,
       region: data.state || data.region || 'Karnataka',
       locality: data.cityVillage || data.locality || 'Bengaluru',
-      bandDetails: enrichedBandDetails,
       tier: 'basic',
       verificationStatus: 'none',
       isFeatured: true,
@@ -1655,41 +1995,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         likesCount: 1,
         featured: true,
       });
-    } else if (isBandProfile && enrichedBandDetails) {
-      newCreationsList.push(
-        {
-          id: `creation-${Date.now()}-1`,
-          creatorId: newProfileId,
-          title: `Echoes of ${data.cityVillage || 'the Ocean'} — Official Studio Single`,
-          description: `Flagship ${enrichedBandDetails.primaryGenre} composition by ${enrichedBandDetails.bandName}, performed in ${enrichedBandDetails.languagesPerformed.join(', ')}.`,
-          mediaUrl:
-            'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80',
-          mediaType: 'audio',
-          category: 'Music',
-          style: `${enrichedBandDetails.bandType} · ${enrichedBandDetails.primaryGenre}`,
-          year: new Date().getFullYear(),
-          externalUrl: enrichedBandDetails.bandWebsite,
-          createdAt: new Date().toISOString(),
-          likesCount: 24,
-          featured: true,
-        },
-        {
-          id: `creation-${Date.now()}-2`,
-          creatorId: newProfileId,
-          title: `${enrichedBandDetails.bandName} — Live Concert Session`,
-          description: `Recorded live in ${data.cityVillage || 'Bengaluru'}, ${data.state || 'Karnataka'}. Showcasing ${enrichedBandDetails.musicStyles.join(' & ')}.`,
-          mediaUrl:
-            'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80',
-          mediaType: 'audio',
-          category: 'Music',
-          style: enrichedBandDetails.subgenre || enrichedBandDetails.primaryGenre,
-          year: new Date().getFullYear(),
-          externalUrl: enrichedBandDetails.bandWebsite,
-          createdAt: new Date().toISOString(),
-          likesCount: 18,
-          featured: true,
-        }
-      );
     }
 
     // Auto-generate geographic networks if not already existing
@@ -1718,22 +2023,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (newCreationsList.length > 0) {
       setCreations([...newCreationsList, ...creations]);
-    }
-    if (isBandProfile && enrichedBandDetails) {
-      const welcomePost: Post = {
-        id: `post-${Date.now()}`,
-        creatorId: newProfileId,
-        text: `🎸 Official Band Launch: ${enrichedBandDetails.bandName} (${enrichedBandDetails.bandType}) is now live on ArtistOcean! Performing ${enrichedBandDetails.primaryGenre}${enrichedBandDetails.subgenre ? ` · ${enrichedBandDetails.subgenre}` : ''} in ${enrichedBandDetails.languagesPerformed.join(', ')}. ${enrichedBandDetails.availableForLive ? 'Open for live concert & festival bookings!' : 'Currently recording in the studio.'}`,
-        mediaUrl:
-          'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80',
-        createdAt: 'Just now',
-        likesCount: 12,
-        commentsCount: 0,
-        comments: [],
-        category: 'Music',
-        postType: 'announcement',
-      };
-      setPosts([welcomePost, ...posts]);
     }
     if (newNetworksToAdd.length > 0) {
       setNetworks([...networks, ...newNetworksToAdd]);
@@ -2255,9 +2544,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
       };
 
+      const raviProfile: CreatorProfile = {
+        ...SAMPLE_PROFILES.ravi,
+        createdBandId: bandId,
+        email: SAMPLE_PROFILES.ravi.email || 'ravispalett@gmail.com',
+      };
       setCreators((prev) => {
-        const exists = prev.some((c) => c.id === bandId);
-        return exists ? prev.map((c) => (c.id === bandId ? bandProfile : c)) : [bandProfile, ...prev];
+        let next = [...prev];
+        const bandExists = next.some((c) => c.id === bandId);
+        next = bandExists ? next.map((c) => (c.id === bandId ? bandProfile : c)) : [bandProfile, ...next];
+        const raviExists = next.some((c) => c.id === 'creator-ravi');
+        next = raviExists
+          ? next.map((c) => (c.id === 'creator-ravi' ? { ...c, createdBandId: bandId } : c))
+          : [raviProfile, ...next];
+        return next;
       });
       setCreations((prev) => {
         if (prev.some((cr) => cr.creatorId === bandId)) return prev;
@@ -2296,11 +2596,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ];
       });
       setCurrentUser({
-        id: 'user-band-deccan',
-        name: 'The Deccan Resonance Collective',
-        email: 'bookings@deccanresonance.in',
+        id: 'user-ravi',
+        name: 'Ravi Shankar V.',
+        email: 'ravispalett@gmail.com',
         isAdmin: false,
-        profileId: bandId,
+        profileId: 'creator-ravi',
+        profileType: 'Individual',
       });
       setSelectedCreatorId(bandId);
       const bandCircles = getCreatorRegionalCircles(bandProfile).map((c) => c.id);
@@ -2308,7 +2609,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       safeStorage.setItem('artistocean_joined_circles', JSON.stringify(bandCircles));
       setIsAdmin(false);
       setCurrentView('profile');
-      showToast('Switched to Band Profile: The Deccan Resonance Collective');
+      showToast('Switched to Music Band Page: The Deccan Resonance Collective');
     } else if (type === 'art-school') {
       const artSchoolId = 'creator-chitrakala-parishath';
       const artSchoolProfile: CreatorProfile = {
@@ -2547,6 +2848,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSavedCreationIds([]);
     setUserCollections([]);
     setChatMessages([]);
+    setDeletedProfiles([]);
     setIsChatOpen(false);
     setSelectedCreatorId('');
     setSelectedCircleId(null);
@@ -2630,6 +2932,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         navigateToProfile,
         navigateToPublicProfile,
         navigateToCircle,
+        getProfessionalArtistId,
+        getMusicBandId,
         toggleFollow,
         isFollowing,
         toggleLikePost,
@@ -2649,6 +2953,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         upgradeToPrime,
         downgradeToBasic,
         updateCreatorProfile,
+        deleteBand,
+        deletedProfiles,
+        deleteUserProfile,
+        clearDeletedProfilesLog,
         completeOnboarding,
         createBandForArtist,
         getArtistCreatedBand,

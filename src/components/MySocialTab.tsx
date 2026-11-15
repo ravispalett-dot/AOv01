@@ -407,8 +407,8 @@ export const SocialIconsStrip: React.FC<{
   if (creatorSocials.length === 0) return null;
 
   return (
-    <div className={`flex items-center gap-1.5 flex-wrap ${className}`}>
-      {creatorSocials.slice(0, 6).map((item) => {
+    <div className={`flex items-center gap-2 flex-wrap ${className}`}>
+      {creatorSocials.slice(0, 10).map((item) => {
         const config = getPlatformConfig(item.platform);
         return (
           <a
@@ -417,25 +417,28 @@ export const SocialIconsStrip: React.FC<{
             target="_blank"
             rel="noopener noreferrer"
             title={`Visit ${config.name} (${item.handle || item.url})`}
-            className="group flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-xl border bg-white/95 shadow-2xs hover:shadow-xs transition-all hover:scale-105 active:scale-95"
-            style={{ borderColor: config.brandBorder }}
+            className="group flex h-8 w-8 items-center justify-center rounded-xl border shadow-2xs hover:shadow-xs transition-all hover:scale-105 active:scale-95"
+            style={{
+              borderColor: config.brandBorder,
+              backgroundColor: config.brandBg,
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             <PlatformBrandIcon
               platform={item.platform}
-              className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:scale-110"
+              className="h-4 w-4 transition-transform group-hover:scale-110"
               style={{ color: config.brandColor }}
             />
           </a>
         );
       })}
-      {creatorSocials.length > 6 && (
+      {creatorSocials.length > 10 && (
         <button
           type="button"
           onClick={onNavigateToSocialTab}
-          className="px-2 py-0.5 rounded-lg text-[10px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors"
+          className="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
         >
-          +{creatorSocials.length - 6} more
+          +{creatorSocials.length - 10} more
         </button>
       )}
     </div>

@@ -507,7 +507,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     const url = `${window.location.origin}/#band-profile-${slug}`;
     navigator.clipboard?.writeText(url).catch(() => {});
     setCopiedUrl(true);
-    showToast('Band Profile URL copied to clipboard!');
+    showToast('Music Band Page URL copied to clipboard!');
     setTimeout(() => setCopiedUrl(false), 2500);
   };
 
@@ -712,7 +712,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
       },
     });
     setIsEditingBand(false);
-    showToast('Band Profile Basic Information updated!');
+    showToast('Music Band Page Basic Information updated!');
   };
 
   // Performance Publishing
@@ -1228,33 +1228,8 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
               </div>
             </div>
 
-            {/* Right: Quick Action CTAs + Profile Switch inside Card */}
+            {/* Right: Quick Action CTAs */}
             <div className="flex flex-col sm:flex-row lg:flex-col items-stretch gap-2.5 w-full sm:w-auto shrink-0">
-              {creatorProfessionalArtist && (
-                <div
-                  className="inline-flex items-center p-1 rounded-xl bg-slate-900/95 border border-cyan-500/40 shadow-lg backdrop-blur-md"
-                  role="group"
-                  aria-label="Switch between My Profile and Band Profile"
-                >
-                  <button
-                    type="button"
-                    onClick={handleReturnToArtistProfile}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer active:scale-95"
-                    title={`Switch to ${creatorProfessionalArtist.artistName || creatorProfessionalArtist.name} (My Profile)`}
-                  >
-                    <User className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                    <span>My Profile</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-black bg-cyan-400 text-slate-950 shadow-sm cursor-default"
-                    title="Currently viewing Band Profile"
-                  >
-                    <Music className="h-3.5 w-3.5 shrink-0" />
-                    <span>Band Profile</span>
-                  </button>
-                </div>
-              )}
               <button
                 type="button"
                 onClick={() => {
@@ -1287,7 +1262,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   title={
                     isVisitorPreview
                       ? 'Click to exit Visitors Preview'
-                      : 'Preview Band Profile as a Public Visitor'
+                      : 'Preview Music Band Page as a Public Visitor'
                   }
                 >
                   <Eye className="h-3.5 w-3.5 text-cyan-400" />
@@ -1298,7 +1273,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   type="button"
                   onClick={handleCopyBandLink}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border-2 border-gray-600/60 text-gray-300 hover:text-white text-xs font-bold transition-all shadow-md cursor-pointer"
-                  title="Copy public link to Band Profile"
+                  title="Copy public link to Music Band Page"
                 >
                   {copiedUrl ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5 text-gray-400" />}
                   <span>{copiedUrl ? 'Link Copied' : 'Share Profile'}</span>
@@ -1365,7 +1340,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           {/* ================= LEFT SIDE PANEL ================= */}
           <aside
-            aria-label="Band Profile Sections Side Panel"
+            aria-label="Music Band Page Sections Side Panel"
             className="hidden md:block md:col-span-4 lg:col-span-3 md:sticky md:top-28 space-y-4"
           >
             <div className="rounded-2xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-4 sm:p-5 shadow-xl space-y-4">
@@ -3080,7 +3055,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         <div className="flex items-center gap-2">
                           <a
                             href={`https://wa.me/919845012345?text=${encodeURIComponent(
-                              `Hello ${band.bandName}, I am reaching out through your Artistocean Band Profile regarding a concert booking.`
+                              `Hello ${band.bandName}, I am reaching out through your Artistocean Music Band Page regarding a concert booking.`
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -3206,7 +3181,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                 onClick={handleApplyAiBio}
                 className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-cyan-500/20 active:scale-95 cursor-pointer"
               >
-                Apply to Band Profile
+                Apply to Music Band Page
               </button>
             </div>
           </div>

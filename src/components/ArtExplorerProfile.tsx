@@ -13,7 +13,7 @@ import verifiedJpg from '../assets/seals/verified.jpg';
 import basicSealGenericJpg from '../assets/seals/basic-seal.jpg';
 import primeSealGenericJpg from '../assets/seals/prime-seal.jpg';
 import { getUserPersona } from '../utils/userPersona';
-import { MySocialTab, SocialIconsStrip } from './MySocialTab';
+import { MySocialTab, SocialIconsStrip, PlatformBrandIcon, getPlatformConfig } from './MySocialTab';
 import { DigitalVisitingCardTool } from './DigitalVisitingCardTool';
 import { getArtistOceanId } from '../utils/artistOceanId';
 import { MusicAlbumShowcase } from './MusicAlbumShowcase';
@@ -148,6 +148,8 @@ import {
   Cpu,
   Drama,
   Hammer,
+  AlertTriangle,
+  ShieldAlert,
 } from 'lucide-react';
 
 const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
@@ -200,6 +202,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     upgradeToPrime,
     downgradeToBasic,
     updateCreatorProfile,
+    deleteBand,
+    deleteUserProfile,
+    verifications,
     activeProfileTab,
     setActiveProfileTab,
   } = useApp();
@@ -208,6 +213,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
   // Direct Phone & WhatsApp Prime Gate state
   const [explorerPrimeModalOpen, setExplorerPrimeModalOpen] = useState(false);
+  const [deleteBandModalOpen, setDeleteBandModalOpen] = useState(false);
+  const [deleteProfileConfirmOpen, setDeleteProfileConfirmOpen] = useState(false);
+  const [deleteProfileReason, setDeleteProfileReason] = useState('');
   const [explorerPrimeTrigger, setExplorerPrimeTrigger] = useState<'whatsapp' | 'phone'>('whatsapp');
   const [explorerCopiedPhone, setExplorerCopiedPhone] = useState(false);
 
@@ -259,7 +267,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const handleGoToMusicBand = () => {
     if (createdBand) {
       navigateToProfile(createdBand.id);
-      showToast(`🎸 Viewing ${createdBand.name} (Band Profile)`);
+      showToast(`🎸 Viewing ${createdBand.name} (Music Band Page)`);
     }
   };
 
@@ -509,7 +517,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
   const myCreations = creations.filter((cr) => cr.creatorId === creator.id);
   const myPosts = posts.filter((p) => p.creatorId === creator.id);
-  const creatorSocials = socialLinks.filter((s) => s.creatorId === creator.id);
+  const creatorSocials = socialLinks.filter((s) => s.creatorId === creator.id || s.creatorId === liveCreator.id);
 
   const [isFollowingPageOpen, setIsFollowingPageOpen] = useState<boolean>(false);
   const [showcaseCategoryFilter, setShowcaseCategoryFilter] = useState<string>('all');
@@ -659,7 +667,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     | 'profile'
     | 'biography'
     | 'awards'
-    | 'following';
+    | 'following'
+    | 'delete-profile';
   const [activeSecondaryTab, setActiveSecondaryTabState] = useState<ExplorerSecondaryTab>(() => {
     if (!currentUser) return 'public-profile';
     if (activeProfileTab) {
@@ -753,6 +762,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       setActiveSecondaryTab('circles');
     }
     if (!isArtProfessionalOrStudent && activeSecondaryTab === 'awards') {
+      setActiveSecondaryTab('details');
+    }
+    if (!canEditCard1 && activeSecondaryTab === 'delete-profile') {
       setActiveSecondaryTab('details');
     }
   }, [isOwnProfile, isExplorer, isArtProfessionalOrStudent, activeSecondaryTab, currentUser]);
@@ -879,6 +891,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     country: string;
     categories: CreativeCategory[];
     primaryCategory: CreativeCategory;
+    artStyle: string;
+    experienceYears: number;
     avatar?: string;
     professionalServices?: string;
   }>({
@@ -898,6 +912,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       ? [...liveCreator.categories]
       : [liveCreator.primaryCategory || 'Visual Art']) as CreativeCategory[],
     primaryCategory: (liveCreator.primaryCategory || 'Visual Art') as CreativeCategory,
+    artStyle: liveCreator.artStyle || '',
+    experienceYears: liveCreator.experienceYears || 1,
     avatar: liveCreator.avatar || creator.avatar || '',
     professionalServices: liveCreator.professionalServices || liveCreator.artProfessionalServices || '',
   });
@@ -921,10 +937,16 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       country: liveCreator.country || 'India',
       categories: existingCats,
       primaryCategory: (liveCreator.primaryCategory || existingCats[0] || 'Visual Art') as CreativeCategory,
+      artStyle: liveCreator.artStyle || '',
+      experienceYears: liveCreator.experienceYears || 1,
       avatar: liveCreator.avatar || creator.avatar || '',
       professionalServices: liveCreator.professionalServices || liveCreator.artProfessionalServices || '',
     });
     setIsEditingCard1(true);
+    setTimeout(() => {
+      const el = document.getElementById('unified-profile-editor');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
   };
 
   const handleSaveCard1Edits = (e: React.FormEvent) => {
@@ -949,7 +971,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       primaryCategory: finalPrimaryCategory,
     });
     setIsEditingCard1(false);
-    showToast('✨ Profile details, credentials & profile photo updated successfully!');
+    showToast('✨ All profile details, credentials & photo saved!');
   };
 
   const scrollToWorkspace = () => {
@@ -1084,6 +1106,521 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const registeredProfileType = liveCreator.profileType || creator.profileType || 'Individual';
   const persona = getUserPersona(registeredUserType);
 
+  const unifiedProfileEditorCard = (
+    <div
+      id="unified-profile-editor"
+      className="rounded-3xl border-2 bg-white p-5 sm:p-7 shadow-md animate-in fade-in duration-200 space-y-6"
+      style={{ borderColor: persona.mainColor }}
+    >
+      <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div className="flex items-center gap-3">
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-xs"
+            style={{ backgroundColor: persona.mainColor }}
+          >
+            <Edit3 className="h-4 w-4" />
+          </span>
+          <div>
+            <h3 className="font-display font-bold text-base sm:text-lg text-slate-900">
+              Edit Profile Details
+            </h3>
+            <p className="text-xs text-slate-500">
+              Update photo, identity, specialization, location, and bio in one place
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsEditingCard1(false)}
+          className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+          title="Cancel editing"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      <form onSubmit={handleSaveCard1Edits} className="space-y-6">
+        {/* A. Profile Photo */}
+        <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div
+                className="relative shrink-0 group/avatar cursor-pointer"
+                onClick={() => photoInputRef.current?.click()}
+                title="Click to choose a new photo from device"
+              >
+                <img
+                  src={editFormData.avatar || liveCreator.avatar || creator.avatar}
+                  alt="Profile preview"
+                  className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 shadow-xs"
+                  style={{ borderColor: persona.mainColor }}
+                />
+                <div className="absolute inset-0 rounded-2xl bg-slate-950/45 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[10px] font-bold">
+                  <Camera className="h-4 w-4 mb-0.5" />
+                  <span>Change</span>
+                </div>
+              </div>
+              <div>
+                <h4 className="font-bold text-sm text-slate-900">Profile Picture</h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Recommended 1:1 square photo (PNG, JPG, or WebP)
+                </p>
+                <div className="flex items-center gap-2 mt-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => photoInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-2xs transition-all hover:opacity-90 active:scale-95 cursor-pointer"
+                    style={{ backgroundColor: persona.mainColor }}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>Upload Photo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenCropOnCurrent}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs cursor-pointer active:scale-95"
+                  >
+                    <Crop className="h-3.5 w-3.5 text-slate-500" />
+                    <span>Adjust Crop & Zoom</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsCustomUrlOpen(!isCustomUrlOpen)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs cursor-pointer"
+                  >
+                    <ImageIcon className="h-3.5 w-3.5 text-slate-500" />
+                    <span>{isCustomUrlOpen ? 'Close URL Box' : 'Image URL'}</span>
+                  </button>
+                  {editFormData.avatar && editFormData.avatar !== (liveCreator.avatar || creator.avatar) && (
+                    <button
+                      type="button"
+                      onClick={() => setEditFormData({ ...editFormData, avatar: liveCreator.avatar || creator.avatar })}
+                      className="text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer"
+                    >
+                      Reset Photo
+                    </button>
+                  )}
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/jpg"
+                    onChange={handlePhotoFileChange}
+                    className="hidden"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {isCustomUrlOpen && (
+            <div className="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
+              <label className="text-xs font-bold text-slate-700 block">
+                Direct Image Link (URL)
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={customUrlInput}
+                  onChange={(e) => setCustomUrlInput(e.target.value)}
+                  className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                />
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const trimmed = customUrlInput.trim();
+                      if (!trimmed) return;
+                      setEditFormData((prev) => ({ ...prev, avatar: trimmed }));
+                      setIsCustomUrlOpen(false);
+                      setCustomUrlInput('');
+                      showToast('✅ Profile photo updated from URL!');
+                    }}
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold text-white cursor-pointer"
+                    style={{ backgroundColor: persona.mainColor }}
+                  >
+                    Apply URL
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const trimmed = customUrlInput.trim();
+                      if (!trimmed) return;
+                      setTempPhotoSrc(trimmed);
+                      setPhotoCropModalOpen(true);
+                      setIsCustomUrlOpen(false);
+                      setCustomUrlInput('');
+                    }}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
+                  >
+                    Crop This URL
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="pt-2 border-t border-slate-200/80">
+            <span className="text-[11px] font-semibold text-slate-600 block mb-1.5">
+              Or select a curated portrait preset:
+            </span>
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              {SAMPLE_AVATAR_PRESETS.map((preset, idx) => {
+                const isSelected = editFormData.avatar === preset.url;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setEditFormData({ ...editFormData, avatar: preset.url })}
+                    className={`group relative rounded-xl overflow-hidden border-2 p-0.5 text-left transition-all cursor-pointer ${
+                      isSelected ? 'scale-105 shadow-sm' : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                    style={isSelected ? { borderColor: persona.mainColor } : undefined}
+                    title={preset.label}
+                  >
+                    <img
+                      src={preset.url}
+                      alt={preset.label}
+                      className="h-10 w-full object-cover rounded-lg"
+                    />
+                    <span className="text-[9px] font-semibold text-slate-600 truncate block mt-0.5 px-0.5">
+                      {preset.label.split(' ')[0]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* B. Personal, Account & Location Fields */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">
+              Display / Moniker Name <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={editFormData.artistName}
+              onChange={(e) => setEditFormData({ ...editFormData, artistName: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">
+              Legal Full Name <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={editFormData.name}
+              onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">Gender</label>
+            <select
+              value={editFormData.gender}
+              onChange={(e) => setEditFormData({ ...editFormData, gender: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            >
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Non-Binary">Non-Binary</option>
+              <option value="Prefer not to say">Prefer not to say</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">Email Address</label>
+            <input
+              type="email"
+              value={editFormData.email}
+              onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">Mobile / WhatsApp (+91)</label>
+            <input
+              type="tel"
+              maxLength={10}
+              value={editFormData.mobileNumber}
+              onChange={(e) =>
+                setEditFormData({
+                  ...editFormData,
+                  mobileNumber: e.target.value.replace(/\D/g, ''),
+                })
+              }
+              placeholder="9980154321"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">User Role</label>
+            <select
+              value={editFormData.userType}
+              onChange={(e) => setEditFormData({ ...editFormData, userType: e.target.value as UserType })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            >
+              <option value="Art Explorer">Art Explorer</option>
+              <option value="Professional Artist">Professional Artist</option>
+              <option value="Art Student">Art Student</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">Profile Entity Type</label>
+            <select
+              value={editFormData.profileType}
+              onChange={(e) => setEditFormData({ ...editFormData, profileType: e.target.value as ProfileType })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            >
+              <option value="Individual">Individual</option>
+              <option value="Music Band / Ensemble">Music Band / Ensemble</option>
+              <option value="Collective / Troupe">Collective / Troupe</option>
+              <option value="Art School">Art School</option>
+              <option value="Organization">Organization</option>
+              <option value="Institution">Institution</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">Creative Style / Genre</label>
+            <input
+              type="text"
+              value={editFormData.artStyle}
+              onChange={(e) => setEditFormData({ ...editFormData, artStyle: e.target.value })}
+              placeholder="e.g. Contemporary & Heritage Folk"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+          </div>
+
+          {editFormData.userType === 'Professional Artist' && (
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Years of Practice</label>
+              <input
+                type="number"
+                min={0}
+                max={80}
+                value={editFormData.experienceYears}
+                onChange={(e) =>
+                  setEditFormData({
+                    ...editFormData,
+                    experienceYears: Math.max(0, Number(e.target.value) || 0),
+                  })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">City / Locality</label>
+            <input
+              type="text"
+              value={editFormData.locality}
+              onChange={(e) => setEditFormData({ ...editFormData, locality: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">District</label>
+            <input
+              type="text"
+              value={editFormData.district}
+              onChange={(e) => setEditFormData({ ...editFormData, district: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">State</label>
+            <input
+              type="text"
+              value={editFormData.state}
+              onChange={(e) => setEditFormData({ ...editFormData, state: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">Country</label>
+            <input
+              type="text"
+              value={editFormData.country}
+              onChange={(e) => setEditFormData({ ...editFormData, country: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+          </div>
+        </div>
+
+        {/* C. Bio Statement */}
+        <div>
+          <label className="font-bold text-slate-700 block mb-1 text-xs">
+            {editFormData.userType === 'Art Explorer'
+              ? 'About & Creative Journey Statement'
+              : 'Short Bio / Artist Statement'}
+          </label>
+          <textarea
+            rows={3}
+            value={editFormData.bio}
+            onChange={(e) => setEditFormData({ ...editFormData, bio: e.target.value })}
+            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-none"
+          />
+        </div>
+
+        {/* D. Art Professional Services */}
+        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <label className="font-bold text-slate-800">
+              Art Professional Services (Commissions, workshops, performances)
+            </label>
+            <span className="font-mono text-slate-500 text-[11px]">
+              {(editFormData.professionalServices || '').length} / 150 chars
+            </span>
+          </div>
+          <textarea
+            rows={2}
+            maxLength={150}
+            value={editFormData.professionalServices || ''}
+            onChange={(e) =>
+              setEditFormData({
+                ...editFormData,
+                professionalServices: e.target.value.slice(0, 150),
+              })
+            }
+            placeholder="e.g. Custom Mural Commissions · Masterclasses · Indie Scoring"
+            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-none"
+          />
+        </div>
+
+        {/* E. Art Disciplines */}
+        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
+          <div className="flex items-center justify-between text-xs flex-wrap gap-2">
+            <label className="font-bold text-slate-800">
+              Art Disciplines {editFormData.userType === 'Art Explorer' ? `(${editFormData.categories?.length || 1} Selected)` : '(Single Core Discipline)'}
+            </label>
+            <span className="text-[11px] text-slate-500">
+              {editFormData.userType === 'Art Explorer'
+                ? 'Each discipline assigns 3 regional circles'
+                : 'Bound to verified artist credentials'}
+            </span>
+          </div>
+
+          {editFormData.userType === 'Art Explorer' ? (
+            <>
+              <div className="flex flex-wrap gap-1.5">
+                {(editFormData.categories || ['Visual Art']).map((cat) => (
+                  <span
+                    key={cat}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold border bg-white text-slate-800 shadow-2xs"
+                  >
+                    <span>{cat}</span>
+                    {(editFormData.categories || []).length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updated = (editFormData.categories || []).filter((c) => c !== cat);
+                          setEditFormData({
+                            ...editFormData,
+                            categories: updated,
+                            primaryCategory: updated[0] || 'Visual Art',
+                          });
+                        }}
+                        className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                        title={`Remove ${cat}`}
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+
+              <div className="pt-2 border-t border-slate-200">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                  + Click to Add More Disciplines:
+                </span>
+                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                  {ALL_CULTURAL_DISCIPLINES.map((discipline) => {
+                    const isSelected = (editFormData.categories || []).includes(discipline);
+                    return (
+                      <button
+                        key={discipline}
+                        type="button"
+                        disabled={isSelected}
+                        onClick={() => {
+                          const current = editFormData.categories || [];
+                          if (!current.includes(discipline)) {
+                            setEditFormData({
+                              ...editFormData,
+                              categories: [...current, discipline],
+                            });
+                          }
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+                          isSelected
+                            ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                            : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 cursor-pointer'
+                        }`}
+                      >
+                        {isSelected ? `✓ ${discipline}` : `+ ${discipline}`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-600 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Lock className="h-4 w-4 text-slate-400 shrink-0" />
+                <div>
+                  <span className="font-bold text-slate-800 block">
+                    {creator.primaryCategory || 'Visual Art'}
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Multi-discipline selection is exclusively available for Art Explorers.
+                  </span>
+                </div>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
+                Single Discipline
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Single Unified Save / Cancel Bar */}
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            onClick={() => setIsEditingCard1(false)}
+            className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="px-5 py-2 rounded-xl text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer hover:opacity-95 active:scale-95"
+            style={{ backgroundColor: persona.mainColor }}
+          >
+            <Save className="h-4 w-4" />
+            <span>Save Profile Changes</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+
   return (
     <div
       className={
@@ -1091,7 +1628,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           ? 'min-h-screen w-full text-slate-900 p-0 transition-colors'
           : 'min-h-screen text-slate-900 pb-28 transition-colors'
       }
-      style={{ backgroundColor: persona.pageBg }}
+      style={{ backgroundColor: activeSecondaryTab === 'public-profile' ? '#ecfeff' : persona.pageBg }}
     >
       {/* ========================================================================= */}
       {/* DESKTOP 2-COLUMN LAYOUT: LEFT SIDE PANEL (Sub-Pages) + RIGHT CONTENT AREA */}
@@ -1161,55 +1698,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   ? 'My Awards'
                   : activeSecondaryTab === 'following'
                   ? 'Following'
+                  : activeSecondaryTab === 'delete-profile'
+                  ? 'Delete My Profile'
                   : activeSecondaryTab}
               </span>
-            </div>
-          </div>
-        )}
-
-        {/* On mobile: Standard Profile Switch between My Profile & Band Profile */}
-        {activeSecondaryTab !== 'public-profile' && isArtist && (isOwnProfile || hasCreatedBand) && (
-          <div className="md:hidden mb-5">
-            <div
-              className="inline-flex items-center w-full p-1 rounded-xl bg-white border border-slate-200/90 shadow-2xs"
-              role="group"
-              aria-label="Switch between My Profile and Band Profile"
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setIsFollowingPageOpen(false);
-                  setActiveSecondaryTab('details');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-white shadow-2xs cursor-pointer active:scale-95"
-                style={{ backgroundColor: persona.mainColor }}
-                title="Currently viewing My Profile"
-              >
-                <User className="h-3.5 w-3.5 shrink-0" />
-                <span>My Profile</span>
-              </button>
-              {hasCreatedBand ? (
-                <button
-                  type="button"
-                  onClick={handleGoToMusicBand}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:text-cyan-700 hover:bg-slate-50 transition-all cursor-pointer active:scale-95"
-                  title={`Switch to ${createdBand?.name || 'Band Profile'}`}
-                >
-                  <Music className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
-                  <span>Band Profile</span>
-                </button>
-              ) : (isOwnProfile && canCreateBand) ? (
-                <button
-                  type="button"
-                  onClick={handleOpenCreateBandModal}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-cyan-700 hover:bg-slate-50 transition-all cursor-pointer active:scale-95"
-                  title="Create Music Band / Ensemble Page"
-                >
-                  <Plus className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
-                  <span>Create Band</span>
-                </button>
-              ) : null}
             </div>
           </div>
         )}
@@ -1265,51 +1757,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 </div>
               </div>
 
-              {/* Standard Profile Switch between My Profile & Band Profile: Visible on ALL sub-pages */}
-              {isArtist && (hasCreatedBand || (isOwnProfile && canCreateBand)) && (
-                <div
-                  className="inline-flex items-center w-full p-1 rounded-xl bg-slate-100 border border-slate-200/90 shadow-2xs"
-                  role="group"
-                  aria-label="Switch between My Profile and Band Profile"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsFollowingPageOpen(false);
-                      setActiveSecondaryTab('details');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-2xs cursor-pointer active:scale-95"
-                    style={{ backgroundColor: persona.mainColor }}
-                    title="Currently viewing My Profile"
-                  >
-                    <User className="h-3.5 w-3.5 shrink-0" />
-                    <span>My Profile</span>
-                  </button>
-                  {hasCreatedBand ? (
-                    <button
-                      type="button"
-                      onClick={handleGoToMusicBand}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
-                      title={`Switch to ${createdBand?.name || 'Band Profile'}`}
-                    >
-                      <Music className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
-                      <span>Band Profile</span>
-                    </button>
-                  ) : (isOwnProfile && canCreateBand) ? (
-                    <button
-                      type="button"
-                      onClick={handleOpenCreateBandModal}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
-                      title="Create Music Band / Ensemble Page"
-                    >
-                      <Plus className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
-                      <span>Create Band</span>
-                    </button>
-                  ) : null}
-                </div>
-              )}
-
               {/* Sub-Pages Directory Header */}
               <div className="flex items-center justify-between pt-1 pb-2 border-b border-slate-100">
                 <span className="font-display font-bold text-[11px] uppercase tracking-wider text-slate-500">
@@ -1327,56 +1774,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 </span>
               </div>
 
-              {/* TOP LEVEL CARD: PUBLIC PROFILE (Above "My Details") */}
-              <div className="pt-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsFollowingPageOpen(false);
-                    setActiveSecondaryTab('public-profile');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="w-full group text-left rounded-2xl p-3 sm:p-3.5 border transition-all cursor-pointer relative overflow-hidden shadow-2xs hover:shadow-md active:scale-[0.99] bg-gradient-to-r from-cyan-50/80 via-white to-indigo-50/60 hover:from-cyan-100 hover:to-indigo-100/80 border-cyan-300/80 text-slate-900 hover:border-cyan-400"
-                  title="Open complete non-editable system-generated Public Profile"
-                >
-                  {/* Decorative glowing gradient top bar */}
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-indigo-500 to-amber-400" />
-
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-xl shadow-2xs shrink-0 transition-transform group-hover:scale-110 bg-white border border-cyan-200 text-cyan-700">
-                        <Globe className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-display font-black text-xs tracking-tight truncate">
-                            Public Profile
-                          </span>
-                          <span className="relative flex h-2 w-2 shrink-0">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
-                          </span>
-                        </div>
-                        <span className="text-[10px] block leading-tight truncate text-slate-500 font-medium">
-                          Complete System View
-                        </span>
-                      </div>
-                    </div>
-
-                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider shrink-0 bg-cyan-50 text-cyan-800 border-cyan-200 shadow-2xs font-bold">
-                      Public
-                    </span>
-                  </div>
-
-                  <div className="text-[10px] flex items-center justify-between pt-2 border-t font-medium border-cyan-100/90 text-slate-600">
-                    <span className="flex items-center gap-1.5 truncate">
-                      <ShieldCheck className="h-3 w-3 text-emerald-500 shrink-0" />
-                      <span>Non-editable · All pages unified</span>
-                    </span>
-                    <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-1 text-slate-400" />
-                  </div>
-                </button>
-              </div>
 
               {/* Vertical Sub-Page Navigation Items */}
               <nav aria-label="My Profile Navigation" className="space-y-1.5">
@@ -1499,15 +1896,16 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 ].map((tab) => {
                   const isActive = activeSecondaryTab === tab.id;
                   const Icon = tab.icon;
+                  const handleSelectTab = () => {
+                    setIsFollowingPageOpen(tab.id === 'following');
+                    setActiveSecondaryTab(tab.id);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  };
                   return (
                     <button
                       key={tab.id}
                       type="button"
-                      onClick={() => {
-                        setIsFollowingPageOpen(tab.id === 'following');
-                        setActiveSecondaryTab(tab.id);
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
+                      onClick={handleSelectTab}
                       className={`group w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer select-none ${
                         isActive
                           ? 'text-white onboarding-white-text font-bold shadow-xs'
@@ -1642,6 +2040,40 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 </button>
               </div>
             </div>
+
+            {/* Last Card in Side Panel: Delete My Profile Card (Red Background) */}
+            {canEditCard1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsFollowingPageOpen(false);
+                  setActiveSecondaryTab('delete-profile');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`w-full rounded-2xl p-4 sm:p-5 text-left transition-all cursor-pointer shadow-sm border-2 group text-white onboarding-white-text ${
+                  activeSecondaryTab === 'delete-profile'
+                    ? 'bg-red-700 border-red-900 ring-2 ring-red-400/60 shadow-lg shadow-red-900/25'
+                    : 'bg-red-600 hover:bg-red-700 border-red-700 hover:shadow-md'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 border border-white/25 text-white">
+                      <Trash2 className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-display font-bold text-sm text-white leading-tight">
+                        Delete My Profile
+                      </div>
+                      <div className="text-[11px] text-red-100 mt-0.5 leading-snug">
+                        Permanently remove profile &amp; all user data
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-red-100 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                </div>
+              </button>
+            )}
           </aside>
           )}
 
@@ -1671,7 +2103,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               districtCircle={districtCircle}
               stateCircle={stateCircle}
               countryCircle={countryCircle}
-              createdBand={createdBand}
               onReturnToDetails={() => {
                 setActiveSecondaryTab('details');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1682,7 +2113,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               }}
               onNavigateToCircle={navigateToCircle}
               onNavigateToProfile={navigateToProfile}
-              onGoToMusicBand={handleGoToMusicBand}
               showToast={showToast}
             />
           )}
@@ -1691,788 +2121,564 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           {/* TAB 0: MY DETAILS PAGE (Standard Structured Profile Presentation)         */}
           {/* ========================================================================= */}
           {activeSecondaryTab === 'details' && (
-            <div id="my-details-page-section" className="space-y-6 animate-in fade-in duration-300">
-              {/* 1. EXECUTIVE IDENTITY HERO BANNER */}
-              <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-sm">
-                {/* Backdrop with ambient canvas wave and subtle persona gradient */}
-                <div className="relative h-32 sm:h-36 md:h-40 w-full overflow-hidden bg-slate-100">
-                  <div
-                    className="absolute inset-0"
-                    style={{
-                      background: `linear-gradient(135deg, ${persona.badgeBg} 0%, #ffffff 50%, ${persona.lightBg} 100%)`,
-                    }}
-                  />
-                  <div className="absolute inset-0 opacity-25 mix-blend-multiply pointer-events-none">
-                    <OceanWavesCanvas />
-                  </div>
-                  <div
-                    className="absolute top-0 right-0 w-80 h-80 rounded-full blur-3xl pointer-events-none"
-                    style={{ backgroundColor: persona.glow }}
-                  />
+            <div id="my-details-page-section" className="space-y-4 animate-in fade-in duration-300">
 
-                  {/* Header Top-Right Action Controls */}
-                  <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-10 flex items-center gap-2">
-                    {canEditCard1 && (
+
+              {/* 1. EXECUTIVE IDENTITY HERO BANNER (Structured strictly per reference design) */}
+              <div className="relative overflow-hidden rounded-[26px] border border-slate-200/80 bg-white shadow-xs p-5 sm:p-6">
+                {/* Main 3-Column Layout: Left (Avatar + AO ID), Center (Name + 6 Cards + Location), Right (Edit/Share + Public Profile + Band Card) */}
+                <div className="flex flex-col lg:flex-row items-center lg:items-start gap-5 lg:gap-7">
+                  
+                  {/* Left Column: Square Framed Profile Image & Full-Width AO ID Bar */}
+                  <div className="w-[215px] sm:w-[225px] shrink-0 flex flex-col items-center">
+                    <div className="relative w-full aspect-square rounded-[20px] p-[3px] bg-gradient-to-b from-[#6B1D4F] via-[#B51956] to-[#D91B4C] shadow-xs group/avatar">
+                      <div className="w-full h-full rounded-[17px] bg-white p-[3px] overflow-hidden relative">
+                        <img
+                          src={liveCreator.avatar || creator.avatar}
+                          alt={liveCreator.name || creator.name}
+                          className="w-full h-full rounded-[14px] object-cover aspect-square bg-slate-100"
+                        />
+                        {canEditCard1 && (
+                          <button
+                            type="button"
+                            onClick={handleStartEditCard1}
+                            className="absolute inset-0 rounded-[14px] bg-slate-950/45 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-xs font-bold cursor-pointer z-20"
+                            title="Update profile picture"
+                          >
+                            <Camera className="h-5 w-5 mb-1" />
+                            <span>Change Photo</span>
+                          </button>
+                        )}
+
+                        {/* Seal Emblem badge inside bottom-right of avatar as per reference */}
+                        <div
+                          className="absolute bottom-1 right-1 drop-shadow-md cursor-pointer transition-transform hover:scale-105 active:scale-95 z-10"
+                          onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                          title={isPrime ? `${registeredUserType} Prime Seal Active` : `${registeredUserType} Basic Seal Active`}
+                        >
+                          <img
+                            src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                            alt=""
+                            className="h-14 w-14 object-contain rounded-full bg-white p-0.5 shadow-md select-none"
+                          />
+                          {isPrime && (
+                            <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[9px] font-black shadow-xs ring-1 ring-white">
+                              ★
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* AO ID Box directly underneath Avatar matching exact width */}
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        if (navigator.clipboard) {
+                          navigator.clipboard.writeText(artistOceanId);
+                          showToast(`📋 Copied Artist Ocean ID: ${artistOceanId}`);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          if (navigator.clipboard) {
+                            navigator.clipboard.writeText(artistOceanId);
+                            showToast(`📋 Copied Artist Ocean ID: ${artistOceanId}`);
+                          }
+                        }
+                      }}
+                      className="mt-2.5 w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#0B1727] hover:bg-[#122238] text-white shadow-xs select-none cursor-pointer transition-all active:scale-98 group/aoid"
+                      title="Unique 8-Character Artist Ocean ID (Click to copy)"
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Check className="h-3.5 w-3.5 text-[#38BDF8] shrink-0 stroke-[2.5]" />
+                        <span className="text-[11px] font-bold text-[#CBD5E1] tracking-wide truncate">
+                          AO ID: {artistOceanId}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[10px] font-medium text-[#94A3B8]">
+                          Verified
+                        </span>
+                        <Copy className="h-3.5 w-3.5 text-[#38BDF8] group-hover/aoid:text-white transition-colors shrink-0" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Center Column: Name, 6 Compact Cards, Location & Member Since */}
+                  <div className="w-full lg:w-[320px] xl:w-[340px] shrink-0 flex flex-col">
+                    <h1 className="text-2xl sm:text-[28px] font-extrabold text-[#007498] tracking-tight leading-none mb-2.5 text-center lg:text-left">
+                      {creator.artistName || creator.name}
+                    </h1>
+
+                    {/* Grid of 6 Cards sized and styled strictly per reference image */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {/* Card 1: Art Discipline */}
+                      <div className="h-[46px] px-3 py-1.5 rounded-xl bg-[#007498] text-white flex flex-col items-center justify-center text-center">
+                        <span className="text-[9px] font-medium uppercase tracking-wider text-cyan-100/90 leading-none">
+                          ART DISCIPLINE
+                        </span>
+                        <span className="text-sm sm:text-[15px] font-bold text-white leading-tight mt-0.5 truncate max-w-full">
+                          {liveCreator.primaryCategory || creator.primaryCategory || 'Music'}
+                        </span>
+                      </div>
+
+                      {/* Card 2: User Type (e.g. Professional Artist) */}
+                      <div className="h-[46px] px-3 py-1.5 rounded-xl bg-[#F5D3AE] text-[#9A4B17] flex items-center justify-center text-center">
+                        <span className="text-xs sm:text-[13px] font-semibold text-[#9A4B17] leading-tight truncate max-w-full">
+                          {registeredUserType}
+                        </span>
+                      </div>
+
+                      {/* Card 3: Audience / Followers */}
+                      <div className="h-[62px] px-3 py-2 rounded-xl bg-[#DAE5ED] text-slate-900 flex flex-col items-center justify-center text-center">
+                        <span className="text-base sm:text-[17px] font-bold text-slate-900 leading-tight tabular-nums">
+                          {followersCount.toLocaleString()}
+                        </span>
+                        <span className="text-[11px] text-slate-500 font-normal mt-0.5 leading-tight">
+                          Audience / Followers
+                        </span>
+                      </div>
+
+                      {/* Card 4: Regional Circles */}
                       <button
                         type="button"
                         onClick={() => {
-                          if (isEditingCard1) {
-                            setIsEditingCard1(false);
-                          } else {
-                            handleStartEditCard1();
-                          }
+                          setActiveSecondaryTab('circles');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer select-none active:scale-95 ${
-                          isEditingCard1
-                            ? 'bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100'
-                            : 'bg-white/95 hover:bg-white text-slate-900 border border-slate-200/90 hover:border-slate-300'
-                        }`}
-                        title={isEditingCard1 ? 'Close profile editor' : 'Edit profile information & photo'}
+                        className="h-[62px] px-3 py-2 rounded-xl bg-[#DCDCDC] hover:bg-[#D0D0D0] text-slate-900 transition-colors cursor-pointer flex flex-col items-center justify-center text-center group"
                       >
-                        {isEditingCard1 ? (
-                          <>
-                            <X className="h-3.5 w-3.5" />
-                            <span>Close Editor</span>
-                          </>
-                        ) : (
-                          <>
-                            <Edit3 className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
-                            <span>Edit Profile</span>
-                          </>
-                        )}
+                        <span className="text-base sm:text-[17px] font-bold text-slate-900 leading-tight tabular-nums group-hover:underline">
+                          {explorerCircles.length}
+                        </span>
+                        <span className="text-[11px] text-slate-500 font-normal mt-0.5 leading-tight">
+                          Regional Circles
+                        </span>
                       </button>
-                    )}
 
-                    <button
-                      type="button"
-                      onClick={copyProfileLink}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/95 hover:bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 shadow-xs transition-all cursor-pointer select-none active:scale-95"
-                      title="Share profile link"
-                    >
-                      <Share2 className="h-3.5 w-3.5 text-slate-500" />
-                      <span className="hidden sm:inline">Share</span>
-                    </button>
+                      {/* Card 5: Following Artists */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsFollowingPageOpen(true);
+                          setActiveSecondaryTab('following');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="h-[62px] px-3 py-2 rounded-xl bg-[#DCDCDC] hover:bg-[#D0D0D0] text-slate-900 transition-colors cursor-pointer flex flex-col items-center justify-center text-center group"
+                      >
+                        <span className="text-base sm:text-[17px] font-bold text-slate-900 leading-tight tabular-nums group-hover:underline">
+                          {followingCount.toLocaleString()}
+                        </span>
+                        <span className="text-[11px] text-slate-500 font-normal mt-0.5 leading-tight">
+                          Following Artists
+                        </span>
+                      </button>
 
-                    {!isOwnProfile && (
-                      <>
-                        {isArtProfessionalOrStudent && (
-                          <button
-                            type="button"
-                            onClick={() => toggleFollow(creator.id)}
-                            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer ${
-                              isFollowing(creator.id)
-                                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
-                                : 'text-white hover:opacity-95'
-                            }`}
-                            style={!isFollowing(creator.id) ? { backgroundColor: persona.mainColor } : undefined}
-                          >
-                            <UserPlus className="h-3.5 w-3.5" />
-                            <span>{isFollowing(creator.id) ? 'Following' : 'Follow'}</span>
-                          </button>
-                        )}
-                      </>
-                    )}
+                      {/* Card 6: Membership Tier */}
+                      <div className="h-[62px] px-3 py-2 rounded-xl bg-[#DAE5ED] text-slate-900 flex flex-col items-center justify-center text-center">
+                        <span className="text-sm sm:text-[15px] font-bold text-slate-900 leading-tight truncate max-w-full">
+                          {isPrime ? 'Prime Plan' : 'Basic Plan'}
+                        </span>
+                        <span className="text-[11px] text-slate-500 font-normal mt-0.5 leading-tight">
+                          Membership Tier
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Location & Member Since stacked centered below the 6 cards */}
+                    <div className="pt-2.5 flex flex-col items-center justify-center gap-1 text-xs text-slate-500">
+                      <div className="flex items-center justify-center gap-1.5 text-slate-500">
+                        <MapPin className="h-3.5 w-3.5 text-[#D97706] shrink-0" />
+                        <span>
+                          {[creator.locality, creator.district, creator.state].filter(Boolean).join(', ') || 'Bengaluru Urban, Karnataka'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-center gap-1.5 text-slate-500">
+                        <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        <span>Member since {creator.joinedAt || '2026-11-14'}</span>
+                      </div>
+                    </div>
                   </div>
-                </div>
 
-                {/* Profile Identity Body */}
-                <div className="relative px-5 sm:px-7 pb-6 pt-0">
-                  {/* Top Row: Overlapping Avatar (Left) + Profile Switch & AO ID (Right, inside white body) */}
-                  <div className="flex flex-col sm:flex-row items-center sm:items-end justify-between gap-4 -mt-12 sm:-mt-14 mb-4">
-                    {/* Avatar with Badges & Edit Hover */}
-                    <div className="relative shrink-0 group/avatar">
-                      <img
-                        src={liveCreator.avatar || creator.avatar}
-                        alt={liveCreator.name || creator.name}
-                        className="h-24 w-24 sm:h-28 sm:w-28 md:h-32 md:w-32 rounded-3xl object-cover ring-4 ring-white shadow-md border border-slate-200/90 bg-white"
-                      />
+                  {/* Right Column: Top Action Buttons (Edit Profile / Share), Public Profile Card, Music Band Card */}
+                  <div className="w-full flex-1 min-w-0 flex flex-col space-y-3">
+                    {/* Edit Profile & Share Buttons aligned right */}
+                    <div className="flex items-center justify-end gap-2.5">
                       {canEditCard1 && (
                         <button
                           type="button"
                           onClick={() => {
-                            handleStartEditCard1();
-                            const el = document.getElementById('details-inline-editor');
-                            if (el) el.scrollIntoView({ behavior: 'smooth' });
+                            if (isEditingCard1) {
+                              setIsEditingCard1(false);
+                            } else {
+                              handleStartEditCard1();
+                            }
                           }}
-                          className="absolute inset-0 rounded-3xl bg-slate-950/40 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[11px] font-bold cursor-pointer"
-                          title="Update profile picture"
+                          className={`px-5 py-1.5 rounded-xl text-xs sm:text-[13px] font-semibold transition-all cursor-pointer select-none active:scale-95 ${
+                            isEditingCard1
+                              ? 'bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100'
+                              : 'bg-white hover:bg-slate-50 text-slate-900 border border-slate-200'
+                          }`}
+                          title={isEditingCard1 ? 'Close profile editor' : 'Edit profile information & photo'}
                         >
-                          <Camera className="h-5 w-5 mb-0.5" />
-                          <span>Change</span>
+                          {isEditingCard1 ? 'Close Editor' : 'Edit Profile'}
                         </button>
                       )}
 
-                      {/* Seal Emblem badge on avatar */}
-                      <div
-                        className="absolute -bottom-2 -right-2 drop-shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-10"
-                        onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                        title={
-                          isPrime
-                            ? `${registeredUserType} Prime Seal Active · Click to inspect official credential`
-                            : `${registeredUserType} Basic Seal Active · Click to inspect official credential`
-                        }
-                      >
-                        <img
-                          src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
-                          alt={isPrime ? `${registeredUserType} Prime Seal` : `${registeredUserType} Basic Seal`}
-                          className="h-10 w-10 sm:h-11 sm:w-11 object-contain rounded-full bg-white ring-2 ring-white drop-shadow-sm select-none"
-                        />
-                        {isPrime && (
-                          <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[9px] font-black shadow-xs ring-1 ring-white">
-                            ★
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Top-Right Inside White Card: Profile Switch + Permanent AO ID (Artists) */}
-                    {isArtist && (hasCreatedBand || (isOwnProfile && canCreateBand)) && (
-                      <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 sm:pt-14">
-                        <div
-                          className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/90 shadow-2xs"
-                          role="group"
-                          aria-label="Switch between My Profile and Band Profile"
-                        >
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-2xs cursor-default"
-                            style={{ backgroundColor: persona.mainColor }}
-                            title="Currently viewing My Profile"
-                          >
-                            <User className="h-3.5 w-3.5 shrink-0" />
-                            <span>My Profile</span>
-                          </button>
-                          {hasCreatedBand ? (
-                            <button
-                              type="button"
-                              onClick={handleGoToMusicBand}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
-                              title={`Switch to ${createdBand?.name || 'Band Profile'}`}
-                            >
-                              <Music className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
-                              <span>Band Profile</span>
-                            </button>
-                          ) : (isOwnProfile && canCreateBand) ? (
-                            <button
-                              type="button"
-                              onClick={handleOpenCreateBandModal}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-cyan-700 hover:bg-white transition-all cursor-pointer active:scale-95"
-                              title="Create Music Band / Ensemble Page"
-                            >
-                              <Plus className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
-                              <span>Create Band</span>
-                            </button>
-                          ) : null}
-                        </div>
-
-                        <div
-                          onClick={() => {
-                            if (navigator.clipboard) {
-                              navigator.clipboard.writeText(artistOceanId);
-                              showToast(`📋 Copied Artist Ocean ID: ${artistOceanId}`);
-                            }
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white shadow-2xs border border-slate-700 select-none cursor-pointer transition-all hover:scale-105 active:scale-95"
-                          title="Unique 8-Character Artist Ocean ID (Click to copy)"
-                        >
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
-                            AO ID:
-                          </span>
-                          <span className="font-mono font-black text-xs text-[#00E5C8]">
-                            {artistOceanId}
-                          </span>
-                          <Copy className="h-3 w-3 text-slate-400 hover:text-white" />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Main Identity Info (Left) + Fast Contact & Socials (Right) */}
-                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-4">
-                    {/* Name, Primary Role, Legal Name & Location */}
-                    <div className="space-y-1.5 min-w-0 flex-1 text-center sm:text-left">
-                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                        <h1
-                          className="fredericka-the-great-regular hero-banner-title hero-banner-font font-fredericka text-2xl sm:text-3xl md:text-4xl text-cyan-700 tracking-wide leading-tight"
-                          style={{
-                            fontFamily: '"Fredericka the Great", cursive, serif',
-                            letterSpacing: '0.02em',
-                            color: '#0e7490',
-                          }}
-                        >
-                          {creator.artistName || creator.name}
-                        </h1>
-                        <span
-                          className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold border shadow-2xs shrink-0"
-                          style={{
-                            backgroundColor: persona.badgeBg,
-                            color: persona.badgeText,
-                            borderColor: persona.badgeBorder,
-                          }}
-                        >
-                          {isStudent && <GraduationCap className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />}
-                          {isArtist && <Palette className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />}
-                          {isExplorer && <Compass className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />}
-                          <span>{registeredUserType}</span>
-                        </span>
-                      </div>
-
-                      {creator.artistName && creator.artistName !== creator.name && (
-                        <p className="text-xs text-slate-500 font-medium">
-                          Legal Name: <span className="text-slate-700 font-semibold">{creator.name}</span>
-                        </p>
-                      )}
-
-                      {/* Location, Discipline & Member Duration */}
-                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-slate-500">
-                        <span className="inline-flex items-center gap-1 text-slate-700 font-medium">
-                          <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: persona.mainColor }} />
-                          <span>{[creator.locality, creator.district, creator.state].filter(Boolean).join(', ') || 'Bengaluru, Karnataka'}</span>
-                        </span>
-                        <span aria-hidden="true" className="text-slate-300">·</span>
-                        <span className="text-slate-600 font-medium">
-                          {liveCreator.primaryCategory || creator.primaryCategory || 'Visual Art'}
-                        </span>
-                        <span aria-hidden="true" className="text-slate-300">·</span>
-                        <span className="inline-flex items-center gap-1 text-slate-500">
-                          <Calendar className="h-3 w-3 text-slate-400 shrink-0" />
-                          <span>Member since {creator.joinedAt || '2024'}</span>
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Contact Fast Buttons & Social Strip */}
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start lg:justify-end gap-2.5 shrink-0">
-                      {/* WhatsApp Contact */}
                       <button
                         type="button"
-                        onClick={handleWhatsAppClick}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer ${
-                          canDirectContactWhatsApp
-                            ? 'border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
-                            : 'border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
-                        }`}
-                        title={
-                          canDirectContactWhatsApp
-                            ? `WhatsApp: +91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)}`
-                            : 'WhatsApp Contact (Prime feature)'
-                        }
+                        onClick={copyProfileLink}
+                        className="px-5 py-1.5 rounded-xl text-xs sm:text-[13px] font-semibold bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 transition-all cursor-pointer select-none active:scale-95"
+                        title="Share profile link"
                       >
-                        <WhatsAppIcon className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                        <span>WhatsApp</span>
+                        Share
                       </button>
-
-                      {/* Phone Contact */}
-                      <button
-                        type="button"
-                        onClick={handlePhoneClick}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-all active:scale-95 cursor-pointer"
-                        title={
-                          canViewFullPhone
-                            ? `Phone: +91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)} (Click to copy)`
-                            : 'Direct phone calls (Prime feature)'
-                        }
-                      >
-                        <Phone className="h-3.5 w-3.5 text-slate-500" />
-                        <span>
-                          {canViewFullPhone
-                            ? `+91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)}`
-                            : '+91 ••••• •••' + explorerMobile.slice(-2)}
-                        </span>
-                        {explorerCopiedPhone && <Check className="h-3 w-3 text-emerald-600" />}
-                      </button>
-
-                      {/* Social Strip */}
-                      {creatorSocials.length > 0 && (
-                        <div className="flex items-center gap-1 pl-0.5">
-                          <SocialIconsStrip
-                            creatorSocials={creatorSocials}
-                            onNavigateToSocialTab={() => {
-                              setActiveSecondaryTab('social');
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
-                            }}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* High-Level Profile Metrics Strip */}
-                  <div className="pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                    <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
-                      <div className="font-mono font-bold text-base sm:text-lg text-slate-900 tabular-nums">
-                        {followersCount.toLocaleString()}
-                      </div>
-                      <div className="text-[11px] font-semibold text-slate-500">Audience / Followers</div>
                     </div>
 
+                    {/* Public Profile Card */}
                     <button
                       type="button"
                       onClick={() => {
-                        setIsFollowingPageOpen(true);
-                        setActiveSecondaryTab('following');
+                        setIsFollowingPageOpen(false);
+                        setActiveSecondaryTab('public-profile');
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      className="p-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-100 hover:border-slate-200 transition-all cursor-pointer group text-center"
-                      title="View all followed artists"
+                      className="w-full group text-left rounded-2xl p-3.5 border border-[#BCE8F4] bg-[#F2FCFF] hover:bg-[#E6F8FD] text-slate-900 transition-all cursor-pointer"
+                      title="Open complete non-editable system-generated Public Profile"
                     >
-                      <div className="font-mono font-bold text-base sm:text-lg text-slate-900 group-hover:underline tabular-nums">
-                        {followingCount.toLocaleString()}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#007498] shrink-0 shadow-2xs">
+                            <Globe className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="font-display font-bold text-xs sm:text-[13px] text-slate-900 block leading-tight truncate">
+                              Public Profile
+                            </span>
+                            <span className="text-[10px] sm:text-[11px] block leading-tight truncate text-slate-500 mt-0.5">
+                              Complete System View
+                            </span>
+                          </div>
+                        </div>
+                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shrink-0 bg-[#D8F3FA] text-[#007498]">
+                          PUBLIC
+                        </span>
                       </div>
-                      <div className="text-[11px] font-semibold text-slate-500 flex items-center justify-center gap-0.5">
-                        <span>Following Artists</span>
-                        <ChevronRight className="h-3 w-3 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                      <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+                        <span className="flex items-center gap-1.5 truncate">
+                          <Check className="h-3 w-3 text-emerald-600 shrink-0" />
+                          <span>Non-editable · All pages unified</span>
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 text-[#007498]" />
                       </div>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveSecondaryTab('circles');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="p-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-100 hover:border-slate-200 transition-all cursor-pointer group text-center"
-                      title="View regional circles"
-                    >
-                      <div className="font-mono font-bold text-base sm:text-lg text-slate-900 group-hover:underline tabular-nums">
-                        {explorerCircles.length}
-                      </div>
-                      <div className="text-[11px] font-semibold text-slate-500 flex items-center justify-center gap-0.5">
-                        <span>Regional Circles</span>
-                        <ChevronRight className="h-3 w-3 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-                      </div>
-                    </button>
-
-                    <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
-                      <div className="font-bold text-xs sm:text-sm text-slate-900 truncate">
-                        {isPrime ? 'Prime Active' : 'Basic Plan'}
-                      </div>
-                      <div className="text-[11px] font-semibold text-slate-500">Membership Tier</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 2. IN-PAGE PROFILE EDITOR (Revealed when user clicks 'Edit Profile') */}
-              {isEditingCard1 && (
-                <div
-                  id="details-inline-editor"
-                  className="rounded-3xl border-2 bg-white p-5 sm:p-7 shadow-md animate-in fade-in duration-200 space-y-6"
-                  style={{ borderColor: persona.mainColor }}
-                >
-                  <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
-                        style={{ backgroundColor: persona.mainColor }}
-                      >
-                        <Edit3 className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <h3 className="font-display font-bold text-base sm:text-lg text-slate-900">
-                          Edit Profile Details
-                        </h3>
-                        <p className="text-xs text-slate-500">
-                          Update your public persona, contact information, disciplines, and profile photo
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingCard1(false)}
-                      className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                      title="Cancel editing"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleSaveCard1Edits} className="space-y-6">
-                    {/* A. Profile Photo Editor Section */}
-                    <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                        <div className="flex items-center gap-3.5">
-                          <img
-                            src={editFormData.avatar || liveCreator.avatar || creator.avatar}
-                            alt="Profile preview"
-                            className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 shadow-xs"
-                            style={{ borderColor: persona.mainColor }}
-                          />
-                          <div>
-                            <h4 className="font-bold text-sm text-slate-900">Profile Picture</h4>
-                            <p className="text-xs text-slate-500 mt-0.5">
-                              Recommended 1:1 square photo (PNG, JPG, or WebP)
-                            </p>
-                            <div className="flex items-center gap-2 mt-2 flex-wrap">
-                              <button
-                                type="button"
-                                onClick={() => photoInputRef.current?.click()}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-2xs transition-all hover:opacity-90 active:scale-95 cursor-pointer"
-                                style={{ backgroundColor: persona.mainColor }}
-                              >
-                                <Upload className="h-3.5 w-3.5" />
-                                <span>Upload Photo</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={handleOpenCropOnCurrent}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs cursor-pointer active:scale-95"
-                              >
-                                <Crop className="h-3.5 w-3.5 text-slate-500" />
-                                <span>Adjust Crop & Zoom</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setIsCustomUrlOpen(!isCustomUrlOpen)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs cursor-pointer"
-                              >
-                                <ImageIcon className="h-3.5 w-3.5 text-slate-500" />
-                                <span>{isCustomUrlOpen ? 'Close URL Box' : 'Image URL'}</span>
-                              </button>
-                              <input
-                                ref={photoInputRef}
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp,image/jpg"
-                                onChange={handlePhotoFileChange}
-                                className="hidden"
+                    {/* Music Band Card */}
+                    {isArtist && hasCreatedBand && createdBand && (
+                      <div className="relative group/band">
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={handleGoToMusicBand}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') handleGoToMusicBand();
+                          }}
+                          className="w-full group text-left rounded-2xl p-3.5 border border-slate-800 bg-[#0B1727] hover:bg-[#112238] text-white transition-all cursor-pointer"
+                          title={`Open Music Band Page for ${createdBand.name || 'Ensemble'}`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={createdBand.bandDetails?.bandLogo || createdBand.avatar || liveCreator.avatar}
+                                alt={createdBand.name}
+                                className="h-9 w-9 rounded-lg object-cover shrink-0 bg-slate-800 aspect-square"
                               />
+                              <div className="min-w-0">
+                                <p className="font-display font-bold text-xs sm:text-[13px] text-white truncate leading-tight">
+                                  {createdBand.name || 'Music Band Page'}
+                                </p>
+                                <p className="text-[10px] sm:text-[11px] font-medium text-[#38BDF8] truncate leading-tight mt-0.5">
+                                  {createdBand.bandDetails?.bandType || 'Orchestra'} · {createdBand.bandDetails?.primaryGenre || 'Rock / Alternative'}
+                                </p>
+                                <p className="text-[10px] text-slate-400 truncate leading-tight mt-0.5">
+                                  {createdBand.locality || liveCreator.locality || 'hng'}, {createdBand.state || liveCreator.state || 'Karnataka'}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#113835] text-[#34D399] shrink-0">
+                              Active
+                            </span>
+                          </div>
+                          <div className="mt-2.5 flex items-center justify-between text-[11px]">
+                            <span className="flex items-center gap-1.5 font-medium text-[#38BDF8]">
+                              <Check className="h-3 w-3 text-[#34D399] shrink-0" />
+                              <span>Official Band Pass Active</span>
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDeleteBandModalOpen(true);
+                                }}
+                                className="px-2 py-0.5 rounded-md bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-500/30 transition-colors cursor-pointer flex items-center gap-1 text-[10px] font-semibold"
+                                title="Delete Music Band / Ensemble"
+                              >
+                                <Trash2 className="h-2.5 w-2.5" />
+                                <span>Delete</span>
+                              </button>
+                              <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 text-[#38BDF8]" />
                             </div>
                           </div>
                         </div>
                       </div>
-
-                      {isCustomUrlOpen && (
-                        <div className="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
-                          <label className="text-xs font-bold text-slate-700 block">
-                            Direct Image Link (URL)
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="url"
-                              placeholder="https://..."
-                              value={customUrlInput}
-                              onChange={(e) => setCustomUrlInput(e.target.value)}
-                              className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const trimmed = customUrlInput.trim();
-                                if (!trimmed) return;
-                                setEditFormData((prev) => ({ ...prev, avatar: trimmed }));
-                                setIsCustomUrlOpen(false);
-                                setCustomUrlInput('');
-                                showToast('✅ Profile photo updated from URL!');
-                              }}
-                              className="px-3 py-1.5 rounded-lg text-xs font-bold text-white cursor-pointer"
-                              style={{ backgroundColor: persona.mainColor }}
-                            >
-                              Apply
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Presets */}
-                      <div className="pt-2 border-t border-slate-200/80">
-                        <span className="text-[11px] font-semibold text-slate-600 block mb-1.5">
-                          Or select a curated portrait preset:
-                        </span>
-                        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                          {SAMPLE_AVATAR_PRESETS.map((preset, idx) => {
-                            const isSelected = editFormData.avatar === preset.url;
-                            return (
-                              <button
-                                key={idx}
-                                type="button"
-                                onClick={() => setEditFormData({ ...editFormData, avatar: preset.url })}
-                                className={`group relative rounded-xl overflow-hidden border-2 p-0.5 text-left transition-all cursor-pointer ${
-                                  isSelected ? 'scale-105 shadow-sm' : 'border-slate-200 hover:border-slate-300'
-                                }`}
-                                style={isSelected ? { borderColor: persona.mainColor } : undefined}
-                                title={preset.label}
-                              >
-                                <img
-                                  src={preset.url}
-                                  alt={preset.label}
-                                  className="h-10 w-full object-cover rounded-lg"
-                                />
-                                <span className="text-[9px] font-semibold text-slate-600 truncate block mt-0.5 px-0.5">
-                                  {preset.label.split(' ')[0]}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* B. Form Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">
-                          Display / Moniker Name <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={editFormData.artistName}
-                          onChange={(e) => setEditFormData({ ...editFormData, artistName: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">
-                          Legal Full Name <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={editFormData.name}
-                          onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">Gender</label>
-                        <select
-                          value={editFormData.gender}
-                          onChange={(e) => setEditFormData({ ...editFormData, gender: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
-                        >
-                          <option value="Female">Female</option>
-                          <option value="Male">Male</option>
-                          <option value="Non-Binary">Non-Binary</option>
-                          <option value="Prefer not to say">Prefer not to say</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">Email Address</label>
-                        <input
-                          type="email"
-                          value={editFormData.email}
-                          onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">Mobile / WhatsApp (+91)</label>
-                        <input
-                          type="tel"
-                          maxLength={10}
-                          value={editFormData.mobileNumber}
-                          onChange={(e) =>
-                            setEditFormData({
-                              ...editFormData,
-                              mobileNumber: e.target.value.replace(/\D/g, ''),
-                            })
-                          }
-                          placeholder="9980154321"
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">Who is this profile for?</label>
-                        <select
-                          value={editFormData.profileType}
-                          onChange={(e) => setEditFormData({ ...editFormData, profileType: e.target.value as any })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
-                        >
-                          <option value="Individual">Individual</option>
-                          <option value="Music Band / Ensemble">Music Band / Ensemble</option>
-                          <option value="Collective / Troupe">Collective / Troupe</option>
-                          <option value="Art School">Art School</option>
-                          <option value="Organization">Organization</option>
-                          <option value="Institution">Institution</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">City / Locality</label>
-                        <input
-                          type="text"
-                          value={editFormData.locality}
-                          onChange={(e) => setEditFormData({ ...editFormData, locality: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">District</label>
-                        <input
-                          type="text"
-                          value={editFormData.district}
-                          onChange={(e) => setEditFormData({ ...editFormData, district: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">State</label>
-                        <input
-                          type="text"
-                          value={editFormData.state}
-                          onChange={(e) => setEditFormData({ ...editFormData, state: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">Country</label>
-                        <input
-                          type="text"
-                          value={editFormData.country}
-                          onChange={(e) => setEditFormData({ ...editFormData, country: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Bio Statement */}
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1 text-xs">
-                        Short Bio / Artist Statement
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={editFormData.bio}
-                        onChange={(e) => setEditFormData({ ...editFormData, bio: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-none"
-                      />
-                    </div>
-
-                    {/* Professional Services */}
-                    <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <label className="font-bold text-slate-800">
-                          Art Professional Services (Commissions, workshops, performances)
-                        </label>
-                        <span className="font-mono text-slate-500 text-[11px]">
-                          {(editFormData.professionalServices || '').length} / 150 chars
-                        </span>
-                      </div>
-                      <textarea
-                        rows={2}
-                        maxLength={150}
-                        value={editFormData.professionalServices || ''}
-                        onChange={(e) =>
-                          setEditFormData({
-                            ...editFormData,
-                            professionalServices: e.target.value.slice(0, 150),
-                          })
-                        }
-                        placeholder="e.g. Custom Mural Commissions · Masterclasses · Indie Scoring"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-none"
-                      />
-                    </div>
-
-                    {/* C. Discipline Management for Art Explorers */}
-                    {editFormData.userType === 'Art Explorer' && (
-                      <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
-                        <div className="flex items-center justify-between text-xs">
-                          <label className="font-bold text-slate-800">
-                            Active Art Disciplines ({editFormData.categories?.length || 1} Selected)
-                          </label>
-                          <span className="text-[11px] text-slate-500">Each discipline assigns 3 regional circles</span>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {(editFormData.categories || ['Visual Art']).map((cat) => (
-                            <span
-                              key={cat}
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold border bg-white text-slate-800 shadow-2xs"
-                            >
-                              <span>{cat}</span>
-                              {(editFormData.categories || []).length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const updated = (editFormData.categories || []).filter((c) => c !== cat);
-                                    setEditFormData({
-                                      ...editFormData,
-                                      categories: updated,
-                                      primaryCategory: updated[0] || 'Visual Art',
-                                    });
-                                  }}
-                                  className="text-slate-400 hover:text-rose-600 cursor-pointer"
-                                  title={`Remove ${cat}`}
-                                >
-                                  ✕
-                                </button>
-                              )}
-                            </span>
-                          ))}
-                        </div>
-
-                        {/* Add more disciplines */}
-                        <div className="pt-2 border-t border-slate-200">
-                          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-                            + Click to Add More Disciplines:
-                          </span>
-                          <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
-                            {ALL_CULTURAL_DISCIPLINES.map((discipline) => {
-                              const isSelected = (editFormData.categories || []).includes(discipline);
-                              return (
-                                <button
-                                  key={discipline}
-                                  type="button"
-                                  disabled={isSelected}
-                                  onClick={() => {
-                                    const current = editFormData.categories || [];
-                                    if (!current.includes(discipline)) {
-                                      setEditFormData({
-                                        ...editFormData,
-                                        categories: [...current, discipline],
-                                      });
-                                    }
-                                  }}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-                                    isSelected
-                                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                                      : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 cursor-pointer'
-                                  }`}
-                                >
-                                  {isSelected ? `✓ ${discipline}` : `+ ${discipline}`}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
                     )}
 
-                    {/* Action Bar */}
+                    {/* Create Music Band CTA if Music Professional Artist hasn't created a band yet */}
+                    {canCreateBand && !hasCreatedBand && isOwnProfile && (
+                      <button
+                        type="button"
+                        onClick={handleOpenCreateBandModal}
+                        className="w-full group text-left rounded-2xl p-4 border border-[#007498]/40 bg-[#00204A] hover:bg-[#002B5C] text-white transition-all cursor-pointer shadow-md"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shrink-0 shadow-sm">
+                              <Music className="h-5 w-5" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-display font-extrabold text-xs sm:text-sm text-white tracking-wide truncate leading-tight">
+                                Create Music Band / Ensemble
+                              </p>
+                              <p className="text-[11px] font-medium text-cyan-200 truncate leading-tight mt-1">
+                                Launch official band page &amp; pass
+                              </p>
+                            </div>
+                          </div>
+                          <ArrowRight className="h-4 w-4 shrink-0 text-cyan-300 group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Bottom Footer Strip: WhatsApp & Phone on left, Vertical Divider, Social Media Icons, and Delete icon at bottom-right corner */}
+                <div className="mt-4 pt-3.5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+                  <div className="flex flex-wrap items-center justify-start gap-2.5 sm:gap-3">
+                  {/* WhatsApp */}
+                  <button
+                    type="button"
+                    onClick={handleWhatsAppClick}
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-semibold bg-[#E7F7EE] hover:bg-[#D5F2E1] text-[#0E8A4A] transition-all active:scale-95 cursor-pointer"
+                    title={canDirectContactWhatsApp ? `WhatsApp: +91 ${explorerMobile}` : 'WhatsApp Contact'}
+                  >
+                    <span>WhatsApp</span>
+                  </button>
+
+                  {/* Phone */}
+                  <button
+                    type="button"
+                    onClick={handlePhoneClick}
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-900 transition-all active:scale-95 cursor-pointer"
+                    title="Phone number"
+                  >
+                    <span>
+                      {canViewFullPhone
+                        ? `+91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)}`
+                        : '+91 ••••• •••' + explorerMobile.slice(-2)}
+                    </span>
+                    {explorerCopiedPhone && <Check className="h-3 w-3 text-emerald-600" />}
+                  </button>
+
+                  {/* Vertical Divider */}
+                  <div className="hidden sm:block h-7 w-px bg-slate-200 mx-1.5" />
+
+                  {/* Social Media Icons Strip brought to the left side of the footer area */}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {creatorSocials.length > 0 ? (
+                      <>
+                        <SocialIconsStrip
+                          creatorSocials={creatorSocials}
+                          onNavigateToSocialTab={() => {
+                            setActiveSecondaryTab('social');
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                        />
+                        {isOwnProfile && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveSecondaryTab('social');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            className="flex h-8 w-8 items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-500 hover:border-cyan-500 hover:text-cyan-700 hover:bg-cyan-50/50 transition-all cursor-pointer"
+                            title="Add or manage social media icons in My Social tab"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {(['instagram', 'youtube', 'spotify', 'facebook', 'linkedin', 'x'] as const).map((plat) => {
+                          const cfg = getPlatformConfig(plat);
+                          return (
+                            <button
+                              key={plat}
+                              type="button"
+                              onClick={() => {
+                                setActiveSecondaryTab('social');
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              className="group flex h-8 w-8 items-center justify-center rounded-xl border shadow-2xs hover:shadow-xs transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                              style={{
+                                borderColor: cfg.brandBorder,
+                                backgroundColor: cfg.brandBg,
+                              }}
+                              title={`Connect ${cfg.name} in My Social tab`}
+                            >
+                              <PlatformBrandIcon
+                                platform={plat}
+                                className="h-4 w-4 transition-transform group-hover:scale-110"
+                                style={{ color: cfg.brandColor }}
+                              />
+                            </button>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveSecondaryTab('social');
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="ml-1 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-dashed border-slate-300 text-[11px] font-semibold text-slate-600 hover:border-cyan-500 hover:text-cyan-700 hover:bg-cyan-50/50 transition-all cursor-pointer"
+                        >
+                          <Plus className="h-3 w-3" />
+                          <span>My Social</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  </div>
+
+                  {canEditCard1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsFollowingPageOpen(false);
+                        setActiveSecondaryTab('delete-profile');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="ml-auto flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 transition-colors cursor-pointer shrink-0"
+                      title="Delete My Profile"
+                      aria-label="Delete My Profile"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+              </div>
+
+              {/* Delete Music Band Confirmation Modal */}
+              {deleteBandModalOpen && createdBand && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">
+                  <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-5 text-slate-900">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
+                          <Trash2 className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <h3 className="font-display font-bold text-base text-slate-900">
+                            Delete Music Band / Ensemble?
+                          </h3>
+                          <p className="text-xs text-slate-500 truncate max-w-[220px]">
+                            {createdBand.name}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteBandModalOpen(false)}
+                        className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                        title="Cancel and return"
+                      >
+                        <X className="h-5 w-5" />
+                      </button>
+                    </div>
+
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Are you sure you want to delete <strong className="text-slate-900">{createdBand.name}</strong>? This will permanently remove the band profile, official band pass, and associated records from your artist account. This action cannot be undone.
+                    </p>
+
                     <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                       <button
                         type="button"
-                        onClick={() => setIsEditingCard1(false)}
-                        className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                        onClick={() => setDeleteBandModalOpen(false)}
+                        className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                       >
-                        Cancel
+                        Cancel / Return
                       </button>
                       <button
-                        type="submit"
-                        className="px-5 py-2 rounded-xl text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer hover:opacity-95 active:scale-95"
-                        style={{ backgroundColor: persona.mainColor }}
+                        type="button"
+                        onClick={() => {
+                          deleteBand(createdBand.id);
+                          setDeleteBandModalOpen(false);
+                          navigateToProfile(creator.id);
+                        }}
+                        className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 shadow-sm transition-all cursor-pointer active:scale-95"
                       >
-                        <Save className="h-4 w-4" />
-                        <span>Save Profile Changes</span>
+                        Confirm Delete
                       </button>
                     </div>
-                  </form>
+                  </div>
                 </div>
               )}
 
-              {/* 3. STRUCTURED 2-COLUMN PRESENTATION CARDS */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-                {/* CARD A: PERSONAL & ACCOUNT IDENTITY */}
-                <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4">
+              {/* 2. SINGLE UNIFIED PROFILE EDITOR (Revealed when user clicks 'Edit Profile') */}
+              {isEditingCard1 && unifiedProfileEditorCard}
+
+              {/* 3. UNIFIED MASTER SECTION: MERGED 4 SECTIONS INTO 1 SECTION (Hidden while editing) */}
+              {!isEditingCard1 && (
+              <div className="rounded-[28px] border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm space-y-8">
+                <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-xs"
+                      style={{ backgroundColor: persona.mainColor }}
+                    >
+                      <ShieldCheck className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <h2 className="font-display font-bold text-lg sm:text-xl text-slate-900">
+                        Profile & Credentials Overview
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Unified record of personal information, art specialization, location, and verified membership credentials
+                      </p>
+                    </div>
+                  </div>
+                  {canEditCard1 && (
+                    <button
+                      type="button"
+                      onClick={handleStartEditCard1}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition-colors cursor-pointer shadow-2xs shrink-0 active:scale-95"
+                      title="Edit profile details"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
+                      <span>Edit Profile</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-6 divide-y divide-slate-100">
+                  
+                  {/* SUBSECTION 1: PERSONAL & ACCOUNT INFORMATION */}
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                       <div className="flex items-center gap-2.5">
                         <span
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
@@ -2489,21 +2695,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           </p>
                         </div>
                       </div>
-
-                      {canEditCard1 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            handleStartEditCard1();
-                            const el = document.getElementById('details-inline-editor');
-                            if (el) el.scrollIntoView({ behavior: 'smooth' });
-                          }}
-                          className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
-                        >
-                          <Edit3 className="h-3 w-3" style={{ color: persona.mainColor }} />
-                          <span>Edit</span>
-                        </button>
-                      )}
                     </div>
 
                     <div className="divide-y divide-slate-100 text-xs">
@@ -2556,18 +2747,16 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         </div>
                       </div>
                     </div>
+
+                    <div className="pt-2 text-[11px] text-slate-500 flex items-center justify-between">
+                      <span>Account Security: Phone & Email OTP</span>
+                      <span className="font-semibold text-emerald-700">● Active</span>
+                    </div>
                   </div>
 
-                  <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                    <span>Account Security: Phone & Email OTP</span>
-                    <span className="font-semibold text-emerald-700">● Active</span>
-                  </div>
-                </div>
-
-                {/* CARD B: ARTISTIC SPECIALIZATION & PRACTICE */}
-                <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4">
+                  {/* SUBSECTION 2: ART SPECIALIZATION & DISCIPLINES */}
+                  <div className="space-y-4 pt-6">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                       <div className="flex items-center gap-2.5">
                         <span
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
@@ -2584,18 +2773,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           </p>
                         </div>
                       </div>
-
-                      {isExplorer && (
-                        <button
-                          type="button"
-                          onClick={() => setAddDisciplineModalOpen(true)}
-                          className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
-                          title="Add new art discipline"
-                        >
-                          <Plus className="h-3 w-3" style={{ color: persona.mainColor }} />
-                          <span>Add</span>
-                        </button>
-                      )}
                     </div>
 
                     <div className="divide-y divide-slate-100 text-xs">
@@ -2629,16 +2806,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 text-xs font-semibold shadow-2xs"
                             >
                               <span>{cat}</span>
-                              {isExplorer && currentDisciplines.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveDiscipline(cat)}
-                                  className="text-slate-400 hover:text-rose-600 text-[10px] ml-0.5 cursor-pointer"
-                                  title={`Remove ${cat}`}
-                                >
-                                  ✕
-                                </button>
-                              )}
                             </span>
                           ))}
                         </div>
@@ -2678,28 +2845,26 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         </p>
                       </div>
                     </div>
+
+                    <div className="pt-2 text-[11px] text-slate-500 flex items-center justify-between">
+                      <span>Inherited by Digital Visiting Card</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveSecondaryTab('tools');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="font-bold hover:underline cursor-pointer"
+                        style={{ color: persona.mainColor }}
+                      >
+                        View Visiting Card →
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                    <span>Inherited by Digital Visiting Card</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveSecondaryTab('tools');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="font-bold hover:underline cursor-pointer"
-                      style={{ color: persona.mainColor }}
-                    >
-                      View Visiting Card →
-                    </button>
-                  </div>
-                </div>
-
-                {/* CARD C: LOCATION & CULTURAL JURISDICTION */}
-                <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4">
+                  {/* SUBSECTION 3: LOCATION & REGIONAL CIRCLES */}
+                  <div className="space-y-4 pt-6">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                       <div className="flex items-center gap-2.5">
                         <span
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
@@ -2776,28 +2941,26 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         </div>
                       </div>
                     </div>
+
+                    <div className="pt-2 text-[11px] text-slate-500 flex items-center justify-between">
+                      <span>{explorerCircles.length} Circles automatically mapped to your location</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveSecondaryTab('circles');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="font-bold hover:underline cursor-pointer"
+                        style={{ color: persona.mainColor }}
+                      >
+                        Open Circles Hub →
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                    <span>{explorerCircles.length} Circles automatically mapped to your location</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveSecondaryTab('circles');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="font-bold hover:underline cursor-pointer"
-                      style={{ color: persona.mainColor }}
-                    >
-                      Open Circles Hub →
-                    </button>
-                  </div>
-                </div>
-
-                {/* CARD D: MEMBERSHIP & OFFICIAL SEALS */}
-                <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4">
+                  {/* SUBSECTION 4: MEMBERSHIP & VERIFIED CREDENTIALS */}
+                  <div className="space-y-4 pt-6 border-t border-slate-100">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                       <div className="flex items-center gap-2.5">
                         <span
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
@@ -2828,7 +2991,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                     {/* Seal Inspection Box */}
                     <div
-                      className={`p-4 rounded-2xl border transition-all mb-3.5 flex items-center justify-between gap-4 ${
+                      className={`p-4 rounded-2xl border transition-all flex items-center justify-between gap-4 ${
                         isPrime
                           ? 'bg-gradient-to-r from-amber-50/90 via-amber-100/50 to-amber-50/90 border-amber-300 shadow-sm'
                           : 'bg-slate-50/80 border-slate-200/90'
@@ -2897,95 +3060,52 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <span>Digital Visiting Card & QR Studio Pass</span>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between">
-                    {isOwnProfile && (
-                      isPrime ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveSecondaryTab('prime');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          }}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-xs transition-all cursor-pointer"
-                        >
-                          <Crown className="h-3.5 w-3.5" />
-                          <span>View Prime Perks</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPaymentSuccess(false);
-                            setExplorerPaymentModalOpen(true);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95"
-                        >
-                          <Sparkles className="h-3.5 w-3.5" />
-                          <span>Upgrade to Prime Seal (₹499)</span>
-                        </button>
-                      )
-                    )}
+                    <div className="pt-2 flex items-center justify-between">
+                      {isOwnProfile && (
+                        isPrime ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveSecondaryTab('prime');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-xs transition-all cursor-pointer"
+                          >
+                            <Crown className="h-3.5 w-3.5" />
+                            <span>View Prime Perks</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPaymentSuccess(false);
+                              setExplorerPaymentModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95"
+                          >
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>Upgrade to Prime Seal (₹499)</span>
+                          </button>
+                        )
+                      )}
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveSecondaryTab('profile');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline cursor-pointer ml-auto"
-                    >
-                      View Full Credentials Registry →
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* 4. BIO & ARTISTIC STATEMENT SHOWCASE (Full Width Editorial Card) */}
-              <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-7 shadow-sm space-y-3.5">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
-                      style={{ backgroundColor: persona.mainColor }}
-                    >
-                      <FileText className="h-4 w-4" />
-                    </span>
-                    <div>
-                      <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
-                        About & Creative Journey Statement
-                      </h3>
-                      <p className="text-[11px] text-slate-500">
-                        Personal statement, creative philosophy, and background
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveSecondaryTab('profile');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline cursor-pointer ml-auto"
+                      >
+                        View Full Credentials Registry →
+                      </button>
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveSecondaryTab(!isExplorer ? 'biography' : 'profile');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>Full Biography</span>
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-2">
-                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed italic">
-                    "{creator.bio ||
-                      (isStudent
-                        ? 'Visual Arts apprentice and BFA scholar focusing on botanical printmaking, tempera murals, and traditional handmade bark paper techniques.'
-                        : isArtist
-                        ? 'Dedicated multi-instrumentalist and acoustic archivist blending classical sitar, tanpura, and regional Kannada folk idioms with modular soundscapes.'
-                        : 'Dedicated cultural patron, gallery collector, and acoustic enthusiast exploring contemporary Indian visual arts, acoustic folk traditions, and regional theatre craft across India.')}"
-                  </p>
                 </div>
               </div>
+              )}
             </div>
           )}
           {/* TAB 1: MY CIRCLES - MERGED ASSIGNED REGIONAL CIRCLES & AO WALL FEED */}
@@ -6369,10 +6489,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
         )}
 
           {/* TAB 7: MY CREDENTIALS & INLINE PROFILE EDITOR */}
-          {(activeSecondaryTab === 'profile' || (activeSecondaryTab === 'details' && isEditingCard1)) && (
+          {activeSecondaryTab === 'profile' && (
             <div
               id="onboarding-credentials-section"
-              className={`space-y-8 animate-in fade-in duration-300 ${activeSecondaryTab === 'details' ? 'mt-6' : ''}`}
+              className="space-y-8 animate-in fade-in duration-300"
             >
               {/* Onboarding Credentials Container (Moved from Top Card) */}
               <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs space-y-6">
@@ -6449,577 +6569,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   </div>
                 </div>
 
-                {/* IN-TAB PROFILE & CREDENTIALS EDITOR */}
-                {isEditingCard1 && (
-                  <div
-                    id="my-profile-edit-section"
-                    className="p-5 sm:p-6 rounded-2xl border-2 shadow-sm animate-in fade-in duration-200 space-y-4"
-                    style={{
-                      borderColor: persona.border,
-                      background: `linear-gradient(to bottom right, ${persona.lightBg}, #ffffff)`,
-                    }}
-                  >
-                    <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: persona.border }}>
-                      <div className="flex items-center gap-2.5">
-                        <div
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
-                          style={{ backgroundColor: persona.mainColor }}
-                        >
-                          <Edit3 className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="font-display font-extrabold text-sm sm:text-base text-slate-900">
-                              Edit Profile Details & Credentials
-                            </h3>
-                            <span
-                              className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border"
-                              style={{
-                                backgroundColor: persona.badgeBg,
-                                color: persona.badgeText,
-                                borderColor: persona.badgeBorder,
-                              }}
-                            >
-                              {registeredUserType} Direct Editor
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            Changes saved here immediately update both your profile header and verified credentials table
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setIsEditingCard1(false)}
-                        className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                        title="Close editor"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    <form onSubmit={handleSaveCard1Edits} className="space-y-4">
-                      {/* 1. Profile Picture / Avatar Editor */}
-                      <div
-                        className="p-4 sm:p-5 rounded-2xl border bg-white/95 shadow-xs space-y-3.5"
-                        style={{ borderColor: persona.cardBorder }}
-                      >
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                          <div className="flex items-center gap-3.5">
-                            {/* Live Avatar Preview with Camera Hover Overlay */}
-                            <div
-                              className="relative shrink-0 group/avatar cursor-pointer"
-                              onClick={() => photoInputRef.current?.click()}
-                              title="Click to choose a new photo from device"
-                            >
-                              <img
-                                src={editFormData.avatar || liveCreator.avatar || creator.avatar}
-                                alt="Profile avatar preview"
-                                className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 shadow-sm transition-all group-hover/avatar:opacity-85"
-                                style={{ borderColor: persona.mainColor }}
-                              />
-                              <div className="absolute inset-0 rounded-2xl bg-slate-950/50 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[10px] font-bold">
-                                <Camera className="h-4 w-4 mb-0.5" />
-                                <span>Change</span>
-                              </div>
-                              <div
-                                className="absolute -bottom-1 -right-1 p-1 rounded-full text-white shadow-xs z-10"
-                                style={{ backgroundColor: persona.mainColor }}
-                                title={`${registeredUserType} Persona Active`}
-                              >
-                                {isStudent && <GraduationCap className="h-3 w-3" />}
-                                {isArtist && <Palette className="h-3 w-3" />}
-                                {isExplorer && <Compass className="h-3 w-3" />}
-                              </div>
-                            </div>
-
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <h4 className="font-display font-bold text-sm text-slate-900">
-                                  Profile Picture (1:1 Square Ratio)
-                                </h4>
-                                <span
-                                  className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
-                                  style={{
-                                    backgroundColor: persona.badgeBg,
-                                    color: persona.badgeText,
-                                    borderColor: persona.badgeBorder,
-                                  }}
-                                >
-                                  {registeredUserType}
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-slate-500 mt-0.5">
-                                Upload a new photo, adjust 1:1 crop & zoom, enter an image URL, or choose an avatar preset.
-                              </p>
-
-                              <div className="flex items-center gap-2 mt-2 flex-wrap">
-                                {/* Upload Button */}
-                                <button
-                                  type="button"
-                                  onClick={() => photoInputRef.current?.click()}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-xs transition-all hover:opacity-90 active:scale-95 cursor-pointer"
-                                  style={{ backgroundColor: persona.mainColor }}
-                                >
-                                  <Upload className="h-3.5 w-3.5" />
-                                  <span>Upload New Photo</span>
-                                </button>
-
-                                {/* Crop / Adjust Current Photo */}
-                                <button
-                                  type="button"
-                                  onClick={handleOpenCropOnCurrent}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition-colors cursor-pointer shadow-2xs active:scale-95"
-                                  title="Reposition, zoom in/out, or rotate current photo in 1:1 cropper"
-                                >
-                                  <Crop className="h-3.5 w-3.5 text-slate-500" />
-                                  <span>Adjust Crop / Zoom</span>
-                                </button>
-
-                                {/* Enter Image URL Toggle */}
-                                <button
-                                  type="button"
-                                  onClick={() => setIsCustomUrlOpen(!isCustomUrlOpen)}
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                                    isCustomUrlOpen
-                                      ? 'bg-slate-200 border-slate-300 text-slate-900'
-                                      : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                                  }`}
-                                >
-                                  <ImageIcon className="h-3.5 w-3.5 text-slate-500" />
-                                  <span>{isCustomUrlOpen ? 'Close URL Box' : 'Image URL'}</span>
-                                </button>
-
-                                {/* Hidden input */}
-                                <input
-                                  ref={photoInputRef}
-                                  type="file"
-                                  accept="image/png,image/jpeg,image/webp,image/jpg"
-                                  onChange={handlePhotoFileChange}
-                                  className="hidden"
-                                />
-
-                                {/* Reset button */}
-                                {editFormData.avatar && editFormData.avatar !== (liveCreator.avatar || creator.avatar) && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditFormData({ ...editFormData, avatar: liveCreator.avatar || creator.avatar })}
-                                    className="text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer"
-                                  >
-                                    Reset to Original
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Direct Image URL Input Box */}
-                        {isCustomUrlOpen && (
-                          <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/90 space-y-2 animate-in fade-in duration-150">
-                            <label className="text-[11px] font-bold text-slate-700 block">
-                              Enter an online image link (JPG, PNG, WebP)
-                            </label>
-                            <div className="flex flex-col sm:flex-row gap-2">
-                              <input
-                                type="url"
-                                placeholder="https://images.unsplash.com/... or any public photo URL"
-                                value={customUrlInput}
-                                onChange={(e) => setCustomUrlInput(e.target.value)}
-                                className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
-                              />
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const trimmed = customUrlInput.trim();
-                                    if (!trimmed) return;
-                                    setEditFormData((prev) => ({ ...prev, avatar: trimmed }));
-                                    setIsCustomUrlOpen(false);
-                                    setCustomUrlInput('');
-                                    showToast('✅ Profile photo updated from URL!');
-                                  }}
-                                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-white transition-opacity hover:opacity-90 cursor-pointer shadow-2xs"
-                                  style={{ backgroundColor: persona.mainColor }}
-                                >
-                                  Apply URL
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const trimmed = customUrlInput.trim();
-                                    if (!trimmed) return;
-                                    setTempPhotoSrc(trimmed);
-                                    setPhotoCropModalOpen(true);
-                                    setIsCustomUrlOpen(false);
-                                    setCustomUrlInput('');
-                                  }}
-                                  className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer shadow-2xs"
-                                  title="Open cropper to crop and zoom this URL photo"
-                                >
-                                  Crop This URL
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Quick Presets Carousel */}
-                        <div className="pt-2.5 border-t border-slate-100">
-                          <div className="flex items-center justify-between text-xs mb-1.5">
-                            <span className="font-semibold text-slate-700 text-[11px]">Or select an artist avatar preset:</span>
-                            <span className="text-[10px] text-slate-400">Click to preview</span>
-                          </div>
-                          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                            {SAMPLE_AVATAR_PRESETS.map((preset, idx) => {
-                              const isSelected = editFormData.avatar === preset.url;
-                              return (
-                                <button
-                                  key={idx}
-                                  type="button"
-                                  onClick={() => setEditFormData({ ...editFormData, avatar: preset.url })}
-                                  className={`group relative rounded-xl overflow-hidden border-2 p-0.5 text-left transition-all cursor-pointer ${
-                                    isSelected ? 'scale-105 shadow-sm' : 'border-slate-200 hover:border-slate-300'
-                                  }`}
-                                  style={isSelected ? { borderColor: persona.mainColor } : undefined}
-                                  title={preset.label}
-                                >
-                                  <img
-                                    src={preset.url}
-                                    alt={preset.label}
-                                    className="h-12 w-full object-cover rounded-lg"
-                                  />
-                                  <span className="text-[9px] font-semibold text-slate-600 truncate block mt-0.5 px-0.5">
-                                    {preset.label.split(' ')[0]}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-1">Display / Moniker Name</label>
-                          <input
-                            type="text"
-                            value={editFormData.artistName}
-                            onChange={(e) => setEditFormData({ ...editFormData, artistName: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-slate-500"
-                            required
-                          />
-                        </div>
-
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-1">Legal Full Name</label>
-                          <input
-                            type="text"
-                            value={editFormData.name}
-                            onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-slate-500"
-                            required
-                          />
-                        </div>
-
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-1">Gender</label>
-                          <select
-                            value={editFormData.gender}
-                            onChange={(e) => setEditFormData({ ...editFormData, gender: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-slate-500"
-                          >
-                            <option value="Female">Female</option>
-                            <option value="Male">Male</option>
-                            <option value="Non-Binary">Non-Binary</option>
-                            <option value="Prefer not to say">Prefer not to say</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-1">Email ID</label>
-                          <input
-                            type="email"
-                            value={editFormData.email}
-                            onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-slate-500"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-1">Mobile / WhatsApp (+91)</label>
-                          <input
-                            type="tel"
-                            maxLength={10}
-                            value={editFormData.mobileNumber}
-                            onChange={(e) =>
-                              setEditFormData({
-                                ...editFormData,
-                                mobileNumber: e.target.value.replace(/\D/g, ''),
-                              })
-                            }
-                            placeholder="9980154321"
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-slate-500"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-1">User Role</label>
-                          <select
-                            value={editFormData.userType}
-                            onChange={(e) => setEditFormData({ ...editFormData, userType: e.target.value as any })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-slate-500"
-                          >
-                            <option value="Art Explorer">Art Explorer</option>
-                            <option value="Professional Artist">Professional Artist</option>
-                            <option value="Art Student">Art Student</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-1">Profile Entity Type</label>
-                          <select
-                            value={editFormData.profileType}
-                            onChange={(e) => setEditFormData({ ...editFormData, profileType: e.target.value as any })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-slate-500"
-                          >
-                            <option value="Individual">Individual</option>
-                            <option value="Music Band / Ensemble">Music Band / Ensemble</option>
-                            <option value="Collective / Troupe">Collective / Troupe</option>
-                            <option value="Art School">Art School</option>
-                            <option value="Organization">Organization</option>
-                            <option value="Institution">Institution</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-1">City / Locality</label>
-                          <input
-                            type="text"
-                            value={editFormData.locality}
-                            onChange={(e) => setEditFormData({ ...editFormData, locality: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-slate-500"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-1">District</label>
-                          <input
-                            type="text"
-                            value={editFormData.district}
-                            onChange={(e) => setEditFormData({ ...editFormData, district: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-slate-500"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-1">State</label>
-                          <input
-                            type="text"
-                            value={editFormData.state}
-                            onChange={(e) => setEditFormData({ ...editFormData, state: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-slate-500"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">
-                          {editFormData.userType === 'Art Explorer' ? 'Explorer Bio & Statement' : 'Artist Bio & Statement'}
-                        </label>
-                        <textarea
-                          rows={2}
-                          value={editFormData.bio}
-                          onChange={(e) => setEditFormData({ ...editFormData, bio: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-slate-500 resize-none"
-                        />
-                      </div>
-
-                      {/* Art Professional Services (Max 150 characters, inherited by Business Card) */}
-                      <div className="p-4 rounded-xl border border-slate-200 bg-white/90 shadow-2xs space-y-2">
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <div className="flex items-center gap-2">
-                            <div className="p-1.5 rounded-lg bg-sky-100 text-sky-800">
-                              <Briefcase className="h-4 w-4" />
-                            </div>
-                            <div>
-                              <label className="font-bold text-slate-800 text-xs block">
-                                Art Professional Services
-                              </label>
-                              <span className="text-[11px] text-slate-500">
-                                List services, commissions, or creative specialties (Inherited by your Business Card)
-                              </span>
-                            </div>
-                          </div>
-                          <span
-                            className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border ${
-                              (editFormData.professionalServices?.length || 0) >= 150
-                                ? 'bg-rose-50 text-rose-700 border-rose-300'
-                                : 'bg-slate-100 text-slate-600 border-slate-200'
-                            }`}
-                          >
-                            {editFormData.professionalServices?.length || 0} / 150 chars
-                          </span>
-                        </div>
-                        <textarea
-                          rows={2}
-                          maxLength={150}
-                          value={editFormData.professionalServices || ''}
-                          onChange={(e) =>
-                            setEditFormData({
-                              ...editFormData,
-                              professionalServices: e.target.value.slice(0, 150),
-                            })
-                          }
-                          placeholder="e.g. Custom Mural Commissions · Album Cover Art · Acoustic Scoring · Folk Heritage Masterclasses"
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-500 resize-none placeholder:text-slate-400"
-                        />
-                      </div>
-
-                      {/* Art Disciplines Section (Only Art Explorer can add multiple disciplines) */}
-                      <div className="p-4 rounded-xl border border-slate-200 bg-white/80 shadow-2xs space-y-3">
-                        <div className="flex items-center justify-between flex-wrap gap-2">
-                          <div className="flex items-center gap-2">
-                            <div className="p-1.5 rounded-lg bg-violet-100 text-violet-700">
-                              <Palette className="h-4 w-4" />
-                            </div>
-                            <div>
-                              <label className="font-bold text-slate-800 text-xs block">
-                                Art Disciplines {editFormData.userType === 'Art Explorer' ? '(Multiple Allowed for Art Explorer)' : '(Single Core Discipline)'}
-                              </label>
-                              <p className="text-[11px] text-slate-500">
-                                {editFormData.userType === 'Art Explorer'
-                                  ? 'Art Explorers can add and participate across multiple creative disciplines'
-                                  : 'Only user type "Art Explorer" can add multiple Art Disciplines. Professional Artists and Art Students maintain their verified discipline.'}
-                              </p>
-                            </div>
-                          </div>
-                          {editFormData.userType === 'Art Explorer' && (
-                            <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border" style={{ backgroundColor: persona.badgeBg, color: persona.badgeText, borderColor: persona.badgeBorder }}>
-                              {editFormData.categories?.length || 1} Selected
-                            </span>
-                          )}
-                        </div>
-
-                        {editFormData.userType === 'Art Explorer' ? (
-                          <div className="space-y-3 pt-1">
-                            {/* Active Selected Disciplines Chips */}
-                            <div>
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
-                                Active Art Disciplines
-                              </span>
-                              <div className="flex flex-wrap gap-2">
-                                {(editFormData.categories || ['Visual Art']).map((cat) => (
-                                  <span
-                                    key={cat}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold shadow-2xs border" style={{ backgroundColor: persona.badgeBg, color: persona.badgeText, borderColor: persona.badgeBorder }}
-                                  >
-                                    <span>{cat}</span>
-                                    {(editFormData.categories || []).length > 1 && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          const updated = (editFormData.categories || []).filter((c) => c !== cat);
-                                          setEditFormData({
-                                            ...editFormData,
-                                            categories: updated,
-                                            primaryCategory: updated[0] || 'Visual Art',
-                                          });
-                                        }}
-                                        className="p-0.5 hover:bg-violet-200/80 rounded-md text-violet-600 hover:text-violet-900 transition-colors cursor-pointer"
-                                        title={`Remove ${cat}`}
-                                      >
-                                        <X className="h-3 w-3" />
-                                      </button>
-                                    )}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-
-                            {/* Available Cultural Disciplines to Add */}
-                            <div>
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
-                                + Click to Add More Art Disciplines
-                              </span>
-                              <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                                {ALL_CULTURAL_DISCIPLINES.map((discipline) => {
-                                  const isSelected = (editFormData.categories || []).includes(discipline);
-                                  return (
-                                    <button
-                                      key={discipline}
-                                      type="button"
-                                      disabled={isSelected}
-                                      onClick={() => {
-                                        const current = editFormData.categories || [];
-                                        if (!current.includes(discipline)) {
-                                          setEditFormData({
-                                            ...editFormData,
-                                            categories: [...current, discipline],
-                                          });
-                                        }
-                                      }}
-                                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-                                        isSelected
-                                          ? 'bg-slate-200/70 text-slate-400 border border-slate-300/50 cursor-not-allowed opacity-60'
-                                          : 'bg-white hover:bg-violet-100 hover:text-violet-900 text-slate-700 border border-slate-300 hover:border-violet-300 shadow-2xs cursor-pointer active:scale-95'
-                                      }`}
-                                    >
-                                      {isSelected ? (
-                                        <span>✓ {discipline}</span>
-                                      ) : (
-                                        <>
-                                          <Plus className="h-3 w-3 text-violet-600" />
-                                          <span>{discipline}</span>
-                                        </>
-                                      )}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          /* Non-Art Explorer View: Disciplines Locked to Single Verified Discipline */
-                          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <Lock className="h-4 w-4 text-slate-400 shrink-0" />
-                              <div>
-                                <span className="font-bold text-slate-800 block">
-                                  {creator.primaryCategory || 'Visual Art'}
-                                </span>
-                                <span className="text-[11px] text-slate-500">
-                                  Discipline is bound to verified artist credentials. Multi-discipline selection is exclusively available for Art Explorers.
-                                </span>
-                              </div>
-                            </div>
-                            <span className="text-[10px] font-mono font-bold text-slate-400 bg-slate-200/60 px-2 py-0.5 rounded-full border border-slate-300">
-                              Single Discipline
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-                        <button
-                          type="button"
-                          onClick={() => setIsEditingCard1(false)}
-                          className="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          className="px-4 py-1.5 rounded-xl text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer hover:opacity-95 active:scale-95"
-                          style={{ backgroundColor: persona.mainColor }}
-                        >
-                          <Save className="h-3.5 w-3.5" />
-                          <span>Save Changes</span>
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                )}
+                {/* UNIFIED IN-TAB PROFILE EDITOR */}
+                {isEditingCard1 && unifiedProfileEditorCard}
 
                 {/* TABLE VIEW */}
                 {credentialsViewMode === 'table' ? (
@@ -7030,27 +6581,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <th className="py-2.5 px-4 font-semibold">Credential Field</th>
                           <th className="py-2.5 px-4 font-semibold">Registered Value</th>
                           <th className="py-2.5 px-4 font-semibold text-right">Verification Status</th>
-                          {canEditCard1 && (
-                            <th className="py-2.5 px-4 font-semibold text-right">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (isEditingCard1) {
-                                    setIsEditingCard1(false);
-                                  } else {
-                                    handleStartEditCard1();
-                                    const el = document.getElementById('my-profile-edit-section');
-                                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                  }
-                                }}
-                                className="inline-flex items-center gap-1 text-[11px] font-bold hover:underline cursor-pointer"
-                                style={{ color: persona.mainColor }}
-                              >
-                                <Edit3 className="h-3 w-3" />
-                                <span>{isEditingCard1 ? 'Close' : 'Edit Table'}</span>
-                              </button>
-                            </th>
-                          )}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-xs">
@@ -7065,22 +6595,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <td className="py-3 px-4 text-right font-mono text-xs text-emerald-700 font-bold">
                             ✓ Verified
                           </td>
-                          {canEditCard1 && (
-                            <td className="py-3 px-4 text-right">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  handleStartEditCard1();
-                                  const el = document.getElementById('my-profile-edit-section');
-                                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-all cursor-pointer"
-                              >
-                                <Edit3 className="h-3 w-3" style={{ color: persona.mainColor }} />
-                                <span>Edit</span>
-                              </button>
-                            </td>
-                          )}
                         </tr>
                         <tr className="bg-slate-50/50 hover:bg-slate-100/50 transition-colors">
                           <td className="py-3 px-4 font-bold text-slate-700 flex items-center gap-2">
@@ -7093,22 +6607,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <td className="py-3 px-4 text-right font-mono text-xs font-bold" style={{ color: persona.mainColor }}>
                             ✓ Enrolled
                           </td>
-                          {canEditCard1 && (
-                            <td className="py-3 px-4 text-right">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  handleStartEditCard1();
-                                  const el = document.getElementById('my-profile-edit-section');
-                                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-all cursor-pointer"
-                              >
-                                <Edit3 className="h-3 w-3" style={{ color: persona.mainColor }} />
-                                <span>Edit</span>
-                              </button>
-                            </td>
-                          )}
                         </tr>
                         <tr className="bg-white hover:bg-slate-50/60 transition-colors">
                           <td className="py-3 px-4 font-bold text-slate-700 flex items-center gap-2">
@@ -7121,22 +6619,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <td className="py-3 px-4 text-right font-mono text-xs text-emerald-700 font-bold">
                             ✓ OTP Verified
                           </td>
-                          {canEditCard1 && (
-                            <td className="py-3 px-4 text-right">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  handleStartEditCard1();
-                                  const el = document.getElementById('my-profile-edit-section');
-                                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-all cursor-pointer"
-                              >
-                                <Edit3 className="h-3 w-3" style={{ color: persona.mainColor }} />
-                                <span>Edit</span>
-                              </button>
-                            </td>
-                          )}
                         </tr>
                         <tr className="bg-slate-50/50 hover:bg-slate-100/50 transition-colors">
                           <td className="py-3 px-4 font-bold text-slate-700 flex items-center gap-2">
@@ -7164,22 +6646,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               </button>
                             )}
                           </td>
-                          {canEditCard1 && (
-                            <td className="py-3 px-4 text-right">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  handleStartEditCard1();
-                                  const el = document.getElementById('my-profile-edit-section');
-                                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-all cursor-pointer"
-                              >
-                                <Edit3 className="h-3 w-3" style={{ color: persona.mainColor }} />
-                                <span>Edit</span>
-                              </button>
-                            </td>
-                          )}
                         </tr>
                         <tr className="bg-white hover:bg-slate-50/60 transition-colors">
                           <td className="py-3 px-4 font-bold text-slate-700 flex items-center gap-2">
@@ -7207,22 +6673,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               </button>
                             )}
                           </td>
-                          {canEditCard1 && (
-                            <td className="py-3 px-4 text-right">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  handleStartEditCard1();
-                                  const el = document.getElementById('my-profile-edit-section');
-                                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-all cursor-pointer"
-                              >
-                                <Edit3 className="h-3 w-3" style={{ color: persona.mainColor }} />
-                                <span>Edit</span>
-                              </button>
-                            </td>
-                          )}
                         </tr>
                         <tr className="bg-white hover:bg-slate-50/60 transition-colors">
                           <td className="py-3 px-4 font-bold text-slate-700 flex items-center gap-2">
@@ -7235,22 +6685,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <td className="py-3 px-4 text-right font-mono text-xs font-bold" style={{ color: persona.mainColor }}>
                             ✓ Geo-Mapped
                           </td>
-                          {canEditCard1 && (
-                            <td className="py-3 px-4 text-right">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  handleStartEditCard1();
-                                  const el = document.getElementById('my-profile-edit-section');
-                                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-all cursor-pointer"
-                              >
-                                <Edit3 className="h-3 w-3" style={{ color: persona.mainColor }} />
-                                <span>Edit</span>
-                              </button>
-                            </td>
-                          )}
                         </tr>
                         <tr className="bg-slate-50/50 hover:bg-slate-100/50 transition-colors">
                           <td className="py-3 px-4 font-bold text-slate-700 flex items-center gap-2">
@@ -7263,26 +6697,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <td className="py-3 px-4 text-right font-mono text-xs font-bold" style={{ color: persona.mainColor }}>
                             ✓ {currentDisciplines.length} Active
                           </td>
-                          {canEditCard1 && (
-                            <td className="py-3 px-4 text-right">
-                              {isExplorer ? (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    handleStartEditCard1();
-                                    const el = document.getElementById('my-profile-edit-section');
-                                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                  }}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer" style={{ backgroundColor: persona.badgeBg, color: persona.badgeText, border: `1px solid ${persona.badgeBorder}` }}
-                                >
-                                  <Plus className="h-3 w-3" style={{ color: persona.mainColor }} />
-                                  <span>Add / Edit</span>
-                                </button>
-                              ) : (
-                                <span className="text-[10px] font-mono text-slate-400">Single Discipline</span>
-                              )}
-                            </td>
-                          )}
                         </tr>
                         <tr className="bg-white hover:bg-slate-50/60 transition-colors">
                           <td className="py-3 px-4 font-bold text-slate-700 flex items-center gap-2">
@@ -7295,22 +6709,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <td className="py-3 px-4 text-right font-mono text-xs text-emerald-700 font-bold">
                             ✓ Active
                           </td>
-                          {canEditCard1 && (
-                            <td className="py-3 px-4 text-right">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  handleStartEditCard1();
-                                  const el = document.getElementById('my-profile-edit-section');
-                                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-all cursor-pointer"
-                              >
-                                <Edit3 className="h-3 w-3" style={{ color: persona.mainColor }} />
-                                <span>Edit</span>
-                              </button>
-                            </td>
-                          )}
                         </tr>
                         <tr className="bg-white hover:bg-slate-50/60 transition-colors">
                           <td className="py-3 px-4 font-bold text-slate-700 flex items-center gap-2">
@@ -7323,11 +6721,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <td className="py-3 px-4 text-right font-mono text-xs text-emerald-700 font-bold">
                             ✓ Approved
                           </td>
-                          {canEditCard1 && (
-                            <td className="py-3 px-4 text-right">
-                              <span className="text-[10px] font-mono text-slate-400">Locked</span>
-                            </td>
-                          )}
                         </tr>
                         <tr className="bg-emerald-50/50 hover:bg-emerald-50 transition-colors border-t-2 border-emerald-200/80">
                           <td className="py-3 px-4 font-bold text-emerald-950 flex items-center gap-2">
@@ -7354,11 +6747,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <td className="py-3 px-4 text-right font-mono text-xs text-emerald-700 font-bold">
                             ✓ Authenticated
                           </td>
-                          {canEditCard1 && (
-                            <td className="py-3 px-4 text-right">
-                              <span className="text-[10px] font-mono text-slate-400">Locked</span>
-                            </td>
-                          )}
                         </tr>
                         <tr className="bg-slate-50/70 hover:bg-slate-100/60 transition-colors">
                           <td className="py-3 px-4 font-bold text-slate-700 flex items-center gap-2">
@@ -7385,39 +6773,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <td className="py-3 px-4 text-right font-mono text-xs font-bold" style={{ color: persona.mainColor }}>
                             ✓ JPEG Loaded
                           </td>
-                          {canEditCard1 && (
-                            <td className="py-3 px-4 text-right">
-                              <span className="text-[10px] font-mono text-slate-400">Locked</span>
-                            </td>
-                          )}
                         </tr>
                       </tbody>
                     </table>
-                    {canEditCard1 && (
-                      <div className="p-3 bg-slate-50/90 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="text-slate-500 text-[11px] font-medium flex items-center gap-1.5">
-                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                          <span>7 verified KYC attributes registered on Artistocean</span>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isEditingCard1) {
-                              setIsEditingCard1(false);
-                            } else {
-                              handleStartEditCard1();
-                              const el = document.getElementById('my-profile-edit-section');
-                              if (el) el.scrollIntoView({ behavior: 'smooth' });
-                            }
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-white font-bold text-xs transition-colors cursor-pointer shadow-xs hover:opacity-95 active:scale-95"
-                          style={{ backgroundColor: persona.mainColor }}
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                          <span>{isEditingCard1 ? 'Close Editor' : 'Edit Credentials & Verified Identity'}</span>
-                        </button>
-                      </div>
-                    )}
                   </div>
                 ) : (
                   /* SIMPLE TEXT / ALT VIEW METHOD */
@@ -7483,50 +6841,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     </div>
                     <div className="flex flex-wrap items-center justify-between py-1 border-b border-slate-200/60">
                       <span className="font-bold text-slate-500">Art Disciplines:</span>
-                      <div className="flex items-center gap-2">
-                        <span className="text-slate-900">{currentDisciplines.join(', ')}</span>
-                        {isExplorer && canEditCard1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleStartEditCard1();
-                              const el = document.getElementById('my-profile-edit-section');
-                              if (el) el.scrollIntoView({ behavior: 'smooth' });
-                            }}
-                            className="text-[11px] font-bold hover:underline cursor-pointer"
-                            style={{ color: persona.mainColor }}
-                          >
-                            (Edit Disciplines)
-                          </button>
-                        )}
-                      </div>
+                      <span className="text-slate-900">{currentDisciplines.join(', ')}</span>
                     </div>
                     <div className="flex flex-wrap justify-between py-1">
                       <span className="font-bold text-slate-700">Portrait Ratio:</span>
                       <span className="text-slate-900">1:1 Square Crop (Verified)</span>
                     </div>
-
-                    {canEditCard1 && (
-                      <div className="pt-2 border-t border-slate-200/60 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isEditingCard1) {
-                              setIsEditingCard1(false);
-                            } else {
-                              handleStartEditCard1();
-                              const el = document.getElementById('my-profile-edit-section');
-                              if (el) el.scrollIntoView({ behavior: 'smooth' });
-                            }
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors hover:opacity-95 active:scale-95"
-                          style={{ backgroundColor: persona.mainColor }}
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                          <span>{isEditingCard1 ? 'Close Editor' : 'Edit Credentials'}</span>
-                        </button>
-                      </div>
-                    )}
                   </div>
                 )}
 
@@ -7912,16 +7232,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100">
                           {bioEditTitle}
                         </span>
-                        {canEditCard1 && (
-                          <button
-                            type="button"
-                            onClick={() => setIsEditingBiography(true)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-800 hover:underline cursor-pointer"
-                          >
-                            <Edit3 className="h-3 w-3" />
-                            <span>Edit in Tab</span>
-                          </button>
-                        )}
                       </div>
 
                       <div className="prose prose-slate max-w-none text-xs sm:text-sm text-slate-700 leading-relaxed space-y-3 font-normal">
@@ -7999,6 +7309,193 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               persona={persona}
               registeredUserType={registeredUserType}
             />
+          )}
+
+          {/* TAB 10: DELETE MY PROFILE PAGE (Terms List + Delete Button) */}
+          {activeSecondaryTab === 'delete-profile' && canEditCard1 && (
+            <div className="rounded-3xl border border-red-200 bg-white shadow-sm overflow-hidden animate-in fade-in duration-200">
+              {/* Red Danger Header */}
+              <div className="bg-gradient-to-r from-red-700 via-red-600 to-rose-600 px-6 sm:px-8 py-6 text-white">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3.5">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 border border-white/25 text-white shadow-sm">
+                      <ShieldAlert className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10px] font-mono font-bold uppercase tracking-wider text-white mb-1.5">
+                        Account Termination &amp; Data Erasure
+                      </span>
+                      <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight">
+                        Delete My Profile
+                      </h2>
+                      <p className="text-xs sm:text-sm text-red-100 mt-1">
+                        Review the deletion terms below carefully before permanently removing your Artistocean profile and all associated user data.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsFollowingPageOpen(false);
+                      setActiveSecondaryTab('details');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs font-bold transition-colors cursor-pointer shrink-0 self-start sm:self-center"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Back to My Details</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-6 sm:p-8 space-y-6 text-slate-800">
+                {/* Profile Summary Being Deleted */}
+                <div className="rounded-2xl border border-red-200 bg-red-50/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <img
+                      src={liveCreator.avatar || creator.avatar}
+                      alt={liveCreator.name || creator.name}
+                      className="h-14 w-14 rounded-2xl object-cover border-2 border-red-300 bg-white shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-display font-bold text-base text-slate-900 truncate">
+                        {liveCreator.artistName || liveCreator.name}
+                      </div>
+                      <div className="text-xs text-slate-600 truncate">
+                        {liveCreator.name} · <span className="font-semibold text-red-700">{registeredUserType}</span> · {liveCreator.primaryCategory}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] font-mono">
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-red-200 text-slate-700 font-bold">
+                          AO ID: {artistOceanId}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-red-200 text-slate-700 font-semibold">
+                          Plan: {isPrime ? 'PRIME' : 'BASIC'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-center shrink-0">
+                    <div className="px-3 py-2 rounded-xl bg-white border border-red-200">
+                      <div className="font-mono font-bold text-sm text-slate-900">{myCreations.length}</div>
+                      <div className="text-[10px] text-slate-500 font-semibold">Creations</div>
+                    </div>
+                    <div className="px-3 py-2 rounded-xl bg-white border border-red-200">
+                      <div className="font-mono font-bold text-sm text-slate-900">{myPosts.length}</div>
+                      <div className="text-[10px] text-slate-500 font-semibold">Posts</div>
+                    </div>
+                    <div className="px-3 py-2 rounded-xl bg-white border border-red-200">
+                      <div className="font-mono font-bold text-sm text-slate-900">{creatorSocials.length}</div>
+                      <div className="text-[10px] text-slate-500 font-semibold">Social Links</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Terms & Conditions List */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-red-600 shrink-0" />
+                    <h3 className="font-display font-bold text-sm sm:text-base text-slate-900 uppercase tracking-wide">
+                      Terms &amp; Conditions of Profile Deletion
+                    </h3>
+                  </div>
+
+                  <ol className="space-y-3">
+                    {[
+                      {
+                        title: '1. Permanent Profile Removal (Irreversible)',
+                        desc: 'Deleting your profile immediately and permanently removes your Artistocean identity card, AO ID, biography, portfolio showcases, membership seals, and public profile page. Deleted profiles cannot be restored.',
+                      },
+                      {
+                        title: '2. Complete User Data Erasure from Database',
+                        desc: 'All data owned by your profile—including uploaded creations/artworks, community wall posts, comments, linked social handles, saved bookmarks, curated collections, verification submissions, and direct chat messages—will be completely deleted from the database.',
+                      },
+                      {
+                        title: '3. Regional Circles, Followers & Event Exit',
+                        desc: 'You will be automatically removed from all National, State, and District Regional Circles, artist follower directories, and registered cultural event attendance lists.',
+                      },
+                      {
+                        title: '4. Linked Music Band / Ensemble & Collaborations',
+                        desc: 'If you have created a Music Band / Ensemble page exclusively under this artist account, that band page and its associated portfolio releases will also be removed upon account deletion.',
+                      },
+                      {
+                        title: '5. Prime Membership & Verified Badges Forfeited',
+                        desc: 'Any active Prime membership benefits, verified badge credentials, and digital event passes associated with this profile will immediately expire with no automatic reactivation.',
+                      },
+                      {
+                        title: '6. Administrative Deletion Audit Tracking',
+                        desc: 'To maintain platform integrity and prevent impersonation, a minimal deletion record (Profile Name, AO ID, email, discipline, and deletion timestamp) is logged in the Platform Admin Console.',
+                      },
+                    ].map((term, idx) => (
+                      <li
+                        key={idx}
+                        className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex items-start gap-3"
+                      >
+                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-700 font-mono text-xs font-bold mt-0.5">
+                          {idx + 1}
+                        </div>
+                        <div className="space-y-1">
+                          <div className="font-display font-bold text-xs sm:text-sm text-slate-900">
+                            {term.title}
+                          </div>
+                          <p className="text-xs text-slate-600 leading-relaxed">
+                            {term.desc}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+
+                {/* Optional Reason Field */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 space-y-2">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Reason for Deleting Profile <span className="text-slate-400 font-normal lowercase">(optional)</span>
+                  </label>
+                  <select
+                    value={deleteProfileReason}
+                    onChange={(e) => setDeleteProfileReason(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:border-red-500"
+                  >
+                    <option value="">Select a reason (optional)...</option>
+                    <option value="Creating a fresh profile">Creating a fresh profile</option>
+                    <option value="Taking a creative break">Taking a creative break</option>
+                    <option value="Privacy & data cleanup preference">Privacy &amp; data cleanup preference</option>
+                    <option value="No longer actively using Artistocean">No longer actively using Artistocean</option>
+                    <option value="Other reason">Other reason</option>
+                  </select>
+                </div>
+
+                {/* Action Footer */}
+                <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-xs text-slate-500">
+                    Clicking <strong className="text-red-700">Delete My Profile</strong> will ask for final confirmation in a popup before erasing your data.
+                  </p>
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsFollowingPageOpen(false);
+                        setActiveSecondaryTab('details');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      Keep My Profile
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteProfileConfirmOpen(true)}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-red-600/25 transition-all cursor-pointer active:scale-[0.98]"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span>Delete My Profile</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
           )}
           </main>
         </div>
@@ -9186,6 +8683,93 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           }}
           onClose={() => setPhotoCropModalOpen(false)}
         />
+      )}
+
+      {/* Confirm Permanent Profile Deletion Popup Modal */}
+      {deleteProfileConfirmOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDeleteProfileConfirmOpen(false);
+          }}
+        >
+          <div className="relative w-full max-w-md rounded-3xl border border-red-300 bg-white p-6 sm:p-7 shadow-2xl text-slate-900 space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-600 text-white shadow-md shadow-red-600/25">
+                  <AlertTriangle className="h-6 w-6" />
+                </div>
+                <div>
+                  <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900 leading-tight">
+                    Confirm Profile Deletion
+                  </h3>
+                  <p className="text-xs text-red-700 font-semibold mt-0.5">
+                    This action is permanent and cannot be undone
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteProfileConfirmOpen(false)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                aria-label="Close confirmation dialog"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-2xl border border-red-200 bg-red-50/70 flex items-center gap-3">
+              <img
+                src={liveCreator.avatar || creator.avatar}
+                alt={liveCreator.name || creator.name}
+                className="h-11 w-11 rounded-xl object-cover border border-red-300 bg-white shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="font-display font-bold text-sm text-slate-900 truncate">
+                  {liveCreator.artistName || liveCreator.name}
+                </div>
+                <div className="text-[11px] text-slate-600 truncate">
+                  {registeredUserType} · AO ID: {artistOceanId}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-xs text-slate-700 leading-relaxed">
+              <p>
+                Are you sure you want to permanently delete this profile and erase all user data from the database?
+              </p>
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1 text-[11px] text-slate-600">
+                <div className="font-bold text-slate-800 uppercase tracking-wider text-[10px]">
+                  Data That Will Be Permanently Removed:
+                </div>
+                <div>• Profile account, AO ID, seals &amp; credentials</div>
+                <div>• {myCreations.length} creation(s), {myPosts.length} wall post(s), &amp; {creatorSocials.length} social link(s)</div>
+                <div>• Collections, bookmarks, chat history, &amp; {verifications.filter((v) => v.userId === liveCreator.userId || v.userId === liveCreator.id).length} verification record(s)</div>
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setDeleteProfileConfirmOpen(false)}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteProfileConfirmOpen(false);
+                  deleteUserProfile(liveCreator.id, deleteProfileReason);
+                }}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md shadow-red-600/25 transition-all cursor-pointer active:scale-[0.98]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Yes, Delete Profile</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

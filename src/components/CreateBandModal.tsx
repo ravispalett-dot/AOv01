@@ -139,7 +139,53 @@ export const CreateBandModal: React.FC = () => {
     }
   }, [isOpen, registrantArtist]);
 
+  const isMusicArtist = registrantArtist && (
+    registrantArtist.primaryCategory === 'Music' ||
+    registrantArtist.categories?.includes('Music') ||
+    registrantArtist.artStyle?.toLowerCase().includes('music')
+  );
+
   if (!isOpen) return null;
+
+  if (!registrantArtist || registrantArtist.userType !== 'Professional Artist' || !isMusicArtist) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="relative w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl p-6 text-center space-y-4">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-600 border border-cyan-500/20">
+            <ShieldCheck className="h-7 w-7" />
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-display font-bold text-base sm:text-lg text-slate-900">
+              Professional Artist Prerequisite
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              You are first signing up as a Professional Artist, then registering your Music Band / Ensemble. Art discipline is by default set to <strong>"Music"</strong>. If you wish to change art discipline, then the band creation will not be possible. If you are already our member as Professional Artist then login and create a Music Band Page.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveModal('login');
+              }}
+              className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-all cursor-pointer active:scale-95"
+            >
+              Login to Artist Profile
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveModal('onboarding');
+              }}
+              className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer active:scale-95"
+            >
+              Sign up as Professional Artist
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleToggleLanguage = (lang: string) => {
     setSelectedLanguages((prev) =>
@@ -221,12 +267,12 @@ export const CreateBandModal: React.FC = () => {
       if (navigateToBandAfterCreate) {
         setSelectedCreatorId(newBand.id);
         setCurrentView('profile');
-        showToast(`🎸 Welcome to the Band Profile for "${newBand.name}"!`);
+        showToast(`🎸 Welcome to the Music Band Page for "${newBand.name}"!`);
       } else {
-        showToast(`🎸 Music Band "${newBand.name}" created! You can click "Go to Music Band" anytime.`);
+        showToast(`🎸 Music Band "${newBand.name}" created! You can click "Music Band Page" in the menu anytime.`);
       }
     } catch {
-      showToast('Failed to create band profile. Please try again.');
+      showToast('Failed to create Music Band Page. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -248,7 +294,7 @@ export const CreateBandModal: React.FC = () => {
                     Create Music Band / Ensemble Page
                   </h2>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-400/20 text-cyan-300 border border-cyan-400/30">
-                    Band Profile
+                    Music Band Page
                   </span>
                 </div>
                 <p className="text-xs text-slate-300 mt-0.5">
@@ -672,7 +718,7 @@ export const CreateBandModal: React.FC = () => {
                 onChange={(e) => setNavigateToBandAfterCreate(e.target.checked)}
                 className="rounded text-cyan-600 focus:ring-cyan-500"
               />
-              <span>Open newly created Band Profile immediately after creation</span>
+              <span>Open newly created Music Band Page immediately after creation</span>
             </label>
           </div>
         </form>

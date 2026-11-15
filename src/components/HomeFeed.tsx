@@ -192,14 +192,17 @@ export const HomeFeed: React.FC = () => {
   const disciplineName = getDisciplineDisplayName(userDiscipline, activeProfile?.artStyle);
   const userCountry = activeProfile?.country || 'India';
 
-  // Creators near user (matching locality or region)
-  const nearbyCreators = creators.filter(
+  // Creators near user (matching locality or region, excluding Music Band pages)
+  const individualCreators = creators.filter(
+    (c) => c.profileType !== 'Music Band / Ensemble' && !c.bandDetails
+  );
+  const nearbyCreators = individualCreators.filter(
     (c) =>
       c.id !== activeProfile?.id &&
       (c.locality.toLowerCase() === userLocality.toLowerCase() ||
         c.region.toLowerCase() === userRegion.toLowerCase())
   );
-  const recommendedCreators = nearbyCreators.length > 0 ? nearbyCreators : creators.slice(0, 4);
+  const recommendedCreators = nearbyCreators.length > 0 ? nearbyCreators : individualCreators.slice(0, 4);
   const displayedRegionalCircles = getRegionalCirclesForCreator(activeProfile);
 
   // Search query normalization
@@ -530,7 +533,7 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                 Featured Creators to Follow
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {creators.slice(0, 4).map((c) => (
+                {individualCreators.slice(0, 4).map((c) => (
                   <CreatorCard key={c.id} creator={c} />
                 ))}
               </div>
@@ -1531,49 +1534,6 @@ const matchesCategory = (categoryName: string, post: any, author: any) => {
                     );
                   })}
                 </div>
-
-                {/* Logged-Out CTA Banner: Required specifically for Global Wall */}
-                {isLoggedOut && (
-                  <div className="rounded-2xl border border-cyan-200 bg-gradient-to-r from-cyan-50/80 via-sky-50/60 to-indigo-50/80 p-5 sm:p-6 shadow-sm text-slate-900 transition-all">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="h-2 w-2 rounded-full bg-cyan-500 animate-pulse" />
-                          <span className="text-[11px] font-bold text-cyan-600 uppercase tracking-wider">
-                            Public Discovery Wall
-                          </span>
-                        </div>
-                        <h3 className="font-display font-bold text-base sm:text-lg text-slate-900">
-                          Sign In or Create Account to interact with the community.
-                        </h3>
-                        <p className="text-xs text-slate-600 max-w-xl leading-relaxed">
-                          Browse creations, discover verified practitioners, and explore events across India. Sign in or create an account to like, comment, follow, save works, join circles, and share your own creations.
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
-                        <button
-                          type="button"
-                          onClick={() => setActiveModal('login')}
-                          className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs transition-all cursor-pointer"
-                        >
-                          Sign In
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setActiveModal('onboarding')}
-                          className="px-4 py-2 text-xs font-bold rounded-xl text-white shadow-sm transition-all active:scale-95 cursor-pointer hover:opacity-95"
-                          style={{
-                            backgroundColor: currentPersona.mainColor,
-                            boxShadow: `0 2px 8px ${currentPersona.glow}`,
-                          }}
-                        >
-                          Create Account
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
             )}
               {activeWall === 'following' && (

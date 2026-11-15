@@ -13,6 +13,7 @@ import {
   Compass,
   LayoutGrid,
   Music,
+  ChevronDown,
 } from 'lucide-react';
 
 export const LandingPage: React.FC = () => {
@@ -39,8 +40,8 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white text-slate-900 transition-colors duration-300">
-      {/* Hero Section with Ocean Reflection Backdrop */}
-      <section className="relative overflow-hidden pt-4 pb-6 md:pt-6 md:pb-8 bg-white">
+      {/* Hero Section with Ocean Reflection Backdrop - Full Screen Vertical Size */}
+      <section className="relative overflow-hidden min-h-[calc(100vh-100px)] min-h-[calc(100dvh-100px)] md:min-h-[calc(100vh-104px)] md:min-h-[calc(100dvh-104px)] flex flex-col justify-center items-center py-10 sm:py-14 md:py-16 bg-white">
         {/* Ocean Reflection Background Image Container with Live Animated Waves */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
           <img
@@ -174,11 +175,29 @@ export const LandingPage: React.FC = () => {
           <p className="mt-4 text-xs text-slate-500">
             Reach a beautiful public profile in ~5 minutes · Free to join
           </p>
+
+          {/* Smooth Scroll Cue to Explore Below */}
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById('diverse-disciplines');
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth' });
+              }
+            }}
+            className="pt-6 sm:pt-8 flex flex-col items-center justify-center mx-auto text-slate-400 hover:text-cyan-700 transition-colors cursor-pointer group"
+            title="Scroll down to explore disciplines"
+          >
+            <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 group-hover:text-cyan-700 transition-colors">
+              Explore Disciplines
+            </span>
+            <ChevronDown className="h-4 w-4 animate-bounce mt-1 text-cyan-600" />
+          </button>
         </div>
       </section>
 
       {/* Creative Category Showcase - Diverse Disciplines */}
-      <section className="border-y border-slate-200 bg-slate-50/80 py-16 sm:py-20 transition-colors">
+      <section id="diverse-disciplines" className="border-y border-slate-200 bg-slate-50/80 py-16 sm:py-20 transition-colors">
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
@@ -365,9 +384,12 @@ export const LandingPage: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {creators.slice(0, 6).map((creator) => (
-                <CreatorCard key={creator.id} creator={creator} />
-              ))}
+              {creators
+                .filter((c) => c.profileType !== 'Music Band / Ensemble' && !c.bandDetails)
+                .slice(0, 6)
+                .map((creator) => (
+                  <CreatorCard key={creator.id} creator={creator} />
+                ))}
             </div>
           )}
         </div>

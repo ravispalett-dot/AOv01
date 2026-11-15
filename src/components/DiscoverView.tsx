@@ -67,9 +67,14 @@ export const DiscoverView: React.FC = () => {
   // Standardize Artist Explorer page to always be in lighter theme across all types of users
   const isLightMode = true;
 
-  // STRICT RESTRICTION: Explore Artists Page strictly restricts all other user types to ONLY show "Professional Artists"
+  // STRICT RESTRICTION: Explore Artists Page strictly restricts all other user types to ONLY show Individual "Professional Artists"
   const professionalArtists = useMemo(() => {
-    return creators.filter((c) => c.userType === 'Professional Artist');
+    return creators.filter(
+      (c) =>
+        c.userType === 'Professional Artist' &&
+        c.profileType !== 'Music Band / Ensemble' &&
+        !c.bandDetails
+    );
   }, [creators]);
 
   // Search & Filters State directly mapped to Onboarding data

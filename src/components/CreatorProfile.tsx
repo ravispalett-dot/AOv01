@@ -2064,28 +2064,6 @@ export const CreatorProfile: React.FC = () => {
                 <ArrowRight className="h-3 w-3" />
               </div>
             </button>
-            {/* Option 4: Recreate Music Band / Ensemble (Band Profile) */}
-            <button
-              onClick={() => switchUserPersona('band')}
-              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-cyan-600 bg-slate-50/60 hover:bg-cyan-50/40 transition-all text-left shadow-2xs group cursor-pointer"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-2xl">🎸</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200">
-                  Band Profile
-                </span>
-              </div>
-              <h3 className="font-bold text-sm text-slate-900 group-hover:text-cyan-700 transition-colors">
-                Recreate Band Profile
-              </h3>
-              <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
-                The Deccan Resonance Collective with Band Landing Page, Command Dashboard, Lineup & Tech Rider.
-              </p>
-              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-cyan-700 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                <span>Recreate Band Profile</span>
-                <ArrowRight className="h-3 w-3" />
-              </div>
-            </button>
           </div>
 
           {/* Primary Action: Full Custom Profile Creation */}

@@ -51,7 +51,12 @@ export const LoginModal: React.FC = () => {
   ];
 
   const filteredTestArtists = React.useMemo(() => {
-    const proArtists = creators.filter((c) => c.userType === 'Professional Artist');
+    const proArtists = creators.filter(
+      (c) =>
+        c.userType === 'Professional Artist' &&
+        c.profileType !== 'Music Band / Ensemble' &&
+        !c.bandDetails
+    );
     return proArtists.filter((c) => {
       const matchesDiscipline =
         selectedTestDiscipline === 'All' || c.primaryCategory === selectedTestDiscipline;
@@ -438,18 +443,6 @@ export const LoginModal: React.FC = () => {
                     title="Art Explorer (Academia hidden in top nav)"
                   >
                     🧭 Explorer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      switchUserPersona('band');
-                      setActiveModal(null);
-                      showToast('Logged in as Deccan Resonance (Band Profile)');
-                    }}
-                    className="px-2 py-1 rounded-lg bg-white hover:bg-cyan-50 text-cyan-900 border border-cyan-200 text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
-                    title="Band Profile (Academia hidden in top nav)"
-                  >
-                    🎸 Band
                   </button>
                 </div>
               </div>

@@ -42,6 +42,9 @@ export const Navbar: React.FC = () => {
     deleteAllUserData,
     creators,
     loginAsCreator,
+    setActiveProfileTab,
+    getProfessionalArtistId,
+    getMusicBandId,
     isMobileMenuOpen,
     setIsMobileMenuOpen,
   } = useApp();
@@ -49,7 +52,12 @@ export const Navbar: React.FC = () => {
   const [isPersonaMenuOpen, setIsPersonaMenuOpen] = useState(false);
 
   const professionalArtistsByDiscipline = React.useMemo(() => {
-    const proArtists = creators.filter((c) => c.userType === 'Professional Artist');
+    const proArtists = creators.filter(
+      (c) =>
+        c.userType === 'Professional Artist' &&
+        c.profileType !== 'Music Band / Ensemble' &&
+        !c.bandDetails
+    );
     return proArtists;
   }, [creators]);
 
@@ -61,6 +69,7 @@ export const Navbar: React.FC = () => {
   const currentCreator =
     (currentUser?.profileId ? creators.find((c) => c.id === currentUser.profileId) : undefined) ||
     activeProfile;
+  const createdBandId = currentCreator?.createdBandId || activeProfile?.createdBandId || getMusicBandId();
   const isArtSchool = Boolean(
     currentUser?.profileType === 'Art School' ||
     currentCreator?.profileType === 'Art School' ||
@@ -156,12 +165,10 @@ export const Navbar: React.FC = () => {
                   setActiveModal('login');
                   return;
                 }
-                if (currentUser?.profileId) {
-                  navigateToProfile(currentUser.profileId);
-                } else if (activeProfile?.id) {
-                  navigateToProfile(activeProfile.id);
-                } else if (selectedCreatorId) {
-                  navigateToProfile(selectedCreatorId);
+                const targetId = getProfessionalArtistId();
+                if (targetId) {
+                  navigateToProfile(targetId);
+                  setActiveProfileTab('details');
                 } else {
                   setCurrentView('profile');
                 }
@@ -177,19 +184,39 @@ export const Navbar: React.FC = () => {
               title={
                 isLoggedOut
                   ? 'Please log in or sign up to view profile'
-                  : isBandProfile
-                  ? 'View Band Profile & Landing Page'
-                  : 'View Profile'
+                  : 'View My Profile'
               }
             >
-              {isBandProfile ? <Music className="h-4 w-4" /> : <User className="h-4 w-4" />}
-              <span>{isBandProfile ? 'Band Profile' : t('nav_profile')}</span>
+              <User className="h-4 w-4" />
+              <span>{t('nav_profile')}</span>
               {isLoggedOut && (
                 <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 border border-slate-200">
                   Login
                 </span>
               )}
             </button>
+
+            {/* Music Band Page Main Menu Item (when band is created or user has a band) */}
+            {!isLoggedOut && Boolean(createdBandId) && (
+              <button
+                onClick={() => {
+                  const bandId = getMusicBandId() || createdBandId;
+                  if (bandId) {
+                    navigateToProfile(bandId);
+                  }
+                }}
+                className={`transition-colors flex items-center gap-1.5 ${
+                  currentView === 'profile' && selectedCreatorId === (getMusicBandId() || createdBandId)
+                    ? 'font-bold text-cyan-700'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+                style={currentView === 'profile' && selectedCreatorId === (getMusicBandId() || createdBandId) ? { color: '#0e7490', fontWeight: 700 } : undefined}
+                title="View Music Band Page"
+              >
+                <Music className="h-4 w-4 text-cyan-600" />
+                <span>Music Band Page</span>
+              </button>
+            )}
 
             <button
               onClick={() => setCurrentView('discover')}
@@ -336,20 +363,7 @@ export const Navbar: React.FC = () => {
                             <span>🎵 Ravi Shankar V.</span>
                             <span className="text-[10px] bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6] font-bold px-1.5 py-0.5 rounded">Professional Artist</span>
                           </div>
-                          <div className="text-[11px] text-slate-500">Composer, verified badge, studio wall</div>
-                        </div>
-                      </button>
-
-                      <button
-                        onClick={() => switchUserPersona('band')}
-                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs hover:bg-cyan-50 text-left transition-colors cursor-pointer"
-                      >
-                        <div>
-                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                            <span>🎸 Deccan Resonance</span>
-                            <span className="text-[10px] bg-cyan-50 text-cyan-800 border border-cyan-200 font-bold px-1.5 py-0.5 rounded">Band Profile</span>
-                          </div>
-                          <div className="text-[11px] text-slate-500">Band Landing Page, dashboard, lineup & rider</div>
+                          <div className="text-[11px] text-slate-500">Composer, verified badge, studio wall & Music Band Page</div>
                         </div>
                       </button>
 
@@ -539,22 +553,6 @@ export const Navbar: React.FC = () => {
                         </div>
                         {activeProfile?.id === 'creator-ashwini' && !isAdmin && (
                           <CheckCircle2 className="h-4 w-4 text-[#ee653f]" />
-                        )}
-                      </button>
-
-                      <button
-                        onClick={() => switchUserPersona('band')}
-                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-slate-800 hover:bg-cyan-50/70 transition-colors text-left"
-                      >
-                        <div>
-                          <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                            Deccan Resonance
-                            <span className="text-[10px] text-cyan-800 font-bold bg-cyan-50 px-1.5 py-0.5 rounded border border-cyan-200">● Band Profile</span>
-                          </div>
-                          <div className="text-[11px] text-slate-500">Music Band / Ensemble · Landing Page & Dashboard</div>
-                        </div>
-                        {activeProfile?.id === 'creator-band-deccan' && !isAdmin && (
-                          <CheckCircle2 className="h-4 w-4 text-cyan-600" />
                         )}
                       </button>
 

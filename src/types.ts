@@ -485,3 +485,32 @@ export interface PushNotification {
   category?: string;
 }
 
+export interface DeletedProfileRecord {
+  id: string;
+  profileId: string;
+  userId: string;
+  aoId: string;
+  name: string;
+  artistName: string;
+  email?: string;
+  mobileNumber?: string;
+  avatar?: string;
+  userType: UserType;
+  profileType?: ProfileType;
+  primaryCategory: CreativeCategory;
+  location: string;
+  tier: CreatorTier;
+  verificationStatus: VerificationStatus;
+  joinedAt?: string;
+  deletedAt: string;
+  deletedBy: 'self' | 'admin';
+  reason?: string;
+  removedCounts: {
+    creations: number;
+    posts: number;
+    socialLinks: number;
+    collections: number;
+    verifications: number;
+    chatMessages: number;
+  };
+}
