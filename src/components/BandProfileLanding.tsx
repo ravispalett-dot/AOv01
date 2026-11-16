@@ -1,6 +1,6 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { CreatorProfile, BandMember, BandRelease, BandPerformance, Post } from '../types';
+import { CreatorProfile, BandMember, BandRelease, BandPerformance } from '../types';
 import { MembershipSeal } from './seals/MembershipSeal';
 import { DigitalVisitingCardTool } from './DigitalVisitingCardTool';
 import { MyAwardsTab } from './MyAwardsTab';
@@ -15,8 +15,6 @@ import {
   Phone,
   MapPin,
   Calendar,
-  Radio,
-  Mic2,
   Sparkles,
   Share2,
   Copy,
@@ -27,47 +25,30 @@ import {
   Play,
   Pause,
   ExternalLink,
-  ShieldCheck,
   Award,
   Compass,
-  ArrowRight,
   ArrowLeft,
-  User,
-  Volume2,
-  CheckCircle2,
-  Crown,
   Heart,
-  LayoutDashboard,
   Eye,
   Send,
   X,
   Search,
-  UserCheck,
   Images,
-  Upload,
-  Clock,
-  Building2,
-  Flame,
   MessageSquare,
-  FileText,
   RefreshCw,
   PhoneCall,
-  Activity,
-  Layers,
-  FileCheck,
+  CreditCard,
+  Save,
+  ChevronDown,
+  ChevronUp,
+  Disc3,
+  Radio,
+  Sliders,
 } from 'lucide-react';
 
 interface BandProfileLandingProps {
   creator: CreatorProfile;
 }
-
-export type BandSectionId =
-  | 'about'
-  | 'basic-info'
-  | 'dashboard'
-  | 'artists'
-  | 'wall'
-  | 'contact';
 
 const countWords = (text: string): number => {
   const trimmed = (text || '').trim();
@@ -98,10 +79,10 @@ const DEFAULT_PERFORMANCES: BandPerformance[] = [
   {
     id: 'perf-default-1',
     eventName: 'Deccan Sonic Confluence — Headline Amphitheatre Concert',
-    date: 'October 14, 2025',
-    place: 'Chowdiah Memorial Hall & Amphitheatre, Bengaluru, Karnataka',
+    date: 'Oct 14, 2025',
+    place: 'Chowdiah Memorial Hall, Bengaluru',
     description:
-      'A sold-out 90-minute headline performance blending contemporary progressive rock with Carnatic rhythmic percussion and quadraphonic stage projection. Featured 8 original compositions and a collaborative encore with guest classical soloists.',
+      'Sold-out 90-minute headline set blending contemporary progressive rock with Carnatic rhythmic percussion and quadraphonic stage projection.',
     images: [
       'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80',
       'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
@@ -111,10 +92,10 @@ const DEFAULT_PERFORMANCES: BandPerformance[] = [
   {
     id: 'perf-default-2',
     eventName: 'Monsoon Acoustic & Brass Courtyard Session',
-    date: 'August 02, 2025',
-    place: 'Sabha Cultural Courtyard, Kamaraj Road, Bengaluru',
+    date: 'Aug 02, 2025',
+    place: 'Sabha Cultural Courtyard, Bengaluru',
     description:
-      'An intimate unplugged evening showcasing multilingual ballads in Kannada, Hindi, and English alongside live string and brass arrangements recorded in front of 450 patrons and art explorers.',
+      'Intimate unplugged showcase featuring multilingual ballads in Kannada, Hindi, and English with live string and brass arrangements.',
     images: [
       'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80',
       'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1200&q=80',
@@ -127,7 +108,6 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     creators,
     activeProfile,
     currentUser,
-    creations,
     posts,
     addPost,
     toggleLikePost,
@@ -145,7 +125,6 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
   const liveCreator = creators.find((c) => c.id === creator.id) || creator;
 
-  // All existing "Professional Artist" pages in the application (excluding Music Band profiles)
   const allProfessionalArtists = useMemo(() => {
     return creators.filter(
       (c) =>
@@ -156,65 +135,88 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     );
   }, [creators, liveCreator.id]);
 
-  // Resolve the Professional Artist who created this Band Profile via "My Profile" card button
-  const creatorProfessionalArtist = useMemo(() => {
+  // Strict lookup of the Professional Artist who registered this Band Page (no arbitrary fallback)
+  const bandOwnerArtist = useMemo(() => {
     return (
       creators.find(
         (c) =>
           c.id !== liveCreator.id &&
           c.profileType !== 'Music Band / Ensemble' &&
           !c.bandDetails &&
-          (
-            (liveCreator.bandDetails?.registrantId && c.id === liveCreator.bandDetails.registrantId) ||
-            (c.createdBandId && c.createdBandId === liveCreator.id) ||
-            (liveCreator.bandDetails?.registrantEmail &&
-              c.email &&
-              c.email.toLowerCase() === liveCreator.bandDetails.registrantEmail.toLowerCase()) ||
-            (activeProfile &&
-              activeProfile.id === c.id &&
-              activeProfile.userType === 'Professional Artist')
+          Boolean(
+            (liveCreator.bandDetails?.registrantId &&
+              c.id === liveCreator.bandDetails.registrantId) ||
+              (c.createdBandId && c.createdBandId === liveCreator.id) ||
+              (liveCreator.bandDetails?.registrantEmail &&
+                c.email &&
+                c.email.toLowerCase() === liveCreator.bandDetails.registrantEmail.toLowerCase()) ||
+              (liveCreator.userId && c.userId === liveCreator.userId)
           )
-      ) ||
-      allProfessionalArtists.find((c) => c.id === 'creator-ravi') ||
-      allProfessionalArtists[0] ||
-      null
+      ) || null
     );
-  }, [creators, liveCreator, activeProfile, allProfessionalArtists]);
+  }, [creators, liveCreator]);
 
-  const handleReturnToArtistProfile = () => {
-    if (creatorProfessionalArtist) {
-      navigateToProfile(creatorProfessionalArtist.id);
-      showToast(
-        `Returned to ${creatorProfessionalArtist.artistName || creatorProfessionalArtist.name} (My Profile)`
-      );
-    }
-  };
+  // Strict ownership check: logged-out users and unrelated users cannot edit
+  const isOwnProfile = Boolean(
+    currentUser &&
+      (activeProfile?.id === liveCreator.id ||
+        currentUser.profileId === liveCreator.id ||
+        (liveCreator.userId && currentUser.id === liveCreator.userId) ||
+        (bandOwnerArtist &&
+          (activeProfile?.id === bandOwnerArtist.id ||
+            currentUser.profileId === bandOwnerArtist.id ||
+            (bandOwnerArtist.userId && currentUser.id === bandOwnerArtist.userId))) ||
+        currentUser.isAdmin)
+  );
 
-  const isOwnProfile =
-    !currentUser ||
-    activeProfile?.id === liveCreator.id ||
-    currentUser?.profileId === liveCreator.id ||
-    currentUser?.id === liveCreator.userId ||
-    Boolean(
-      creatorProfessionalArtist &&
-        (activeProfile?.id === creatorProfessionalArtist.id ||
-          currentUser?.profileId === creatorProfessionalArtist.id)
-    ) ||
-    Boolean(currentUser?.isAdmin);
-
-  // Visitor Preview toggle
   const [isVisitorPreview, setIsVisitorPreview] = useState(false);
   const canManage = isOwnProfile && !isVisitorPreview;
 
-  // Active side panel section (6 sections as requested)
-  const [activeSection, setActiveSection] = useState<BandSectionId>('about');
+  useEffect(() => {
+    if (!isOwnProfile && isVisitorPreview) {
+      setIsVisitorPreview(false);
+    }
+  }, [isOwnProfile, isVisitorPreview]);
+
+  // Hardware-accelerated scroll-driven Parallax state
+  const [heroParallaxY, setHeroParallaxY] = useState(0);
+  const [midParallaxY, setMidParallaxY] = useState(0);
+  const midParallaxRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let frameId = 0;
+    const updateParallax = () => {
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      setHeroParallaxY(Math.min(scrollY * 0.28, 120));
+
+      if (midParallaxRef.current) {
+        const rect = midParallaxRef.current.getBoundingClientRect();
+        const viewportMid = window.innerHeight * 0.5;
+        const delta = (viewportMid - (rect.top + rect.height * 0.5)) * 0.14;
+        setMidParallaxY(Math.max(-48, Math.min(48, delta)));
+      }
+    };
+
+    const handleScroll = () => {
+      if (frameId) cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(updateParallax);
+    };
+
+    updateParallax();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+      if (frameId) cancelAnimationFrame(frameId);
+    };
+  }, []);
 
   const artistOceanId = getArtistOceanId(liveCreator);
   const isPrime = liveCreator.tier === 'prime';
   const following = currentUser ? isFollowing(liveCreator.id) : false;
   const persona = getUserPersona(liveCreator.userType || 'Professional Artist');
 
-  // Default Band Artist IDs (pulls Professional Artists from the app)
   const defaultBandArtistIds = useMemo(() => {
     const musicFirst = [
       ...allProfessionalArtists.filter((c) => c.primaryCategory === 'Music'),
@@ -237,7 +239,6 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     [liveCreator]
   );
 
-  // Resolve BandProfileDetails with fallbacks from CreatorProfile
   const band = liveCreator.bandDetails || {
     registrantName: liveCreator.name || 'Authorized Band Registrant',
     registrantEmail: liveCreator.email || 'registrant@artistocean.com',
@@ -294,7 +295,8 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
         releaseType: 'Single' as const,
         year: '2026',
         duration: '04:38',
-        coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
+        coverUrl:
+          'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
         streamUrl: 'https://artistocean.art',
         featured: true,
       },
@@ -304,7 +306,8 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
         releaseType: 'EP' as const,
         year: '2025',
         duration: '22:15',
-        coverUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=80',
+        coverUrl:
+          'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=80',
         streamUrl: 'https://artistocean.art',
         featured: true,
       },
@@ -335,12 +338,20 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     technicalRider: {
       stageSize: 'Minimum 24ft × 18ft covered stage with drum riser',
       soundSystem: 'Stereo Line Array PA + 4 independent stage monitor mixes (or IEMs)',
-      backlineNotes: '5-piece pro drum kit, 2x Guitar tube combo amps, 1x Bass rig, 4x vocal condenser mics',
-      hospitalityNotes: 'Green room for 4–6 artists, bottled water, warm beverages & soundcheck 2 hours prior',
+      backlineNotes:
+        '5-piece pro drum kit, 2x Guitar tube combo amps, 1x Bass rig, 4x vocal condenser mics',
+      hospitalityNotes:
+        'Green room for 4–6 artists, bottled water, warm beverages & soundcheck 2 hours prior',
     },
   };
 
-  // Linked Band Artists (Professional Artists from platform)
+  const techRider = band.technicalRider || {
+    stageSize: 'Minimum 24ft × 18ft covered stage with drum riser',
+    soundSystem: 'Stereo Line Array PA + 4 monitor mixes',
+    backlineNotes: '5-piece pro drum kit, guitar/bass amps, 4x vocal mics',
+    hospitalityNotes: 'Green room for 4–6 artists & soundcheck 2 hours prior',
+  };
+
   const linkedArtistIds = band.bandArtistIds || defaultBandArtistIds;
   const linkedBandArtists = useMemo(() => {
     return linkedArtistIds
@@ -348,39 +359,83 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
       .filter((a): a is CreatorProfile => Boolean(a));
   }, [linkedArtistIds, allProfessionalArtists]);
 
-  // Resolved lists
   const regionalCircles = getRegionalCirclesForCreator(liveCreator);
   const membersList = band.members || [];
   const releasesList = band.releases || [];
   const performancesList =
     band.performances && band.performances.length > 0 ? band.performances : DEFAULT_PERFORMANCES;
   const showsList = band.upcomingShows || [];
+  const awardsList = liveCreator.awards || [];
   const bioText = band.shortIntro || liveCreator.bio || '';
   const bioWordCount = countWords(bioText);
 
-  // Band posts: authored by this band creator or containing band name
+  // Curated stage photography gallery built dynamically from performances + presets
+  const stageGalleryPhotos = useMemo(() => {
+    const items: { url: string; caption: string }[] = [];
+    performancesList.forEach((p) => {
+      (p.images || []).forEach((imgUrl) => {
+        if (!items.some((x) => x.url === imgUrl)) {
+          items.push({ url: imgUrl, caption: `${p.eventName} · ${p.date}` });
+        }
+      });
+    });
+    if (items.length < 4) {
+      DEFAULT_BANNER_PRESETS.forEach((preset) => {
+        if (!items.some((x) => x.url === preset.url)) {
+          items.push({ url: preset.url, caption: `${band.bandName} — ${preset.name}` });
+        }
+      });
+    }
+    return items.slice(0, 6);
+  }, [performancesList, band.bandName]);
+
   const bandPosts = useMemo(() => {
     const direct = posts.filter((p) => p.creatorId === liveCreator.id);
     if (direct.length > 0) return direct;
-    // Fallback: relevant posts matching band category or music
-    return posts.filter((p) => p.category === 'Music' || p.category === liveCreator.primaryCategory).slice(0, 4);
+    return posts
+      .filter((p) => p.category === 'Music' || p.category === liveCreator.primaryCategory)
+      .slice(0, 4);
   }, [posts, liveCreator.id, liveCreator.primaryCategory]);
 
-  // Player & UI states
+  // UI states
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedBio, setCopiedBio] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [expandBio, setExpandBio] = useState(false);
+  const [showAllPosts, setShowAllPosts] = useState(false);
+  const [showAwardsManager, setShowAwardsManager] = useState(false);
+  const [showVisitingCardModal, setShowVisitingCardModal] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<{ url: string; caption: string } | null>(null);
 
-  // Section 3: Studio Tools sub-panel ('visiting-card' | 'tech-rider' | 'awards')
-  const [activeStudioTool, setActiveStudioTool] = useState<'visiting-card' | 'tech-rider' | 'awards'>('visiting-card');
+  const activeTrack =
+    releasesList.find((r) => r.id === playingTrackId) || releasesList[0] || null;
 
-  // Modals & Forms
+  // Below-card Inline Edit Mode
+  const [isEditingInline, setIsEditingInline] = useState(false);
+  const [inlineDraft, setInlineDraft] = useState({
+    bandName: band.bandName,
+    bandType: band.bandType,
+    yearEstablished: band.yearEstablished || '2021',
+    primaryGenre: band.primaryGenre,
+    subgenre: band.subgenre || '',
+    languagesText: (band.languagesPerformed || []).join(', '),
+    stylesText: (band.musicStyles || []).join(', '),
+    bandEmail: band.bandEmail,
+    bandWebsite: band.bandWebsite,
+    availableForLive: band.availableForLive,
+    shortIntro: bioText,
+    stageSize: techRider.stageSize,
+    soundSystem: techRider.soundSystem,
+    backlineNotes: techRider.backlineNotes,
+    hospitalityNotes: techRider.hospitalityNotes,
+  });
+
+  // Top-card Edit Modal & sub-modals
   const [isEditingBand, setIsEditingBand] = useState(false);
   const [showArtistBrowserModal, setShowArtistBrowserModal] = useState(false);
   const [artistSearchQuery, setArtistSearchQuery] = useState('');
   const [artistDisciplineFilter, setArtistDisciplineFilter] = useState<string>('All');
-
   const [showPublishPerformance, setShowPublishPerformance] = useState(false);
   const [showPublishUpcoming, setShowPublishUpcoming] = useState(false);
   const [showAddMember, setShowAddMember] = useState(false);
@@ -388,27 +443,22 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [showBannerModal, setShowBannerModal] = useState(false);
 
-  // AI Description Generator Modal & state
+  // AI Bio Modal
   const [showAiBioModal, setShowAiBioModal] = useState(false);
   const [isGeneratingBio, setIsGeneratingBio] = useState(false);
   const [aiGeneratedBio, setAiGeneratedBio] = useState('');
-  const [aiTone, setAiTone] = useState<'prestige' | 'cultural' | 'contemporary'>('prestige');
-  const [isEditingBioManual, setIsEditingBioManual] = useState(false);
-  const [manualBioDraft, setManualBioDraft] = useState(bioText);
 
-  // New post composer on Wall
+  // Wall post & comment state
   const [showNewPostComposer, setShowNewPostComposer] = useState(false);
   const [newPostText, setNewPostText] = useState('');
   const [newPostMediaUrl, setNewPostMediaUrl] = useState('');
+  const [expandedPostCommentsId, setExpandedPostCommentsId] = useState<string | null>(null);
   const [postCommentInputs, setPostCommentInputs] = useState<Record<string, string>>({});
 
-  // Performance image carousel indexing
-  const [activePerfImageIdx, setActivePerfImageIdx] = useState<Record<string, number>>({});
   const perfFileInputRef = useRef<HTMLInputElement | null>(null);
   const logoFileInputRef = useRef<HTMLInputElement | null>(null);
   const bannerFileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Edit Band Profile Form state
   const [editBandForm, setEditBandForm] = useState({
     bandName: band.bandName,
     bandEmail: band.bandEmail,
@@ -417,11 +467,12 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     yearEstablished: band.yearEstablished || '2021',
     primaryGenre: band.primaryGenre,
     subgenre: band.subgenre || '',
+    languagesText: (band.languagesPerformed || []).join(', '),
+    stylesText: (band.musicStyles || []).join(', '),
     shortIntro: band.shortIntro || liveCreator.bio || '',
     availableForLive: band.availableForLive,
   });
 
-  // Publish Performance Form State
   const [newPerformance, setNewPerformance] = useState({
     eventName: '',
     date: '',
@@ -431,7 +482,6 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     imageUrlInput: '',
   });
 
-  // Publish Upcoming Performance Form State
   const [newShow, setNewShow] = useState({
     title: '',
     date: '',
@@ -442,7 +492,6 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     status: 'Confirmed' as 'Confirmed' | 'Open Booking' | 'Sold Out',
   });
 
-  // New Member state
   const [newMember, setNewMember] = useState({
     name: '',
     role: '',
@@ -450,7 +499,6 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     isFounder: false,
   });
 
-  // New Release state
   const [newRelease, setNewRelease] = useState({
     title: '',
     releaseType: 'Single' as BandRelease['releaseType'],
@@ -459,7 +507,6 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     streamUrl: band.bandWebsite || 'https://artistocean.art',
   });
 
-  // Direct Contact Section Form & Booking Modal Form
   const [contactForm, setContactForm] = useState({
     senderName: '',
     senderEmail: '',
@@ -478,30 +525,105 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     notes: '',
   });
 
-  // Filtered Professional Artists for the Search & Browse Modal
-  const filteredProfessionalArtists = useMemo(() => {
-    const q = artistSearchQuery.trim().toLowerCase();
-    return allProfessionalArtists.filter((artist) => {
-      const matchesDiscipline =
-        artistDisciplineFilter === 'All' || artist.primaryCategory === artistDisciplineFilter;
-      const matchesQuery =
-        !q ||
-        artist.name.toLowerCase().includes(q) ||
-        artist.artistName.toLowerCase().includes(q) ||
-        artist.primaryCategory.toLowerCase().includes(q) ||
-        artist.artStyle.toLowerCase().includes(q) ||
-        (artist.locality || '').toLowerCase().includes(q) ||
-        (artist.state || '').toLowerCase().includes(q);
-      return matchesDiscipline && matchesQuery;
+  const openInlineEdit = () => {
+    if (!canManage) return;
+    setInlineDraft({
+      bandName: band.bandName,
+      bandType: band.bandType,
+      yearEstablished: band.yearEstablished || '2021',
+      primaryGenre: band.primaryGenre,
+      subgenre: band.subgenre || '',
+      languagesText: (band.languagesPerformed || []).join(', '),
+      stylesText: (band.musicStyles || []).join(', '),
+      bandEmail: band.bandEmail,
+      bandWebsite: band.bandWebsite,
+      availableForLive: band.availableForLive,
+      shortIntro: bioText,
+      stageSize: techRider.stageSize,
+      soundSystem: techRider.soundSystem,
+      backlineNotes: techRider.backlineNotes,
+      hospitalityNotes: techRider.hospitalityNotes,
     });
-  }, [allProfessionalArtists, artistSearchQuery, artistDisciplineFilter]);
+    setIsEditingInline(true);
+  };
 
-  const availableDisciplines = useMemo(() => {
-    const set = new Set<string>(allProfessionalArtists.map((a) => a.primaryCategory));
-    return ['All', ...Array.from(set)];
-  }, [allProfessionalArtists]);
+  const openTopEditModal = () => {
+    if (!canManage) return;
+    setEditBandForm({
+      bandName: band.bandName,
+      bandEmail: band.bandEmail,
+      bandWebsite: band.bandWebsite,
+      bandType: band.bandType,
+      yearEstablished: band.yearEstablished || '2021',
+      primaryGenre: band.primaryGenre,
+      subgenre: band.subgenre || '',
+      languagesText: (band.languagesPerformed || []).join(', '),
+      stylesText: (band.musicStyles || []).join(', '),
+      shortIntro: bioText,
+      availableForLive: band.availableForLive,
+    });
+    setIsEditingBand(true);
+  };
 
-  // Actions
+  const handleSaveInlineEdits = () => {
+    if (!canManage) return;
+    if (!inlineDraft.bandName.trim()) {
+      showToast('Band / Ensemble name is required');
+      return;
+    }
+    const parsedLanguages = inlineDraft.languagesText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const parsedStyles = inlineDraft.stylesText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    updateCreatorProfile(liveCreator.id, {
+      name: inlineDraft.bandName.trim(),
+      artistName: inlineDraft.bandName.trim(),
+      groupName: inlineDraft.bandName.trim(),
+      email: inlineDraft.bandEmail.trim(),
+      bio: inlineDraft.shortIntro.trim(),
+      artStyle: `${inlineDraft.bandType} · ${inlineDraft.primaryGenre}${
+        inlineDraft.subgenre.trim() ? ` (${inlineDraft.subgenre.trim()})` : ''
+      }`,
+      bandDetails: {
+        ...band,
+        bandName: inlineDraft.bandName.trim(),
+        bandType: inlineDraft.bandType,
+        yearEstablished: inlineDraft.yearEstablished.trim(),
+        primaryGenre: inlineDraft.primaryGenre.trim(),
+        subgenre: inlineDraft.subgenre.trim(),
+        languagesPerformed:
+          parsedLanguages.length > 0 ? parsedLanguages : band.languagesPerformed,
+        musicStyles: parsedStyles.length > 0 ? parsedStyles : band.musicStyles,
+        bandEmail: inlineDraft.bandEmail.trim(),
+        bandWebsite: inlineDraft.bandWebsite.trim(),
+        availableForLive: inlineDraft.availableForLive,
+        shortIntro: inlineDraft.shortIntro.trim(),
+        technicalRider: {
+          stageSize: inlineDraft.stageSize.trim(),
+          soundSystem: inlineDraft.soundSystem.trim(),
+          backlineNotes: inlineDraft.backlineNotes.trim(),
+          hospitalityNotes: inlineDraft.hospitalityNotes.trim(),
+        },
+      },
+    });
+    setIsEditingInline(false);
+    showToast('Band details & technical rider saved.');
+  };
+
+  const handleReturnToArtistProfile = () => {
+    if (bandOwnerArtist) {
+      navigateToProfile(bandOwnerArtist.id);
+      showToast(
+        `Returned to ${bandOwnerArtist.artistName || bandOwnerArtist.name} (My Profile)`
+      );
+    }
+  };
+
   const handleCopyBandLink = () => {
     const slug = (band.bandName || 'band').toLowerCase().replace(/[^a-z0-9]/g, '-');
     const url = `${window.location.origin}/#band-profile-${slug}`;
@@ -536,13 +658,13 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     });
     showToast(
       nextStatus
-        ? `${band.bandName} is now marked as Open for Live Shows & Bookings!`
+        ? `${band.bandName} is now Open for Live Shows & Bookings.`
         : `${band.bandName} is now set to Studio / Recording Only.`
     );
   };
 
-  // Toggle Professional Artist in Band Artists Showcase
   const handleToggleBandArtist = (artist: CreatorProfile) => {
+    if (!canManage) return;
     const exists = linkedArtistIds.includes(artist.id);
     const updatedIds = exists
       ? linkedArtistIds.filter((id) => id !== artist.id)
@@ -557,20 +679,18 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
     showToast(
       exists
-        ? `Removed ${artist.artistName || artist.name} from Band Artists showcase`
-        : `✨ Linked ${artist.artistName || artist.name} to ${band.bandName}!`
+        ? `Removed ${artist.artistName || artist.name} from Band Artists`
+        : `Linked ${artist.artistName || artist.name} to ${band.bandName}`
     );
   };
 
-  // AI Description Generator Handler
   const handleGenerateAiBio = async () => {
+    if (!canManage) return;
     setIsGeneratingBio(true);
     try {
       const response = await fetch('/api/generate-band-bio', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           bandName: band.bandName,
           bandType: band.bandType,
@@ -589,20 +709,19 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
       if (data && data.bio) {
         setAiGeneratedBio(data.bio);
         setShowAiBioModal(true);
-        showToast('✨ AI generated an authentic 300+ word band press biography!');
+        showToast('Generated band press biography.');
       } else {
         showToast('Could not generate biography. Please check server connection.');
       }
-    } catch (err) {
-      console.error('Error generating AI bio:', err);
-      showToast('Error generating AI biography. Please try again.');
+    } catch {
+      showToast('Error generating biography. Please try again.');
     } finally {
       setIsGeneratingBio(false);
     }
   };
 
   const handleApplyAiBio = () => {
-    if (!aiGeneratedBio.trim()) return;
+    if (!canManage || !aiGeneratedBio.trim()) return;
     updateCreatorProfile(liveCreator.id, {
       bio: aiGeneratedBio.trim(),
       bandDetails: {
@@ -610,30 +729,12 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
         shortIntro: aiGeneratedBio.trim(),
       },
     });
-    setManualBioDraft(aiGeneratedBio.trim());
     setShowAiBioModal(false);
-    showToast('✨ Successfully applied AI Band Description to profile!');
+    showToast('Applied Band Description to profile.');
   };
 
-  const handleSaveManualBio = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!manualBioDraft.trim()) {
-      showToast('Description cannot be empty');
-      return;
-    }
-    updateCreatorProfile(liveCreator.id, {
-      bio: manualBioDraft.trim(),
-      bandDetails: {
-        ...band,
-        shortIntro: manualBioDraft.trim(),
-      },
-    });
-    setIsEditingBioManual(false);
-    showToast('Band description updated successfully!');
-  };
-
-  // Change Banner
   const handleSelectBannerPreset = (url: string) => {
+    if (!canManage) return;
     updateCreatorProfile(liveCreator.id, {
       coverPhoto: url,
       bandDetails: {
@@ -642,10 +743,11 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
       },
     });
     setShowBannerModal(false);
-    showToast('Band hero banner updated!');
+    showToast('Band hero banner updated.');
   };
 
   const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!canManage) return;
     const file = e.target.files?.[0];
     if (!file) return;
     try {
@@ -658,13 +760,14 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
         },
       });
       setShowBannerModal(false);
-      showToast('Custom banner uploaded successfully!');
+      showToast('Custom banner uploaded.');
     } catch {
       showToast('Failed to process image');
     }
   };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!canManage) return;
     const file = e.target.files?.[0];
     if (!file) return;
     try {
@@ -676,19 +779,28 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
           bandLogo: compressed,
         },
       });
-      showToast('Band logo updated!');
+      showToast('Band logo updated.');
     } catch {
       showToast('Failed to process logo');
     }
   };
 
-  // Save basic info edits
   const handleSaveBandEdits = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManage) return;
     if (!editBandForm.bandName.trim()) {
       showToast('Band / Ensemble name is required');
       return;
     }
+    const parsedLanguages = editBandForm.languagesText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const parsedStyles = editBandForm.stylesText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
     updateCreatorProfile(liveCreator.id, {
       name: editBandForm.bandName.trim(),
       artistName: editBandForm.bandName.trim(),
@@ -707,15 +819,17 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
         yearEstablished: editBandForm.yearEstablished.trim(),
         primaryGenre: editBandForm.primaryGenre.trim(),
         subgenre: editBandForm.subgenre.trim(),
+        languagesPerformed:
+          parsedLanguages.length > 0 ? parsedLanguages : band.languagesPerformed,
+        musicStyles: parsedStyles.length > 0 ? parsedStyles : band.musicStyles,
         shortIntro: editBandForm.shortIntro.trim(),
         availableForLive: editBandForm.availableForLive,
       },
     });
     setIsEditingBand(false);
-    showToast('Music Band Page Basic Information updated!');
+    showToast('Music Band Page Basic Information updated.');
   };
 
-  // Performance Publishing
   const handlePerformanceUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -742,11 +856,12 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
       images: [...prev.images, prev.imageUrlInput.trim()],
       imageUrlInput: '',
     }));
-    showToast('Image URL added to performance gallery');
+    showToast('Image URL added');
   };
 
   const handlePublishPerformanceSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManage) return;
     if (!newPerformance.eventName.trim() || !newPerformance.date.trim() || !newPerformance.place.trim()) {
       showToast('Please fill in Event Name, Date, and Place');
       return;
@@ -785,10 +900,11 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
       imageUrlInput: '',
     });
     setShowPublishPerformance(false);
-    showToast(`Published performance "${created.eventName}"!`);
+    showToast(`Published "${created.eventName}".`);
   };
 
   const handleDeletePerformance = (id: string) => {
+    if (!canManage) return;
     updateCreatorProfile(liveCreator.id, {
       bandDetails: {
         ...band,
@@ -798,9 +914,9 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     showToast('Performance removed');
   };
 
-  // Upcoming Shows
   const handlePublishUpcomingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManage) return;
     if (!newShow.title.trim() || !newShow.date.trim() || !newShow.venue.trim()) {
       showToast('Please fill in Concert Title, Date, and Venue');
       return;
@@ -833,22 +949,23 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
       status: 'Confirmed',
     });
     setShowPublishUpcoming(false);
-    showToast(`Published upcoming performance "${created.title}"!`);
+    showToast(`Announced "${created.title}".`);
   };
 
   const handleDeleteUpcomingShow = (id: string) => {
+    if (!canManage) return;
     updateCreatorProfile(liveCreator.id, {
       bandDetails: {
         ...band,
         upcomingShows: showsList.filter((s) => s.id !== id),
       },
     });
-    showToast('Upcoming performance removed');
+    showToast('Upcoming show removed');
   };
 
-  // Lineup Members
   const handleAddMember = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManage) return;
     if (!newMember.name.trim() || !newMember.role.trim()) {
       showToast('Please enter member name and role');
       return;
@@ -868,10 +985,11 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     });
     setNewMember({ name: '', role: '', instrument: '', isFounder: false });
     setShowAddMember(false);
-    showToast(`Added ${created.name} to ${band.bandName}'s lineup!`);
+    showToast(`Added ${created.name} to lineup.`);
   };
 
   const handleRemoveMember = (id: string) => {
+    if (!canManage) return;
     if (membersList.length <= 1) {
       showToast('Band roster must have at least one member');
       return;
@@ -885,9 +1003,9 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     showToast('Member removed from lineup');
   };
 
-  // Releases
   const handleAddRelease = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManage) return;
     if (!newRelease.title.trim()) {
       showToast('Please enter a release or track title');
       return;
@@ -917,12 +1035,12 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
       streamUrl: band.bandWebsite || 'https://artistocean.art',
     });
     setShowAddRelease(false);
-    showToast(`Published "${created.title}" to Band Discography!`);
+    showToast(`Published "${created.title}".`);
   };
 
-  // Wall post composer submit
   const handleCreatePost = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManage) return;
     if (!newPostText.trim()) {
       showToast('Please enter text for your post');
       return;
@@ -939,17 +1057,16 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     setNewPostText('');
     setNewPostMediaUrl('');
     setShowNewPostComposer(false);
-    showToast('🎉 Band post published to AO Wall!');
+    showToast('Band post published to Wall.');
   };
 
-  // Contact form submission
   const handleContactFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!contactForm.senderName.trim() || !contactForm.senderEmail.trim() || !contactForm.message.trim()) {
       showToast('Please enter your name, email, and message');
       return;
     }
-    showToast(`Message sent directly to ${band.bandName} (${band.bandEmail})!`);
+    showToast(`Inquiry sent to ${band.bandName} (${band.bandEmail}).`);
     setContactForm({
       senderName: '',
       senderEmail: '',
@@ -967,7 +1084,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
       return;
     }
     setShowBookingModal(false);
-    showToast(`Booking inquiry sent to ${band.bandName} (${band.bandEmail})!`);
+    showToast(`Booking inquiry sent to ${band.bandName} (${band.bandEmail}).`);
     setBookingInquiry({
       organizerName: '',
       organizerEmail: '',
@@ -978,2292 +1095,2012 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
     });
   };
 
-  // Definition of the 6 Navigation Sections
-  const SECTIONS = [
-    {
-      id: 'about' as const,
-      label: 'About Band',
-      subtitle: 'Description & AI Storycraft',
-      icon: Sparkles,
-      badge: `${bioWordCount} words`,
-      badgeColor: bioWordCount >= 300 ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' : 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
-    },
-    {
-      id: 'basic-info' as const,
-      label: 'Basic Information',
-      subtitle: 'Onboarding Info, Logo & Banner',
-      icon: Building2,
-      badge: band.bandType,
-      badgeColor: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30',
-    },
-    {
-      id: 'dashboard' as const,
-      label: 'Dashboard',
-      subtitle: 'Command Center & Stats',
-      icon: LayoutDashboard,
-      badge: `${performancesList.length + showsList.length} Events`,
-      badgeColor: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
-    },
-    {
-      id: 'artists' as const,
-      label: 'Brand Artists',
-      subtitle: 'Platform Profiles & Lineup',
-      icon: Users,
-      badge: `${linkedBandArtists.length} Artists`,
-      badgeColor: 'text-rose-400 bg-rose-500/10 border-rose-500/30',
-    },
-    {
-      id: 'wall' as const,
-      label: 'Wall of Posts',
-      subtitle: 'Band Community & Updates',
-      icon: MessageSquare,
-      badge: `${bandPosts.length} Posts`,
-      badgeColor: 'text-teal-400 bg-teal-500/10 border-teal-500/30',
-    },
-    {
-      id: 'contact' as const,
-      label: 'Contact Details',
-      subtitle: 'Bookings & Studio Desk',
-      icon: Mail,
-      badge: band.availableForLive ? 'Open for Live' : 'Studio',
-      badgeColor: band.availableForLive ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' : 'text-slate-400 bg-slate-500/10 border-slate-500/30',
-    },
-  ];
+  const filteredProfessionalArtists = useMemo(() => {
+    const q = artistSearchQuery.trim().toLowerCase();
+    return allProfessionalArtists.filter((artist) => {
+      const matchesDiscipline =
+        artistDisciplineFilter === 'All' || artist.primaryCategory === artistDisciplineFilter;
+      const matchesQuery =
+        !q ||
+        artist.name.toLowerCase().includes(q) ||
+        artist.artistName.toLowerCase().includes(q) ||
+        artist.primaryCategory.toLowerCase().includes(q) ||
+        artist.artStyle.toLowerCase().includes(q) ||
+        (artist.locality || '').toLowerCase().includes(q) ||
+        (artist.state || '').toLowerCase().includes(q);
+      return matchesDiscipline && matchesQuery;
+    });
+  }, [allProfessionalArtists, artistSearchQuery, artistDisciplineFilter]);
+
+  const availableDisciplines = useMemo(() => {
+    const set = new Set<string>(allProfessionalArtists.map((a) => a.primaryCategory));
+    return ['All', ...Array.from(set)];
+  }, [allProfessionalArtists]);
+
+  const scrollToAnchor = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const visiblePosts = showAllPosts ? bandPosts : bandPosts.slice(0, 4);
+  const locationSummary = `${liveCreator.cityVillage || liveCreator.locality || 'Bengaluru'}, ${
+    liveCreator.state || 'Karnataka'
+  }, ${liveCreator.country || 'India'}`;
 
   return (
-    <div
-      id="band-overview"
-      className="min-h-screen bg-slate-950 text-slate-100 pb-28 selection:bg-cyan-500 selection:text-slate-950"
-    >
-      {/* ================= A. HERO BANNER: LARGE & BEAUTIFUL BAND NAME ================= */}
+    <div id="band-overview" className="min-h-screen bg-slate-100 text-slate-900 pb-16">
+      {/* ================= FULL-BLEED MODERN PARALLAX STAGE HERO ================= */}
       <section
         id="band-hero"
-        className="relative overflow-hidden border-b border-white/15 pt-10 pb-12 sm:pt-14 sm:pb-16"
+        className="relative overflow-hidden bg-slate-950 text-white onboarding-white-text pt-5 pb-12 sm:pt-7 sm:pb-14"
       >
-        {/* Wide Hero Backdrop Banner Image with Rich Dark Gradient for Guaranteed Text Readability */}
-        <div className="absolute inset-0 z-0 pointer-events-none">
+        {/* Scroll-Driven Parallax Stage Image Layer */}
+        <div
+          className="absolute inset-0 z-0 pointer-events-none will-change-transform"
+          style={{
+            transform: `translate3d(0, ${heroParallaxY}px, 0) scale(1.16)`,
+          }}
+        >
           <img
             src={band.bandBanner || liveCreator.coverPhoto || DEFAULT_BANNER_PRESETS[0].url}
             alt={band.bandName}
-            className="w-full h-full object-cover object-center opacity-35 scale-105 transition-transform duration-700"
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(2, 6, 23, 0.78) 0%, rgba(2, 6, 23, 0.94) 75%, #020617 100%)',
-            }}
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(circle at 20% 30%, rgba(6, 182, 212, 0.35), transparent 55%), radial-gradient(circle at 80% 20%, rgba(99, 102, 241, 0.28), transparent 50%)',
-            }}
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover object-center opacity-55"
           />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-8">
-            {/* Left: 1:1 Band Logo & Headline Identity */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 sm:gap-8 flex-1 min-w-0">
-              <div className="relative shrink-0 group">
+        {/* Modern Sleek Gradient Veil */}
+        <div
+          className="absolute inset-0 z-0 pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(2,6,23,0.72) 0%, rgba(15,23,42,0.68) 45%, rgba(2,6,23,0.96) 100%)',
+          }}
+        />
+
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 space-y-5">
+          {/* Top-of-Card Glass Control Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/15">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              {canManage && bandOwnerArtist && (
+                <button
+                  type="button"
+                  onClick={handleReturnToArtistProfile}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-semibold transition-colors cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>My Profile</span>
+                </button>
+              )}
+              <span className="inline-flex items-center gap-1.5 font-bold text-cyan-300 uppercase tracking-widest text-[11px]">
+                <Radio className="h-3.5 w-3.5 text-cyan-400" />
+                <span>Music Band / Ensemble</span>
+              </span>
+              <span className="text-slate-400">·</span>
+              <span className="text-slate-200 font-medium">
+                {band.bandType}
+                {band.yearEstablished ? ` · Est. ${band.yearEstablished}` : ''}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {canManage && (
+                <>
+                  <button
+                    type="button"
+                    onClick={openTopEditModal}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs shadow-lg shadow-cyan-500/20 transition-colors cursor-pointer"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowBannerModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-semibold text-xs border border-white/20 transition-colors cursor-pointer"
+                  >
+                    <Images className="h-3.5 w-3.5" />
+                    <span>Banner</span>
+                  </button>
+                </>
+              )}
+
+              {isOwnProfile && (
+                <button
+                  type="button"
+                  onClick={() => setIsVisitorPreview((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border backdrop-blur-md transition-colors cursor-pointer ${
+                    isVisitorPreview
+                      ? 'bg-amber-400 text-slate-950 border-amber-300 font-bold'
+                      : 'bg-white/15 hover:bg-white/25 text-white border-white/20'
+                  }`}
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>{isVisitorPreview ? 'Exit Visitor View' : 'Visitor View'}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleCopyBandLink}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-semibold text-xs border border-white/20 transition-colors cursor-pointer"
+              >
+                {copiedUrl ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Share2 className="h-3.5 w-3.5" />
+                )}
+                <span>{copiedUrl ? 'Copied' : 'Share'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Center Hero Stage Profile Row */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex items-start sm:items-center gap-4 sm:gap-5 min-w-0">
+              {/* 1:1 Framed Artist / Band Cover Image */}
+              <div className="relative shrink-0">
                 <img
                   src={band.bandLogo || liveCreator.avatar}
                   alt={band.bandName}
-                  className="h-32 w-32 sm:h-40 sm:w-40 rounded-3xl object-cover border-2 border-cyan-400/60 shadow-2xl shadow-cyan-950/90 aspect-square bg-slate-900 ring-2 ring-white/10"
+                  referrerPolicy="no-referrer"
+                  className="h-24 w-24 sm:h-28 sm:w-28 aspect-square rounded-2xl object-cover border-2 border-white/30 bg-slate-900 shadow-2xl"
                 />
-                <div
-                  className="absolute -bottom-3 -right-2 drop-shadow-2xl cursor-pointer transition-transform hover:scale-110"
-                  onClick={() => setActiveModal('prime')}
-                  title={isPrime ? 'Verified Prime Band Seal' : 'Basic Band Seal · Click to upgrade to Prime'}
-                >
-                  <MembershipSeal tier={liveCreator.tier} size="sm" interactive={false} />
-                </div>
-
                 {canManage && (
-                  <button
-                    type="button"
-                    onClick={() => logoFileInputRef.current?.click()}
-                    className="absolute inset-0 bg-slate-950/75 opacity-0 group-hover:opacity-100 rounded-3xl flex flex-col items-center justify-center gap-1 transition-opacity text-white text-xs font-bold cursor-pointer"
-                  >
-                    <Upload className="h-4 w-4 text-cyan-400" />
-                    <span>Change Logo</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => logoFileInputRef.current?.click()}
+                      title="Update Band Cover Logo"
+                      className="absolute -bottom-1.5 -right-1.5 p-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 border border-slate-900 shadow-lg cursor-pointer"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                    </button>
+                    <input
+                      ref={logoFileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleLogoUpload}
+                    />
+                  </>
                 )}
-                <input
-                  ref={logoFileInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleLogoUpload}
-                />
               </div>
 
-              {/* Band Title, Classification & Badges */}
-              <div className="space-y-4 min-w-0 flex-1">
-                {/* Category & Status Line */}
-                <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-gray-400">
-                  <span className="text-cyan-400 font-bold uppercase tracking-wider">
-                    {band.bandType === 'Other' && band.bandTypeOther ? band.bandTypeOther : band.bandType} · Music Band / Ensemble
-                  </span>
-                  {band.yearEstablished && (
-                    <>
-                      <span className="text-gray-600">·</span>
-                      <span className="text-gray-400 font-mono">Est. {band.yearEstablished}</span>
-                    </>
-                  )}
-                  <span className="text-gray-600">·</span>
-                  <button
-                    type="button"
-                    onClick={handleToggleLiveStatus}
-                    className={`inline-flex items-center gap-1.5 transition-colors ${
-                      canManage ? 'cursor-pointer hover:underline' : 'cursor-default'
-                    } ${band.availableForLive ? 'text-emerald-400 font-semibold' : 'text-sky-400 font-semibold'}`}
-                    title={canManage ? 'Click to toggle Live Performance Availability' : undefined}
-                  >
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        band.availableForLive ? 'bg-emerald-400 animate-pulse' : 'bg-sky-400'
-                      }`}
-                    />
-                    <span>
-                      {band.availableForLive ? 'Available for Live Performances' : 'Studio / Recording Only'}
-                    </span>
-                  </button>
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h1 className="band-headline text-3xl sm:text-5xl text-white leading-none tracking-wide drop-shadow">
+                    {band.bandName}
+                  </h1>
+                  <MembershipSeal tier={isPrime ? 'prime' : 'basic'} size="sm" />
                 </div>
 
-                {/* Hero Band Name: Fredericka the Great hero banner font from home screen */}
-                <h1
-                  className="fredericka-the-great-regular hero-banner-title hero-banner-font font-fredericka text-3xl sm:text-4xl md:text-5xl lg:text-6xl tracking-wide text-cyan-300 leading-tight drop-shadow-[0_4px_24px_rgba(6,182,212,0.45)]"
-                  style={{
-                    fontFamily: '"Fredericka the Great", cursive, serif',
-                    letterSpacing: '0.03em',
-                    color: '#22d3ee',
-                  }}
-                >
-                  <span
-                    className="fredericka-the-great-regular text-cyan-300"
-                    style={{ fontFamily: '"Fredericka the Great", cursive, serif', color: '#22d3ee' }}
-                  >
-                    {band.bandName}
+                <p className="text-xs sm:text-sm text-cyan-200 font-semibold">
+                  {band.primaryGenre}
+                  {band.subgenre ? ` · ${band.subgenre}` : ''}
+                  <span className="text-slate-400 mx-2">|</span>
+                  <span className="text-slate-100 font-normal">
+                    {(band.languagesPerformed || []).join(' · ')}
                   </span>
-                </h1>
+                </p>
 
-                {/* Simple & Clean Body Info Content Presentation */}
-                <div className="space-y-2 text-sm text-gray-300 pt-0.5">
-                  {/* Primary Genre & Subgenre */}
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <span className="font-semibold text-white">
-                      {band.primaryGenre}
-                      {band.subgenre ? ` · ${band.subgenre}` : ''}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-200">
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5 text-rose-400" />
+                    {locationSummary}
+                  </span>
+                  <span className="font-mono text-cyan-200/90 tabular-nums">{artistOceanId}</span>
+                  {canManage ? (
+                    <button
+                      type="button"
+                      onClick={handleToggleLiveStatus}
+                      className="inline-flex items-center gap-1.5 font-semibold text-emerald-300 hover:text-emerald-200 underline underline-offset-2 cursor-pointer"
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          band.availableForLive ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                        }`}
+                      />
+                      {band.availableForLive
+                        ? 'Open for Live Shows (Toggle)'
+                        : 'Studio Only (Toggle)'}
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-300">
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          band.availableForLive ? 'bg-emerald-400' : 'bg-amber-400'
+                        }`}
+                      />
+                      {band.availableForLive ? 'Open for Live Bookings' : 'Studio / Recording'}
                     </span>
-                    {band.musicStyles && band.musicStyles.length > 0 && (
-                      <>
-                        <span className="text-gray-500">·</span>
-                        <span className="text-gray-400 text-xs">
-                          {band.musicStyles.slice(0, 3).join(', ')}
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  {/* Languages & Location */}
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-gray-300">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-gray-400">Languages:</span>
-                      <strong className="text-gray-200 font-semibold">
-                        {band.languagesPerformed.join(', ')}
-                      </strong>
-                    </div>
-                    <span className="text-gray-500">·</span>
-                    <div className="flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-gray-400 shrink-0" />
-                      <span className="text-gray-300">
-                        {liveCreator.cityVillage || liveCreator.locality || 'Bengaluru'}, {liveCreator.district || 'Bengaluru Urban'}, {liveCreator.state || liveCreator.region}, India
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Band ID, Official Website & Contact Line */}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-gray-400">
-                    <span className="font-mono">
-                      Band ID: <strong className="text-cyan-300 font-bold">{artistOceanId}</strong>
-                    </span>
-                    {band.bandWebsite && (
-                      <>
-                        <span className="text-gray-600">·</span>
-                        <a
-                          href={band.bandWebsite.startsWith('http') ? band.bandWebsite : `https://${band.bandWebsite}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-cyan-400 hover:text-cyan-300 font-medium hover:underline transition-colors"
-                        >
-                          <Globe2 className="h-3 w-3" />
-                          <span>{band.bandWebsite.replace(/^https?:\/\//, '')}</span>
-                          <ExternalLink className="h-2.5 w-2.5 opacity-70" />
-                        </a>
-                      </>
-                    )}
-                    <span className="text-gray-600">·</span>
-                    <span className="inline-flex items-center gap-1 text-gray-300">
-                      <Mail className="h-3 w-3 text-gray-400" />
-                      <span className="font-mono text-gray-300">{band.bandEmail}</span>
-                    </span>
-                    {canManage && (
-                      <>
-                        <span className="text-gray-600">·</span>
-                        <button
-                          type="button"
-                          onClick={() => setShowBannerModal(true)}
-                          className="inline-flex items-center gap-1 text-cyan-400 hover:text-cyan-300 font-medium hover:underline cursor-pointer transition-colors"
-                        >
-                          <Images className="h-3 w-3" />
-                          <span>Customize Banner</span>
-                        </button>
-                      </>
-                    )}
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Right: Quick Action CTAs */}
-            <div className="flex flex-col sm:flex-row lg:flex-col items-stretch gap-2.5 w-full sm:w-auto shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSection('contact');
-                  setShowBookingModal(true);
-                }}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-slate-950 font-black text-xs uppercase tracking-wider transition-all shadow-xl shadow-cyan-500/25 active:scale-95 cursor-pointer"
-              >
-                <Calendar className="h-4 w-4" />
-                <span>Book Band / Inquiry</span>
-              </button>
+            {/* Right Metrics & Booking CTA */}
+            <div className="flex flex-wrap md:flex-col md:items-end justify-between gap-3 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-white/15">
+              <div className="flex items-center gap-5 text-center tabular-nums">
+                <div>
+                  <p className="text-lg font-bold text-white leading-none">
+                    {linkedBandArtists.length + membersList.length}
+                  </p>
+                  <p className="text-[11px] text-slate-300 mt-0.5">Artists</p>
+                </div>
+                <div>
+                  <p className="text-lg font-bold text-white leading-none">
+                    {performancesList.length}
+                  </p>
+                  <p className="text-[11px] text-slate-300 mt-0.5">Shows</p>
+                </div>
+                <div>
+                  <p className="text-lg font-bold text-white leading-none">
+                    {releasesList.length}
+                  </p>
+                  <p className="text-[11px] text-slate-300 mt-0.5">Releases</p>
+                </div>
+                <div>
+                  <p className="text-lg font-bold text-white leading-none">
+                    {liveCreator.stats.followersCount}
+                  </p>
+                  <p className="text-[11px] text-slate-300 mt-0.5">Followers</p>
+                </div>
+              </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
-                    const next = !isVisitorPreview;
-                    setIsVisitorPreview(next);
-                    showToast(
-                      next
-                        ? 'Visitors Preview enabled — viewing page as a public visitor'
-                        : 'Exited Visitors Preview — management controls restored'
-                    );
+                    if (!currentUser) {
+                      setActiveModal('login');
+                      return;
+                    }
+                    toggleFollow(liveCreator.id);
                   }}
-                  className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                    isVisitorPreview
-                      ? 'bg-cyan-400 text-slate-950 border-cyan-300 shadow-md font-black'
-                      : 'bg-slate-900/90 hover:bg-slate-800 border-2 border-gray-600/60 text-gray-300 hover:text-white shadow-md'
+                  className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    following
+                      ? 'bg-white/20 text-white border border-white/25'
+                      : 'bg-white text-slate-950 hover:bg-slate-100'
                   }`}
-                  title={
-                    isVisitorPreview
-                      ? 'Click to exit Visitors Preview'
-                      : 'Preview Music Band Page as a Public Visitor'
-                  }
                 >
-                  <Eye className="h-3.5 w-3.5 text-cyan-400" />
-                  <span>{isVisitorPreview ? 'Visitors Preview (Active)' : 'Visitors Preview'}</span>
+                  {following ? 'Following' : '+ Follow Band'}
                 </button>
-
                 <button
                   type="button"
-                  onClick={handleCopyBandLink}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border-2 border-gray-600/60 text-gray-300 hover:text-white text-xs font-bold transition-all shadow-md cursor-pointer"
-                  title="Copy public link to Music Band Page"
+                  onClick={() => setShowBookingModal(true)}
+                  className="px-4 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs transition-colors cursor-pointer"
                 >
-                  {copiedUrl ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5 text-gray-400" />}
-                  <span>{copiedUrl ? 'Link Copied' : 'Share Profile'}</span>
+                  Book Band
                 </button>
+              </div>
+            </div>
+          </div>
 
-                {canManage && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditBandForm({
-                        bandName: band.bandName,
-                        bandEmail: band.bandEmail,
-                        bandWebsite: band.bandWebsite,
-                        bandType: band.bandType,
-                        yearEstablished: band.yearEstablished || '2021',
-                        primaryGenre: band.primaryGenre,
-                        subgenre: band.subgenre || '',
-                        shortIntro: bioText,
-                        availableForLive: band.availableForLive,
-                      });
-                      setIsEditingBand(true);
-                    }}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border-2 border-gray-600/60 text-gray-300 hover:text-white text-xs font-bold transition-all shadow-md cursor-pointer"
-                    title="Edit Band Onboarding Basic Info"
+          {/* Modern Frosted Glass Featured Release Soundstrip */}
+          {activeTrack && (
+            <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={activeTrack.coverUrl}
+                  alt={activeTrack.title}
+                  referrerPolicy="no-referrer"
+                  className="h-9 w-9 rounded-lg object-cover aspect-square border border-white/25 shrink-0"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPlayingTrackId((prev) =>
+                      prev === activeTrack.id ? null : activeTrack.id
+                    )
+                  }
+                  className="h-8 w-8 rounded-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center justify-center shrink-0 cursor-pointer"
+                  title={playingTrackId === activeTrack.id ? 'Pause preview' : 'Play preview'}
+                >
+                  {playingTrackId === activeTrack.id ? (
+                    <Pause className="h-3.5 w-3.5" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5 ml-0.5" />
+                  )}
+                </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <Disc3
+                      className={`h-3.5 w-3.5 text-cyan-300 shrink-0 ${
+                        playingTrackId === activeTrack.id ? 'animate-spin' : ''
+                      }`}
+                    />
+                    <span className="text-[10px] uppercase tracking-widest font-bold text-cyan-300">
+                      {playingTrackId === activeTrack.id ? 'Playing Track Preview' : 'Featured Release'}
+                    </span>
+                  </div>
+                  <p className="font-semibold text-white truncate">
+                    {activeTrack.title} · {activeTrack.releaseType} ({activeTrack.year})
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 text-slate-200 tabular-nums">
+                {playingTrackId === activeTrack.id && (
+                  <span className="inline-flex items-end gap-0.5 h-3.5" aria-hidden="true">
+                    <span className="w-0.5 h-2 bg-cyan-300 animate-pulse" />
+                    <span className="w-0.5 h-3.5 bg-white animate-pulse" />
+                    <span className="w-0.5 h-2 bg-cyan-300 animate-pulse" />
+                    <span className="w-0.5 h-3 bg-white animate-pulse" />
+                  </span>
+                )}
+                <span className="font-mono text-slate-100">{activeTrack.duration}</span>
+                {activeTrack.streamUrl && (
+                  <a
+                    href={
+                      activeTrack.streamUrl.startsWith('http')
+                        ? activeTrack.streamUrl
+                        : `https://${activeTrack.streamUrl}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200 font-semibold underline underline-offset-2"
                   >
-                    <Edit3 className="h-3.5 w-3.5 text-gray-400" />
-                    <span>Edit Profile</span>
-                  </button>
+                    <span>Stream</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
                 )}
               </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 
-      {/* ================= DESIGN FLOW: SIDE PANEL INTERACTION SIMILAR TO MY PROFILE ================= */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* MOBILE HORIZONTAL NAVIGATION TABS */}
-        <div className="md:hidden mb-6 overflow-x-auto scrollbar-none pb-2">
-          <div className="flex items-center gap-2 min-w-max">
-            {SECTIONS.map((sec) => {
-              const Icon = sec.icon;
-              const isActive = activeSection === sec.id;
-              return (
+      {/* ================= MODERN UNIFIED DATA INNER SHEET (OVERLAPPING HERO) ================= */}
+      <div className="relative z-10 -mt-6 max-w-6xl mx-auto px-4 sm:px-6">
+        <main className="rounded-2xl border border-slate-200/90 bg-white text-slate-900 shadow-xl overflow-hidden divide-y divide-slate-200">
+          {/* Modern Toolbar Header + Below-Card Edit Trigger */}
+          <div className="px-5 py-3 bg-slate-50/90 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+              <span className="font-bold text-slate-900 uppercase tracking-wider text-[11px]">
+                Band Data & Media Sheet
+              </span>
+              <nav className="flex flex-wrap items-center gap-3 text-slate-600 font-semibold">
                 <button
-                  key={sec.id}
                   type="button"
-                  onClick={() => setActiveSection(sec.id)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                    isActive
-                      ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-md shadow-cyan-500/20'
-                      : 'bg-white/5 text-cyan-400 border-white/10 hover:bg-white/10 hover:text-cyan-300'
-                  }`}
+                  onClick={() => scrollToAnchor('section-overview')}
+                  className="hover:text-slate-950 underline-offset-4 hover:underline cursor-pointer"
                 >
-                  <Icon className="h-3.5 w-3.5 text-cyan-400" />
-                  <span>{sec.label}</span>
+                  Overview
                 </button>
-              );
-            })}
-          </div>
-        </div>
+                <button
+                  type="button"
+                  onClick={() => scrollToAnchor('section-gallery')}
+                  className="hover:text-slate-950 underline-offset-4 hover:underline cursor-pointer"
+                >
+                  Stage Photos
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToAnchor('section-artists')}
+                  className="hover:text-slate-950 underline-offset-4 hover:underline cursor-pointer"
+                >
+                  Lineup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToAnchor('section-shows')}
+                  className="hover:text-slate-950 underline-offset-4 hover:underline cursor-pointer"
+                >
+                  Concerts
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToAnchor('section-discography')}
+                  className="hover:text-slate-950 underline-offset-4 hover:underline cursor-pointer"
+                >
+                  Discography
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToAnchor('section-wall')}
+                  className="hover:text-slate-950 underline-offset-4 hover:underline cursor-pointer"
+                >
+                  Posts & Booking
+                </button>
+              </nav>
+            </div>
 
-        {/* 12-COLUMN GRID: LEFT SIDE PANEL (3 Cols) + RIGHT CONTENT AREA (9 Cols) */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          {/* ================= LEFT SIDE PANEL ================= */}
-          <aside
-            aria-label="Music Band Page Sections Side Panel"
-            className="hidden md:block md:col-span-4 lg:col-span-3 md:sticky md:top-28 space-y-4"
+            {canManage && (
+              <div className="flex items-center gap-2">
+                {!isEditingInline ? (
+                  <button
+                    type="button"
+                    onClick={openInlineEdit}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <Edit3 className="h-3.5 w-3.5 text-cyan-300" />
+                    <span>Edit Details</span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingInline(false)}
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveInlineEdits}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                    >
+                      <Save className="h-3.5 w-3.5" />
+                      <span>Save All Changes</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* ================= 1. BAND STORY + IMAGE + SPECIFICATIONS TABLE ================= */}
+          <section
+            id="section-overview"
+            className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200"
           >
-            <div className="rounded-2xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-4 sm:p-5 shadow-xl space-y-4">
-              {/* Compact Band Identity Card */}
-              <div className="p-3.5 rounded-xl border border-cyan-500/40 bg-cyan-950/40 flex items-center gap-3">
+            {/* Left 5 Cols: Visual Snapshot + Press Bio */}
+            <div className="lg:col-span-5 p-5 space-y-3 bg-slate-50/50">
+              <div className="relative h-28 rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
                 <img
-                  src={band.bandLogo || liveCreator.avatar}
-                  alt={band.bandName}
-                  className="h-11 w-11 rounded-xl object-cover border border-cyan-400/50 shrink-0 bg-slate-900 aspect-square"
+                  src={stageGalleryPhotos[0]?.url || DEFAULT_BANNER_PRESETS[1].url}
+                  alt={`${band.bandName} live showcase`}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
                 />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1">
-                    <p className="font-bold text-sm text-cyan-300 truncate leading-tight">
-                      {band.bandName}
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent p-3 flex items-end justify-between">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">
+                      Ensemble Spotlight
                     </p>
-                    <span className="font-mono text-[9px] text-gray-400 bg-slate-900/90 px-1.5 py-0.5 rounded border border-gray-700/60 shrink-0">
-                      ID: {artistOceanId}
-                    </span>
+                    <p className="text-xs font-bold text-white truncate">
+                      {band.primaryGenre} · {liveCreator.locality || 'India'}
+                    </p>
                   </div>
-                  <p className="text-[11px] font-bold text-cyan-400 truncate mt-0.5">
-                    {band.bandType} · {band.primaryGenre}
-                  </p>
-                  <p className="text-[10px] text-slate-200 truncate mt-0.5 flex items-center gap-1 font-medium">
-                    <MapPin className="h-2.5 w-2.5 text-rose-400 shrink-0" />
-                    <span className="truncate">{liveCreator.locality || 'Bengaluru'}, {liveCreator.state || 'Karnataka'}</span>
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxImage({
+                        url: stageGalleryPhotos[0]?.url || DEFAULT_BANNER_PRESETS[1].url,
+                        caption: `${band.bandName} — Stage Feature`,
+                      })
+                    }
+                    className="px-2 py-1 rounded bg-white/20 backdrop-blur-md text-[11px] font-semibold text-white hover:bg-white/30 cursor-pointer"
+                  >
+                    Zoom
+                  </button>
                 </div>
               </div>
 
-              {/* Side Navigation Heading */}
-              <div className="flex items-center justify-between pt-1 pb-1 border-b border-cyan-500/20">
-                <span className="font-bold text-[10px] uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                  Profile Sections
-                </span>
-                <span className="text-[10px] font-mono font-bold text-cyan-300 bg-cyan-500/20 px-2 py-0.5 rounded-full border border-cyan-400/40">
-                  Public View
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-cyan-600" />
+                  <span>About {band.bandName} ({bioWordCount}w)</span>
+                </h2>
+                <div className="flex items-center gap-1.5">
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={handleGenerateAiBio}
+                      disabled={isGeneratingBio}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      <Sparkles
+                        className={`h-3 w-3 text-cyan-600 ${isGeneratingBio ? 'animate-spin' : ''}`}
+                      />
+                      <span>{isGeneratingBio ? 'Drafting...' : 'AI Bio'}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleCopyPressBio}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-medium cursor-pointer"
+                  >
+                    {copiedBio ? (
+                      <Check className="h-3 w-3 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    <span>{copiedBio ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {isEditingInline ? (
+                <textarea
+                  rows={5}
+                  value={inlineDraft.shortIntro}
+                  onChange={(e) =>
+                    setInlineDraft({ ...inlineDraft, shortIntro: e.target.value })
+                  }
+                  placeholder="Write band biography, sound story, influences, and touring highlights..."
+                  className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs text-slate-900 leading-relaxed"
+                />
+              ) : (
+                <div>
+                  <p
+                    className={`text-xs sm:text-[13px] text-slate-700 leading-relaxed whitespace-pre-line ${
+                      !expandBio ? 'line-clamp-4' : ''
+                    }`}
+                  >
+                    {bioText ||
+                      `${band.bandName} is an active ${band.bandType.toLowerCase()} specializing in ${band.primaryGenre}, blending live acoustic craftsmanship with modern stage production.`}
+                  </p>
+                  {bioWordCount > 35 && (
+                    <button
+                      type="button"
+                      onClick={() => setExpandBio((prev) => !prev)}
+                      className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-cyan-700 hover:text-cyan-900 cursor-pointer"
+                    >
+                      <span>{expandBio ? 'Show less' : 'Read full biography'}</span>
+                      {expandBio ? (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {regionalCircles.length > 0 && (
+                <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                  <span className="font-bold text-slate-500 uppercase text-[10px] tracking-wider">
+                    Regional Circles:
+                  </span>
+                  {regionalCircles.map((circle) => (
+                    <button
+                      key={circle.id}
+                      type="button"
+                      onClick={() => navigateToCircle(circle.id)}
+                      className="inline-flex items-center gap-1 text-cyan-700 hover:text-cyan-900 font-semibold underline underline-offset-2 cursor-pointer"
+                    >
+                      <Compass className="h-3 w-3" />
+                      <span>{circle.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Right 7 Cols: Structured Specification Table */}
+            <div className="lg:col-span-7 p-5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Sliders className="h-3.5 w-3.5 text-cyan-600" />
+                  <span>Band Specifications & Directory</span>
+                </h2>
+                <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                  {artistOceanId}
                 </span>
               </div>
 
-              {/* Vertical Side Panel Navigation List */}
-              <nav aria-label="Band Sections Navigation" className="space-y-1.5">
-                {SECTIONS.map((sec) => {
-                  const Icon = sec.icon;
-                  const isActive = activeSection === sec.id;
-                  return (
-                    <button
-                      key={sec.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveSection(sec.id);
-                        window.scrollTo({ top: 400, behavior: 'smooth' });
-                      }}
-                      className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition-all cursor-pointer border group ${
-                        isActive
-                          ? 'bg-gradient-to-r from-cyan-500/25 to-indigo-500/20 border-cyan-400 shadow-md ring-1 ring-cyan-400/40'
-                          : 'bg-white/5 border-transparent hover:bg-white/10 hover:border-cyan-500/30'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className={`p-2 rounded-lg shrink-0 ${
-                            isActive
-                              ? 'bg-cyan-500 text-slate-950 shadow-xs'
-                              : 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
-                          }`}
-                        >
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className={`text-xs font-bold truncate leading-tight ${isActive ? 'text-cyan-200 font-extrabold' : 'text-cyan-400 group-hover:text-cyan-300'}`}>
-                            {sec.label}
-                          </p>
-                          <p className="text-[10px] text-slate-300 truncate mt-0.5 font-medium">
-                            {sec.subtitle}
-                          </p>
-                        </div>
-                      </div>
-                      <span
-                        className={`text-[9px] font-bold px-2 py-0.5 rounded-full border shrink-0 ml-2 ${sec.badgeColor}`}
-                      >
-                        {sec.badge}
-                      </span>
-                    </button>
-                  );
-                })}
-              </nav>
-            </div>
-          </aside>
+              <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                <table className="w-full text-left border-collapse text-xs">
+                  <tbody className="divide-y divide-slate-200">
+                    <tr>
+                      <th className="w-36 bg-slate-50 px-3 py-2 font-semibold text-slate-600">
+                        Band / Ensemble
+                      </th>
+                      <td className="px-3 py-2 font-semibold text-slate-950">
+                        {isEditingInline ? (
+                          <input
+                            type="text"
+                            value={inlineDraft.bandName}
+                            onChange={(e) =>
+                              setInlineDraft({ ...inlineDraft, bandName: e.target.value })
+                            }
+                            className="w-full rounded border border-slate-300 px-2 py-1 text-xs bg-white"
+                          />
+                        ) : (
+                          band.bandName
+                        )}
+                      </td>
+                      <th className="w-32 bg-slate-50 px-3 py-2 font-semibold text-slate-600">
+                        Type & Est.
+                      </th>
+                      <td className="px-3 py-2 text-slate-800 tabular-nums">
+                        {isEditingInline ? (
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              value={inlineDraft.bandType}
+                              onChange={(e) =>
+                                setInlineDraft({
+                                  ...inlineDraft,
+                                  bandType: e.target.value as typeof band.bandType,
+                                })
+                              }
+                              className="rounded border border-slate-300 px-1.5 py-1 text-xs bg-white text-slate-900"
+                            >
+                              <option value="Band">Band</option>
+                              <option value="Choir">Choir</option>
+                              <option value="Orchestra">Orchestra</option>
+                              <option value="Instrumental Ensemble">Instrumental Ensemble</option>
+                              <option value="Other">Other</option>
+                            </select>
+                            <input
+                              type="text"
+                              value={inlineDraft.yearEstablished}
+                              onChange={(e) =>
+                                setInlineDraft({
+                                  ...inlineDraft,
+                                  yearEstablished: e.target.value,
+                                })
+                              }
+                              className="w-16 rounded border border-slate-300 px-2 py-1 text-xs bg-white"
+                            />
+                          </div>
+                        ) : (
+                          `${band.bandType} · Est. ${band.yearEstablished || '2021'}`
+                        )}
+                      </td>
+                    </tr>
 
-          {/* ================= RIGHT MAIN CONTENT AREA ================= */}
-          <main className="md:col-span-8 lg:col-span-9 min-w-0 space-y-8">
-            {/* ========================================================================= */}
-            {/* 1ST SECTION: ABOUT BAND DESCRIPTION (WITH AI GENERATION)                  */}
-            {/* ========================================================================= */}
-            {activeSection === 'about' && (
-              <section className="space-y-6 animate-fadeIn">
-                <div className="rounded-3xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 space-y-6 shadow-2xl">
-                  {/* Header & AI Trigger Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-400/30">
-                          <Sparkles className="h-4 w-4" />
+                    <tr>
+                      <th className="bg-slate-50 px-3 py-2 font-semibold text-slate-600">
+                        Genre & Subgenre
+                      </th>
+                      <td className="px-3 py-2 text-slate-900">
+                        {isEditingInline ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={inlineDraft.primaryGenre}
+                              onChange={(e) =>
+                                setInlineDraft({ ...inlineDraft, primaryGenre: e.target.value })
+                              }
+                              className="w-1/2 rounded border border-slate-300 px-2 py-1 text-xs bg-white"
+                            />
+                            <input
+                              type="text"
+                              value={inlineDraft.subgenre}
+                              onChange={(e) =>
+                                setInlineDraft({ ...inlineDraft, subgenre: e.target.value })
+                              }
+                              className="w-1/2 rounded border border-slate-300 px-2 py-1 text-xs bg-white"
+                            />
+                          </div>
+                        ) : (
+                          `${band.primaryGenre}${band.subgenre ? ` · ${band.subgenre}` : ''}`
+                        )}
+                      </td>
+                      <th className="bg-slate-50 px-3 py-2 font-semibold text-slate-600">
+                        Live Status
+                      </th>
+                      <td className="px-3 py-2">
+                        {isEditingInline ? (
+                          <label className="inline-flex items-center gap-1.5 font-semibold text-slate-800 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={inlineDraft.availableForLive}
+                              onChange={(e) =>
+                                setInlineDraft({
+                                  ...inlineDraft,
+                                  availableForLive: e.target.checked,
+                                })
+                              }
+                              className="rounded border-slate-300"
+                            />
+                            <span>Available for Live Shows</span>
+                          </label>
+                        ) : (
+                          <span
+                            className={`font-semibold ${
+                              band.availableForLive ? 'text-emerald-700' : 'text-amber-700'
+                            }`}
+                          >
+                            {band.availableForLive ? 'Open for Live Bookings' : 'Studio Only'}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+
+                    <tr>
+                      <th className="bg-slate-50 px-3 py-2 font-semibold text-slate-600">
+                        Languages
+                      </th>
+                      <td className="px-3 py-2 text-slate-800">
+                        {isEditingInline ? (
+                          <input
+                            type="text"
+                            value={inlineDraft.languagesText}
+                            onChange={(e) =>
+                              setInlineDraft({ ...inlineDraft, languagesText: e.target.value })
+                            }
+                            className="w-full rounded border border-slate-300 px-2 py-1 text-xs bg-white"
+                          />
+                        ) : (
+                          (band.languagesPerformed || []).join(', ') || 'Instrumental'
+                        )}
+                      </td>
+                      <th className="bg-slate-50 px-3 py-2 font-semibold text-slate-600">
+                        Music Styles
+                      </th>
+                      <td className="px-3 py-2 text-slate-800">
+                        {isEditingInline ? (
+                          <input
+                            type="text"
+                            value={inlineDraft.stylesText}
+                            onChange={(e) =>
+                              setInlineDraft({ ...inlineDraft, stylesText: e.target.value })
+                            }
+                            className="w-full rounded border border-slate-300 px-2 py-1 text-xs bg-white"
+                          />
+                        ) : (
+                          (band.musicStyles || []).join(', ')
+                        )}
+                      </td>
+                    </tr>
+
+                    <tr>
+                      <th className="bg-slate-50 px-3 py-2 font-semibold text-slate-600">
+                        Official Email
+                      </th>
+                      <td className="px-3 py-2">
+                        {isEditingInline ? (
+                          <input
+                            type="email"
+                            value={inlineDraft.bandEmail}
+                            onChange={(e) =>
+                              setInlineDraft({ ...inlineDraft, bandEmail: e.target.value })
+                            }
+                            className="w-full rounded border border-slate-300 px-2 py-1 text-xs bg-white"
+                          />
+                        ) : (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-slate-900">{band.bandEmail}</span>
+                            <button
+                              type="button"
+                              onClick={handleCopyBandEmail}
+                              className="text-slate-500 hover:text-cyan-700 cursor-pointer"
+                              title="Copy email"
+                            >
+                              {copiedEmail ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                      <th className="bg-slate-50 px-3 py-2 font-semibold text-slate-600">
+                        Website / EPK
+                      </th>
+                      <td className="px-3 py-2">
+                        {isEditingInline ? (
+                          <input
+                            type="url"
+                            value={inlineDraft.bandWebsite}
+                            onChange={(e) =>
+                              setInlineDraft({ ...inlineDraft, bandWebsite: e.target.value })
+                            }
+                            className="w-full rounded border border-slate-300 px-2 py-1 text-xs bg-white"
+                          />
+                        ) : (
+                          <a
+                            href={
+                              band.bandWebsite.startsWith('http')
+                                ? band.bandWebsite
+                                : `https://${band.bandWebsite}`
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-cyan-700 hover:text-cyan-900 underline underline-offset-2 font-semibold"
+                          >
+                            <Globe2 className="h-3.5 w-3.5" />
+                            <span className="truncate max-w-[180px]">{band.bandWebsite}</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+
+                    <tr>
+                      <th className="bg-slate-50 px-3 py-2 font-semibold text-slate-600">
+                        Registrant
+                      </th>
+                      <td className="px-3 py-2 text-slate-800">
+                        {band.registrantName}
+                        <span className="text-slate-500 ml-1 font-mono text-[11px]">
+                          ({band.registrantEmail})
                         </span>
-                        <h2
-                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-2xl sm:text-3xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
-                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
-                        >
-                          About the Band / Ensemble
-                        </h2>
-                      </div>
-                      <p className="text-xs sm:text-sm text-gray-300 font-medium">
-                        Official Press Biography, Artistic Roots & Sonic Identity
+                      </td>
+                      <th className="bg-slate-50 px-3 py-2 font-semibold text-slate-600">
+                        Studio Base
+                      </th>
+                      <td className="px-3 py-2 text-slate-800">{locationSummary}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          {/* ================= 2. PARALLAX LIVE STAGE PHOTOGRAPHY INTERLUDE ================= */}
+          <section
+            id="section-gallery"
+            ref={midParallaxRef}
+            className="relative overflow-hidden bg-slate-950 text-white onboarding-white-text px-5 py-5"
+          >
+            {/* Mid-Page Scroll Parallax Background */}
+            <div
+              className="absolute inset-0 z-0 pointer-events-none will-change-transform"
+              style={{
+                transform: `translate3d(0, ${midParallaxY}px, 0) scale(1.25)`,
+              }}
+            >
+              <img
+                src={DEFAULT_BANNER_PRESETS[2].url}
+                alt="Stage spotlight parallax backdrop"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-center opacity-40"
+              />
+            </div>
+            <div className="absolute inset-0 z-0 pointer-events-none bg-gradient-to-r from-slate-950/90 via-slate-900/75 to-slate-950/90" />
+
+            <div className="relative z-10 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Images className="h-4 w-4 text-cyan-300" />
+                  <h2 className="text-xs font-bold uppercase tracking-widest text-white">
+                    Live Stage Gallery & Visual Moments
+                  </h2>
+                </div>
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPublishPerformance(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold border border-white/20 cursor-pointer"
+                  >
+                    <Plus className="h-3 w-3 text-cyan-300" />
+                    <span>Add Stage Photos</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+                {stageGalleryPhotos.map((item, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setLightboxImage(item)}
+                    className="group relative aspect-[16/10] rounded-lg overflow-hidden border border-white/20 bg-slate-900 text-left cursor-pointer shadow-md"
+                  >
+                    <img
+                      src={item.url}
+                      alt={item.caption}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-1.5 flex items-end">
+                      <p className="text-[10px] font-semibold text-white line-clamp-1">
+                        {item.caption}
                       </p>
                     </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`text-xs font-bold px-3 py-1.5 rounded-xl border flex items-center gap-1.5 ${
-                          bioWordCount >= 300
-                            ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
-                            : 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                        }`}
-                        title="Artistocean recommends minimum 300 words for complete festival & press coverage"
-                      >
-                        <FileCheck className="h-3.5 w-3.5" />
-                        <span>{bioWordCount} Words</span>
-                        <span className="text-[10px] opacity-90">
-                          {bioWordCount >= 300 ? '(300+ Standard Met)' : '(Minimum 300 Recommended)'}
-                        </span>
-                      </span>
+          {/* ================= 3. BAND ARTISTS & STAGE LINEUP ROSTER TABLE ================= */}
+          <section id="section-artists" className="p-5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                <Users className="h-4 w-4 text-cyan-600" />
+                <span>
+                  Band Artists & Stage Lineup ({linkedBandArtists.length + membersList.length})
+                </span>
+              </h2>
+              {canManage && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowArtistBrowserModal(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer"
+                  >
+                    <Search className="h-3.5 w-3.5 text-cyan-600" />
+                    <span>+ Link Platform Artist</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddMember(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5 text-cyan-300" />
+                    <span>Add Member</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
-                      {/* AI Bio Generator Button */}
-                      <button
-                        type="button"
-                        onClick={handleGenerateAiBio}
-                        disabled={isGeneratingBio}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-cyan-500/20 active:scale-95 cursor-pointer disabled:opacity-50"
-                      >
-                        <Sparkles className="h-4 w-4" />
-                        <span>{isGeneratingBio ? 'Generating...' : '✨ Generate with AI'}</span>
-                      </button>
-
-                      {canManage && (
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px]">
+                  <tr>
+                    <th className="px-3 py-2 font-semibold">Artist / Member</th>
+                    <th className="px-3 py-2 font-semibold">Affiliation</th>
+                    <th className="px-3 py-2 font-semibold">Role / Craft</th>
+                    <th className="px-3 py-2 font-semibold">Instrument / Base</th>
+                    <th className="px-3 py-2 font-semibold text-right">Profile / Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {linkedBandArtists.map((artist) => (
+                    <tr key={`linked-${artist.id}`} className="hover:bg-slate-50/80">
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2.5">
+                          <img
+                            src={artist.avatar}
+                            alt={artist.artistName || artist.name}
+                            referrerPolicy="no-referrer"
+                            className="h-9 w-9 rounded-lg object-cover aspect-square bg-slate-100 border border-slate-200 shrink-0"
+                          />
+                          <div>
+                            <p className="font-semibold text-slate-950">
+                              {artist.artistName || artist.name}
+                            </p>
+                            <p className="text-[11px] text-slate-500">{artist.primaryCategory}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 font-semibold text-cyan-700">Platform Profile</td>
+                      <td className="px-3 py-2 text-slate-800">
+                        {artist.artStyle || 'Featured Collaborator'}
+                      </td>
+                      <td className="px-3 py-2 text-slate-600">
+                        {artist.locality || artist.cityVillage || 'India'}
+                        {artist.state ? `, ${artist.state}` : ''}
+                      </td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap space-x-2.5">
                         <button
                           type="button"
-                          onClick={() => {
-                            setManualBioDraft(bioText);
-                            setIsEditingBioManual(!isEditingBioManual);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-gray-600/60 text-gray-300 hover:text-white text-xs font-bold transition-all cursor-pointer shadow-sm"
+                          onClick={() => navigateToProfile(artist.id)}
+                          className="text-cyan-700 hover:text-cyan-900 font-semibold underline underline-offset-2 cursor-pointer"
                         >
-                          <Edit3 className="h-3.5 w-3.5 text-gray-400" />
-                          <span>{isEditingBioManual ? 'Close Editor' : 'Edit Manually'}</span>
+                          View Profile
                         </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Wide Top Banner Image in About Band Text Area */}
-                  <div className="relative w-full h-56 sm:h-72 md:h-80 rounded-2xl overflow-hidden border border-white/15 shadow-2xl group">
-                    <img
-                      src={band.bandBanner || DEFAULT_BANNER_PRESETS[0].url}
-                      alt={`${band.bandName} Live Stage & Sonic Atmosphere`}
-                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
-                    <div className="absolute inset-0 bg-radial-gradient pointer-events-none opacity-40" />
-
-                    {/* Banner Overlay Details */}
-                    <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-3">
-                      <div className="space-y-1.5">
-                        <div>
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/90 backdrop-blur-md border border-cyan-400/50 text-cyan-300 font-bold text-xs uppercase tracking-wider shadow-md">
-                            <Music className="h-3.5 w-3.5 text-cyan-400" />
-                            <span>{band.bandName} · Live & Acoustic Atmosphere</span>
-                          </span>
-                        </div>
-                        <div>
-                          <p className="inline-block px-3 py-1 rounded-xl bg-slate-950/90 backdrop-blur-md border border-gray-600/60 text-gray-300 font-bold text-xs sm:text-sm shadow-md shadow-black/60">
-                            {band.primaryGenre} {band.subgenre ? `· ${band.subgenre}` : ''}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-mono text-slate-300 bg-slate-900/90 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/15">
-                          {liveCreator.cityVillage || liveCreator.locality || 'Bengaluru'}, {liveCreator.state || 'Karnataka'}
-                        </span>
                         {canManage && (
                           <button
                             type="button"
-                            onClick={() => setShowBannerModal(true)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-950/90 hover:bg-cyan-900 border border-cyan-400/50 text-cyan-200 text-xs font-bold transition-all cursor-pointer backdrop-blur-md shadow-md"
-                            title="Change banner image"
+                            onClick={() => handleToggleBandArtist(artist)}
+                            className="text-rose-600 hover:text-rose-800 font-semibold cursor-pointer"
                           >
-                            <Images className="h-3.5 w-3.5 text-cyan-400" />
-                            <span>Change Image</span>
+                            Unlink
                           </button>
                         )}
-                      </div>
-                    </div>
-                  </div>
+                      </td>
+                    </tr>
+                  ))}
 
-                  {/* Manual Inline Editor when active */}
-                  {isEditingBioManual && (
-                    <form onSubmit={handleSaveManualBio} className="p-4 rounded-2xl bg-slate-950/70 border border-cyan-500/30 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold text-cyan-300">
-                          Edit Band Biography (Target: 300+ Words)
-                        </label>
-                        <span className="text-xs font-mono text-slate-300 font-semibold">
-                          Current: {countWords(manualBioDraft)} words
-                        </span>
-                      </div>
-                      <textarea
-                        rows={8}
-                        value={manualBioDraft}
-                        onChange={(e) => setManualBioDraft(e.target.value)}
-                        className="w-full rounded-xl bg-slate-900 border border-white/20 p-3 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
-                        placeholder="Write or refine the band's official biography..."
-                      />
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setIsEditingBioManual(false)}
-                          className="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-semibold text-slate-200 hover:bg-white/15 cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          className="px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition-all shadow-sm cursor-pointer"
-                        >
-                          Save Changes
-                        </button>
-                      </div>
-                    </form>
-                  )}
-
-                  {/* High-Impact Biography Presentation */}
-                  <div className="prose prose-invert max-w-none space-y-4 text-slate-100 text-sm sm:text-base leading-relaxed font-normal">
-                    {bioText ? (
-                      bioText.split('\n\n').map((paragraph, idx) => (
-                        <p key={idx} className="first-letter:text-2xl first-letter:font-bold first-letter:text-cyan-300">
-                          {paragraph}
-                        </p>
-                      ))
-                    ) : (
-                      <p className="text-slate-300 italic">
-                        No description added yet. Click &quot;✨ Generate with AI&quot; above to instantly craft a 300+ word professional band press biography using Gemini.
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Highlights / Musical DNA Strip */}
-                  <div className="pt-6 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                        Sonic Identity
-                      </span>
-                      <p className="text-sm font-bold text-white">
-                        {band.primaryGenre}
-                      </p>
-                      <p className="text-xs text-slate-200 font-medium">{band.subgenre || 'Contemporary live ensemble'}</p>
-                    </div>
-
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">
-                        Languages Performed
-                      </span>
-                      <p className="text-sm font-bold text-white">
-                        {band.languagesPerformed.join(' · ')}
-                      </p>
-                      <p className="text-xs text-slate-200 font-medium">Multilingual live repertoire</p>
-                    </div>
-
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-rose-300">
-                        Performance Readiness
-                      </span>
-                      <p className="text-sm font-bold text-white">
-                        {band.availableForLive ? 'Touring & Festivals' : 'Studio Ensemble'}
-                      </p>
-                      <p className="text-xs text-slate-200 font-medium">
-                        {band.technicalRider?.stageSize || 'Pro sound system verified'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {/* ========================================================================= */}
-            {/* 2ND SECTION: BASIC INFORMATION (MAIN CARD WITH ONBOARDING INFO & BANNER)  */}
-            {/* ========================================================================= */}
-            {activeSection === 'basic-info' && (
-              <section className="space-y-6 animate-fadeIn">
-                <div className="rounded-3xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 space-y-8 shadow-2xl">
-                  {/* Section Title */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-400 border border-indigo-400/30">
-                          <Building2 className="h-4 w-4" />
-                        </span>
-                        <h2
-                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-2xl sm:text-3xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
-                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
-                        >
-                          Basic Information & Onboarding Profile
-                        </h2>
-                      </div>
-                      <p className="text-xs sm:text-sm text-gray-300 font-medium">
-                        Core Identity, Hero Banner, Brand Logo, Authorized Registrant & Regional Circles
-                      </p>
-                    </div>
-
-                    {canManage && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditBandForm({
-                            bandName: band.bandName,
-                            bandEmail: band.bandEmail,
-                            bandWebsite: band.bandWebsite,
-                            bandType: band.bandType,
-                            yearEstablished: band.yearEstablished || '2021',
-                            primaryGenre: band.primaryGenre,
-                            subgenre: band.subgenre || '',
-                            shortIntro: bioText,
-                            availableForLive: band.availableForLive,
-                          });
-                          setIsEditingBand(true);
-                        }}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-gray-600/60 text-gray-300 hover:text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 cursor-pointer"
-                      >
-                        <Edit3 className="h-3.5 w-3.5 text-gray-400" />
-                        <span>Edit Basic Information</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* 1. Large Hero Banner Display */}
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                        <Images className="h-3.5 w-3.5 text-cyan-400" />
-                        <span>Large Hero Banner Image</span>
-                      </span>
-                      {canManage && (
-                        <button
-                          type="button"
-                          onClick={() => setShowBannerModal(true)}
-                          className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 underline underline-offset-2 cursor-pointer"
-                        >
-                          Change Banner Image
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="relative rounded-2xl overflow-hidden border border-white/15 h-48 sm:h-64 w-full shadow-lg group">
-                      <img
-                        src={band.bandBanner || liveCreator.coverPhoto || DEFAULT_BANNER_PRESETS[0].url}
-                        alt="Band Hero Banner"
-                        className="w-full h-full object-cover object-center group-hover:scale-102 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex items-end p-4">
-                        <div className="flex items-center gap-3">
-                          <span className="text-xs font-bold px-3 py-1 rounded-lg bg-slate-900/90 text-white border border-white/20">
-                            Active Live Stage Banner
-                          </span>
-                          <span className="text-xs text-slate-300 font-mono">
-                            Aspect Ratio: 16:9 / Ultra-Wide
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 2. Brand Logo & Seals Display */}
-                  <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex flex-col sm:flex-row items-center gap-6">
-                    <div className="relative shrink-0">
-                      <img
-                        src={band.bandLogo || liveCreator.avatar}
-                        alt={band.bandName}
-                        className="h-28 w-28 rounded-2xl object-cover border-2 border-cyan-400/50 shadow-xl aspect-square bg-slate-900"
-                      />
-                      <div className="absolute -bottom-2 -right-2">
-                        <MembershipSeal tier={liveCreator.tier} size="sm" interactive={false} />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 text-center sm:text-left min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
-                          Official Band Logo
-                        </span>
-                        <span className="text-xs font-mono text-slate-300 font-semibold">1:1 Square Standard</span>
-                      </div>
-                      <h3
-                        className="fredericka-the-great-regular hero-banner-title hero-banner-font font-fredericka text-2xl sm:text-3xl text-gray-300 tracking-wide leading-tight drop-shadow-md"
-                        style={{ fontFamily: '"Fredericka the Great", serif' }}
-                      >
-                        {band.bandName}
-                      </h3>
-                      <p className="text-xs text-slate-200 font-medium">
-                        Official visual insignia showcased across ArtistOcean, event passes, visiting cards, and search discovery.
-                      </p>
-                      {canManage && (
-                        <button
-                          type="button"
-                          onClick={() => logoFileInputRef.current?.click()}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300 hover:text-white pt-1 cursor-pointer transition-colors"
-                        >
-                          <Upload className="h-3.5 w-3.5 text-cyan-400" />
-                          <span>Upload / Replace Band Logo</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* 3. Onboarding Details Grid: Clear distinction between Registrant & Band Name */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Authorized Band Registrant (Step 1) */}
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">
-                        Authorized Band Registrant (Step 1)
-                      </span>
-                      <p className="text-sm font-bold text-white flex items-center gap-2">
-                        <UserCheck className="h-4 w-4 text-indigo-400" />
-                        <span>{band.registrantName || liveCreator.name}</span>
-                      </p>
-                      <p className="text-xs text-slate-200 font-medium">
-                        Registrant Email: <span className="font-mono text-white font-bold">{band.registrantEmail || liveCreator.email}</span>
-                      </p>
-                      <p className="text-[11px] text-slate-300 font-medium">
-                        Authorized individual acting as the legal and operational band manager.
-                      </p>
-                    </div>
-
-                    {/* Band / Ensemble Name (Step 2) */}
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                          Band / Ensemble Name (Step 2)
-                        </span>
-                        <span className="font-mono text-xs text-cyan-300 bg-slate-900 px-2 py-0.5 rounded border border-cyan-400/40 font-bold">
-                          Band ID: {artistOceanId}
-                        </span>
-                      </div>
-                      <p className="text-sm font-bold text-white flex items-center gap-2">
-                        <Music className="h-4 w-4 text-cyan-400" />
-                        <span>{band.bandName}</span>
-                      </p>
-                      <p className="text-xs text-slate-200 font-medium">
-                        Official Band Email: <span className="font-mono text-cyan-200 font-bold">{band.bandEmail}</span>
-                      </p>
-                      <p className="text-[11px] text-slate-300 font-medium">
-                        Public stage title and direct booking contact for event organizers.
-                      </p>
-                    </div>
-
-                    {/* Band Type & Year Established */}
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                        Band Classification & History
-                      </span>
-                      <p className="text-sm font-bold text-white">
-                        {band.bandType} {band.yearEstablished ? `· Established ${band.yearEstablished}` : ''}
-                      </p>
-                      <p className="text-xs text-slate-200 font-medium">
-                        Official Group Profile Type: Music Band / Ensemble
-                      </p>
-                    </div>
-
-                    {/* Official Website */}
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                        Official Band Website
-                      </span>
-                      <p className="text-sm font-bold text-cyan-300">
-                        {band.bandWebsite ? (
-                          <a
-                            href={band.bandWebsite.startsWith('http') ? band.bandWebsite : `https://${band.bandWebsite}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 hover:underline font-semibold"
-                          >
-                            <span>{band.bandWebsite}</span>
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        ) : (
-                          'https://artistocean.art'
-                        )}
-                      </p>
-                      <p className="text-xs text-slate-200 font-medium">
-                        Verified web portal and digital electronic press kit (EPK).
-                      </p>
-                    </div>
-
-                    {/* Genre & Subgenre */}
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">
-                        Musical Disciplines & Genres
-                      </span>
-                      <p className="text-sm font-bold text-white">
-                        {band.primaryGenre} {band.subgenre ? `(${band.subgenre})` : ''}
-                      </p>
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {band.musicStyles.map((style, idx) => (
-                          <span
-                            key={idx}
-                            className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 border border-white/20 text-white"
-                          >
-                            {style}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Languages Performed */}
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                        Vocal & Lyric Languages
-                      </span>
-                      <p className="text-sm font-bold text-gray-300">
-                        {band.languagesPerformed.join(', ')}
-                      </p>
-                      <p className="text-xs text-gray-400 font-medium">
-                        Enables multilingual concert programming and cultural festival bookings.
-                      </p>
-                    </div>
-
-                    {/* Live Performance Availability */}
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                        Live Show Availability
-                      </span>
-                      <div className="flex items-center gap-2 pt-0.5">
-                        <span
-                          className={`h-2.5 w-2.5 rounded-full ${
-                            band.availableForLive ? 'bg-emerald-400 animate-pulse' : 'bg-sky-400'
-                          }`}
-                        />
-                        <span className="text-sm font-bold text-white">
-                          {band.availableForLive ? 'Open for Live Bookings & Concerts' : 'Studio / Recording Only'}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-200 font-medium">
-                        Prominently visible to event organizers searching for touring ensembles.
-                      </p>
-                    </div>
-
-                    {/* Geographic Origin */}
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                        Studio Base & Location
-                      </span>
-                      <p className="text-sm font-bold text-gray-300 flex items-center gap-1.5">
-                        <MapPin className="h-4 w-4 text-gray-400" />
-                        <span>
-                          {liveCreator.cityVillage || liveCreator.locality || 'Bengaluru'}, {liveCreator.district || 'Bengaluru Urban'}, {liveCreator.state || 'Karnataka'}, India
-                        </span>
-                      </p>
-                      <p className="text-xs text-gray-400 font-medium">
-                        Assigned base for cultural arts circles and state music bodies.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* 4. Pre-seeded Regional Circles */}
-                  <div className="pt-4 border-t border-white/10 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
-                        <Compass className="h-3.5 w-3.5 text-cyan-400" />
-                        <span>Assigned Regional Circles (Pre-seeded Onboarding)</span>
-                      </span>
-                      <span className="text-xs text-slate-200 font-medium">3 Regional Collectives</span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      {regionalCircles.slice(0, 3).map((circle) => (
-                        <div
-                          key={circle.id}
-                          onClick={() => navigateToCircle(circle.id, circle)}
-                          className="p-3.5 rounded-xl bg-white/5 hover:bg-cyan-500/10 border border-white/10 hover:border-cyan-400/40 transition-all cursor-pointer group space-y-1"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">
-                              {circle.hierarchyLevel} Circle
-                            </span>
-                            <ArrowRight className="h-3 w-3 text-slate-400 group-hover:text-cyan-400 transition-colors" />
+                  {membersList.map((member) => (
+                    <tr key={`member-${member.id}`} className="hover:bg-slate-50/80">
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2.5">
+                          <div className="h-9 w-9 rounded-lg bg-slate-900 text-cyan-300 font-bold flex items-center justify-center shrink-0 text-xs">
+                            {member.name.slice(0, 2).toUpperCase()}
                           </div>
-                          <p className="text-xs font-bold text-white group-hover:text-cyan-300 transition-colors truncate">
-                            {circle.name}
-                          </p>
-                          <p className="text-[10px] text-slate-200 font-medium truncate">
-                            {circle.memberCount} Artists & Explorers
-                          </p>
+                          <div>
+                            <p className="font-semibold text-slate-950">{member.name}</p>
+                            {member.isFounder && (
+                              <p className="text-[11px] text-amber-700 font-semibold">Founder</p>
+                            )}
+                          </div>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </section>
-            )}
+                      </td>
+                      <td className="px-3 py-2 text-slate-600 font-medium">Stage Lineup</td>
+                      <td className="px-3 py-2 text-slate-800">{member.role}</td>
+                      <td className="px-3 py-2 text-slate-700">{member.instrument}</td>
+                      <td className="px-3 py-2 text-right">
+                        {canManage ? (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveMember(member.id)}
+                            className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-800 font-semibold cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Remove</span>
+                          </button>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
-            {/* ========================================================================= */}
-            {/* 3RD SECTION: DASHBOARD (BRAND ARTISTS, PERFORMANCES, SHOWS, RELEASES)     */}
-            {/* ========================================================================= */}
-            {activeSection === 'dashboard' && (
-              <section className="space-y-8 animate-fadeIn">
-                {/* Dashboard Section Page Headline */}
-                <div className="rounded-3xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 shadow-2xl">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-400/30">
-                          <LayoutDashboard className="h-4 w-4" />
-                        </span>
-                        <h2
-                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-2xl sm:text-3xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
-                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
-                        >
-                          Command Dashboard & Production
-                        </h2>
-                      </div>
-                      <p className="text-xs sm:text-sm text-gray-300 font-medium">
-                        Live Performance Showcase, Tour Dates, Studio Releases & Tech Rider
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4 Top KPI Command Cards */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  {/* KPI 1: Brand Artists */}
-                  <div
-                    onClick={() => setActiveSection('artists')}
-                    className="p-5 rounded-2xl bg-slate-900/90 border border-rose-500/30 hover:border-rose-400/60 shadow-lg space-y-2 cursor-pointer group transition-all"
+          {/* ================= 4. UPCOMING SHOWS & PAST PERFORMANCES (DUAL SPREAD) ================= */}
+          <section
+            id="section-shows"
+            className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200"
+          >
+            {/* Left 5 Cols: Upcoming Tour Dates Table */}
+            <div className="lg:col-span-5 p-5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 text-cyan-600" />
+                  <span>Upcoming Shows ({showsList.length})</span>
+                </h2>
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPublishUpcoming(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold cursor-pointer"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="p-2 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/20">
-                        <Users className="h-4 w-4" />
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-500 group-hover:text-rose-400 transition-colors" />
-                    </div>
-                    <div>
-                      <p className="text-2xl sm:text-3xl font-black text-white">
-                        {linkedBandArtists.length}
-                      </p>
-                      <p className="text-xs font-bold text-rose-300">Brand Artists</p>
-                      <p className="text-[10px] text-slate-200 font-medium mt-0.5">Linked Platform Profiles</p>
-                    </div>
-                  </div>
+                    <Plus className="h-3 w-3 text-cyan-300" />
+                    <span>Announce</span>
+                  </button>
+                )}
+              </div>
 
-                  {/* KPI 2: Performances */}
-                  <div
-                    onClick={() => {
-                      const el = document.getElementById('perf-section');
-                      el?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="p-5 rounded-2xl bg-slate-900/90 border border-cyan-500/30 hover:border-cyan-400/60 shadow-lg space-y-2 cursor-pointer group transition-all"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="p-2 rounded-xl bg-cyan-500/15 text-cyan-400 border border-cyan-500/20">
-                        <Sparkles className="h-4 w-4" />
-                      </span>
-                      {canManage && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowPublishPerformance(true);
-                          }}
-                          className="text-[10px] font-bold text-cyan-300 hover:text-white"
-                        >
-                          + Publish
-                        </button>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-2xl sm:text-3xl font-black text-white">
-                        {performancesList.length}
-                      </p>
-                      <p className="text-xs font-bold text-cyan-300">Live Performances</p>
-                      <p className="text-[10px] text-slate-200 font-medium mt-0.5">Archived Headline Shows</p>
-                    </div>
-                  </div>
-
-                  {/* KPI 3: Upcoming Shows */}
-                  <div
-                    onClick={() => {
-                      const el = document.getElementById('upcoming-section');
-                      el?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="p-5 rounded-2xl bg-slate-900/90 border border-amber-500/30 hover:border-amber-400/60 shadow-lg space-y-2 cursor-pointer group transition-all"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="p-2 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/20">
-                        <Calendar className="h-4 w-4" />
-                      </span>
-                      {canManage && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowPublishUpcoming(true);
-                          }}
-                          className="text-[10px] font-bold text-amber-300 hover:text-white"
-                        >
-                          + Announce
-                        </button>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-2xl sm:text-3xl font-black text-white">
-                        {showsList.length}
-                      </p>
-                      <p className="text-xs font-bold text-amber-300">Upcoming Shows</p>
-                      <p className="text-[10px] text-slate-200 font-medium mt-0.5">Confirmed Tour Dates</p>
-                    </div>
-                  </div>
-
-                  {/* KPI 4: Releases */}
-                  <div
-                    onClick={() => {
-                      const el = document.getElementById('releases-section');
-                      el?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="p-5 rounded-2xl bg-slate-900/90 border border-indigo-500/30 hover:border-indigo-400/60 shadow-lg space-y-2 cursor-pointer group transition-all"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="p-2 rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-500/20">
-                        <Radio className="h-4 w-4" />
-                      </span>
-                      {canManage && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowAddRelease(true);
-                          }}
-                          className="text-[10px] font-bold text-indigo-300 hover:text-white"
-                        >
-                          + Release
-                        </button>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-2xl sm:text-3xl font-black text-white">
-                        {releasesList.length}
-                      </p>
-                      <p className="text-xs font-bold text-indigo-300">Discography Releases</p>
-                      <p className="text-[10px] text-slate-200 font-medium mt-0.5">Singles, EPs & Live Tracks</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Sub-Section A: Showcase of Performances */}
-                <div id="perf-section" className="rounded-3xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 space-y-6 shadow-2xl">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-400/30">
-                          <Images className="h-4 w-4" />
-                        </span>
-                        <h3
-                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-xl sm:text-2xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
-                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
-                        >
-                          Concert & Performance Showcase
-                        </h3>
-                      </div>
-                      <p className="text-xs text-gray-300 font-medium">
-                        Images, Event Name, Date of Performance, Place & Description
-                      </p>
-                    </div>
-
-                    {canManage && (
-                      <button
-                        type="button"
-                        onClick={() => setShowPublishPerformance(true)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-cyan-500/20 active:scale-95 cursor-pointer"
-                      >
-                        <Plus className="h-4 w-4" />
-                        <span>Publish Performance</span>
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {performancesList.map((perf) => {
-                      const currentImgIdx = activePerfImageIdx[perf.id] || 0;
-                      const activeImg = perf.images[currentImgIdx] || perf.images[0];
-                      return (
-                        <article
-                          key={perf.id}
-                          className="rounded-2xl border border-white/10 bg-white/5 overflow-hidden flex flex-col group hover:border-cyan-400/40 transition-all shadow-md"
-                        >
-                          {/* Image Viewer with multi-image thumbnails */}
-                          <div className="relative h-56 sm:h-64 w-full bg-slate-950 overflow-hidden">
-                            <img
-                              src={activeImg}
-                              alt={perf.eventName}
-                              className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-80" />
-
-                            <div className="absolute top-3 left-3 flex items-center gap-2">
-                              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-900/90 text-cyan-300 border border-cyan-400/40 backdrop-blur-md">
-                                {perf.date}
-                              </span>
-                            </div>
-
+              <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+                    <tr>
+                      <th className="px-2.5 py-2 font-semibold">Date</th>
+                      <th className="px-2.5 py-2 font-semibold">Concert & Venue</th>
+                      <th className="px-2.5 py-2 font-semibold text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {showsList.length === 0 ? (
+                      <tr>
+                        <td colSpan={3} className="px-3 py-4 text-center text-slate-500">
+                          No upcoming shows listed.
+                        </td>
+                      </tr>
+                    ) : (
+                      showsList.map((show) => (
+                        <tr key={show.id} className="hover:bg-slate-50/80">
+                          <td className="px-2.5 py-2 whitespace-nowrap tabular-nums align-top">
+                            <p className="font-semibold text-slate-950">{show.date}</p>
+                            <p
+                              className={`text-[10px] font-bold uppercase ${
+                                show.status === 'Confirmed'
+                                  ? 'text-emerald-700'
+                                  : show.status === 'Open Booking'
+                                  ? 'text-amber-700'
+                                  : 'text-rose-700'
+                              }`}
+                            >
+                              {show.status}
+                            </p>
+                          </td>
+                          <td className="px-2.5 py-2 align-top">
+                            <p className="font-semibold text-slate-900 leading-snug">{show.title}</p>
+                            <p className="text-[11px] text-slate-500">
+                              {show.venue} · {show.city}
+                            </p>
+                          </td>
+                          <td className="px-2.5 py-2 text-right whitespace-nowrap align-top space-x-2">
+                            {show.status !== 'Sold Out' && (
+                              <button
+                                type="button"
+                                onClick={() => setShowBookingModal(true)}
+                                className="text-cyan-700 hover:text-cyan-900 font-semibold underline underline-offset-2 cursor-pointer"
+                              >
+                                Inquire
+                              </button>
+                            )}
                             {canManage && (
                               <button
                                 type="button"
-                                onClick={() => handleDeletePerformance(perf.id)}
-                                className="absolute top-3 right-3 p-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-white transition-colors cursor-pointer"
-                                title="Remove Performance"
+                                onClick={() => handleDeleteUpcomingShow(show.id)}
+                                className="text-rose-600 hover:text-rose-800 font-bold cursor-pointer"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                ×
                               </button>
                             )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
 
-                            {perf.images.length > 1 && (
-                              <div className="absolute bottom-3 left-3 right-3 flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-                                {perf.images.map((imgUrl, idx) => (
+            {/* Right 7 Cols: Past Performances Archive Table */}
+            <div className="lg:col-span-7 p-5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Images className="h-3.5 w-3.5 text-cyan-600" />
+                  <span>Past Performances Archive ({performancesList.length})</span>
+                </h3>
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPublishPerformance(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-semibold cursor-pointer"
+                  >
+                    <Plus className="h-3 w-3 text-cyan-600" />
+                    <span>Publish Performance</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+                    <tr>
+                      <th className="px-2.5 py-2 font-semibold">Date</th>
+                      <th className="px-2.5 py-2 font-semibold">Event & Repertoire</th>
+                      <th className="px-2.5 py-2 font-semibold">Photos</th>
+                      {canManage && <th className="px-2.5 py-2 font-semibold text-right">×</th>}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {performancesList.map((perf) => (
+                      <tr key={perf.id} className="hover:bg-slate-50/80">
+                        <td className="px-2.5 py-2 whitespace-nowrap font-semibold text-slate-900 tabular-nums align-top">
+                          {perf.date}
+                        </td>
+                        <td className="px-2.5 py-2 align-top">
+                          <p className="font-semibold text-slate-950 leading-snug">
+                            {perf.eventName}
+                          </p>
+                          <p className="text-[11px] text-slate-500">{perf.place}</p>
+                          <p className="text-[11px] text-slate-600 line-clamp-1 mt-0.5">
+                            {perf.description}
+                          </p>
+                        </td>
+                        <td className="px-2.5 py-2 align-top">
+                          <div className="flex items-center gap-1">
+                            {(perf.images || []).slice(0, 3).map((imgUrl, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() =>
+                                  setLightboxImage({
+                                    url: imgUrl,
+                                    caption: `${perf.eventName} (${perf.date})`,
+                                  })
+                                }
+                                className="h-8 w-11 rounded overflow-hidden border border-slate-200 bg-slate-100 shrink-0 hover:opacity-85 cursor-pointer"
+                                title="View full photo"
+                              >
+                                <img
+                                  src={imgUrl}
+                                  alt={perf.eventName}
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover"
+                                />
+                              </button>
+                            ))}
+                            {(perf.images || []).length > 3 && (
+                              <span className="text-[10px] text-slate-500 font-semibold tabular-nums">
+                                +{(perf.images || []).length - 3}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        {canManage && (
+                          <td className="px-2.5 py-2 text-right align-top">
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePerformance(perf.id)}
+                              className="text-rose-600 hover:text-rose-800 font-bold cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          {/* ================= 5. DISCOGRAPHY & STAGE RIDER / HONOURS (DUAL SPREAD) ================= */}
+          <section
+            id="section-discography"
+            className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200"
+          >
+            {/* Left 7 Cols: Discography Tracklist Table */}
+            <div className="lg:col-span-7 p-5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Music className="h-3.5 w-3.5 text-cyan-600" />
+                  <span>Discography & Releases ({releasesList.length})</span>
+                </h2>
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddRelease(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    <Plus className="h-3 w-3 text-cyan-300" />
+                    <span>Add Release</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+                    <tr>
+                      <th className="px-2.5 py-2 font-semibold w-10">Play</th>
+                      <th className="px-2.5 py-2 font-semibold">Release / Album</th>
+                      <th className="px-2.5 py-2 font-semibold">Format</th>
+                      <th className="px-2.5 py-2 font-semibold">Year</th>
+                      <th className="px-2.5 py-2 font-semibold">Time</th>
+                      <th className="px-2.5 py-2 font-semibold text-right">Link</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {releasesList.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-3 py-4 text-center text-slate-500">
+                          No releases cataloged yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      releasesList.map((rel) => {
+                        const isPlaying = playingTrackId === rel.id;
+                        return (
+                          <tr
+                            key={rel.id}
+                            className={isPlaying ? 'bg-cyan-50/60' : 'hover:bg-slate-50/80'}
+                          >
+                            <td className="px-2.5 py-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPlayingTrackId((prev) => (prev === rel.id ? null : rel.id))
+                                }
+                                className={`h-7 w-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                                  isPlaying
+                                    ? 'bg-cyan-600 text-white'
+                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                                }`}
+                                title={isPlaying ? 'Pause' : 'Play preview'}
+                              >
+                                {isPlaying ? (
+                                  <Pause className="h-3 w-3" />
+                                ) : (
+                                  <Play className="h-3 w-3 ml-0.5" />
+                                )}
+                              </button>
+                            </td>
+                            <td className="px-2.5 py-2 font-semibold text-slate-950">
+                              <div className="flex items-center gap-2.5">
+                                <img
+                                  src={rel.coverUrl}
+                                  alt={rel.title}
+                                  referrerPolicy="no-referrer"
+                                  className="h-8 w-8 rounded-lg object-cover aspect-square bg-slate-100 border border-slate-200 shrink-0"
+                                />
+                                <span className="truncate max-w-[200px]">{rel.title}</span>
+                              </div>
+                            </td>
+                            <td className="px-2.5 py-2 text-slate-700">{rel.releaseType}</td>
+                            <td className="px-2.5 py-2 text-slate-700 tabular-nums">{rel.year}</td>
+                            <td className="px-2.5 py-2 font-mono text-slate-700 tabular-nums">
+                              {rel.duration}
+                            </td>
+                            <td className="px-2.5 py-2 text-right">
+                              {rel.streamUrl ? (
+                                <a
+                                  href={
+                                    rel.streamUrl.startsWith('http')
+                                      ? rel.streamUrl
+                                      : `https://${rel.streamUrl}`
+                                  }
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-0.5 text-cyan-700 hover:text-cyan-900 font-semibold underline underline-offset-2"
+                                >
+                                  <span>Listen</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Right 5 Cols: Technical Stage Rider + Honours & Visiting Card */}
+            <div className="lg:col-span-5 p-5 space-y-3 bg-slate-50/50">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Award className="h-3.5 w-3.5 text-cyan-600" />
+                  <span>Stage Rider & Honours</span>
+                </h3>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowVisitingCardModal(true)}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-[11px] font-semibold cursor-pointer"
+                  >
+                    <CreditCard className="h-3 w-3 text-cyan-600" />
+                    <span>Visiting Card</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAwardsManager((prev) => !prev)}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-[11px] font-semibold cursor-pointer"
+                  >
+                    <Award className="h-3 w-3 text-amber-600" />
+                    <span>
+                      {showAwardsManager ? 'Hide Awards' : `Awards (${awardsList.length})`}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+                <table className="w-full text-left border-collapse text-xs">
+                  <tbody className="divide-y divide-slate-200">
+                    <tr>
+                      <th className="w-24 bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-600">
+                        Stage Size
+                      </th>
+                      <td className="px-2.5 py-1.5 text-slate-800">
+                        {isEditingInline ? (
+                          <input
+                            type="text"
+                            value={inlineDraft.stageSize}
+                            onChange={(e) =>
+                              setInlineDraft({ ...inlineDraft, stageSize: e.target.value })
+                            }
+                            className="w-full rounded border border-slate-300 px-2 py-0.5 text-xs"
+                          />
+                        ) : (
+                          techRider.stageSize
+                        )}
+                      </td>
+                    </tr>
+                    <tr>
+                      <th className="bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-600">
+                        PA / Mix
+                      </th>
+                      <td className="px-2.5 py-1.5 text-slate-800">
+                        {isEditingInline ? (
+                          <input
+                            type="text"
+                            value={inlineDraft.soundSystem}
+                            onChange={(e) =>
+                              setInlineDraft({ ...inlineDraft, soundSystem: e.target.value })
+                            }
+                            className="w-full rounded border border-slate-300 px-2 py-0.5 text-xs"
+                          />
+                        ) : (
+                          techRider.soundSystem
+                        )}
+                      </td>
+                    </tr>
+                    <tr>
+                      <th className="bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-600">
+                        Backline
+                      </th>
+                      <td className="px-2.5 py-1.5 text-slate-800">
+                        {isEditingInline ? (
+                          <input
+                            type="text"
+                            value={inlineDraft.backlineNotes}
+                            onChange={(e) =>
+                              setInlineDraft({ ...inlineDraft, backlineNotes: e.target.value })
+                            }
+                            className="w-full rounded border border-slate-300 px-2 py-0.5 text-xs"
+                          />
+                        ) : (
+                          techRider.backlineNotes
+                        )}
+                      </td>
+                    </tr>
+                    <tr>
+                      <th className="bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-600">
+                        Hospitality
+                      </th>
+                      <td className="px-2.5 py-1.5 text-slate-800">
+                        {isEditingInline ? (
+                          <input
+                            type="text"
+                            value={inlineDraft.hospitalityNotes}
+                            onChange={(e) =>
+                              setInlineDraft({ ...inlineDraft, hospitalityNotes: e.target.value })
+                            }
+                            className="w-full rounded border border-slate-300 px-2 py-0.5 text-xs"
+                          />
+                        ) : (
+                          techRider.hospitalityNotes
+                        )}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {awardsList.length > 0 && (
+                <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <tbody className="divide-y divide-slate-200">
+                      {awardsList.slice(0, 3).map((award) => (
+                        <tr key={award.id}>
+                          <td className="px-2.5 py-1.5 font-semibold text-slate-900">
+                            {award.awardName}
+                          </td>
+                          <td className="px-2.5 py-1.5 text-right font-bold text-cyan-700 tabular-nums w-16">
+                            {award.awardedYear}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Optional Expandable Full Awards Archive */}
+          {showAwardsManager && (
+            <section className="p-5 bg-slate-950 text-white onboarding-white-text">
+              <MyAwardsTab
+                creator={liveCreator}
+                isOwnProfile={isOwnProfile}
+                canEdit={canManage}
+                persona={persona}
+                registeredUserType={liveCreator.userType || 'Professional Artist'}
+              />
+            </section>
+          )}
+
+          {/* ================= 6. WALL OF POSTS & DIRECT BOOKING DESK (DUAL SPREAD) ================= */}
+          <section
+            id="section-wall"
+            className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200"
+          >
+            {/* Left 7 Cols: Wall of Posts Table */}
+            <div className="lg:col-span-7 p-5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <MessageSquare className="h-3.5 w-3.5 text-cyan-600" />
+                  <span>Wall of Posts & Updates ({bandPosts.length})</span>
+                </h2>
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPostComposer((prev) => !prev)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    <Plus className="h-3 w-3 text-cyan-300" />
+                    <span>{showNewPostComposer ? 'Close' : 'New Post'}</span>
+                  </button>
+                )}
+              </div>
+
+              {canManage && showNewPostComposer && (
+                <form
+                  onSubmit={handleCreatePost}
+                  className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2"
+                >
+                  <textarea
+                    rows={2}
+                    required
+                    value={newPostText}
+                    onChange={(e) => setNewPostText(e.target.value)}
+                    placeholder={`Share a tour note or studio update from ${band.bandName}...`}
+                    className="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs text-slate-900"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="url"
+                      value={newPostMediaUrl}
+                      onChange={(e) => setNewPostMediaUrl(e.target.value)}
+                      placeholder="Optional photo URL..."
+                      className="flex-1 min-w-[180px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                    >
+                      <Send className="h-3 w-3" />
+                      <span>Publish</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+                    <tr>
+                      <th className="px-2.5 py-2 font-semibold w-24">Date</th>
+                      <th className="px-2.5 py-2 font-semibold">Announcement / Update</th>
+                      <th className="px-2.5 py-2 font-semibold w-14">Photo</th>
+                      <th className="px-2.5 py-2 font-semibold w-28 text-right">Engage</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {visiblePosts.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-3 py-4 text-center text-slate-500">
+                          No posts published yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      visiblePosts.map((post) => {
+                        const liked = likedPostIds.includes(post.id);
+                        const isCommentsOpen = expandedPostCommentsId === post.id;
+                        return (
+                          <React.Fragment key={post.id}>
+                            <tr className="hover:bg-slate-50/80">
+                              <td className="px-2.5 py-2 text-slate-500 whitespace-nowrap tabular-nums align-top">
+                                {post.createdAt}
+                              </td>
+                              <td className="px-2.5 py-2 text-slate-800 align-top">
+                                <p className="line-clamp-2 leading-relaxed">{post.text}</p>
+                              </td>
+                              <td className="px-2.5 py-2 align-top">
+                                {post.mediaUrl ? (
                                   <button
-                                    key={idx}
                                     type="button"
                                     onClick={() =>
-                                      setActivePerfImageIdx({ ...activePerfImageIdx, [perf.id]: idx })
+                                      setLightboxImage({
+                                        url: post.mediaUrl!,
+                                        caption: `${band.bandName} — ${post.createdAt}`,
+                                      })
                                     }
-                                    className={`h-8 w-12 rounded-md overflow-hidden border-2 shrink-0 cursor-pointer transition-all ${
-                                      idx === currentImgIdx
-                                        ? 'border-cyan-400 scale-105'
-                                        : 'border-white/30 opacity-60 hover:opacity-100'
-                                    }`}
+                                    className="h-8 w-11 rounded overflow-hidden border border-slate-200 bg-slate-100 block cursor-pointer"
                                   >
-                                    <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                                    <img
+                                      src={post.mediaUrl}
+                                      alt="Post media"
+                                      referrerPolicy="no-referrer"
+                                      className="w-full h-full object-cover"
+                                    />
                                   </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Content */}
-                          <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-                            <div className="space-y-1.5">
-                              <h4 className="font-bold text-base text-white group-hover:text-cyan-300 transition-colors">
-                                {perf.eventName}
-                              </h4>
-                              <p className="text-xs text-rose-300 flex items-center gap-1">
-                                <MapPin className="h-3 w-3 shrink-0" />
-                                <span>{perf.place}</span>
-                              </p>
-                              <p className="text-xs text-slate-300 leading-relaxed pt-1">
-                                {perf.description}
-                              </p>
-                            </div>
-
-                            <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-200 font-medium">
-                              <span>{perf.images.length} verified stage photos</span>
-                              <span className="font-bold text-cyan-300">Live Headline Set</span>
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Sub-Section B: Upcoming Shows */}
-                <div id="upcoming-section" className="rounded-3xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 space-y-6 shadow-2xl">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-400/30">
-                          <Calendar className="h-4 w-4" />
-                        </span>
-                        <h3
-                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-xl sm:text-2xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
-                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
-                        >
-                          Upcoming Performances & Tour Dates
-                        </h3>
-                      </div>
-                      <p className="text-xs text-gray-300 font-medium">
-                        Confirmed concert dates, venues, timings, and ticket booking status
-                      </p>
-                    </div>
-
-                    {canManage && (
-                      <button
-                        type="button"
-                        onClick={() => setShowPublishUpcoming(true)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-amber-500/20 active:scale-95 cursor-pointer"
-                      >
-                        <Plus className="h-4 w-4" />
-                        <span>Announce Show</span>
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="space-y-3">
-                    {showsList.map((show) => (
-                      <div
-                        key={show.id}
-                        className="p-4 sm:p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-amber-400/40 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 group"
-                      >
-                        <div className="flex items-start sm:items-center gap-4 min-w-0">
-                          <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-center shrink-0">
-                            <span className="block text-[10px] font-bold uppercase text-amber-300">
-                              {show.date.split(' ')[0] || 'TBA'}
-                            </span>
-                            <span className="block text-lg font-black text-white">
-                              {show.date.split(' ')[1]?.replace(',', '') || '15'}
-                            </span>
-                          </div>
-
-                          <div className="space-y-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h4 className="font-bold text-sm sm:text-base text-white group-hover:text-amber-300 transition-colors">
-                                {show.title}
-                              </h4>
-                              <span
-                                className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                                  show.status === 'Confirmed'
-                                    ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
-                                    : show.status === 'Sold Out'
-                                    ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
-                                    : 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                                }`}
-                              >
-                                {show.status}
-                              </span>
-                            </div>
-
-                            <p className="text-xs text-slate-200 flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
-                              <span className="inline-flex items-center gap-1 text-amber-300">
-                                <Clock className="h-3 w-3" />
-                                {show.time || '7:30 PM IST'}
-                              </span>
-                              <span className="text-slate-400">·</span>
-                              <span className="inline-flex items-center gap-1 text-slate-100">
-                                <MapPin className="h-3 w-3 text-rose-400" />
-                                {show.venue}, {show.city}
-                              </span>
-                            </p>
-                            {show.description && (
-                              <p className="text-[11px] text-slate-300 pt-0.5">{show.description}</p>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveSection('contact');
-                              setBookingInquiry((prev) => ({
-                                ...prev,
-                                notes: `Inquiry regarding show: ${show.title} on ${show.date}`,
-                              }));
-                              setShowBookingModal(true);
-                            }}
-                            className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs font-bold text-white transition-all cursor-pointer shadow-sm"
-                          >
-                            Inquire Tickets
-                          </button>
-
-                          {canManage && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteUpcomingShow(show.id)}
-                              className="p-1.5 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
-                              title="Delete Show"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Sub-Section C: Discography Releases */}
-                <div id="releases-section" className="rounded-3xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 space-y-6 shadow-2xl">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-400 border border-indigo-400/30">
-                          <Radio className="h-4 w-4" />
-                        </span>
-                        <h3
-                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-xl sm:text-2xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
-                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
-                        >
-                          Releases & Recorded Works
-                        </h3>
-                      </div>
-                      <p className="text-xs text-gray-300 font-medium">
-                        Official studio recordings, streaming singles, and concert recordings
-                      </p>
-                    </div>
-
-                    {canManage && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAddRelease(true)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-indigo-500/20 active:scale-95 cursor-pointer"
-                      >
-                        <Plus className="h-4 w-4" />
-                        <span>Add Release</span>
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {releasesList.map((rel) => {
-                      const isPlaying = playingTrackId === rel.id;
-                      return (
-                        <div
-                          key={rel.id}
-                          className="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-4 hover:border-indigo-400/40 transition-all group"
-                        >
-                          <div className="relative shrink-0">
-                            <img
-                              src={rel.coverUrl}
-                              alt={rel.title}
-                              className="h-16 w-16 rounded-xl object-cover border border-white/20 aspect-square"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (isPlaying) {
-                                  setPlayingTrackId(null);
-                                } else {
-                                  setPlayingTrackId(rel.id);
-                                  showToast(`Playing sample audio for "${rel.title}"`);
-                                }
-                              }}
-                              className="absolute inset-0 bg-slate-950/60 rounded-xl flex items-center justify-center text-cyan-300 opacity-90 group-hover:opacity-100 hover:scale-105 transition-all cursor-pointer"
-                            >
-                              {isPlaying ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6 fill-current" />}
-                            </button>
-                          </div>
-
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                                {rel.releaseType}
-                              </span>
-                              <span className="text-xs text-slate-400 font-mono">{rel.year}</span>
-                            </div>
-                            <h4 className="font-bold text-sm text-white truncate">{rel.title}</h4>
-                            <p className="text-xs text-slate-400 flex items-center gap-2">
-                              <span>Duration: {rel.duration}</span>
-                              {isPlaying && (
-                                <span className="text-[10px] text-cyan-400 font-bold animate-pulse">
-                                  ● Playing preview
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Sub-Section D: Studio Tools Integration */}
-                <div className="rounded-3xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 space-y-6 shadow-2xl">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-teal-500/20 text-teal-400 border border-teal-400/30">
-                          <Activity className="h-4 w-4" />
-                        </span>
-                        <h3
-                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-xl sm:text-2xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
-                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
-                        >
-                          Studio Tools & Operations
-                        </h3>
-                      </div>
-                      <p className="text-xs text-gray-300 font-medium">
-                        Digital Visiting Card, Technical Stage Rider & Band Honors
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white/5 border border-white/10">
-                      <button
-                        type="button"
-                        onClick={() => setActiveStudioTool('visiting-card')}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          activeStudioTool === 'visiting-card'
-                            ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                            : 'text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        Visiting Card
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveStudioTool('tech-rider')}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          activeStudioTool === 'tech-rider'
-                            ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                            : 'text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        Tech Rider
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveStudioTool('awards')}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          activeStudioTool === 'awards'
-                            ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                            : 'text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        Awards
-                      </button>
-                    </div>
-                  </div>
-
-                  {activeStudioTool === 'visiting-card' && (
-                    <div className="p-4 rounded-2xl bg-white text-slate-900 shadow-xl">
-                      <DigitalVisitingCardTool
-                        creator={liveCreator}
-                        isOwnProfile={canManage}
-                        persona={persona}
-                        registeredUserType="Music Band / Ensemble"
-                        isArtist={true}
-                        isStudent={false}
-                        isExplorer={false}
-                        isPrime={isPrime}
-                        currentDisciplines={['Music']}
-                        creatorSocials={creatorSocials}
-                        explorerMobile={liveCreator.mobileNumber || '9845012345'}
-                        showToast={showToast}
-                      />
-                    </div>
-                  )}
-
-                  {activeStudioTool === 'tech-rider' && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">
-                          Stage & Elevation Requirements
-                        </span>
-                        <p className="text-sm font-semibold text-white">
-                          {band.technicalRider?.stageSize || '24ft x 18ft with drum riser'}
-                        </p>
-                      </div>
-                      <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400">
-                          Sound System & Monitors
-                        </span>
-                        <p className="text-sm font-semibold text-white">
-                          {band.technicalRider?.soundSystem || 'Stereo Line Array + 4 monitor mixes'}
-                        </p>
-                      </div>
-                      <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                          Backline Instruments
-                        </span>
-                        <p className="text-sm font-semibold text-white">
-                          {band.technicalRider?.backlineNotes || '5-piece pro drum kit, 2x guitar amps, 1x bass rig'}
-                        </p>
-                      </div>
-                      <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400">
-                          Hospitality & Green Room
-                        </span>
-                        <p className="text-sm font-semibold text-white">
-                          {band.technicalRider?.hospitalityNotes || 'Green room for 4-6 artists, soundcheck 2h prior'}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {activeStudioTool === 'awards' && (
-                    <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
-                      <MyAwardsTab
-                        creator={liveCreator}
-                        isOwnProfile={canManage}
-                        canEdit={canManage}
-                        persona={persona}
-                        registeredUserType="Music Band / Ensemble"
-                      />
-                    </div>
-                  )}
-                </div>
-              </section>
-            )}
-
-            {/* ========================================================================= */}
-            {/* 4TH SECTION: BRAND ARTISTS PROFILES FROM PLATFORM                         */}
-            {/* ========================================================================= */}
-            {activeSection === 'artists' && (
-              <section className="space-y-8 animate-fadeIn">
-                <div className="rounded-3xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 space-y-6 shadow-2xl">
-                  {/* Header & Browse Action */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-400/30">
-                          <Users className="h-4 w-4" />
-                        </span>
-                        <h2
-                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-2xl sm:text-3xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
-                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
-                        >
-                          Brand Artists on Artistocean
-                        </h2>
-                      </div>
-                      <p className="text-xs sm:text-sm text-gray-300 font-medium">
-                        Professional Artist platform profiles associated and performing with {band.bandName}
-                      </p>
-                    </div>
-
-                    {canManage && (
-                      <button
-                        type="button"
-                        onClick={() => setShowArtistBrowserModal(true)}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-indigo-600 hover:from-rose-400 hover:to-indigo-500 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-rose-500/20 active:scale-95 cursor-pointer"
-                      >
-                        <Search className="h-4 w-4" />
-                        <span>Search & Add Platform Artists</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Grid of Linked Professional Artists from Platform */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {linkedBandArtists.map((artist) => (
-                      <div
-                        key={artist.id}
-                        className="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-rose-400/40 transition-all flex flex-col justify-between space-y-4 group shadow-md"
-                      >
-                        <div className="flex items-center gap-3.5">
-                          <div className="relative shrink-0">
-                            <img
-                              src={artist.avatar}
-                              alt={artist.name}
-                              className="h-14 w-14 rounded-2xl object-cover border-2 border-rose-400/40 aspect-square bg-slate-900 group-hover:scale-105 transition-transform"
-                            />
-                            <div className="absolute -bottom-1 -right-1">
-                              <MembershipSeal tier={artist.tier} size="sm" interactive={false} />
-                            </div>
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <h4 className="font-bold text-sm text-white truncate group-hover:text-rose-300 transition-colors">
-                              {artist.artistName || artist.name}
-                            </h4>
-                            <p className="text-xs text-rose-300 font-semibold truncate">
-                              {artist.primaryCategory} · {artist.artStyle || 'Artist'}
-                            </p>
-                            <p className="text-[11px] text-slate-200 font-medium truncate flex items-center gap-1 mt-0.5">
-                              <MapPin className="h-2.5 w-2.5 text-rose-400" />
-                              <span>{artist.locality || artist.cityVillage || 'Bengaluru'}, {artist.state || 'Karnataka'}</span>
-                            </p>
-                          </div>
-                        </div>
-
-                        <p className="text-xs text-slate-200 font-normal line-clamp-2 leading-relaxed">
-                          {artist.bio || 'Accomplished professional artist contributing specialized musicianship and stage presence.'}
-                        </p>
-
-                        <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => navigateToProfile(artist.id)}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-400 hover:text-cyan-300 cursor-pointer"
-                          >
-                            <span>View Platform Profile</span>
-                            <ArrowRight className="h-3 w-3" />
-                          </button>
-
-                          {canManage && (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleBandArtist(artist)}
-                              className="text-[11px] font-semibold text-rose-400 hover:text-rose-300 cursor-pointer"
-                            >
-                              Unlink
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {linkedBandArtists.length === 0 && (
-                    <div className="p-8 text-center rounded-2xl bg-white/5 border border-white/10 space-y-3">
-                      <Users className="h-8 w-8 text-slate-500 mx-auto" />
-                      <p className="text-sm text-slate-300 font-semibold">
-                        No platform artists linked yet.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setShowArtistBrowserModal(true)}
-                        className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs uppercase"
-                      >
-                        Search & Add Professional Artists
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Core Member Lineup Roster */}
-                  <div className="pt-6 border-t border-white/10 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-display text-base sm:text-lg font-bold text-white">
-                        Band Lineup & Stage Roles
-                      </h3>
-                      {canManage && (
-                        <button
-                          type="button"
-                          onClick={() => setShowAddMember(true)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-300 hover:text-cyan-200 cursor-pointer"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          <span>Add Lineup Member</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                      {membersList.map((member) => (
-                        <div
-                          key={member.id}
-                          className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1 relative group"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-wider">
-                              {member.isFounder ? 'Band Founder' : 'Member'}
-                            </span>
-                            {canManage && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveMember(member.id)}
-                                className="text-slate-500 hover:text-rose-400 p-0.5 cursor-pointer"
-                                title="Remove member"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
-                            )}
-                          </div>
-                          <p className="text-xs font-bold text-white truncate">{member.name}</p>
-                          <p className="text-[11px] text-slate-300 truncate">{member.role}</p>
-                          <p className="text-[10px] text-slate-400 truncate">{member.instrument}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {/* ========================================================================= */}
-            {/* 5TH SECTION: WALL OF POSTS                                                */}
-            {/* ========================================================================= */}
-            {activeSection === 'wall' && (
-              <section className="space-y-6 animate-fadeIn">
-                <div className="rounded-3xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 space-y-6 shadow-2xl">
-                  {/* Header & New Post Composer Trigger */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-teal-500/20 text-teal-400 border border-teal-400/30">
-                          <MessageSquare className="h-4 w-4" />
-                        </span>
-                        <h2
-                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-2xl sm:text-3xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
-                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
-                        >
-                          Wall of Posts & Band Activity
-                        </h2>
-                      </div>
-                      <p className="text-xs sm:text-sm text-gray-300 font-medium">
-                        Live concert drops, rehearsal thoughts, tour announcements, and fan interactions
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Inline Composer */}
-                  {showNewPostComposer && (
-                    <form onSubmit={handleCreatePost} className="p-5 rounded-2xl bg-white/5 border border-teal-400/40 space-y-4">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-teal-300">
-                        Publish to {band.bandName}&apos;s Wall
-                      </h4>
-                      <textarea
-                        rows={4}
-                        value={newPostText}
-                        onChange={(e) => setNewPostText(e.target.value)}
-                        placeholder="What's happening? Share a rehearsal update, stage thought, or music drop..."
-                        className="w-full rounded-xl bg-slate-950 border border-white/15 p-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-teal-400"
-                      />
-                      <input
-                        type="url"
-                        value={newPostMediaUrl}
-                        onChange={(e) => setNewPostMediaUrl(e.target.value)}
-                        placeholder="Optional Photo / Media URL (https://...)"
-                        className="w-full rounded-xl bg-slate-950 border border-white/15 p-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400"
-                      />
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setShowNewPostComposer(false)}
-                          className="px-3 py-1.5 rounded-lg bg-white/10 text-xs text-slate-300"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          className="px-5 py-2 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold text-xs shadow-md cursor-pointer"
-                        >
-                          Publish Post
-                        </button>
-                      </div>
-                    </form>
-                  )}
-
-                  {/* Posts List */}
-                  <div className="space-y-6">
-                    {bandPosts.map((post) => {
-                      const isLiked = likedPostIds.includes(post.id);
-                      return (
-                        <article
-                          key={post.id}
-                          className="p-5 sm:p-6 rounded-2xl bg-white/5 border border-white/10 space-y-4 shadow-lg hover:border-white/20 transition-all"
-                        >
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                              <img
-                                src={band.bandLogo || liveCreator.avatar}
-                                alt={band.bandName}
-                                className="h-10 w-10 rounded-xl object-cover border border-cyan-400/40"
-                              />
-                              <div>
-                                <h4 className="font-bold text-sm text-white">{band.bandName}</h4>
-                                <p className="text-[11px] text-cyan-400">
-                                  {post.circleName || 'Band Official Wall'} · {post.createdAt}
-                                </p>
-                              </div>
-                            </div>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30">
-                              Music Band
-                            </span>
-                          </div>
-
-                          <p className="text-sm text-slate-200 leading-relaxed">{post.text}</p>
-
-                          {post.mediaUrl && (
-                            <div className="rounded-xl overflow-hidden border border-white/10 max-h-96">
-                              <img src={post.mediaUrl} alt="" className="w-full h-full object-cover" />
-                            </div>
-                          )}
-
-                          <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
-                            <div className="flex items-center gap-4">
-                              <button
-                                type="button"
-                                onClick={() => toggleLikePost(post.id)}
-                                className={`inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                                  isLiked ? 'text-rose-400 font-bold' : 'hover:text-white'
-                                }`}
-                              >
-                                <Heart className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`} />
-                                <span>{post.likesCount + (isLiked ? 1 : 0)}</span>
-                              </button>
-
-                              <span className="inline-flex items-center gap-1.5">
-                                <MessageSquare className="h-4 w-4" />
-                                <span>{post.commentsCount || (post.comments ? post.comments.length : 0)}</span>
-                              </span>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  navigator.clipboard?.writeText(window.location.href);
-                                  showToast('Post link copied to clipboard!');
-                                }}
-                                className="hover:text-white inline-flex items-center gap-1 cursor-pointer"
-                              >
-                                <Share2 className="h-4 w-4" />
-                                <span>Share</span>
-                              </button>
-                            </div>
-
-                            <span className="text-[11px] font-mono text-slate-500">Public Wall</span>
-                          </div>
-
-                          {/* Quick Comment Input */}
-                          <div className="pt-2 flex items-center gap-2">
-                            <input
-                              type="text"
-                              value={postCommentInputs[post.id] || ''}
-                              onChange={(e) =>
-                                setPostCommentInputs({ ...postCommentInputs, [post.id]: e.target.value })
-                              }
-                              placeholder="Write a comment..."
-                              className="flex-1 rounded-xl bg-slate-950 border border-white/15 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  const text = postCommentInputs[post.id];
-                                  if (text && text.trim()) {
-                                    addComment(post.id, text.trim());
-                                    setPostCommentInputs({ ...postCommentInputs, [post.id]: '' });
-                                    showToast('Comment posted!');
+                                ) : (
+                                  <span className="text-slate-400">—</span>
+                                )}
+                              </td>
+                              <td className="px-2.5 py-2 text-right whitespace-nowrap space-x-2.5 tabular-nums align-top">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (!currentUser) {
+                                      setActiveModal('login');
+                                      return;
+                                    }
+                                    toggleLikePost(post.id);
+                                  }}
+                                  className={`inline-flex items-center gap-1 font-semibold cursor-pointer ${
+                                    liked
+                                      ? 'text-rose-600'
+                                      : 'text-slate-600 hover:text-slate-950'
+                                  }`}
+                                >
+                                  <Heart className={`h-3 w-3 ${liked ? 'fill-current' : ''}`} />
+                                  <span>{post.likesCount}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedPostCommentsId((prev) =>
+                                      prev === post.id ? null : post.id
+                                    )
                                   }
-                                }
-                              }}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const text = postCommentInputs[post.id];
-                                if (text && text.trim()) {
-                                  addComment(post.id, text.trim());
-                                  setPostCommentInputs({ ...postCommentInputs, [post.id]: '' });
-                                  showToast('Comment posted!');
-                                }
-                              }}
-                              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer"
-                            >
-                              Send
-                            </button>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </div>
-              </section>
-            )}
+                                  className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-950 cursor-pointer"
+                                >
+                                  <MessageSquare className="h-3 w-3" />
+                                  <span>{post.commentsCount}</span>
+                                </button>
+                              </td>
+                            </tr>
+                            {isCommentsOpen && (
+                              <tr className="bg-slate-50">
+                                <td colSpan={4} className="px-3 py-2 space-y-1.5">
+                                  {(post.comments || []).length > 0 && (
+                                    <div className="space-y-1 text-xs">
+                                      {(post.comments || []).map((c) => (
+                                        <p key={c.id} className="text-slate-700">
+                                          <span className="font-semibold text-slate-950">
+                                            {c.userName}:
+                                          </span>{' '}
+                                          {c.text}
+                                        </p>
+                                      ))}
+                                    </div>
+                                  )}
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      type="text"
+                                      value={postCommentInputs[post.id] || ''}
+                                      onChange={(e) =>
+                                        setPostCommentInputs({
+                                          ...postCommentInputs,
+                                          [post.id]: e.target.value,
+                                        })
+                                      }
+                                      placeholder={
+                                        currentUser
+                                          ? 'Write a comment...'
+                                          : 'Sign in to add a comment'
+                                      }
+                                      className="flex-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (!currentUser) {
+                                          setActiveModal('login');
+                                          return;
+                                        }
+                                        const text = (postCommentInputs[post.id] || '').trim();
+                                        if (!text) return;
+                                        addComment(post.id, text);
+                                        setPostCommentInputs({
+                                          ...postCommentInputs,
+                                          [post.id]: '',
+                                        });
+                                      }}
+                                      className="px-2.5 py-1 rounded bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+                                    >
+                                      Send
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
 
-            {/* ========================================================================= */}
-            {/* 6TH SECTION: CONTACT DETAILS                                              */}
-            {/* ========================================================================= */}
-            {activeSection === 'contact' && (
-              <section className="space-y-6 animate-fadeIn">
-                <div className="rounded-3xl border border-white/10 bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 space-y-8 shadow-2xl">
-                  {/* Header */}
-                  <div className="pb-6 border-b border-white/10 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-400/30">
-                        <Mail className="h-4 w-4" />
-                      </span>
-                      <h2
-                        className="band-section-page-headline font-fredericka fredericka-the-great-regular text-2xl sm:text-3xl font-normal text-cyan-400 tracking-wide drop-shadow-sm"
-                        style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
-                      >
-                        Contact Details & Booking Desk
-                      </h2>
-                    </div>
-                    <p className="text-xs sm:text-sm text-gray-300 font-medium">
-                      Reach {band.bandName} for festival headlining, private concerts, collaborations, and media press
-                    </p>
-                  </div>
+              {bandPosts.length > 4 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllPosts((prev) => !prev)}
+                  className="text-xs font-semibold text-cyan-700 hover:text-cyan-900 cursor-pointer"
+                >
+                  {showAllPosts ? 'Show fewer posts' : `Show all ${bandPosts.length} posts`}
+                </button>
+              )}
+            </div>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                    {/* Left Col: Direct Performance & Booking Inquiry Form */}
-                    <div className="lg:col-span-7 p-6 rounded-2xl bg-white/5 border border-white/10 space-y-5">
-                      <div className="space-y-1">
-                        <h3
-                          className="band-section-page-headline font-fredericka fredericka-the-great-regular text-xl sm:text-2xl font-normal text-cyan-400 tracking-wide drop-shadow-sm flex items-center gap-2"
-                          style={{ fontFamily: '"Fredericka the Great", cursive, serif' }}
+            {/* Right 5 Cols: Official Booking Desk & Contact Form */}
+            <div id="section-contact" className="lg:col-span-5 p-5 space-y-3 bg-slate-50/50">
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                <Mail className="h-3.5 w-3.5 text-cyan-600" />
+                <span>Booking & Contact Desk</span>
+              </h3>
+
+              <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+                <table className="w-full text-left border-collapse text-xs">
+                  <tbody className="divide-y divide-slate-200">
+                    <tr>
+                      <th className="w-24 bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-600">
+                        Email
+                      </th>
+                      <td className="px-2.5 py-1.5 font-mono text-slate-900">{band.bandEmail}</td>
+                    </tr>
+                    <tr>
+                      <th className="bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-600">
+                        Studio
+                      </th>
+                      <td className="px-2.5 py-1.5 text-slate-800">{locationSummary}</td>
+                    </tr>
+                    <tr>
+                      <th className="bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-600">
+                        Direct
+                      </th>
+                      <td className="px-2.5 py-1.5 flex items-center gap-3">
+                        <a
+                          href={`https://wa.me/919845012345?text=${encodeURIComponent(
+                            `Hello ${band.bandName}, reaching out via Artistocean regarding a booking.`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-semibold"
                         >
-                          <Calendar className="h-4 w-4 text-cyan-400" />
-                          <span>Direct Concert / Performance Inquiry</span>
-                        </h3>
-                        <p className="text-xs text-slate-200 font-medium">
-                          Submit an inquiry directly to the band&apos;s management desk.
-                        </p>
-                      </div>
-
-                      <form onSubmit={handleContactFormSubmit} className="space-y-3.5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-200 uppercase mb-1">
-                              Your Name / Promoter *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={contactForm.senderName}
-                              onChange={(e) => setContactForm({ ...contactForm, senderName: e.target.value })}
-                              placeholder="e.g. Vikram Chandra"
-                              className="w-full rounded-xl bg-slate-950 border border-white/20 px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 font-medium"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-200 uppercase mb-1">
-                              Contact Email *
-                            </label>
-                            <input
-                              type="email"
-                              required
-                              value={contactForm.senderEmail}
-                              onChange={(e) => setContactForm({ ...contactForm, senderEmail: e.target.value })}
-                              placeholder="organizer@festival.com"
-                              className="w-full rounded-xl bg-slate-950 border border-white/20 px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 font-medium"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-200 uppercase mb-1">
-                              Phone / WhatsApp (Optional)
-                            </label>
-                            <input
-                              type="tel"
-                              value={contactForm.senderPhone}
-                              onChange={(e) => setContactForm({ ...contactForm, senderPhone: e.target.value })}
-                              placeholder="+91 98765 43210"
-                              className="w-full rounded-xl bg-slate-950 border border-white/20 px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 font-medium"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-200 uppercase mb-1">
-                              Event Date & Place
-                            </label>
-                            <input
-                              type="text"
-                              value={contactForm.eventDatePlace}
-                              onChange={(e) => setContactForm({ ...contactForm, eventDatePlace: e.target.value })}
-                              placeholder="e.g. Dec 20, 2026 · Bengaluru"
-                              className="w-full rounded-xl bg-slate-950 border border-white/20 px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 font-medium"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold text-slate-200 uppercase mb-1">
-                            Inquiry Type
-                          </label>
-                          <select
-                            value={contactForm.subject}
-                            onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
-                            className="w-full rounded-xl bg-slate-950 border border-white/20 px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400 font-medium"
-                          >
-                            <option value="Live Performance / Concert Booking">Music Festival / Headline Concert</option>
-                            <option value="Corporate / College Event">College Fest / Cultural Showcase</option>
-                            <option value="Private Event / Wedding">Private Event / Exclusive Performance</option>
-                            <option value="Media & Press / Interview">Media & Press / Interview</option>
-                            <option value="Artistic Collaboration">Collaboration with Platform Artist</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold text-slate-200 uppercase mb-1">
-                            Message & Technical Details *
-                          </label>
-                          <textarea
-                            rows={4}
-                            required
-                            value={contactForm.message}
-                            onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                            placeholder="Tell us about the venue, audience size, and performance duration..."
-                            className="w-full rounded-xl bg-slate-950 border border-white/20 p-3 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 font-medium"
-                          />
-                        </div>
-
-                        <button
-                          type="submit"
-                          className="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-cyan-500/20 active:scale-95 cursor-pointer"
+                          <PhoneCall className="h-3 w-3" />
+                          <span>WhatsApp</span>
+                        </a>
+                        <a
+                          href="tel:+919845012345"
+                          className="inline-flex items-center gap-1 text-slate-700 hover:text-slate-950 font-semibold"
                         >
-                          Send Booking Inquiry to Band
-                        </button>
-                      </form>
-                    </div>
+                          <Phone className="h-3 w-3" />
+                          <span>Call</span>
+                        </a>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
 
-                    {/* Right Col: Official Coordinates & Direct Actions */}
-                    <div className="lg:col-span-5 space-y-4">
-                      {/* Email Card */}
-                      <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                          Official Band Email
-                        </span>
-                        <div className="flex items-center justify-between">
-                          <p className="font-mono text-sm text-cyan-200 font-bold truncate">{band.bandEmail}</p>
-                          <button
-                            type="button"
-                            onClick={handleCopyBandEmail}
-                            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-slate-200 hover:text-white cursor-pointer"
-                            title="Copy Band Email"
-                          >
-                            {copiedEmail ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5 text-cyan-400" />}
-                          </button>
-                        </div>
-                        <p className="text-[11px] text-slate-200 font-medium">
-                          Authorized Registrant: <span className="text-white font-bold">{band.registrantName}</span> ({band.registrantEmail})
-                        </p>
-                      </div>
-
-                      {/* Phone & WhatsApp Card */}
-                      <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2.5">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                          Direct Communication
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <a
-                            href={`https://wa.me/919845012345?text=${encodeURIComponent(
-                              `Hello ${band.bandName}, I am reaching out through your Artistocean Music Band Page regarding a concert booking.`
-                            )}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition-all cursor-pointer"
-                          >
-                            <PhoneCall className="h-3.5 w-3.5" />
-                            <span>WhatsApp Chat</span>
-                          </a>
-
-                          <a
-                            href="tel:+919845012345"
-                            className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 text-xs font-bold transition-all cursor-pointer"
-                          >
-                            <Phone className="h-3.5 w-3.5" />
-                            <span>Direct Call</span>
-                          </a>
-                        </div>
-                      </div>
-
-                      {/* Studio Address Card */}
-                      <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400">
-                          Rehearsal Base & Studio Address
-                        </span>
-                        <p className="text-xs text-white leading-relaxed flex items-start gap-2">
-                          <MapPin className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
-                          <span>
-                            {band.bandName} Sonic Studios, {liveCreator.locality || 'Indiranagar'}, {liveCreator.district || 'Bengaluru Urban'}, {liveCreator.state || 'Karnataka'} 560038, India
-                          </span>
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          Official Headquarters registered under the Karnataka Cultural Circles Network.
-                        </p>
-                      </div>
-
-                      {/* Official Website */}
-                      {band.bandWebsite && (
-                        <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                            Digital Electronic Press Kit
-                          </span>
-                          <p className="text-xs text-cyan-400">
-                            <a
-                              href={band.bandWebsite.startsWith('http') ? band.bandWebsite : `https://${band.bandWebsite}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 underline underline-offset-4 font-semibold"
-                            >
-                              <span>{band.bandWebsite}</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
+              <form onSubmit={handleContactFormSubmit} className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={contactForm.senderName}
+                    onChange={(e) =>
+                      setContactForm({ ...contactForm, senderName: e.target.value })
+                    }
+                    placeholder="Your Name *"
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={contactForm.senderEmail}
+                    onChange={(e) =>
+                      setContactForm({ ...contactForm, senderEmail: e.target.value })
+                    }
+                    placeholder="Email *"
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                  />
                 </div>
-              </section>
-            )}
-          </main>
-        </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={contactForm.eventDatePlace}
+                    onChange={(e) =>
+                      setContactForm({ ...contactForm, eventDatePlace: e.target.value })
+                    }
+                    placeholder="Event Date & City"
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                  <select
+                    value={contactForm.subject}
+                    onChange={(e) =>
+                      setContactForm({ ...contactForm, subject: e.target.value })
+                    }
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                  >
+                    <option value="Live Performance / Concert Booking">Festival / Concert</option>
+                    <option value="Corporate / College Event">College / Cultural</option>
+                    <option value="Private Event / Wedding">Private Showcase</option>
+                    <option value="Media & Press / Interview">Press / Media</option>
+                  </select>
+                </div>
+                <textarea
+                  rows={2}
+                  required
+                  value={contactForm.message}
+                  onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                  placeholder="Venue, audience capacity & set notes *"
+                  className="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs text-slate-900"
+                />
+                <button
+                  type="submit"
+                  className="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs tracking-wide cursor-pointer"
+                >
+                  Send Booking Inquiry
+                </button>
+              </form>
+            </div>
+          </section>
+        </main>
       </div>
 
-      {/* ================= MODAL: AI BAND DESCRIPTION GENERATOR ================= */}
-      {showAiBioModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="w-full max-w-2xl rounded-3xl border border-cyan-400/40 bg-slate-900 p-6 sm:p-8 space-y-5 shadow-2xl animate-scaleUp">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <div className="flex items-center gap-2.5">
-                <span className="p-2 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
-                  <Sparkles className="h-5 w-5" />
-                </span>
-                <div>
-                  <h3 className="font-display text-lg sm:text-xl font-bold text-white">
-                    AI Band Press Biography (Gemini 3.8 Flash)
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Generated from band identity, genre, instruments, and regional roots
-                  </p>
-                </div>
+      {/* ================= MODAL: DIGITAL VISITING CARD ================= */}
+      {showVisitingCardModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-4xl rounded-2xl border border-slate-700 bg-slate-900 p-5 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto text-white onboarding-white-text">
+            <div className="flex items-center justify-between pb-3 border-b border-white/15">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <CreditCard className="h-4 w-4 text-cyan-300" />
+                <span>{band.bandName} — Digital Visiting Card & Press ID</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowVisitingCardModal(false)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <DigitalVisitingCardTool
+              creator={liveCreator}
+              isOwnProfile={isOwnProfile}
+              persona={persona}
+              registeredUserType={liveCreator.userType || 'Professional Artist'}
+              isArtist={true}
+              isStudent={false}
+              isExplorer={false}
+              isPrime={isPrime}
+              currentDisciplines={liveCreator.categories}
+              creatorSocials={creatorSocials}
+              explorerMobile=""
+              showToast={showToast}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: PHOTO LIGHTBOX ================= */}
+      {lightboxImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-sm"
+          onClick={() => setLightboxImage(null)}
+        >
+          <div
+            className="max-w-3xl w-full rounded-2xl bg-slate-900 border border-white/15 overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 text-white">
+              <p className="text-xs font-semibold truncate">{lightboxImage.caption}</p>
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                className="p-1 rounded bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <img
+              src={lightboxImage.url}
+              alt={lightboxImage.caption}
+              referrerPolicy="no-referrer"
+              className="w-full max-h-[75vh] object-contain bg-black"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: AI BIO GENERATOR ================= */}
+      {canManage && showAiBioModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-2xl rounded-2xl border border-cyan-400/40 bg-slate-900 p-6 space-y-4 shadow-2xl text-white onboarding-white-text">
+            <div className="flex items-center justify-between pb-3 border-b border-white/15">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-cyan-300" />
+                <h3 className="text-base font-bold text-white">AI Band Press Biography</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAiBioModal(false)}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300"
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="flex items-center justify-between text-xs">
-              <span className="text-emerald-400 font-bold flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4" />
-                <span>Target Met: {countWords(aiGeneratedBio)} words</span>
+              <span className="text-emerald-400 font-semibold tabular-nums">
+                {countWords(aiGeneratedBio)} words
               </span>
               <button
                 type="button"
                 onClick={handleGenerateAiBio}
                 disabled={isGeneratingBio}
-                className="text-cyan-400 hover:text-cyan-300 inline-flex items-center gap-1 font-semibold cursor-pointer disabled:opacity-50"
+                className="text-cyan-300 hover:text-cyan-200 inline-flex items-center gap-1 font-semibold cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isGeneratingBio ? 'animate-spin' : ''}`} />
-                <span>Regenerate Fresh Story</span>
+                <span>Regenerate</span>
               </button>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-950 border border-white/10 max-h-72 overflow-y-auto scrollbar-thin text-xs sm:text-sm text-slate-200 leading-relaxed space-y-3">
+            <div className="p-4 rounded-xl bg-slate-950 border border-white/10 max-h-72 overflow-y-auto text-xs sm:text-sm text-slate-200 leading-relaxed space-y-3">
               {aiGeneratedBio.split('\n\n').map((para, i) => (
                 <p key={i}>{para}</p>
               ))}
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowAiBioModal(false)}
-                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-slate-300 cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold text-slate-200 cursor-pointer"
               >
                 Discard
               </button>
               <button
                 type="button"
                 onClick={handleApplyAiBio}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-cyan-500/20 active:scale-95 cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer"
               >
-                Apply to Music Band Page
+                Apply to Band Page
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ================= MODAL: EDIT BASIC INFORMATION ================= */}
-      {isEditingBand && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="w-full max-w-2xl rounded-3xl border border-white/20 bg-slate-900 p-6 sm:p-8 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto scrollbar-thin">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <span className="p-2 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
-                  <Edit3 className="h-5 w-5" />
-                </span>
-                <h3 className="font-display text-lg font-bold text-white">
-                  Edit Band Onboarding Basic Information
-                </h3>
-              </div>
+      {/* ================= MODAL: EDIT BAND INFO (FROM TOP-OF-CARD BUTTON) ================= */}
+      {canManage && isEditingBand && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto text-slate-900">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <h3 className="text-base font-bold text-slate-950 flex items-center gap-2">
+                <Edit3 className="h-4 w-4 text-cyan-600" />
+                <span>Edit Music Band Details</span>
+              </h3>
               <button
                 type="button"
                 onClick={() => setIsEditingBand(false)}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300"
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveBandEdits} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <form onSubmit={handleSaveBandEdits} className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Band / Ensemble Name *
                   </label>
                   <input
                     type="text"
                     required
                     value={editBandForm.bandName}
-                    onChange={(e) => setEditBandForm({ ...editBandForm, bandName: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    onChange={(e) =>
+                      setEditBandForm({ ...editBandForm, bandName: e.target.value })
+                    }
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Band Email Address *
                   </label>
                   <input
                     type="email"
                     required
                     value={editBandForm.bandEmail}
-                    onChange={(e) => setEditBandForm({ ...editBandForm, bandEmail: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    onChange={(e) =>
+                      setEditBandForm({ ...editBandForm, bandEmail: e.target.value })
+                    }
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
-                    Band Website (Required) *
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Band Website *
                   </label>
                   <input
                     type="url"
                     required
                     value={editBandForm.bandWebsite}
-                    onChange={(e) => setEditBandForm({ ...editBandForm, bandWebsite: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    onChange={(e) =>
+                      setEditBandForm({ ...editBandForm, bandWebsite: e.target.value })
+                    }
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
-                    Band Type
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Ensemble Classification
                   </label>
                   <select
                     value={editBandForm.bandType}
                     onChange={(e) =>
                       setEditBandForm({
                         ...editBandForm,
-                        bandType: e.target.value as any,
+                        bandType: e.target.value as typeof band.bandType,
                       })
                     }
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   >
                     <option value="Band">Band</option>
                     <option value="Choir">Choir</option>
@@ -3274,57 +3111,116 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Primary Genre
                   </label>
                   <input
                     type="text"
                     value={editBandForm.primaryGenre}
-                    onChange={(e) => setEditBandForm({ ...editBandForm, primaryGenre: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    onChange={(e) =>
+                      setEditBandForm({ ...editBandForm, primaryGenre: e.target.value })
+                    }
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Subgenre
+                  </label>
+                  <input
+                    type="text"
+                    value={editBandForm.subgenre}
+                    onChange={(e) =>
+                      setEditBandForm({ ...editBandForm, subgenre: e.target.value })
+                    }
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Year Established
                   </label>
                   <input
                     type="text"
                     value={editBandForm.yearEstablished}
-                    onChange={(e) => setEditBandForm({ ...editBandForm, yearEstablished: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    onChange={(e) =>
+                      setEditBandForm({ ...editBandForm, yearEstablished: e.target.value })
+                    }
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-2">
-                <input
-                  type="checkbox"
-                  id="availLive"
-                  checked={editBandForm.availableForLive}
-                  onChange={(e) => setEditBandForm({ ...editBandForm, availableForLive: e.target.checked })}
-                  className="rounded border-white/20 bg-slate-950 text-cyan-500"
-                />
-                <label htmlFor="availLive" className="text-xs font-bold text-slate-200">
-                  Available for Live Performances & Concert Bookings
-                </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Languages Performed (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={editBandForm.languagesText}
+                    onChange={(e) =>
+                      setEditBandForm({ ...editBandForm, languagesText: e.target.value })
+                    }
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Performance Styles (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={editBandForm.stylesText}
+                    onChange={(e) =>
+                      setEditBandForm({ ...editBandForm, stylesText: e.target.value })
+                    }
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                  />
+                </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Band Biography & Summary
+                </label>
+                <textarea
+                  rows={3}
+                  value={editBandForm.shortIntro}
+                  onChange={(e) =>
+                    setEditBandForm({ ...editBandForm, shortIntro: e.target.value })
+                  }
+                  className="w-full rounded-lg bg-white border border-slate-300 p-2.5 text-xs text-slate-900"
+                />
+              </div>
+
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editBandForm.availableForLive}
+                  onChange={(e) =>
+                    setEditBandForm({ ...editBandForm, availableForLive: e.target.checked })
+                  }
+                  className="rounded border-slate-300"
+                />
+                <span>Available for Live Performances & Concert Bookings</span>
+              </label>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setIsEditingBand(false)}
-                  className="px-4 py-2 rounded-xl bg-white/10 text-xs font-semibold text-slate-300"
+                  className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs"
+                  className="px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer"
                 >
-                  Save Basic Info
+                  Save Details
                 </button>
               </div>
             </form>
@@ -3332,56 +3228,50 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
         </div>
       )}
 
-      {/* ================= MODAL: SEARCH, BROWSE & ADD PROFESSIONAL ARTISTS ================= */}
-      {showArtistBrowserModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="w-full max-w-3xl rounded-3xl border border-white/20 bg-slate-900 p-6 sm:p-8 space-y-5 shadow-2xl max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
-              <div className="flex items-center gap-2.5">
-                <span className="p-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-400/30">
-                  <Search className="h-5 w-5" />
-                </span>
-                <div>
-                  <h3 className="font-display text-lg font-bold text-white">
-                    Search & Add Professional Artists
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Browse all Professional Artists on Artistocean to link with {band.bandName}
-                  </p>
-                </div>
+      {/* ================= MODAL: SEARCH & LINK PLATFORM ARTISTS ================= */}
+      {canManage && showArtistBrowserModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-2xl max-h-[85vh] flex flex-col text-slate-900">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 shrink-0">
+              <div>
+                <h3 className="text-base font-bold text-slate-950">
+                  Link Platform Professional Artists
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Associate registered artists with {band.bandName}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowArtistBrowserModal(false)}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300"
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Search Input & Discipline Filter */}
-            <div className="space-y-3 shrink-0">
+            <div className="space-y-2.5 shrink-0">
               <div className="relative">
-                <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-500" />
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
                   value={artistSearchQuery}
                   onChange={(e) => setArtistSearchQuery(e.target.value)}
-                  placeholder="Search by artist moniker, name, discipline, instrument, or city..."
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                  placeholder="Search by artist name, discipline, or city..."
+                  className="w-full rounded-lg bg-white border border-slate-300 pl-9 pr-4 py-2 text-xs text-slate-900"
                 />
               </div>
 
-              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                 {availableDisciplines.map((disc) => (
                   <button
                     key={disc}
                     type="button"
                     onClick={() => setArtistDisciplineFilter(disc)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded text-xs font-semibold whitespace-nowrap cursor-pointer ${
                       artistDisciplineFilter === disc
-                        ? 'bg-rose-500 text-white'
-                        : 'bg-white/5 text-slate-400 hover:text-white'
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-slate-100 text-slate-700 hover:text-slate-950'
                     }`}
                   >
                     {disc}
@@ -3390,29 +3280,29 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
               </div>
             </div>
 
-            {/* List of Artists */}
-            <div className="flex-1 overflow-y-auto scrollbar-thin space-y-3 pr-1">
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
               {filteredProfessionalArtists.map((artist) => {
                 const isLinked = linkedArtistIds.includes(artist.id);
                 return (
                   <div
                     key={artist.id}
-                    className="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-4 hover:border-white/20 transition-all"
+                    className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img
                         src={artist.avatar}
                         alt={artist.name}
-                        className="h-12 w-12 rounded-xl object-cover border border-white/20 shrink-0 aspect-square"
+                        referrerPolicy="no-referrer"
+                        className="h-10 w-10 rounded-lg object-cover border border-slate-200 shrink-0 aspect-square bg-slate-100"
                       />
                       <div className="min-w-0">
-                        <p className="font-bold text-sm text-white truncate">
+                        <p className="font-bold text-xs text-slate-950 truncate">
                           {artist.artistName || artist.name}
                         </p>
-                        <p className="text-xs text-rose-300 font-semibold truncate">
+                        <p className="text-[11px] text-cyan-700 font-semibold truncate">
                           {artist.primaryCategory} · {artist.artStyle || 'Artist'}
                         </p>
-                        <p className="text-[11px] text-slate-400 truncate">
+                        <p className="text-[11px] text-slate-500 truncate">
                           {artist.locality || artist.cityVillage}, {artist.state}
                         </p>
                       </div>
@@ -3421,30 +3311,30 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                     <button
                       type="button"
                       onClick={() => handleToggleBandArtist(artist)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer shrink-0 ${
                         isLinked
-                          ? 'bg-rose-500/20 border border-rose-400/40 text-rose-300 hover:bg-rose-500/30'
-                          : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-sm'
+                          ? 'bg-rose-50 border border-rose-300 text-rose-700'
+                          : 'bg-slate-900 hover:bg-slate-800 text-white'
                       }`}
                     >
-                      {isLinked ? '✓ Linked (Remove)' : '+ Link to Band'}
+                      {isLinked ? 'Unlink' : '+ Link'}
                     </button>
                   </div>
                 );
               })}
 
               {filteredProfessionalArtists.length === 0 && (
-                <div className="p-8 text-center text-xs text-slate-400">
-                  No professional artists found matching your search.
+                <div className="p-6 text-center text-xs text-slate-500">
+                  No professional artists match your query.
                 </div>
               )}
             </div>
 
-            <div className="flex items-center justify-end pt-3 border-t border-white/10 shrink-0">
+            <div className="flex justify-end pt-2 border-t border-slate-200 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowArtistBrowserModal(false)}
-                className="px-5 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs uppercase cursor-pointer"
+                className="px-4 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-xs cursor-pointer"
               >
                 Done
               </button>
@@ -3454,110 +3344,110 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
       )}
 
       {/* ================= MODAL: PUBLISH PERFORMANCE ================= */}
-      {showPublishPerformance && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="w-full max-w-xl rounded-3xl border border-white/20 bg-slate-900 p-6 sm:p-8 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto scrollbar-thin">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <span className="p-2 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
-                  <Images className="h-5 w-5" />
-                </span>
-                <h3 className="font-display text-lg font-bold text-white">
-                  Publish Performance Showcase
-                </h3>
-              </div>
+      {canManage && showPublishPerformance && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto text-slate-900">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <h3 className="text-base font-bold text-slate-950">Publish Past Performance</h3>
               <button
                 type="button"
                 onClick={() => setShowPublishPerformance(false)}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300"
+                className="p-1.5 rounded-lg bg-slate-100 text-slate-700 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handlePublishPerformanceSubmit} className="space-y-4">
+            <form onSubmit={handlePublishPerformanceSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Event Name *
                 </label>
                 <input
                   type="text"
                   required
                   value={newPerformance.eventName}
-                  onChange={(e) => setNewPerformance({ ...newPerformance, eventName: e.target.value })}
+                  onChange={(e) =>
+                    setNewPerformance({ ...newPerformance, eventName: e.target.value })
+                  }
                   placeholder="e.g. Bangalore Open Air Headline Set"
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
-                    Date of Performance *
-                  </label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Date *</label>
                   <input
                     type="text"
                     required
                     value={newPerformance.date}
-                    onChange={(e) => setNewPerformance({ ...newPerformance, date: e.target.value })}
-                    placeholder="e.g. October 24, 2025"
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    onChange={(e) =>
+                      setNewPerformance({ ...newPerformance, date: e.target.value })
+                    }
+                    placeholder="e.g. Oct 24, 2025"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
-                    Place Information *
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Venue / City *
                   </label>
                   <input
                     type="text"
                     required
                     value={newPerformance.place}
-                    onChange={(e) => setNewPerformance({ ...newPerformance, place: e.target.value })}
+                    onChange={(e) =>
+                      setNewPerformance({ ...newPerformance, place: e.target.value })
+                    }
                     placeholder="e.g. Chowdiah Memorial Hall, Bengaluru"
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
-                  Performance Description
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Description
                 </label>
                 <textarea
                   rows={3}
                   value={newPerformance.description}
-                  onChange={(e) => setNewPerformance({ ...newPerformance, description: e.target.value })}
-                  placeholder="Describe the concert repertoire, sound arrangement, audience reception..."
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 p-3 text-xs text-white"
+                  onChange={(e) =>
+                    setNewPerformance({ ...newPerformance, description: e.target.value })
+                  }
+                  placeholder="Repertoire and stage highlights..."
+                  className="w-full rounded-lg bg-white border border-slate-300 p-2.5 text-xs text-slate-900"
                 />
               </div>
 
-              {/* Photos upload & URL input */}
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-300">
-                  Performance Photos (Multi-Image Gallery)
+                <label className="block text-xs font-semibold text-slate-700">
+                  Performance Photos
                 </label>
                 <div className="flex items-center gap-2">
                   <input
                     type="url"
                     value={newPerformance.imageUrlInput}
-                    onChange={(e) => setNewPerformance({ ...newPerformance, imageUrlInput: e.target.value })}
+                    onChange={(e) =>
+                      setNewPerformance({ ...newPerformance, imageUrlInput: e.target.value })
+                    }
                     placeholder="Paste image URL..."
-                    className="flex-1 rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    className="flex-1 rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                   <button
                     type="button"
                     onClick={handleAddPerformanceImageByUrl}
-                    className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white"
+                    className="px-3 py-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-800 cursor-pointer"
                   >
                     Add URL
                   </button>
                   <button
                     type="button"
                     onClick={() => perfFileInputRef.current?.click()}
-                    className="px-3 py-2 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 text-xs font-bold"
+                    className="px-3 py-2 rounded-lg bg-cyan-50 text-cyan-800 border border-cyan-200 text-xs font-semibold cursor-pointer"
                   >
-                    Upload File
+                    Upload
                   </button>
                   <input
                     ref={perfFileInputRef}
@@ -3570,10 +3460,18 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                 </div>
 
                 {newPerformance.images.length > 0 && (
-                  <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pt-2">
+                  <div className="flex items-center gap-2 overflow-x-auto pt-1">
                     {newPerformance.images.map((imgUrl, i) => (
-                      <div key={i} className="relative h-14 w-14 rounded-lg overflow-hidden border border-white/20 shrink-0">
-                        <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                      <div
+                        key={i}
+                        className="relative h-12 w-12 rounded overflow-hidden border border-slate-300 shrink-0"
+                      >
+                        <img
+                          src={imgUrl}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
                         <button
                           type="button"
                           onClick={() =>
@@ -3582,7 +3480,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                               images: newPerformance.images.filter((_, idx) => idx !== i),
                             })
                           }
-                          className="absolute top-0 right-0 bg-rose-600 text-white p-0.5"
+                          className="absolute top-0 right-0 bg-rose-600 text-white p-0.5 cursor-pointer"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -3592,17 +3490,17 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowPublishPerformance(false)}
-                  className="px-4 py-2 rounded-xl bg-white/10 text-xs font-semibold text-slate-300"
+                  className="px-4 py-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs"
+                  className="px-4 py-2 rounded-lg bg-slate-900 text-white font-bold text-xs cursor-pointer"
                 >
                   Publish Performance
                 </button>
@@ -3612,18 +3510,16 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
         </div>
       )}
 
-      {/* ================= MODAL: PUBLISH UPCOMING PERFORMANCE ================= */}
-      {showPublishUpcoming && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="w-full max-w-lg rounded-3xl border border-white/20 bg-slate-900 p-6 sm:p-8 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="font-display text-lg font-bold text-white">
-                Publish Upcoming Performance
-              </h3>
+      {/* ================= MODAL: ANNOUNCE UPCOMING SHOW ================= */}
+      {canManage && showPublishUpcoming && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-2xl text-slate-900">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <h3 className="text-base font-bold text-slate-950">Announce Upcoming Show</h3>
               <button
                 type="button"
                 onClick={() => setShowPublishUpcoming(false)}
-                className="p-1.5 rounded-lg bg-white/10 text-slate-300"
+                className="p-1.5 rounded-lg bg-slate-100 text-slate-700 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -3631,7 +3527,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
             <form onSubmit={handlePublishUpcomingSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Concert / Festival Title *
                 </label>
                 <input
@@ -3640,64 +3536,72 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   value={newShow.title}
                   onChange={(e) => setNewShow({ ...newShow, title: e.target.value })}
                   placeholder="e.g. Winter Indie & Fusion Stage"
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Date *</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Date *</label>
                   <input
                     type="text"
                     required
                     value={newShow.date}
                     onChange={(e) => setNewShow({ ...newShow, date: e.target.value })}
-                    placeholder="e.g. Dec 18, 2026"
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    placeholder="Dec 18, 2026"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Time</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Time</label>
                   <input
                     type="text"
                     value={newShow.time}
                     onChange={(e) => setNewShow({ ...newShow, time: e.target.value })}
                     placeholder="7:30 PM IST"
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Venue *</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Venue *
+                  </label>
                   <input
                     type="text"
                     required
                     value={newShow.venue}
                     onChange={(e) => setNewShow({ ...newShow, venue: e.target.value })}
-                    placeholder="e.g. Jayamahal Palace Grounds"
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    placeholder="Jayamahal Palace Grounds"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">City, State</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    City, State
+                  </label>
                   <input
                     type="text"
                     value={newShow.city}
                     onChange={(e) => setNewShow({ ...newShow, city: e.target.value })}
-                    placeholder="Bengaluru, Karnataka"
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Status</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Status</label>
                 <select
                   value={newShow.status}
-                  onChange={(e) => setNewShow({ ...newShow, status: e.target.value as any })}
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                  onChange={(e) =>
+                    setNewShow({
+                      ...newShow,
+                      status: e.target.value as 'Confirmed' | 'Open Booking' | 'Sold Out',
+                    })
+                  }
+                  className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                 >
                   <option value="Confirmed">Confirmed</option>
                   <option value="Open Booking">Open Booking</option>
@@ -3705,17 +3609,17 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                 </select>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowPublishUpcoming(false)}
-                  className="px-4 py-2 rounded-xl bg-white/10 text-xs font-semibold text-slate-300"
+                  className="px-4 py-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs"
+                  className="px-4 py-2 rounded-lg bg-slate-900 text-white font-bold text-xs cursor-pointer"
                 >
                   Announce Show
                 </button>
@@ -3726,15 +3630,15 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
       )}
 
       {/* ================= MODAL: ADD RELEASE ================= */}
-      {showAddRelease && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="w-full max-w-md rounded-3xl border border-white/20 bg-slate-900 p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="font-display text-lg font-bold text-white">Add Release</h3>
+      {canManage && showAddRelease && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-2xl text-slate-900">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <h3 className="text-base font-bold text-slate-950">Add Release</h3>
               <button
                 type="button"
                 onClick={() => setShowAddRelease(false)}
-                className="p-1.5 rounded-lg bg-white/10 text-slate-300"
+                className="p-1.5 rounded-lg bg-slate-100 text-slate-700 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -3742,7 +3646,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
             <form onSubmit={handleAddRelease} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Track / Album Title *
                 </label>
                 <input
@@ -3751,17 +3655,22 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   value={newRelease.title}
                   onChange={(e) => setNewRelease({ ...newRelease, title: e.target.value })}
                   placeholder="e.g. Sonic Awakening (Live Session)"
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Type</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Format</label>
                   <select
                     value={newRelease.releaseType}
-                    onChange={(e) => setNewRelease({ ...newRelease, releaseType: e.target.value as any })}
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    onChange={(e) =>
+                      setNewRelease({
+                        ...newRelease,
+                        releaseType: e.target.value as BandRelease['releaseType'],
+                      })
+                    }
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   >
                     <option value="Single">Single</option>
                     <option value="EP">EP</option>
@@ -3770,38 +3679,53 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Year</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Year</label>
                   <input
                     type="text"
                     value={newRelease.year}
                     onChange={(e) => setNewRelease({ ...newRelease, year: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Duration</label>
-                <input
-                  type="text"
-                  value={newRelease.duration}
-                  onChange={(e) => setNewRelease({ ...newRelease, duration: e.target.value })}
-                  placeholder="04:20"
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Duration
+                  </label>
+                  <input
+                    type="text"
+                    value={newRelease.duration}
+                    onChange={(e) => setNewRelease({ ...newRelease, duration: e.target.value })}
+                    placeholder="04:20"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Stream Link
+                  </label>
+                  <input
+                    type="url"
+                    value={newRelease.streamUrl}
+                    onChange={(e) => setNewRelease({ ...newRelease, streamUrl: e.target.value })}
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                  />
+                </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowAddRelease(false)}
-                  className="px-4 py-2 rounded-xl bg-white/10 text-xs font-semibold text-slate-300"
+                  className="px-4 py-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-indigo-500 text-white font-bold text-xs"
+                  className="px-4 py-2 rounded-lg bg-slate-900 text-white font-bold text-xs cursor-pointer"
                 >
                   Publish Release
                 </button>
@@ -3811,16 +3735,16 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
         </div>
       )}
 
-      {/* ================= MODAL: ADD MEMBER ================= */}
-      {showAddMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="w-full max-w-md rounded-3xl border border-white/20 bg-slate-900 p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="font-display text-lg font-bold text-white">Add Lineup Member</h3>
+      {/* ================= MODAL: ADD LINEUP MEMBER ================= */}
+      {canManage && showAddMember && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-2xl text-slate-900">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <h3 className="text-base font-bold text-slate-950">Add Lineup Member</h3>
               <button
                 type="button"
                 onClick={() => setShowAddMember(false)}
-                className="p-1.5 rounded-lg bg-white/10 text-slate-300"
+                className="p-1.5 rounded-lg bg-slate-100 text-slate-700 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -3828,49 +3752,64 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
             <form onSubmit={handleAddMember} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Member Name *</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Member Name *
+                </label>
                 <input
                   type="text"
                   required
                   value={newMember.name}
                   onChange={(e) => setNewMember({ ...newMember, name: e.target.value })}
                   placeholder="e.g. Sreya Narayanan"
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Stage Role *</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Stage Role *
+                </label>
                 <input
                   type="text"
                   required
                   value={newMember.role}
                   onChange={(e) => setNewMember({ ...newMember, role: e.target.value })}
                   placeholder="e.g. Lead Violinist & Solos"
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Instrument</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Instrument
+                </label>
                 <input
                   type="text"
                   value={newMember.instrument}
                   onChange={(e) => setNewMember({ ...newMember, instrument: e.target.value })}
                   placeholder="e.g. Acoustic 5-String Violin"
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                 />
               </div>
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newMember.isFounder}
+                  onChange={(e) => setNewMember({ ...newMember, isFounder: e.target.checked })}
+                  className="rounded border-slate-300"
+                />
+                <span>Founding Member</span>
+              </label>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowAddMember(false)}
-                  className="px-4 py-2 rounded-xl bg-white/10 text-xs font-semibold text-slate-300"
+                  className="px-4 py-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs"
+                  className="px-4 py-2 rounded-lg bg-slate-900 text-white font-bold text-xs cursor-pointer"
                 >
                   Add Member
                 </button>
@@ -3881,25 +3820,19 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
       )}
 
       {/* ================= MODAL: CUSTOMIZE HERO BANNER ================= */}
-      {showBannerModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="w-full max-w-2xl rounded-3xl border border-white/20 bg-slate-900 p-6 sm:p-8 space-y-5 shadow-2xl">
+      {canManage && showBannerModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-2xl rounded-2xl border border-slate-700 bg-slate-900 p-6 space-y-4 shadow-2xl text-white onboarding-white-text">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="font-display text-lg font-bold text-white">
-                Customize Large Hero Banner Image
-              </h3>
+              <h3 className="text-base font-bold text-white">Customize Hero Banner Image</h3>
               <button
                 type="button"
                 onClick={() => setShowBannerModal(false)}
-                className="p-1.5 rounded-lg bg-white/10 text-slate-300"
+                className="p-1.5 rounded-lg bg-white/10 text-slate-200 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-
-            <p className="text-xs text-slate-400">
-              Choose from curated live performance presets or upload your band&apos;s stage photograph.
-            </p>
 
             <div className="grid grid-cols-2 gap-3">
               {DEFAULT_BANNER_PRESETS.map((preset, idx) => (
@@ -3907,13 +3840,16 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   key={idx}
                   type="button"
                   onClick={() => handleSelectBannerPreset(preset.url)}
-                  className="group relative rounded-xl overflow-hidden border border-white/15 h-28 text-left cursor-pointer hover:border-cyan-400 transition-all"
+                  className="group relative rounded-xl overflow-hidden border border-white/15 h-28 text-left cursor-pointer hover:border-cyan-400 transition-colors"
                 >
-                  <img src={preset.url} alt={preset.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                  <div className="absolute inset-0 bg-slate-950/60 p-2 flex items-end">
-                    <span className="text-[11px] font-bold text-white leading-tight">
-                      {preset.name}
-                    </span>
+                  <img
+                    src={preset.url}
+                    alt={preset.name}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-slate-950/60 p-2.5 flex items-end">
+                    <span className="text-xs font-bold text-white">{preset.name}</span>
                   </div>
                 </button>
               ))}
@@ -3923,7 +3859,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
               <button
                 type="button"
                 onClick={() => bannerFileInputRef.current?.click()}
-                className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold uppercase cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-cyan-400 text-slate-950 text-xs font-bold cursor-pointer"
               >
                 Upload Custom Banner Image
               </button>
@@ -3934,11 +3870,10 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                 className="hidden"
                 onChange={handleBannerUpload}
               />
-
               <button
                 type="button"
                 onClick={() => setShowBannerModal(false)}
-                className="px-4 py-2 rounded-xl bg-white/10 text-xs font-semibold text-slate-300"
+                className="px-4 py-2 rounded-lg bg-white/10 text-xs font-semibold text-slate-200 cursor-pointer"
               >
                 Close
               </button>
@@ -3949,19 +3884,17 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
       {/* ================= MODAL: DIRECT BOOKING INQUIRY ================= */}
       {showBookingModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="w-full max-w-lg rounded-3xl border border-white/20 bg-slate-900 p-6 sm:p-8 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-2xl text-slate-900">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div>
-                <h3 className="font-display text-lg font-bold text-white">
-                  Book {band.bandName}
-                </h3>
-                <p className="text-xs text-slate-400">Direct Live Concert Booking Inquiry</p>
+                <h3 className="text-base font-bold text-slate-950">Book {band.bandName}</h3>
+                <p className="text-xs text-slate-500">Direct Live Concert Booking Inquiry</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowBookingModal(false)}
-                className="p-1.5 rounded-lg bg-white/10 text-slate-300"
+                className="p-1.5 rounded-lg bg-slate-100 text-slate-700 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -3969,62 +3902,78 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
             <form onSubmit={handleBookingSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Organizer / Promoter Name *
                 </label>
                 <input
                   type="text"
                   required
                   value={bookingInquiry.organizerName}
-                  onChange={(e) => setBookingInquiry({ ...bookingInquiry, organizerName: e.target.value })}
+                  onChange={(e) =>
+                    setBookingInquiry({ ...bookingInquiry, organizerName: e.target.value })
+                  }
                   placeholder="e.g. Sunburn Festivals Ltd."
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Official Email *
                 </label>
                 <input
                   type="email"
                   required
                   value={bookingInquiry.organizerEmail}
-                  onChange={(e) => setBookingInquiry({ ...bookingInquiry, organizerEmail: e.target.value })}
+                  onChange={(e) =>
+                    setBookingInquiry({ ...bookingInquiry, organizerEmail: e.target.value })
+                  }
                   placeholder="bookings@organizer.com"
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Event Date</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Event Date
+                  </label>
                   <input
                     type="text"
                     value={bookingInquiry.eventDate}
-                    onChange={(e) => setBookingInquiry({ ...bookingInquiry, eventDate: e.target.value })}
+                    onChange={(e) =>
+                      setBookingInquiry({ ...bookingInquiry, eventDate: e.target.value })
+                    }
                     placeholder="Dec 24, 2026"
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">City / Venue</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    City / Venue
+                  </label>
                   <input
                     type="text"
                     value={bookingInquiry.venueCity}
-                    onChange={(e) => setBookingInquiry({ ...bookingInquiry, venueCity: e.target.value })}
+                    onChange={(e) =>
+                      setBookingInquiry({ ...bookingInquiry, venueCity: e.target.value })
+                    }
                     placeholder="Bengaluru"
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Event Type</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Event Type
+                </label>
                 <select
                   value={bookingInquiry.eventType}
-                  onChange={(e) => setBookingInquiry({ ...bookingInquiry, eventType: e.target.value })}
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-xs text-white"
+                  onChange={(e) =>
+                    setBookingInquiry({ ...bookingInquiry, eventType: e.target.value })
+                  }
+                  className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                 >
                   <option value="Music Festival / Concert">Music Festival / Main Stage</option>
                   <option value="Cultural Auditorium">Cultural Amphitheatre / Auditorium</option>
@@ -4034,27 +3983,31 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Notes / Repertoire</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Notes / Repertoire
+                </label>
                 <textarea
                   rows={3}
                   value={bookingInquiry.notes}
-                  onChange={(e) => setBookingInquiry({ ...bookingInquiry, notes: e.target.value })}
-                  placeholder="Expected audience, acoustic setup, specific songs..."
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 p-2.5 text-xs text-white"
+                  onChange={(e) =>
+                    setBookingInquiry({ ...bookingInquiry, notes: e.target.value })
+                  }
+                  placeholder="Expected audience, acoustic setup, set duration..."
+                  className="w-full rounded-lg bg-white border border-slate-300 p-2.5 text-xs text-slate-900"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowBookingModal(false)}
-                  className="px-4 py-2 rounded-xl bg-white/10 text-xs font-semibold text-slate-300"
+                  className="px-4 py-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs uppercase cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-slate-900 text-white font-bold text-xs cursor-pointer"
                 >
                   Send Inquiry
                 </button>

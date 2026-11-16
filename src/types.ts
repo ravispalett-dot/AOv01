@@ -323,6 +323,61 @@ export interface BandProfileDetails {
   };
 }
 
+export interface CollectiveProfileDetails {
+  collectiveName: string;
+  alternativeName?: string;
+  publicEmail: string;
+  contactPerson: string;
+  contactPersonRole: string;
+  contactPhone: string;
+  aboutCollective: string;
+  yearEstablished?: string;
+  website?: string;
+  groupPortrait?: string;
+  primaryDiscipline: string;
+  secondaryDisciplines: string[];
+  artForms: string[];
+  performanceCategories: string[];
+  languagesPerformed: string[];
+  performanceFormats: string[];
+  groupSize: string;
+  experienceRange?: string;
+  portfolioMedia?: {
+    id: string;
+    name: string;
+    url: string;
+    mediaType: 'image' | 'video' | 'audio';
+  }[];
+  portfolioUrl?: string;
+}
+
+export interface ArtSchoolProfileDetails {
+  institutionName: string;
+  institutionShortName?: string;
+  institutionType: string;
+  institutionTypeOther?: string;
+  officialEmail: string;
+  contactPersonName: string;
+  designation: string;
+  contactPhone: string;
+  aboutInstitution: string;
+  yearEstablished?: string;
+  website?: string;
+  institutionLogo?: string;
+  primaryDiscipline: CreativeCategory;
+  primaryDisciplineOther?: string;
+  secondaryDisciplines: CreativeCategory[];
+  artFormsTaught: string[];
+  coursesOffered: string[];
+  educationLevels: string[];
+  courseFormats: string[];
+  ageGroups: string[];
+  totalInstructors: number;
+  totalStudents?: string;
+  certificationOffered: boolean;
+  courseDuration?: string;
+}
+
 export interface CreatorProfile {
   id: string;
   userId: string;
@@ -353,6 +408,8 @@ export interface CreatorProfile {
   artProfessionalServices?: string;
   awards?: ArtistAward[];
   bandDetails?: BandProfileDetails;
+  collectiveDetails?: CollectiveProfileDetails;
+  schoolDetails?: ArtSchoolProfileDetails;
   createdBandId?: string;
   tier: CreatorTier;
   verificationStatus: VerificationStatus;

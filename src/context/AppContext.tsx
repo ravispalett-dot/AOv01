@@ -19,6 +19,8 @@ import {
   ArtCollection,
   PushNotification,
   BandProfileDetails,
+  CollectiveProfileDetails,
+  ArtSchoolProfileDetails,
   DeletedProfileRecord,
 } from '../types';
 import { getArtistOceanId } from '../utils/artistOceanId';
@@ -93,6 +95,11 @@ export interface CreateBandInput {
   state?: string;
   district?: string;
   cityVillage?: string;
+  lineupSize?: string;
+  tagline?: string;
+  spotifyLink?: string;
+  youtubeLink?: string;
+  performanceVibes?: string[];
 }
 
 interface AppContextType {
@@ -225,6 +232,8 @@ interface AppContextType {
     locality?: string;
     socials?: { platform: any; url: string }[];
     bandDetails?: BandProfileDetails;
+    collectiveDetails?: CollectiveProfileDetails;
+    schoolDetails?: ArtSchoolProfileDetails;
     firstCreation?: {
       title: string;
       description: string;
@@ -1744,6 +1753,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     locality?: string;
     socials?: { platform: any; url: string }[];
     bandDetails?: BandProfileDetails;
+    collectiveDetails?: CollectiveProfileDetails;
+    schoolDetails?: ArtSchoolProfileDetails;
     firstCreation?: {
       title: string;
       description: string;
@@ -1934,6 +1945,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       categories: data.categories.length > 0 ? data.categories : [data.primaryCategory],
       artStyle: data.artStyle || `${data.primaryCategory} Creative Work`,
       creatorType: data.creatorType || 'independent',
+      groupName: data.groupName,
       userType: data.userType,
       profileType: data.profileType,
       gender: data.gender,
@@ -1945,6 +1957,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       cityVillage: data.cityVillage,
       region: data.state || data.region || 'Karnataka',
       locality: data.cityVillage || data.locality || 'Bengaluru',
+      collectiveDetails: data.collectiveDetails,
+      schoolDetails: data.schoolDetails,
       tier: 'basic',
       verificationStatus: 'none',
       isFeatured: true,
@@ -1952,7 +1966,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       stats: {
         followersCount: isBandProfile ? 128 : 1,
         followingCount: 3,
-        creationsCount: data.firstCreation ? 1 : isBandProfile ? 2 : 0,
+        creationsCount: data.firstCreation ? 1 : (data.collectiveDetails?.portfolioMedia?.length || (isBandProfile ? 2 : 0)),
         profileViews: isBandProfile ? 460 : 14,
       },
     };
@@ -1995,6 +2009,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         likesCount: 1,
         featured: true,
       });
+    } else if (data.collectiveDetails?.portfolioMedia && data.collectiveDetails.portfolioMedia.length > 0) {
+      data.collectiveDetails.portfolioMedia.forEach((media, idx) => {
+        newCreationsList.push({
+          id: `creation-collective-${Date.now()}-${idx}`,
+          creatorId: newProfileId,
+          title: media.name || `${data.collectiveDetails?.collectiveName} Showcase #${idx + 1}`,
+          description: `Official showcase media from ${data.collectiveDetails?.collectiveName} (${data.collectiveDetails?.primaryDiscipline}).`,
+          mediaUrl: media.url,
+          mediaType: media.mediaType,
+          category: data.primaryCategory,
+          style: data.collectiveDetails?.artForms?.slice(0, 2).join(', ') || data.primaryCategory,
+          year: new Date().getFullYear(),
+          externalUrl: data.collectiveDetails?.portfolioUrl,
+          createdAt: new Date().toISOString(),
+          likesCount: 1,
+          featured: idx === 0,
+        });
+      });
     }
 
     // Auto-generate geographic networks if not already existing
@@ -2030,7 +2062,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // Auto-generate regional circles:
     const effectiveCategories =
-      data.userType === 'Art Explorer' && data.categories && data.categories.length > 0
+      (data.userType === 'Art Explorer' || data.profileType === 'Art School') && data.categories && data.categories.length > 0
         ? data.categories
         : [data.primaryCategory];
 

@@ -25,14 +25,14 @@ import {
 } from 'lucide-react';
 
 export const AcademiaView: React.FC = () => {
-  const { setActiveModal, showToast, setCurrentView } = useApp();
+  const { setActiveModal } = useApp();
   const [heroImageLoaded, setHeroImageLoaded] = useState(true);
 
   // Trigger institutional onboarding with 'Art School' preset
   const handleRegisterInstitution = () => {
     window.dispatchEvent(
       new CustomEvent('artistocean:open-institutional-onboarding', {
-        detail: { profileType: 'Art School', userType: 'Art Student' },
+        detail: { profileType: 'Art School', userType: 'Professional Artist' },
       })
     );
     setActiveModal('onboarding');

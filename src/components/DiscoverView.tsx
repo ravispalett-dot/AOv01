@@ -270,8 +270,16 @@ export const DiscoverView: React.FC = () => {
       }
 
       // 4. Profile Entity Type (from PROFILE_TYPES)
-      if (selectedProfileType !== 'All' && c.profileType !== selectedProfileType) {
-        return false;
+      if (selectedProfileType !== 'All') {
+        const matchesType =
+          selectedProfileType === 'Music Band / Ensemble'
+            ? (c.profileType === 'Music Band / Ensemble' || c.profileType === 'Band / Group' || Boolean(c.bandDetails))
+            : selectedProfileType === 'Collective / Troupe'
+            ? (c.profileType === 'Collective / Troupe' || c.profileType === 'Art Group')
+            : selectedProfileType === 'Art School'
+            ? (c.profileType === 'Art School' || c.profileType === 'Institution')
+            : c.profileType === selectedProfileType;
+        if (!matchesType) return false;
       }
 
       // 5. Gender Filter (from Onboarding Stage 1)
@@ -506,7 +514,18 @@ export const DiscoverView: React.FC = () => {
           </button>
           {PROFILE_TYPES.map((pt) => {
             const isSelected = selectedProfileType === pt.type;
-            const count = professionalArtists.filter((c) => c.profileType === pt.type).length;
+            const count = creators.filter((c) => {
+              if (pt.type === 'Music Band / Ensemble') {
+                return c.profileType === 'Music Band / Ensemble' || c.profileType === 'Band / Group' || Boolean(c.bandDetails);
+              }
+              if (pt.type === 'Collective / Troupe') {
+                return c.profileType === 'Collective / Troupe' || c.profileType === 'Art Group';
+              }
+              if (pt.type === 'Art School') {
+                return c.profileType === 'Art School' || c.profileType === 'Institution';
+              }
+              return c.profileType === pt.type;
+            }).length;
             return (
               <button
                 key={pt.type}

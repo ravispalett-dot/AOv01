@@ -6,15 +6,12 @@ import {
   Sparkles,
   ArrowRight,
   ShieldCheck,
-  MapPin,
-  Globe,
-  Mail,
-  Calendar,
-  Check,
   Upload,
+  Globe,
+  Plus,
+  Tag,
+  Users,
   Radio,
-  Layers,
-  CheckCircle2,
 } from 'lucide-react';
 import { ALL_INDIAN_STATES, INDIA_STATES_DATA } from '../data/indiaLocations';
 import { compressImageFile } from '../utils/imageUtils';
@@ -38,7 +35,7 @@ const BAND_LOGO_PRESETS = [
   },
 ];
 
-const POPULAR_LANGUAGES = [
+const EXTENDED_LANGUAGES = [
   'English',
   'Kannada',
   'Hindi',
@@ -47,7 +44,21 @@ const POPULAR_LANGUAGES = [
   'Sanskrit',
   'Malayalam',
   'Bengali',
+  'Marathi',
+  'Gujarati',
+  'Punjabi',
+  'Odia',
+  'Assamese',
+  'Urdu',
+  'Tulu',
+  'Konkani',
   'Instrumental',
+  'Symphonic',
+  'Multi-lingual',
+  'French',
+  'Spanish',
+  'Japanese',
+  'Arabic',
 ];
 
 const POPULAR_STYLES = [
@@ -57,6 +68,23 @@ const POPULAR_STYLES = [
   'Acoustic Sets',
   'Heavy Percussion',
   'Ambient Soundscapes',
+];
+
+const BAND_LINEUP_SIZES = [
+  'Solo / Duo Act',
+  '3 - 4 Member Trio / Quartet',
+  '5 - 7 Member Full Band',
+  '8 - 15 Member Ensemble / Troupe',
+  'Large Orchestra / Choir',
+];
+
+const PERFORMANCE_VIBES = [
+  'Concert Halls & Auditoriums',
+  'Music Festivals & Arenas',
+  'Acoustic Cafes & Intimate Venues',
+  'Spiritual & Devotional Gatherings',
+  'Corporate Events & Private Galas',
+  'Virtual & Hybrid Streams',
 ];
 
 export const CreateBandModal: React.FC = () => {
@@ -90,25 +118,39 @@ export const CreateBandModal: React.FC = () => {
   }, [activeProfile, creators, currentUser]);
 
   const [bandName, setBandName] = useState('');
+  const [tagline, setTagline] = useState('');
   const [bandType, setBandType] = useState<
     'Band' | 'Choir' | 'Orchestra' | 'Instrumental Ensemble' | 'Other'
   >('Band');
   const [bandTypeOther, setBandTypeOther] = useState('');
+  const [lineupSize, setLineupSize] = useState('5 - 7 Member Full Band');
   const [yearEstablished, setYearEstablished] = useState('2023');
   const [primaryGenre, setPrimaryGenre] = useState('Indie / Folk Fusion');
   const [subgenre, setSubgenre] = useState('Carnatic Progressive & Ambient Rock');
+  
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([
     'English',
     'Kannada',
     'Hindi',
   ]);
+  const [customLangInput, setCustomLangInput] = useState('');
+
   const [selectedStyles, setSelectedStyles] = useState<string[]>([
     'Original Compositions',
     'Live Improvisation',
   ]);
+
+  const [selectedVibes, setSelectedVibes] = useState<string[]>([
+    'Concert Halls & Auditoriums',
+    'Music Festivals & Arenas',
+  ]);
+
   const [availableForLive, setAvailableForLive] = useState(true);
   const [bandEmail, setBandEmail] = useState('');
   const [bandWebsite, setBandWebsite] = useState('https://artistocean.art');
+  const [spotifyLink, setSpotifyLink] = useState('');
+  const [youtubeLink, setYoutubeLink] = useState('');
+
   const [state, setState] = useState(registrantArtist?.state || 'Karnataka');
   const [district, setDistrict] = useState(registrantArtist?.district || 'Bengaluru Urban');
   const [cityVillage, setCityVillage] = useState(
@@ -193,19 +235,39 @@ export const CreateBandModal: React.FC = () => {
     );
   };
 
+  const handleAddCustomLanguage = () => {
+    const trimmed = customLangInput.trim();
+    if (!trimmed) return;
+    if (selectedLanguages.map(l => l.toLowerCase()).includes(trimmed.toLowerCase())) {
+      showToast('Language already added.');
+      setCustomLangInput('');
+      return;
+    }
+    setSelectedLanguages((prev) => [...prev, trimmed]);
+    setCustomLangInput('');
+    showToast(`Added language: ${trimmed}`);
+  };
+
   const handleToggleStyle = (style: string) => {
     setSelectedStyles((prev) =>
       prev.includes(style) ? prev.filter((s) => s !== style) : [...prev, style]
     );
   };
 
+  const handleToggleVibe = (vibe: string) => {
+    setSelectedVibes((prev) =>
+      prev.includes(vibe) ? prev.filter((v) => v !== vibe) : [...prev, vibe]
+    );
+  };
+
   const handleAutoDraftBio = () => {
     const name = bandName.trim() || 'Our Ensemble';
     const genre = primaryGenre || 'Contemporary Music';
+    const tag = tagline.trim() ? ` "${tagline.trim()}"` : '';
     const loc = `${district}, ${state}`;
-    const generatedBio = `Formed with a shared passion for genre-defying sonic exploration and artistic unity, ${name} weaves together ${genre} with contemporary progressive arrangements, spontaneous live improvisation, and evocative storytelling. Grounded in years of dedicated musicianship, collective songwriting, and studio experimentation, our sound resonates deeply across diverse audiences and concert halls nationwide.\n\nOur lineup brings together seasoned vocalists, instrumentalists, sound designers, and arrangers who draw deep inspiration from timeless musical roots while fearlessly pushing modern production boundaries. Over our creative journey based in ${loc}, we have performed across premier festivals, cultural auditoriums, and intimate concert spaces, building a vibrant and devoted community of music lovers.\n\nOur core creative philosophy centers on artistic honesty and spontaneous live energy. Every single live performance is approached with meticulous attention to detail and organic arrangements, ensuring an immersive, powerful, and unforgettable auditory journey for every listener in attendance.`;
+    const generatedBio = `Formed with a shared passion for genre-defying sonic exploration and artistic unity, ${name}${tag} weaves together ${genre} with contemporary progressive arrangements, spontaneous live improvisation, and evocative storytelling. Grounded in years of dedicated musicianship, collective songwriting, and studio experimentation, our sound resonates deeply across diverse audiences and concert halls nationwide.\n\nOur lineup (${lineupSize}) brings together seasoned vocalists, instrumentalists, sound designers, and arrangers who draw deep inspiration from timeless musical roots while fearlessly pushing modern production boundaries. Over our creative journey based in ${loc}, we have performed across premier festivals, cultural auditoriums, and intimate concert spaces, building a vibrant and devoted community of music lovers.\n\nOur core philosophy centers on artistic honesty and spontaneous live energy. Every single live performance is approached with meticulous attention to detail and organic arrangements, ensuring an immersive, powerful, and unforgettable auditory journey for every listener in attendance.`;
     setShortIntro(generatedBio);
-    showToast('✨ Auto-drafted rich band biography!');
+    showToast('✨ Auto-drafted rich band biography with tagline & lineup details!');
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -243,6 +305,9 @@ export const CreateBandModal: React.FC = () => {
     setIsSubmitting(true);
 
     try {
+      const finalIntro = shortIntro.trim() || 
+        `Official band page for ${bandName.trim()}${tagline ? ` — ${tagline}` : ''}. Performing ${primaryGenre} in ${selectedLanguages.join(', ')}. Lineup: ${lineupSize}.`;
+
       const newBand = createBandForArtist({
         bandName: bandName.trim(),
         bandType,
@@ -252,7 +317,7 @@ export const CreateBandModal: React.FC = () => {
         languagesPerformed: selectedLanguages,
         musicStyles: selectedStyles,
         availableForLive,
-        shortIntro: shortIntro.trim(),
+        shortIntro: finalIntro,
         yearEstablished: yearEstablished || '2023',
         bandEmail: bandEmail.trim(),
         bandWebsite: bandWebsite.trim() || undefined,
@@ -260,6 +325,11 @@ export const CreateBandModal: React.FC = () => {
         state,
         district,
         cityVillage: cityVillage.trim() || district,
+        lineupSize,
+        tagline: tagline.trim() || undefined,
+        spotifyLink: spotifyLink.trim() || undefined,
+        youtubeLink: youtubeLink.trim() || undefined,
+        performanceVibes: selectedVibes,
       });
 
       setActiveModal(null);
@@ -269,7 +339,7 @@ export const CreateBandModal: React.FC = () => {
         setCurrentView('profile');
         showToast(`🎸 Welcome to the Music Band Page for "${newBand.name}"!`);
       } else {
-        showToast(`🎸 Music Band "${newBand.name}" created! You can click "Music Band Page" in the menu anytime.`);
+        showToast(`🎸 Music Band "${newBand.name}" created successfully!`);
       }
     } catch {
       showToast('Failed to create Music Band Page. Please try again.');
@@ -298,7 +368,7 @@ export const CreateBandModal: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-slate-300 mt-0.5">
-                  Launch an official Band Landing Page, Command Dashboard, Lineup & Tech Rider
+                  Launch an official Band Landing Page, Command Dashboard, Lineup & Tech Rider with multi-language & custom styling
                 </p>
               </div>
             </div>
@@ -345,11 +415,11 @@ export const CreateBandModal: React.FC = () => {
             </div>
           )}
 
-          {/* Section 2: Band Identity */}
+          {/* Section 2: Band Identity & Customization */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
               <span className="text-xs font-bold uppercase tracking-wider text-cyan-700">
-                1. Ensemble Identity & Type
+                1. Ensemble Identity & Customization
               </span>
             </div>
 
@@ -370,12 +440,27 @@ export const CreateBandModal: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Band Slogan / Tagline (Customization)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Blending Ancient Ragas with Ambient Rock"
+                  value={tagline}
+                  onChange={(e) => setTagline(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-cyan-600 focus:outline-none focus:ring-1 focus:ring-cyan-600"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Ensemble Type <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={bandType}
                   onChange={(e) => setBandType(e.target.value as any)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-cyan-600 focus:outline-none focus:ring-1 focus:ring-cyan-600 bg-white"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs text-slate-900 focus:border-cyan-600 focus:outline-none bg-white"
                 >
                   <option value="Band">Band (Rock / Pop / Fusion / Indie)</option>
                   <option value="Instrumental Ensemble">Instrumental Ensemble</option>
@@ -383,6 +468,37 @@ export const CreateBandModal: React.FC = () => {
                   <option value="Choir">Choir / Vocal Group</option>
                   <option value="Other">Other Musical Troupe</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Band Lineup Size
+                </label>
+                <select
+                  value={lineupSize}
+                  onChange={(e) => setLineupSize(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs text-slate-900 focus:border-cyan-600 focus:outline-none bg-white"
+                >
+                  {BAND_LINEUP_SIZES.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Year Established
+                </label>
+                <input
+                  type="number"
+                  min="1950"
+                  max={new Date().getFullYear()}
+                  value={yearEstablished}
+                  onChange={(e) => setYearEstablished(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs text-slate-900 focus:border-cyan-600 focus:outline-none"
+                />
               </div>
             </div>
 
@@ -396,39 +512,23 @@ export const CreateBandModal: React.FC = () => {
                   placeholder="e.g. Carnatic Brass Band, Percussion Troupe"
                   value={bandTypeOther}
                   onChange={(e) => setBandTypeOther(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-cyan-600 focus:outline-none focus:ring-1 focus:ring-cyan-600"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-cyan-600 focus:outline-none"
                 />
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Year Established
-                </label>
-                <input
-                  type="number"
-                  min="1950"
-                  max={new Date().getFullYear()}
-                  value={yearEstablished}
-                  onChange={(e) => setYearEstablished(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-cyan-600 focus:outline-none focus:ring-1 focus:ring-cyan-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Band Contact Email <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="bookings@yourband.com"
-                  value={bandEmail}
-                  onChange={(e) => setBandEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-cyan-600 focus:outline-none focus:ring-1 focus:ring-cyan-600"
-                />
-              </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                Band Contact Email <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="email"
+                required
+                placeholder="bookings@yourband.com"
+                value={bandEmail}
+                onChange={(e) => setBandEmail(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-cyan-600 focus:outline-none"
+              />
             </div>
           </div>
 
@@ -493,11 +593,11 @@ export const CreateBandModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Section 4: Musical Identity & Genre */}
+          {/* Section 4: Musical Identity, Languages & Performance Styles */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
               <span className="text-xs font-bold uppercase tracking-wider text-cyan-700">
-                3. Musical Identity & Performance Style
+                3. Musical Identity, Languages & Performance Styles
               </span>
             </div>
 
@@ -509,7 +609,7 @@ export const CreateBandModal: React.FC = () => {
                 <select
                   value={primaryGenre}
                   onChange={(e) => setPrimaryGenre(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-cyan-600 focus:outline-none focus:ring-1 focus:ring-cyan-600 bg-white"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-cyan-600 focus:outline-none bg-white"
                 >
                   <option value="Indie / Folk Fusion">Indie / Folk Fusion</option>
                   <option value="Rock / Alternative">Rock / Alternative</option>
@@ -533,18 +633,18 @@ export const CreateBandModal: React.FC = () => {
                   placeholder="e.g. Carnatic Progressive & Ambient Rock"
                   value={subgenre}
                   onChange={(e) => setSubgenre(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-cyan-600 focus:outline-none focus:ring-1 focus:ring-cyan-600"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-cyan-600 focus:outline-none"
                 />
               </div>
             </div>
 
-            {/* Languages */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Languages Performed
+            {/* Languages Performed - Enhanced with additional Indian & global options + custom adder */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-700">
+                Languages Performed (Multi-Select & Custom Add)
               </label>
               <div className="flex flex-wrap gap-1.5">
-                {POPULAR_LANGUAGES.map((lang) => {
+                {EXTENDED_LANGUAGES.map((lang) => {
                   const isSelected = selectedLanguages.includes(lang);
                   return (
                     <button
@@ -563,12 +663,56 @@ export const CreateBandModal: React.FC = () => {
                   );
                 })}
               </div>
+
+              {/* Custom Language Adder */}
+              <div className="flex items-center gap-2 pt-1.5">
+                <input
+                  type="text"
+                  placeholder="Add custom language (e.g. Tulu, Konkani, Kashmiri, French)..."
+                  value={customLangInput}
+                  onChange={(e) => setCustomLangInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddCustomLanguage();
+                    }
+                  }}
+                  className="flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-cyan-600 focus:outline-none bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddCustomLanguage}
+                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all cursor-pointer shrink-0"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Language</span>
+                </button>
+              </div>
+
+              {/* Display custom selected languages not in EXTENDED_LANGUAGES */}
+              {selectedLanguages.filter(l => !EXTENDED_LANGUAGES.includes(l)).length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <span className="text-[11px] font-semibold text-slate-500 self-center mr-1">Custom Added:</span>
+                  {selectedLanguages.filter(l => !EXTENDED_LANGUAGES.includes(l)).map(customLang => (
+                    <span key={customLang} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-100 text-cyan-800 border border-cyan-200">
+                      {customLang}
+                      <button
+                        type="button"
+                        onClick={() => handleToggleLanguage(customLang)}
+                        className="text-cyan-900 hover:text-rose-600 font-extrabold cursor-pointer ml-0.5"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Performance Styles */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Performance Styles
+                Performance Styles & Formats
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {POPULAR_STYLES.map((style) => {
@@ -585,6 +729,33 @@ export const CreateBandModal: React.FC = () => {
                       }`}
                     >
                       {style}
+                      {isSelected && ' ✓'}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Performance Vibes / Venues */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                Performance Venues & Target Vibes
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {PERFORMANCE_VIBES.map((vibe) => {
+                  const isSelected = selectedVibes.includes(vibe);
+                  return (
+                    <button
+                      key={vibe}
+                      type="button"
+                      onClick={() => handleToggleVibe(vibe)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                        isSelected
+                          ? 'bg-cyan-700 text-white border-cyan-700 shadow-2xs'
+                          : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                      }`}
+                    >
+                      {vibe}
                       {isSelected && ' ✓'}
                     </button>
                   );
@@ -614,11 +785,11 @@ export const CreateBandModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Section 5: Location Details */}
+          {/* Section 5: Location & Streaming Links */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
               <span className="text-xs font-bold uppercase tracking-wider text-cyan-700">
-                4. Location & Online Presence
+                4. Location & Streaming Links
               </span>
             </div>
 
@@ -670,17 +841,43 @@ export const CreateBandModal: React.FC = () => {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Band Website / Link
-              </label>
-              <input
-                type="url"
-                placeholder="https://yourband.art"
-                value={bandWebsite}
-                onChange={(e) => setBandWebsite(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-900 focus:border-cyan-600 focus:outline-none"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Official Website
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://yourband.art"
+                  value={bandWebsite}
+                  onChange={(e) => setBandWebsite(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-cyan-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Spotify / Apple Music Link
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://spotify.com/artist/..."
+                  value={spotifyLink}
+                  onChange={(e) => setSpotifyLink(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-cyan-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  YouTube Channel / Video Link
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://youtube.com/@..."
+                  value={youtubeLink}
+                  onChange={(e) => setYoutubeLink(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-cyan-600 focus:outline-none"
+                />
+              </div>
             </div>
           </div>
 
@@ -688,7 +885,7 @@ export const CreateBandModal: React.FC = () => {
           <div className="space-y-2">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <span className="text-xs font-bold uppercase tracking-wider text-cyan-700">
-                5. About Band / Biography
+                5. About Band / Biography & Rich Story
               </span>
               <button
                 type="button"

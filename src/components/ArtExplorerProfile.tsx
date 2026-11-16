@@ -2208,7 +2208,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                   {/* Center Column: Name, 6 Compact Cards, Location & Member Since */}
                   <div className="w-full lg:w-[320px] xl:w-[340px] shrink-0 flex flex-col">
-                    <h1 className="text-2xl sm:text-[28px] font-extrabold text-[#007498] tracking-tight leading-none mb-2.5 text-center lg:text-left">
+                    <h1 className="fredericka-the-great-regular font-fredericka text-2xl sm:text-[30px] font-normal text-[#007498] tracking-wide leading-tight mb-2.5 text-center lg:text-left">
                       {creator.artistName || creator.name}
                     </h1>
 

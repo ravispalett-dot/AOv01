@@ -21,6 +21,7 @@ export const LoginModal: React.FC = () => {
     showToast,
     creators,
     completeOnboarding,
+    currentView,
   } = useApp();
 
   const [mobileNumber, setMobileNumber] = useState('');
@@ -284,6 +285,13 @@ export const LoginModal: React.FC = () => {
   };
 
   const handleOpenSignup = () => {
+    if (currentView === 'academia') {
+      window.dispatchEvent(
+        new CustomEvent('artistocean:open-institutional-onboarding', {
+          detail: { profileType: 'Art School', userType: 'Professional Artist' },
+        })
+      );
+    }
     setActiveModal('onboarding');
   };
 

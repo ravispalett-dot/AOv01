@@ -170,6 +170,244 @@ const BAND_STAGES = [
   { number: 5, label: 'Studio Pass', title: 'Band Pass & Launch' },
 ];
 
+const COLLECTIVE_STAGES = [
+  { number: 1, label: 'Identity', title: 'Collective Identity' },
+  { number: 2, label: 'Discipline', title: 'Artistic Classification' },
+  { number: 3, label: 'Location', title: 'Location (India)' },
+  { number: 4, label: 'Verification', title: 'Mobile Verification' },
+  { number: 5, label: 'Studio Pass', title: 'Collective Pass & Launch' },
+];
+
+const COLLECTIVE_CONTACT_ROLES = [
+  'Founder',
+  'Artistic Director',
+  'Group Leader',
+  'Manager',
+  'Coordinator',
+  'Authorized Representative',
+];
+
+const COLLECTIVE_PRIMARY_DISCIPLINES = [
+  'Dance',
+  'Theatre & Drama',
+  'Music & Ensemble',
+  'Folk & Traditional Arts',
+  'Cultural Performance',
+  'Performing Arts',
+  'Multidisciplinary Arts',
+  'Other',
+];
+
+const COLLECTIVE_ART_FORMS = [
+  'Bharatanatyam',
+  'Kathak',
+  'Kuchipudi',
+  'Odissi',
+  'Contemporary Dance',
+  'Street Theatre / Nukkad Natak',
+  'Proscenium Drama',
+  'Yakshagana / Theyyam',
+  'Carnatic Ensemble',
+  'Hindustani Classical',
+  'Folk Music & Ballads',
+  'Sufi & Qawwali',
+  'Folk Percussion',
+  'Puppetry & Shadow Play',
+  'Mime & Physical Theatre',
+  'Spoken Word & Storytelling',
+  'Classical Fusion',
+  'Lavani / Garba / Bhangra',
+];
+
+const COLLECTIVE_PERFORMANCE_CATEGORIES = [
+  'Traditional & Heritage',
+  'Contemporary & Experimental',
+  'Folk & Regional Storytelling',
+  'Theatrical Productions',
+  'Musical Concerts',
+  'Fusion Collaborations',
+  'Street & Community Theatre',
+  'Devotional & Spiritual',
+  'Youth & Campus Showcases',
+  'Interactive & Immersive',
+];
+
+const COLLECTIVE_LANGUAGES = [
+  'English',
+  'Hindi',
+  'Kannada',
+  'Tamil',
+  'Telugu',
+  'Malayalam',
+  'Bengali',
+  'Marathi',
+  'Gujarati',
+  'Punjabi',
+  'Sanskrit',
+  'Odia',
+  'Assamese',
+  'Urdu',
+  'Non-Verbal / Instrumental',
+  'Multi-Lingual',
+];
+
+const COLLECTIVE_PERFORMANCE_FORMATS = [
+  'Live stage performance',
+  'Street performance',
+  'Cultural festivals',
+  'Corporate events',
+  'Educational workshops',
+  'Digital / Recorded performances',
+  'Competitions',
+];
+
+const COLLECTIVE_GROUP_SIZE_RANGES = [
+  '2–5 Members',
+  '6–10 Members',
+  '11–20 Members',
+  '21–50 Members',
+  '50+ Members',
+];
+
+const COLLECTIVE_EXPERIENCE_RANGES = [
+  '< 1 Year (Emerging)',
+  '1–3 Years',
+  '3–5 Years',
+  '5–10 Years',
+  '10–20 Years',
+  '20+ Years',
+];
+
+const ESTABLISHED_YEARS = Array.from(
+  { length: new Date().getFullYear() - 1939 },
+  (_, idx) => String(new Date().getFullYear() - idx)
+);
+
+const mapCollectiveDisciplineToCategory = (disc: string): CreativeCategory => {
+  switch (disc) {
+    case 'Dance':
+      return 'Dance';
+    case 'Theatre & Drama':
+    case 'Performing Arts':
+      return 'Theatre';
+    case 'Music & Ensemble':
+      return 'Music';
+    default:
+      return 'Other';
+  }
+};
+
+const ART_SCHOOL_STAGES = [
+  { number: 1, label: 'Identity', title: 'Institution Profile' },
+  { number: 2, label: 'Discipline', title: 'Academic Classification' },
+  { number: 3, label: 'Location', title: 'Location (India)' },
+  { number: 4, label: 'Verification', title: 'Mobile Verification' },
+  { number: 5, label: 'Studio Pass', title: 'School Pass & Launch' },
+];
+
+const ART_SCHOOL_TYPES = [
+  'Art Academy',
+  'Dance Academy',
+  'Music School',
+  'Theatre School',
+  'Fine Arts College',
+  'Performing Arts Institute',
+  'Cultural Training Centre',
+  'Independent Art Training Centre',
+  'Other',
+];
+
+const ART_SCHOOL_DESIGNATIONS = [
+  'Founder',
+  'Principal',
+  'Director',
+  'Head of Institution',
+  'Academic Coordinator',
+  'Administrator',
+  'Authorized Representative',
+];
+
+const ART_SCHOOL_EDUCATION_LEVELS = [
+  'Beginner',
+  'Intermediate',
+  'Advanced',
+  'Professional',
+  'Diploma',
+  'Degree',
+  'Certificate Programs',
+  'Workshops / Short-term Courses',
+];
+
+const ART_SCHOOL_COURSE_FORMATS = [
+  'Offline classroom',
+  'Online live classes',
+  'Recorded courses',
+  'Hybrid learning',
+  'One-to-one training',
+  'Group training',
+  'Weekend programs',
+  'Summer / Holiday camps',
+];
+
+const ART_SCHOOL_ART_FORMS = [
+  'Bharatanatyam',
+  'Kathak',
+  'Kuchipudi',
+  'Odissi',
+  'Contemporary Dance',
+  'Carnatic Vocal',
+  'Hindustani Vocal',
+  'Instrumental (Tabla / Mridangam / Flute / Violin)',
+  'Western Classical & Acoustic Guitar',
+  'Drawing & Sketching',
+  'Oil, Acrylic & Watercolor Painting',
+  'Sculpture & Clay Modelling',
+  'Photography & Darkroom Craft',
+  'Acting & Dramatic Arts',
+  'Yoga & Body Conditioning for Artists',
+  'Calligraphy & Folk Arts (Madhubani / Warli)',
+];
+
+const ART_SCHOOL_COURSES = [
+  'Foundation in Performing Arts',
+  'Junior & Senior Grade Examinations',
+  'Arangetram / Solo Debut Mentorship',
+  'Carnatic / Hindustani Graded Vocal',
+  'Fine Arts Foundation & Portfolio Prep',
+  'Diploma in Classical Dance & Rhythm',
+  'Certificate in Theatre & Stagecraft',
+  'Yoga, Flexibility & Abhinaya Training',
+  'Weekend Hobby & Creative Discovery Batch',
+  'Teacher Training & Pedagogy Program',
+];
+
+const ART_SCHOOL_AGE_GROUPS = [
+  'Kids (4–8 yrs)',
+  'Juniors (9–13 yrs)',
+  'Teens (14–17 yrs)',
+  'Adults (18–45 yrs)',
+  'Seniors (45+ yrs)',
+  'All Age Groups',
+];
+
+const ART_SCHOOL_STUDENT_RANGES = [
+  '1–25 Students',
+  '26–75 Students',
+  '76–200 Students',
+  '201–500 Students',
+  '500+ Students',
+];
+
+const ART_SCHOOL_DURATIONS = [
+  'Short-term (1–4 Weeks)',
+  '1–3 Months',
+  '3–6 Months',
+  '6–12 Months',
+  '1–2 Years',
+  '3+ Years (Diploma / Degree)',
+  'Flexible / Ongoing',
+];
+
 // Helper to count words for minimum requirement enforcement
 export const countWords = (text: string): number => {
   const trimmed = (text || '').trim();
@@ -225,9 +463,12 @@ export const OnboardingModal: React.FC = () => {
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const [imageToCrop, setImageToCrop] = useState('');
 
-  // Dedicated file input ref for Band Logo
+  // Dedicated file input ref for Band Logo, Collective Portrait & Art School Logo
   const bandLogoInputRef = useRef<HTMLInputElement>(null);
-  const [targetCropType, setTargetCropType] = useState<'avatar' | 'bandLogo'>('avatar');
+  const collectivePortraitInputRef = useRef<HTMLInputElement>(null);
+  const collectivePortfolioInputRef = useRef<HTMLInputElement>(null);
+  const schoolLogoInputRef = useRef<HTMLInputElement>(null);
+  const [targetCropType, setTargetCropType] = useState<'avatar' | 'bandLogo' | 'collectivePortrait' | 'schoolLogo'>('avatar');
 
   // Field: User Type (Art Explorer, Art Student, Professional Artist)
   const [userType, setUserType] = useState<UserType>('Professional Artist');
@@ -267,26 +508,108 @@ export const OnboardingModal: React.FC = () => {
   const [inBandFlow, setInBandFlow] = useState(false);
   const [pendingBandCreationAfterOnboarding, setPendingBandCreationAfterOnboarding] = useState(false);
   const [bandName, setBandName] = useState('');
+  const [bandTagline, setBandTagline] = useState('');
   const [bandEmail, setBandEmail] = useState('');
   const [bandWebsite, setBandWebsite] = useState('');
+  const [bandSpotifyLink, setBandSpotifyLink] = useState('');
+  const [bandYoutubeLink, setBandYoutubeLink] = useState('');
   const [bandLogo, setBandLogo] = useState(EMPTY_PROFILE_THUMBNAIL);
   const [isCustomBandLogo, setIsCustomBandLogo] = useState(false);
   const [bandType, setBandType] = useState<'Band' | 'Choir' | 'Orchestra' | 'Instrumental Ensemble' | 'Other'>('Band');
   const [bandTypeOther, setBandTypeOther] = useState('');
+  const [bandLineupSize, setBandLineupSize] = useState('5 - 7 Member Full Band');
   const [bandIntro, setBandIntro] = useState('');
   const [bandYearEstablished, setBandYearEstablished] = useState('');
 
   // Step 3 Musical Identity state
   const [bandPrimaryGenre, setBandPrimaryGenre] = useState('Rock / Alternative');
   const [bandSubgenre, setBandSubgenre] = useState('');
-  const [bandLanguages, setBandLanguages] = useState<string[]>(['English', 'Hindi']);
+  const [bandLanguages, setBandLanguages] = useState<string[]>(['English', 'Hindi', 'Kannada']);
   const [customLanguageInput, setCustomLanguageInput] = useState('');
   const [bandStyles, setBandStyles] = useState<string[]>(['Original Compositions', 'Live Improvisation']);
   const [customStyleInput, setCustomStyleInput] = useState('');
+  const [bandVibes, setBandVibes] = useState<string[]>(['Concert Halls & Auditoriums', 'Music Festivals & Arenas']);
   const [bandAvailableForLive, setBandAvailableForLive] = useState<boolean>(true);
 
-  // Active stages list adapting to Band vs Individual
-  const STAGES = inBandFlow ? BAND_STAGES : INDIVIDUAL_STAGES;
+  const handleAutoDraftBandBio = () => {
+    const name = bandName.trim() || 'Our Ensemble';
+    const genre = bandPrimaryGenre || 'Contemporary Music';
+    const tag = bandTagline.trim() ? ` "${bandTagline.trim()}"` : '';
+    const loc = `${district || 'Bengaluru Urban'}, ${state || 'Karnataka'}`;
+    const generatedBio = `Formed with a shared passion for genre-defying sonic exploration and artistic unity, ${name}${tag} weaves together ${genre} with contemporary progressive arrangements, spontaneous live improvisation, and evocative storytelling. Grounded in years of dedicated musicianship, collective songwriting, and studio experimentation, our sound resonates deeply across diverse audiences and concert halls nationwide.\n\nOur lineup (${bandLineupSize}) brings together seasoned vocalists, instrumentalists, sound designers, and arrangers who draw deep inspiration from timeless musical roots while fearlessly pushing modern production boundaries. Over our creative journey based in ${loc}, we have performed across premier festivals, cultural auditoriums, and intimate concert spaces.\n\nOur core philosophy centers on artistic honesty and spontaneous live energy. Every live performance is approached with meticulous attention to detail and organic arrangements, ensuring an immersive auditory journey for every listener.`;
+    setBandIntro(generatedBio);
+    showToast('✨ Auto-drafted rich band biography with tagline & lineup details!');
+  };
+
+  // Collective / Troupe Dedicated Stage 1 & Stage 2 Onboarding State
+  const [collectivePortrait, setCollectivePortrait] = useState(EMPTY_PROFILE_THUMBNAIL);
+  const [isCustomCollectivePortrait, setIsCustomCollectivePortrait] = useState(false);
+  const [collectiveName, setCollectiveName] = useState('');
+  const [collectiveAltName, setCollectiveAltName] = useState('');
+  const [collectivePublicEmail, setCollectivePublicEmail] = useState('');
+  const [collectiveContactPerson, setCollectiveContactPerson] = useState('');
+  const [collectiveContactRole, setCollectiveContactRole] = useState('Founder');
+  const [collectiveContactPhone, setCollectiveContactPhone] = useState('');
+  const [collectiveAbout, setCollectiveAbout] = useState('');
+  const [collectiveYearEstablished, setCollectiveYearEstablished] = useState('');
+  const [collectiveWebsite, setCollectiveWebsite] = useState('');
+
+  // Collective Stage 2: Discipline & Artistic Classification State
+  const [collectivePrimaryDiscipline, setCollectivePrimaryDiscipline] = useState('Dance');
+  const [collectivePrimaryDisciplineOther, setCollectivePrimaryDisciplineOther] = useState('');
+  const [collectiveArtForms, setCollectiveArtForms] = useState<string[]>([]);
+  const [customCollectiveArtForm, setCustomCollectiveArtForm] = useState('');
+  const [collectivePerformanceCategories, setCollectivePerformanceCategories] = useState<string[]>([]);
+  const [customCollectiveCategory, setCustomCollectiveCategory] = useState('');
+  const [collectiveLanguages, setCollectiveLanguages] = useState<string[]>(['English', 'Hindi']);
+  const [customCollectiveLanguage, setCustomCollectiveLanguage] = useState('');
+  const [collectivePerformanceFormats, setCollectivePerformanceFormats] = useState<string[]>(['Live stage performance']);
+  const [collectiveGroupSize, setCollectiveGroupSize] = useState('6–10 Members');
+  const [collectiveExperience, setCollectiveExperience] = useState('3–5 Years');
+  const [collectivePortfolioMedia, setCollectivePortfolioMedia] = useState<
+    { id: string; name: string; url: string; mediaType: 'image' | 'video' | 'audio' }[]
+  >([]);
+  const [collectivePortfolioUrl, setCollectivePortfolioUrl] = useState('');
+
+  // Art School Dedicated Stage 1 & Stage 2 Onboarding State
+  const [schoolLogo, setSchoolLogo] = useState(EMPTY_PROFILE_THUMBNAIL);
+  const [isCustomSchoolLogo, setIsCustomSchoolLogo] = useState(false);
+  const [schoolName, setSchoolName] = useState('');
+  const [schoolShortName, setSchoolShortName] = useState('');
+  const [schoolType, setSchoolType] = useState('Art Academy');
+  const [schoolTypeOther, setSchoolTypeOther] = useState('');
+  const [schoolOfficialEmail, setSchoolOfficialEmail] = useState('');
+  const [schoolContactPerson, setSchoolContactPerson] = useState('');
+  const [schoolDesignation, setSchoolDesignation] = useState('Founder');
+  const [schoolContactPhone, setSchoolContactPhone] = useState('');
+  const [schoolAbout, setSchoolAbout] = useState('');
+  const [schoolYearEstablished, setSchoolYearEstablished] = useState('');
+  const [schoolWebsite, setSchoolWebsite] = useState('');
+
+  // Art School Stage 2: Academic Classification State
+  const [schoolPrimaryDiscipline, setSchoolPrimaryDiscipline] = useState<CreativeCategory>('Dance');
+  const [schoolPrimaryDisciplineOther, setSchoolPrimaryDisciplineOther] = useState('');
+  const [schoolSecondaryDisciplines, setSchoolSecondaryDisciplines] = useState<CreativeCategory[]>([]);
+  const [schoolArtForms, setSchoolArtForms] = useState<string[]>([]);
+  const [customSchoolArtForm, setCustomSchoolArtForm] = useState('');
+  const [schoolCourses, setSchoolCourses] = useState<string[]>([]);
+  const [customSchoolCourse, setCustomSchoolCourse] = useState('');
+  const [schoolEducationLevels, setSchoolEducationLevels] = useState<string[]>(['Beginner', 'Intermediate']);
+  const [schoolCourseFormats, setSchoolCourseFormats] = useState<string[]>(['Offline classroom']);
+  const [schoolAgeGroups, setSchoolAgeGroups] = useState<string[]>(['Kids (4–8 yrs)', 'Juniors (9–13 yrs)', 'Adults (18–45 yrs)']);
+  const [schoolTotalInstructors, setSchoolTotalInstructors] = useState('5');
+  const [schoolTotalStudents, setSchoolTotalStudents] = useState('');
+  const [schoolCertificationOffered, setSchoolCertificationOffered] = useState<boolean | null>(true);
+  const [schoolCourseDuration, setSchoolCourseDuration] = useState('');
+
+  // Active stages list adapting to Band vs Collective vs Art School vs Individual
+  const STAGES = inBandFlow
+    ? BAND_STAGES
+    : profileType === 'Collective / Troupe'
+    ? COLLECTIVE_STAGES
+    : profileType === 'Art School'
+    ? ART_SCHOOL_STAGES
+    : INDIVIDUAL_STAGES;
 
   // Discipline change warning modal state during band onboarding
   const [showDisciplineChangeModal, setShowDisciplineChangeModal] = useState(false);
@@ -369,6 +692,131 @@ export const OnboardingModal: React.FC = () => {
     setCropModalOpen(true);
   };
 
+  const handleCollectivePortraitUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      return;
+    }
+
+    if (file.size > 12 * 1024 * 1024) {
+      showToast('Image file size should be less than 12MB');
+      return;
+    }
+
+    compressImageFile(file, 800, 800, 0.85)
+      .then((result) => {
+        if (result) {
+          setTargetCropType('collectivePortrait');
+          setImageToCrop(result);
+          setCropModalOpen(true);
+        }
+      })
+      .catch(() => {
+        showToast('Could not process this group portrait image. Please try another.');
+      });
+    e.target.value = '';
+  };
+
+  const handleOpenCropForCollective = () => {
+    if (!isCustomCollectivePortrait || collectivePortrait === EMPTY_PROFILE_THUMBNAIL) {
+      showToast('Please browse and upload a Group Portrait first');
+      collectivePortraitInputRef.current?.click();
+      return;
+    }
+    setTargetCropType('collectivePortrait');
+    setImageToCrop(collectivePortrait);
+    setCropModalOpen(true);
+  };
+
+  const handleCollectivePortfolioUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    files.slice(0, 6).forEach((file) => {
+      if (file.size > 15 * 1024 * 1024) {
+        showToast(`"${file.name}" exceeds 15MB limit`);
+        return;
+      }
+
+      if (file.type.startsWith('image/')) {
+        compressImageFile(file, 1000, 1000, 0.85).then((dataUrl) => {
+          if (dataUrl) {
+            setCollectivePortfolioMedia((prev) => [
+              ...prev,
+              {
+                id: `cmedia-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                name: file.name,
+                url: dataUrl,
+                mediaType: 'image',
+              },
+            ]);
+          }
+        });
+      } else if (file.type.startsWith('video/') || file.type.startsWith('audio/')) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') {
+            setCollectivePortfolioMedia((prev) => [
+              ...prev,
+              {
+                id: `cmedia-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                name: file.name,
+                url: reader.result as string,
+                mediaType: file.type.startsWith('video/') ? 'video' : 'audio',
+              },
+            ]);
+          }
+        };
+        reader.readAsDataURL(file);
+      } else {
+        showToast(`Unsupported file format: ${file.name}`);
+      }
+    });
+    e.target.value = '';
+  };
+
+  const handleSchoolLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      return;
+    }
+
+    if (file.size > 12 * 1024 * 1024) {
+      showToast('Image file size should be less than 12MB');
+      return;
+    }
+
+    compressImageFile(file, 800, 800, 0.85)
+      .then((result) => {
+        if (result) {
+          setTargetCropType('schoolLogo');
+          setImageToCrop(result);
+          setCropModalOpen(true);
+        }
+      })
+      .catch(() => {
+        showToast('Could not process this institution logo. Please try another.');
+      });
+    e.target.value = '';
+  };
+
+  const handleOpenCropForSchool = () => {
+    if (!isCustomSchoolLogo || schoolLogo === EMPTY_PROFILE_THUMBNAIL) {
+      showToast('Please browse and upload an Institution Logo first');
+      schoolLogoInputRef.current?.click();
+      return;
+    }
+    setTargetCropType('schoolLogo');
+    setImageToCrop(schoolLogo);
+    setCropModalOpen(true);
+  };
+
   const handleOpenCropForBand = () => {
     if (!isCustomBandLogo || bandLogo === EMPTY_PROFILE_THUMBNAIL) {
       showToast('Please browse and select a band logo first');
@@ -385,6 +833,14 @@ export const OnboardingModal: React.FC = () => {
       setBandLogo(croppedDataUrl);
       setIsCustomBandLogo(true);
       showToast('Band logo cropped to 1:1 square ratio!');
+    } else if (targetCropType === 'collectivePortrait') {
+      setCollectivePortrait(croppedDataUrl);
+      setIsCustomCollectivePortrait(true);
+      showToast('Group portrait cropped to 1:1 square ratio!');
+    } else if (targetCropType === 'schoolLogo') {
+      setSchoolLogo(croppedDataUrl);
+      setIsCustomSchoolLogo(true);
+      showToast('Institution logo cropped to 1:1 square ratio!');
     } else {
       setAvatar(croppedDataUrl);
       setIsCustomPhoto(true);
@@ -401,10 +857,14 @@ export const OnboardingModal: React.FC = () => {
   }, [countdown]);
 
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const pendingInstitutionalPresetRef = useRef<{ profileType?: ProfileType; userType?: UserType } | null>(null);
 
   // Whenever the onboarding flow is opened, always reset to Stage 1 and clear exit confirmation
   useEffect(() => {
     if (activeModal === 'onboarding') {
+      const preset = pendingInstitutionalPresetRef.current;
+      pendingInstitutionalPresetRef.current = null;
+
       setShowExitConfirm(false);
       setInBandFlow(false);
       setStep(1);
@@ -413,8 +873,8 @@ export const OnboardingModal: React.FC = () => {
       setEmail('');
       setAvatar(EMPTY_PROFILE_THUMBNAIL);
       setIsCustomPhoto(false);
-      setUserType('Professional Artist');
-      setProfileType('Individual');
+      setUserType(preset?.userType || 'Professional Artist');
+      setProfileType(preset?.profileType || 'Individual');
       setSelectedDiscipline('Music');
       setOtherDiscipline('');
       setState('Karnataka');
@@ -442,6 +902,59 @@ export const OnboardingModal: React.FC = () => {
       setBandStyles(['Original Compositions', 'Live Improvisation']);
       setCustomStyleInput('');
       setBandAvailableForLive(true);
+      // Reset collective fields
+      setCollectivePortrait(EMPTY_PROFILE_THUMBNAIL);
+      setIsCustomCollectivePortrait(false);
+      setCollectiveName('');
+      setCollectiveAltName('');
+      setCollectivePublicEmail('');
+      setCollectiveContactPerson('');
+      setCollectiveContactRole('Founder');
+      setCollectiveContactPhone('');
+      setCollectiveAbout('');
+      setCollectiveYearEstablished('');
+      setCollectiveWebsite('');
+      setCollectivePrimaryDiscipline('Dance');
+      setCollectivePrimaryDisciplineOther('');
+      setCollectiveArtForms([]);
+      setCustomCollectiveArtForm('');
+      setCollectivePerformanceCategories([]);
+      setCustomCollectiveCategory('');
+      setCollectiveLanguages(['English', 'Hindi']);
+      setCustomCollectiveLanguage('');
+      setCollectivePerformanceFormats(['Live stage performance']);
+      setCollectiveGroupSize('6–10 Members');
+      setCollectiveExperience('3–5 Years');
+      setCollectivePortfolioMedia([]);
+      setCollectivePortfolioUrl('');
+      // Reset Art School fields
+      setSchoolLogo(EMPTY_PROFILE_THUMBNAIL);
+      setIsCustomSchoolLogo(false);
+      setSchoolName('');
+      setSchoolShortName('');
+      setSchoolType('Art Academy');
+      setSchoolTypeOther('');
+      setSchoolOfficialEmail('');
+      setSchoolContactPerson('');
+      setSchoolDesignation('Founder');
+      setSchoolContactPhone('');
+      setSchoolAbout('');
+      setSchoolYearEstablished('');
+      setSchoolWebsite('');
+      setSchoolPrimaryDiscipline('Dance');
+      setSchoolPrimaryDisciplineOther('');
+      setSchoolSecondaryDisciplines([]);
+      setSchoolArtForms([]);
+      setCustomSchoolArtForm('');
+      setSchoolCourses([]);
+      setCustomSchoolCourse('');
+      setSchoolEducationLevels(['Beginner', 'Intermediate']);
+      setSchoolCourseFormats(['Offline classroom']);
+      setSchoolAgeGroups(['Kids (4–8 yrs)', 'Juniors (9–13 yrs)', 'Adults (18–45 yrs)']);
+      setSchoolTotalInstructors('5');
+      setSchoolTotalStudents('');
+      setSchoolCertificationOffered(true);
+      setSchoolCourseDuration('');
     }
   }, [activeModal]);
 
@@ -449,6 +962,7 @@ export const OnboardingModal: React.FC = () => {
   useEffect(() => {
     const handleInstitutionalOnboarding = (e: Event) => {
       const customEvent = e as CustomEvent<{ profileType?: ProfileType; userType?: UserType }>;
+      pendingInstitutionalPresetRef.current = customEvent.detail || null;
       if (customEvent.detail?.profileType) {
         setProfileType(customEvent.detail.profileType);
       }
@@ -651,17 +1165,51 @@ export const OnboardingModal: React.FC = () => {
     }
 
     const isBand = profileType === 'Music Band / Ensemble' || inBandFlow;
-    const effectiveName = isBand && bandName.trim() ? bandName.trim() : (name.trim() || 'Independent Artist');
+    const isCollective = profileType === 'Collective / Troupe' && !isBand;
+    const isSchool = profileType === 'Art School' && !isBand;
 
-    const isMultipleDisciplines = userType === 'Art Explorer' && !isBand;
+    const effectiveName = isBand && bandName.trim()
+      ? bandName.trim()
+      : isCollective && collectiveName.trim()
+      ? collectiveName.trim()
+      : isSchool && schoolName.trim()
+      ? schoolName.trim()
+      : (name.trim() || 'Independent Artist');
+
+    const effectiveCollectiveDiscipline =
+      collectivePrimaryDiscipline === 'Other' && collectivePrimaryDisciplineOther.trim()
+        ? collectivePrimaryDisciplineOther.trim()
+        : collectivePrimaryDiscipline;
+
+    const mappedCollectiveCategory = mapCollectiveDisciplineToCategory(collectivePrimaryDiscipline);
+
+    const effectiveSchoolType =
+      schoolType === 'Other' && schoolTypeOther.trim() ? schoolTypeOther.trim() : schoolType;
+    const effectiveSchoolPrimaryLabel =
+      schoolPrimaryDiscipline === 'Other' && schoolPrimaryDisciplineOther.trim()
+        ? schoolPrimaryDisciplineOther.trim()
+        : schoolPrimaryDiscipline;
+    const schoolCategories: CreativeCategory[] = Array.from(
+      new Set<CreativeCategory>([schoolPrimaryDiscipline, ...schoolSecondaryDisciplines])
+    );
+
+    const isMultipleDisciplines = userType === 'Art Explorer' && !isBand && !isCollective && !isSchool;
     const finalCategories: CreativeCategory[] = isBand
       ? ['Music']
+      : isCollective
+      ? [mappedCollectiveCategory]
+      : isSchool
+      ? schoolCategories
       : isMultipleDisciplines
       ? selectedDisciplines
       : [selectedDiscipline];
 
     const effectiveDisciplineName = isBand
       ? `Music · ${bandType}${bandPrimaryGenre ? ` (${bandPrimaryGenre})` : ''}`
+      : isCollective
+      ? `${effectiveCollectiveDiscipline}${collectiveArtForms.length > 0 ? ` · ${collectiveArtForms.slice(0, 3).join(', ')}` : ''}`
+      : isSchool
+      ? `${effectiveSchoolType} · ${effectiveSchoolPrimaryLabel}${schoolSecondaryDisciplines.length > 0 ? ` (+${schoolSecondaryDisciplines.length} disciplines)` : ''}`
       : selectedDiscipline === 'Other' && otherDiscipline.trim()
       ? otherDiscipline.trim()
       : isMultipleDisciplines
@@ -670,10 +1218,18 @@ export const OnboardingModal: React.FC = () => {
 
     const finalBio = isBand
       ? (bandIntro.trim() || `${bandType} based in ${cityVillage || 'Bengaluru'}, ${district || 'Bengaluru Urban'}, ${state || 'Karnataka'}. Genre: ${bandPrimaryGenre}${bandSubgenre ? ` (${bandSubgenre})` : ''}. Available for live shows: ${bandAvailableForLive ? 'Yes' : 'No'}`)
+      : isCollective
+      ? collectiveAbout.trim()
+      : isSchool
+      ? schoolAbout.trim()
       : (bio.trim() || `${userType} in ${effectiveDisciplineName} · Based in ${cityVillage}, ${district}, ${state}, India`);
 
     const finalEmail = isBand
       ? (bandEmail.trim() || email.trim() || `band-${Date.now()}@artistocean.com`)
+      : isCollective
+      ? (collectivePublicEmail.trim() || email.trim() || `collective-${Date.now()}@artistocean.com`)
+      : isSchool
+      ? (schoolOfficialEmail.trim() || email.trim() || `school-${Date.now()}@artistocean.com`)
       : (email.trim() || `artist-${Date.now()}@artistocean.com`);
 
     const resolvedBandLogo =
@@ -681,17 +1237,60 @@ export const OnboardingModal: React.FC = () => {
         ? bandLogo !== EMPTY_PROFILE_THUMBNAIL
           ? bandLogo
           : avatar
+        : isCollective && isCustomCollectivePortrait && collectivePortrait !== EMPTY_PROFILE_THUMBNAIL
+        ? collectivePortrait
+        : isSchool && isCustomSchoolLogo && schoolLogo !== EMPTY_PROFILE_THUMBNAIL
+        ? schoolLogo
         : avatar;
+
+    const mappedCollectiveExpYears =
+      collectiveExperience === '< 1 Year (Emerging)'
+        ? 1
+        : collectiveExperience === '1–3 Years'
+        ? 2
+        : collectiveExperience === '3–5 Years'
+        ? 4
+        : collectiveExperience === '5–10 Years'
+        ? 7
+        : collectiveExperience === '10–20 Years'
+        ? 15
+        : collectiveExperience === '20+ Years'
+        ? 22
+        : 3;
+
+    const schoolExpYears =
+      schoolYearEstablished && /^\d{4}$/.test(schoolYearEstablished)
+        ? Math.max(1, new Date().getFullYear() - Number(schoolYearEstablished))
+        : 5;
+
+    const collectiveSocials =
+      isCollective && collectiveWebsite.trim()
+        ? [{ platform: 'website', url: collectiveWebsite.trim() }]
+        : isSchool && schoolWebsite.trim()
+        ? [{ platform: 'website', url: schoolWebsite.trim() }]
+        : isBand && bandWebsite.trim()
+        ? [{ platform: 'website', url: bandWebsite.trim() }]
+        : undefined;
 
     completeOnboarding({
       name: effectiveName,
-      artistName: effectiveName,
+      artistName: isCollective && collectiveAltName.trim()
+        ? `${effectiveName} (${collectiveAltName.trim()})`
+        : isSchool && schoolShortName.trim()
+        ? `${effectiveName} (${schoolShortName.trim()})`
+        : effectiveName,
       email: finalEmail,
-      userType: isBand ? 'Professional Artist' : userType,
+      userType: isBand || isCollective || isSchool ? 'Professional Artist' : userType,
       profileType,
-      gender: gender || 'Prefer not to say',
+      gender: isCollective || isSchool ? undefined : (gender || 'Prefer not to say'),
       categories: finalCategories,
-      primaryCategory: isBand ? 'Music' : (finalCategories[0] || 'Visual Art'),
+      primaryCategory: isBand
+        ? 'Music'
+        : isCollective
+        ? mappedCollectiveCategory
+        : isSchool
+        ? schoolPrimaryDiscipline
+        : (finalCategories[0] || 'Visual Art'),
       mobileNumber: `${countryCode} ${mobileNumber.trim()}`,
       country: 'India',
       state: state.trim() || 'Karnataka',
@@ -699,10 +1298,72 @@ export const OnboardingModal: React.FC = () => {
       cityVillage: cityVillage.trim() || 'Bengaluru',
       avatar: resolvedBandLogo,
       bio: finalBio,
-      artStyle: isBand ? `${bandType} · ${bandPrimaryGenre}${bandSubgenre ? ` (${bandSubgenre})` : ''}` : effectiveDisciplineName,
-      creatorType: isBand ? 'group' : 'independent',
-      groupName: isBand ? bandName.trim() : undefined,
-      socials: isBand && bandWebsite.trim() ? [{ platform: 'website', url: bandWebsite.trim() }] : undefined,
+      experienceYears: isCollective ? mappedCollectiveExpYears : isSchool ? schoolExpYears : 3,
+      artStyle: isBand
+        ? `${bandType} · ${bandPrimaryGenre}${bandSubgenre ? ` (${bandSubgenre})` : ''}`
+        : effectiveDisciplineName,
+      creatorType: isBand || isCollective || isSchool ? 'group' : 'independent',
+      groupName: isBand
+        ? bandName.trim()
+        : isCollective
+        ? collectiveName.trim()
+        : isSchool
+        ? schoolName.trim()
+        : undefined,
+      socials: collectiveSocials,
+      schoolDetails: isSchool
+        ? {
+            institutionName: schoolName.trim(),
+            institutionShortName: schoolShortName.trim() || undefined,
+            institutionType: effectiveSchoolType,
+            institutionTypeOther: schoolType === 'Other' ? schoolTypeOther.trim() : undefined,
+            officialEmail: finalEmail,
+            contactPersonName: schoolContactPerson.trim(),
+            designation: schoolDesignation,
+            contactPhone: schoolContactPhone.trim(),
+            aboutInstitution: schoolAbout.trim(),
+            yearEstablished: schoolYearEstablished || undefined,
+            website: schoolWebsite.trim() || undefined,
+            institutionLogo: resolvedBandLogo,
+            primaryDiscipline: schoolPrimaryDiscipline,
+            primaryDisciplineOther:
+              schoolPrimaryDiscipline === 'Other' ? schoolPrimaryDisciplineOther.trim() : undefined,
+            secondaryDisciplines: schoolSecondaryDisciplines,
+            artFormsTaught: schoolArtForms,
+            coursesOffered: schoolCourses,
+            educationLevels: schoolEducationLevels,
+            courseFormats: schoolCourseFormats,
+            ageGroups: schoolAgeGroups,
+            totalInstructors: Math.max(1, parseInt(schoolTotalInstructors, 10) || 1),
+            totalStudents: schoolTotalStudents.trim() || undefined,
+            certificationOffered: Boolean(schoolCertificationOffered),
+            courseDuration: schoolCourseDuration || undefined,
+          }
+        : undefined,
+      collectiveDetails: isCollective
+        ? {
+            collectiveName: collectiveName.trim(),
+            alternativeName: collectiveAltName.trim() || undefined,
+            publicEmail: finalEmail,
+            contactPerson: collectiveContactPerson.trim(),
+            contactPersonRole: collectiveContactRole,
+            contactPhone: collectiveContactPhone.trim(),
+            aboutCollective: collectiveAbout.trim(),
+            yearEstablished: collectiveYearEstablished || undefined,
+            website: collectiveWebsite.trim() || undefined,
+            groupPortrait: resolvedBandLogo,
+            primaryDiscipline: effectiveCollectiveDiscipline,
+            secondaryDisciplines: [],
+            artForms: collectiveArtForms,
+            performanceCategories: collectivePerformanceCategories,
+            languagesPerformed: collectiveLanguages,
+            performanceFormats: collectivePerformanceFormats,
+            groupSize: collectiveGroupSize,
+            experienceRange: collectiveExperience,
+            portfolioMedia: collectivePortfolioMedia,
+            portfolioUrl: collectivePortfolioUrl.trim() || undefined,
+          }
+        : undefined,
       bandDetails: isBand
         ? {
             registrantName: name.trim() || 'Authorized Band Registrant',
@@ -730,19 +1391,34 @@ export const OnboardingModal: React.FC = () => {
     showToast(
       isBand
         ? `Band Pass issued for ${effectiveName}! Your Music Band Page & Professional Artist Profile are ready.`
+        : isCollective
+        ? `Collective Pass issued for ${effectiveName}! Welcome to Artistocean.`
+        : isSchool
+        ? `Institution Pass issued for ${effectiveName}! Your Art School profile is ready.`
         : `Welcome to ArtistOcean, ${effectiveName}! Your profile is ready.`
     );
   };
 
   // Computed meta values for discipline and pass details
   const disciplineMeta = ART_DISCIPLINES.find((d) => d.name === selectedDiscipline) || ART_DISCIPLINES[0];
-  const DisciplineIcon = profileType === 'Music Band / Ensemble' ? Music : (disciplineMeta?.icon || Palette);
+  const DisciplineIcon =
+    profileType === 'Music Band / Ensemble'
+      ? Music
+      : profileType === 'Collective / Troupe'
+      ? Users
+      : profileType === 'Art School'
+      ? GraduationCap
+      : (disciplineMeta?.icon || Palette);
   const cleanMobileSuffix = mobileNumber.replace(/\D/g, '').slice(-4) || '2026';
   const stateCode = (state.slice(0, 2) || 'IN').toUpperCase();
   const memberId = `AO-${stateCode}-2026-${cleanMobileSuffix}`;
   const displayDiscipline =
     profileType === 'Music Band / Ensemble'
       ? `Music · ${bandType} (${bandPrimaryGenre})`
+      : profileType === 'Collective / Troupe'
+      ? `${collectivePrimaryDiscipline === 'Other' && collectivePrimaryDisciplineOther.trim() ? collectivePrimaryDisciplineOther.trim() : collectivePrimaryDiscipline}${collectiveArtForms.length > 0 ? ` (${collectiveArtForms.slice(0, 2).join(', ')})` : ''}`
+      : profileType === 'Art School'
+      ? `${schoolPrimaryDiscipline === 'Other' && schoolPrimaryDisciplineOther.trim() ? schoolPrimaryDisciplineOther.trim() : schoolPrimaryDiscipline}${schoolSecondaryDisciplines.length > 0 ? `, ${schoolSecondaryDisciplines.join(', ')}` : ''}`
       : userType === 'Art Explorer'
       ? selectedDisciplines.join(', ')
       : selectedDiscipline === 'Other' && otherDiscipline.trim()
@@ -761,6 +1437,26 @@ export const OnboardingModal: React.FC = () => {
       : step === 4
       ? 'Stage 04 · Mobile Verification'
       : 'Stage 05 · Band Pass & Studio Launch'
+    : profileType === 'Collective / Troupe'
+    ? step === 1
+      ? 'Stage 01 · Collective Identity'
+      : step === 2
+      ? 'Stage 02 · Artistic Classification'
+      : step === 3
+      ? 'Stage 03 · Regional Location'
+      : step === 4
+      ? 'Stage 04 · Mobile Verification'
+      : 'Stage 05 · Collective Pass & Launch'
+    : profileType === 'Art School'
+    ? step === 1
+      ? 'Stage 01 · Institution Profile'
+      : step === 2
+      ? 'Stage 02 · Academic Classification'
+      : step === 3
+      ? 'Stage 03 · Regional Location'
+      : step === 4
+      ? 'Stage 04 · Mobile Verification'
+      : 'Stage 05 · School Pass & Launch'
     : step === 1
     ? 'Stage 01 · Creative Identity'
     : step === 2
@@ -810,7 +1506,15 @@ export const OnboardingModal: React.FC = () => {
             <ArtistOceanLogo isDark={false} size="sm" showText={true} />
             <span className="hidden xl:inline-block text-slate-300">·</span>
             <span className="hidden xl:inline-block text-xs font-semibold uppercase tracking-wider text-cyan-800 font-mono">
-              {isConfirmationStep ? 'Registration Confirmed' : inBandFlow ? 'Band Registration' : 'Creator Registration'}
+              {isConfirmationStep
+                ? 'Registration Confirmed'
+                : inBandFlow
+                ? 'Band Registration'
+                : profileType === 'Collective / Troupe'
+                ? 'Collective Registration'
+                : profileType === 'Art School'
+                ? 'Art School Registration'
+                : 'Creator Registration'}
             </span>
           </div>
 
@@ -1024,6 +1728,76 @@ export const OnboardingModal: React.FC = () => {
                     </>
                   )}
                 </>
+              ) : profileType === 'Collective / Troupe' ? (
+                <>
+                  {step === 1 && (
+                    <>
+                      Foundation Info.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Collective Identity.
+                      </span>
+                    </>
+                  )}
+                  {step === 2 && (
+                    <>
+                      Artistic Classification.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        What your troupe creates.
+                      </span>
+                    </>
+                  )}
+                  {step === 3 && (
+                    <>
+                      Specify Your Location.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Connect across India.
+                      </span>
+                    </>
+                  )}
+                  {step === 4 && (
+                    <>
+                      Mobile Authentication.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Activate collective pass.
+                      </span>
+                    </>
+                  )}
+                </>
+              ) : profileType === 'Art School' ? (
+                <>
+                  {step === 1 && (
+                    <>
+                      Institution Profile.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Art School Identity.
+                      </span>
+                    </>
+                  )}
+                  {step === 2 && (
+                    <>
+                      Academic Classification.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Programs & Capabilities.
+                      </span>
+                    </>
+                  )}
+                  {step === 3 && (
+                    <>
+                      Specify Campus Location.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Connect across India.
+                      </span>
+                    </>
+                  )}
+                  {step === 4 && (
+                    <>
+                      Mobile Authentication.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Activate school pass.
+                      </span>
+                    </>
+                  )}
+                </>
               ) : (
                 <>
                   {step === 1 && (
@@ -1069,6 +1843,20 @@ export const OnboardingModal: React.FC = () => {
                   {step === 2 && 'Complete your Professional Artist profile details, portrait, and home territory to unlock 3 regional music circles.'}
                   {step === 3 && 'Set up your ensemble name, 1:1 band logo, classification, primary genres, languages performed, and live show availability.'}
                   {step === 4 && 'Authenticate your 10-digit mobile number with SMS OTP to activate your Professional Artist & Music Band profiles.'}
+                </>
+              ) : profileType === 'Collective / Troupe' ? (
+                <>
+                  {step === 1 && 'Establish the collective\'s public identity, group portrait, and authorized contact representative.'}
+                  {step === 2 && 'Objective: Understand what the collective performs and creates across disciplines, art forms, and formats.'}
+                  {step === 3 && 'Your territory connects your collective automatically with local and state creative circles.'}
+                  {step === 4 && 'Authenticate your 10-digit mobile number with SMS OTP to activate your Collective / Troupe pass.'}
+                </>
+              ) : profileType === 'Art School' ? (
+                <>
+                  {step === 1 && 'Objective: Establish the identity and ownership of the art school.'}
+                  {step === 2 && 'Objective: Understand what the institution teaches, its programs and its educational capabilities.'}
+                  {step === 3 && 'Your territory connects your institution automatically with local, state, and national creative circles.'}
+                  {step === 4 && 'Authenticate your 10-digit mobile number with SMS OTP to activate your Art School pass.'}
                 </>
               ) : (
                 <>
@@ -1247,8 +2035,621 @@ export const OnboardingModal: React.FC = () => {
               )}
             </div>
 
-            {/* If Individual Profile Type, show Profile Portrait and Name & Email */}
-            {profileType !== 'Music Band / Ensemble' && (
+            {/* If Collective / Troupe Profile Type, show Dedicated Stage 1 Foundation Info */}
+            {profileType === 'Collective / Troupe' && (
+              <div className="space-y-6 animate-in fade-in duration-200">
+                {/* Section 1 Header + Preselected Profile Type */}
+                <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                      Section 1 · Foundation Info
+                    </div>
+                    <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                      Establish the collective&apos;s public identity
+                    </h2>
+                  </div>
+                  <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-cyan-300 shadow-2xs shrink-0">
+                    <span className="text-sm">🎭</span>
+                    <div className="text-left">
+                      <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                        Profile Type
+                      </div>
+                      <div className="text-xs font-extrabold text-cyan-950 leading-tight mt-0.5">
+                        Collective / Troupe · Preselected
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Group Portrait (Required + 1:1 Crop + UX Guideline) */}
+                <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                      Group Portrait (1:1 Square Ratio) <span className="text-rose-500">*</span>
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                      Required
+                    </span>
+                  </div>
+
+                  {/* Important UX Decision Callout */}
+                  <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200/90 text-amber-950 text-xs leading-relaxed">
+                    <Users className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Important:</strong> The profile portrait should represent the <strong>entire group</strong> (e.g. a stage performance, ensemble photo, or troupe emblem), not just the founder or contact person.
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center gap-5">
+                    <div className="relative group shrink-0">
+                      {isCustomCollectivePortrait ? (
+                        <>
+                          <img
+                            src={collectivePortrait}
+                            alt="Collective group portrait preview"
+                            className="h-24 w-24 rounded-2xl object-cover border-2 border-cyan-400 shadow-sm transition-all group-hover:scale-105 aspect-square bg-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleOpenCropForCollective}
+                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                            title="Crop / Adjust 1:1"
+                          >
+                            <Crop className="h-4 w-4 text-cyan-400" />
+                            <span>Crop 1:1</span>
+                          </button>
+                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-[9px] font-bold px-1.5 py-0.2 rounded-full shadow-xs">
+                            1:1
+                          </span>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => collectivePortraitInputRef.current?.click()}
+                          className="h-24 w-24 rounded-2xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-1.5 transition-all hover:border-cyan-500 hover:text-cyan-700 hover:bg-cyan-50/40 text-slate-400 cursor-pointer shadow-xs"
+                          title="Click to upload group portrait"
+                        >
+                          <Users className="h-7 w-7 opacity-60" />
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-center px-1">
+                            Group Photo
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex-1 text-center sm:text-left space-y-2">
+                      <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
+                        <input
+                          type="file"
+                          ref={collectivePortraitInputRef}
+                          accept="image/*"
+                          onChange={handleCollectivePortraitUpload}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => collectivePortraitInputRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-4 py-2 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>Upload Group Portrait</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleOpenCropForCollective}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all active:scale-95 cursor-pointer shadow-xs"
+                          title="Open 1:1 Crop Tool"
+                        >
+                          <Crop className="h-3.5 w-3.5 text-cyan-600" />
+                          <span>Crop (1:1 Ratio)</span>
+                        </button>
+
+                        {isCustomCollectivePortrait && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                            <Check className="h-3 w-3 stroke-[3] text-emerald-600" />
+                            Group Portrait Ready
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        Upload a clear group photograph or stage ensemble image (cropped to 1:1 square).
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Foundation Info Form Fields */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Collective name (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Collective Name <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Users className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={collectiveName}
+                        onChange={(e) => setCollectiveName(e.target.value)}
+                        placeholder="e.g. Natya Taranga Collective"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Alternative name (Optional) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Alternative Name <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={collectiveAltName}
+                      onChange={(e) => setCollectiveAltName(e.target.value)}
+                      placeholder="Stage name, regional moniker, or acronym"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                    />
+                  </div>
+
+                  {/* Public email (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Public Email <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="email"
+                        value={collectivePublicEmail}
+                        onChange={(e) => setCollectivePublicEmail(e.target.value)}
+                        placeholder="bookings@collective.art"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Contact phone (Required · 10 digits max) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Contact Phone <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative flex">
+                      <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 text-xs font-bold text-slate-700">
+                        +91
+                      </span>
+                      <div className="relative flex-1">
+                        <Phone className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
+                          value={collectiveContactPhone}
+                          onChange={(e) => setCollectiveContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                          placeholder="9876543210"
+                          required
+                          className="w-full rounded-r-xl border border-slate-300 bg-white pl-9 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Contact person (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Contact Person <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={collectiveContactPerson}
+                        onChange={(e) => setCollectiveContactPerson(e.target.value)}
+                        placeholder="Full name of authorized representative"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Contact person's role Dropdown (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Contact Person&apos;s Role <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={collectiveContactRole}
+                      onChange={(e) => setCollectiveContactRole(e.target.value)}
+                      required
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all cursor-pointer"
+                    >
+                      {COLLECTIVE_CONTACT_ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {role}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Year established (Optional) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Year Established <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <select
+                      value={collectiveYearEstablished}
+                      onChange={(e) => setCollectiveYearEstablished(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all cursor-pointer"
+                    >
+                      <option value="">Select Year (Optional)</option>
+                      {ESTABLISHED_YEARS.map((yr) => (
+                        <option key={yr} value={yr}>
+                          {yr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Website (Optional) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Website <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <div className="relative">
+                      <Globe2 className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="url"
+                        value={collectiveWebsite}
+                        onChange={(e) => setCollectiveWebsite(e.target.value)}
+                        placeholder="https://yourcollective.art"
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* About the collective (Required) */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    About the Collective <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={collectiveAbout}
+                    onChange={(e) => setCollectiveAbout(e.target.value)}
+                    placeholder="Share your collective's artistic vision, heritage, repertoire, notable productions, and story..."
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all resize-y"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* If Art School Profile Type, show Dedicated Stage 1 Institution Profile */}
+            {profileType === 'Art School' && (
+              <div className="space-y-6 animate-in fade-in duration-200">
+                {/* Section 1 Header + Preselected Profile Type */}
+                <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                      Stage 1 · Institution Profile
+                    </div>
+                    <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                      Establish the identity and ownership of the art school
+                    </h2>
+                  </div>
+                  <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-cyan-300 shadow-2xs shrink-0">
+                    <span className="text-sm">🏫</span>
+                    <div className="text-left">
+                      <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                        Profile Type
+                      </div>
+                      <div className="text-xs font-extrabold text-cyan-950 leading-tight mt-0.5">
+                        Art School · Preselected
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Institution Logo (Required + 1:1 Crop) */}
+                <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                      Institution Logo (1:1 Square Ratio) <span className="text-rose-500">*</span>
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                      Required
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center gap-5">
+                    <div className="relative group shrink-0">
+                      {isCustomSchoolLogo ? (
+                        <>
+                          <img
+                            src={schoolLogo}
+                            alt="Institution logo preview"
+                            className="h-24 w-24 rounded-2xl object-cover border-2 border-cyan-400 shadow-sm transition-all group-hover:scale-105 aspect-square bg-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleOpenCropForSchool}
+                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                            title="Crop / Adjust 1:1"
+                          >
+                            <Crop className="h-4 w-4 text-cyan-400" />
+                            <span>Crop 1:1</span>
+                          </button>
+                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-[9px] font-bold px-1.5 py-0.2 rounded-full shadow-xs">
+                            1:1
+                          </span>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => schoolLogoInputRef.current?.click()}
+                          className="h-24 w-24 rounded-2xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-1.5 transition-all hover:border-cyan-500 hover:text-cyan-700 hover:bg-cyan-50/40 text-slate-400 cursor-pointer shadow-xs"
+                          title="Click to upload institution logo"
+                        >
+                          <GraduationCap className="h-7 w-7 opacity-60" />
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-center px-1">
+                            School Logo
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex-1 text-center sm:text-left space-y-2">
+                      <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
+                        <input
+                          type="file"
+                          ref={schoolLogoInputRef}
+                          accept="image/*"
+                          onChange={handleSchoolLogoUpload}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => schoolLogoInputRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-4 py-2 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>Upload Institution Logo</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleOpenCropForSchool}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all active:scale-95 cursor-pointer shadow-xs"
+                          title="Open 1:1 Crop Tool"
+                        >
+                          <Crop className="h-3.5 w-3.5 text-cyan-600" />
+                          <span>Crop (1:1 Ratio)</span>
+                        </button>
+
+                        {isCustomSchoolLogo && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                            <Check className="h-3 w-3 stroke-[3] text-emerald-600" />
+                            Institution Logo Ready
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        Upload your official school emblem, academy crest, or campus insignia (cropped cleanly to 1:1 square).
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Institution Profile Fields */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Institution name (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Institution Name <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <GraduationCap className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={schoolName}
+                        onChange={(e) => setSchoolName(e.target.value)}
+                        placeholder="e.g. Kalakshetra Academy of Fine Arts"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Institution short name (Optional) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Institution Short Name <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={schoolShortName}
+                      onChange={(e) => setSchoolShortName(e.target.value)}
+                      placeholder="e.g. KAFA, Kalarpana"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                    />
+                  </div>
+
+                  {/* Institution type Dropdown (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Institution Type <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={schoolType}
+                      onChange={(e) => setSchoolType(e.target.value)}
+                      required
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all cursor-pointer"
+                    >
+                      {ART_SCHOOL_TYPES.map((typeOption) => (
+                        <option key={typeOption} value={typeOption}>
+                          {typeOption}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Official email address (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Official Email Address <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="email"
+                        value={schoolOfficialEmail}
+                        onChange={(e) => setSchoolOfficialEmail(e.target.value)}
+                        placeholder="admissions@artschool.edu"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {schoolType === 'Other' && (
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                        Specify Institution Type <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={schoolTypeOther}
+                        onChange={(e) => setSchoolTypeOther(e.target.value)}
+                        placeholder="e.g. Gurukul / Heritage Residency"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  )}
+
+                  {/* Contact person's name (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Contact Person&apos;s Name <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={schoolContactPerson}
+                        onChange={(e) => setSchoolContactPerson(e.target.value)}
+                        placeholder="Full name of authorized owner / head"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Designation Dropdown (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Designation <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={schoolDesignation}
+                      onChange={(e) => setSchoolDesignation(e.target.value)}
+                      required
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all cursor-pointer"
+                    >
+                      {ART_SCHOOL_DESIGNATIONS.map((desig) => (
+                        <option key={desig} value={desig}>
+                          {desig}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Contact phone number (Required · 10 digits) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Contact Phone Number <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative flex">
+                      <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 text-xs font-bold text-slate-700">
+                        +91
+                      </span>
+                      <div className="relative flex-1">
+                        <Phone className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
+                          value={schoolContactPhone}
+                          onChange={(e) => setSchoolContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                          placeholder="9876543210"
+                          required
+                          className="w-full rounded-r-xl border border-slate-300 bg-white pl-9 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Year established (Optional) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Year Established <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <select
+                      value={schoolYearEstablished}
+                      onChange={(e) => setSchoolYearEstablished(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all cursor-pointer"
+                    >
+                      <option value="">Select Year (Optional)</option>
+                      {ESTABLISHED_YEARS.map((yr) => (
+                        <option key={yr} value={yr}>
+                          {yr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Website (Optional) */}
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Website <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <div className="relative">
+                      <Globe2 className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="url"
+                        value={schoolWebsite}
+                        onChange={(e) => setSchoolWebsite(e.target.value)}
+                        placeholder="https://yourartschool.edu.in"
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* About the institution (Required) */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    About the Institution <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={schoolAbout}
+                    onChange={(e) => setSchoolAbout(e.target.value)}
+                    placeholder="Describe your institution's heritage, teaching philosophy, faculty credentials, facilities, and alumni milestones..."
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all resize-y"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* If Individual/Other non-Band, non-Collective & non-Art-School Profile Type, show Profile Portrait and Name & Email */}
+            {profileType !== 'Music Band / Ensemble' &&
+              profileType !== 'Collective / Troupe' &&
+              profileType !== 'Art School' && (
               <>
                 {/* 2. Profile Photo Upload & 1:1 Cropping Card */}
                 <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-4">
@@ -1442,6 +2843,98 @@ export const OnboardingModal: React.FC = () => {
                     return;
                   }
 
+                  if (profileType === 'Collective / Troupe') {
+                    if (!isCustomCollectivePortrait || collectivePortrait === EMPTY_PROFILE_THUMBNAIL) {
+                      showToast('Please upload a Group Portrait representing the entire collective');
+                      return;
+                    }
+                    if (!collectiveName.trim()) {
+                      showToast('Please enter your Collective Name');
+                      return;
+                    }
+                    if (!collectivePublicEmail.trim() || !collectivePublicEmail.includes('@') || !collectivePublicEmail.includes('.')) {
+                      showToast('Please enter a valid Public Email address');
+                      return;
+                    }
+                    if (!collectiveContactPerson.trim()) {
+                      showToast('Please enter the Contact Person name');
+                      return;
+                    }
+                    if (!collectiveContactRole.trim()) {
+                      showToast("Please select the Contact Person's Role");
+                      return;
+                    }
+                    const cleanCollectiveDigits = collectiveContactPhone.replace(/\D/g, '');
+                    if (cleanCollectiveDigits.length !== 10) {
+                      showToast('Please enter a valid 10-digit mobile number');
+                      return;
+                    }
+                    if (!collectiveAbout.trim()) {
+                      showToast('Please write a brief description About the Collective');
+                      return;
+                    }
+
+                    setName(collectiveName.trim());
+                    setEmail(collectivePublicEmail.trim());
+                    setBio(collectiveAbout.trim());
+                    setAvatar(collectivePortrait);
+                    if (!mobileNumber.trim()) {
+                      setMobileNumber(cleanCollectiveDigits);
+                    }
+                    setStep(2);
+                    return;
+                  }
+
+                  if (profileType === 'Art School') {
+                    if (!isCustomSchoolLogo || schoolLogo === EMPTY_PROFILE_THUMBNAIL) {
+                      showToast('Please upload your Institution Logo');
+                      return;
+                    }
+                    if (!schoolName.trim()) {
+                      showToast('Please enter the Institution Name');
+                      return;
+                    }
+                    if (!schoolType.trim()) {
+                      showToast('Please select the Institution Type');
+                      return;
+                    }
+                    if (schoolType === 'Other' && !schoolTypeOther.trim()) {
+                      showToast('Please specify your Institution Type');
+                      return;
+                    }
+                    if (!schoolOfficialEmail.trim() || !schoolOfficialEmail.includes('@') || !schoolOfficialEmail.includes('.')) {
+                      showToast('Please enter a valid Official Email Address');
+                      return;
+                    }
+                    if (!schoolContactPerson.trim()) {
+                      showToast("Please enter the Contact Person's Name");
+                      return;
+                    }
+                    if (!schoolDesignation.trim()) {
+                      showToast('Please select the Designation');
+                      return;
+                    }
+                    const cleanSchoolDigits = schoolContactPhone.replace(/\D/g, '');
+                    if (cleanSchoolDigits.length !== 10) {
+                      showToast('Please enter a valid 10-digit Contact Phone Number');
+                      return;
+                    }
+                    if (!schoolAbout.trim()) {
+                      showToast('Please write a brief description About the Institution');
+                      return;
+                    }
+
+                    setName(schoolName.trim());
+                    setEmail(schoolOfficialEmail.trim());
+                    setBio(schoolAbout.trim());
+                    setAvatar(schoolLogo);
+                    if (!mobileNumber.trim()) {
+                      setMobileNumber(cleanSchoolDigits);
+                    }
+                    setStep(2);
+                    return;
+                  }
+
                   if (!name.trim()) {
                     showToast('Please enter your full name / moniker');
                     return;
@@ -1462,6 +2955,10 @@ export const OnboardingModal: React.FC = () => {
                 <span>
                   {profileType === 'Music Band / Ensemble'
                     ? 'Signup as Professional Artist'
+                    : profileType === 'Collective / Troupe'
+                    ? 'Next: Artistic Classification'
+                    : profileType === 'Art School'
+                    ? 'Next: Academic Classification'
                     : 'Next: Art Discipline'}
                 </span>
                 <ArrowRight className="h-4 w-4" />
@@ -1882,7 +3379,7 @@ export const OnboardingModal: React.FC = () => {
             {/* Band Name, Classification, Year, Email & Website */}
             <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-4">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                Band / Ensemble Brand Details
+                Band / Ensemble Brand Details & Customization
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1900,6 +3397,19 @@ export const OnboardingModal: React.FC = () => {
                   />
                 </div>
 
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    Band Slogan / Tagline (Customization)
+                  </label>
+                  <input
+                    type="text"
+                    value={bandTagline}
+                    onChange={(e) => setBandTagline(e.target.value)}
+                    placeholder="e.g. Blending Ancient Ragas with Ambient Rock Grooves"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                  />
+                </div>
+
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
                     Ensemble Classification <span className="text-rose-500">*</span>
@@ -1914,6 +3424,23 @@ export const OnboardingModal: React.FC = () => {
                     <option value="Orchestra">Orchestra</option>
                     <option value="Instrumental Ensemble">Instrumental Ensemble</option>
                     <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    Band Lineup Size
+                  </label>
+                  <select
+                    value={bandLineupSize}
+                    onChange={(e) => setBandLineupSize(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-500"
+                  >
+                    <option value="Solo / Duo Act">Solo / Duo Act</option>
+                    <option value="3 - 4 Member Trio / Quartet">3 - 4 Member Trio / Quartet</option>
+                    <option value="5 - 7 Member Full Band">5 - 7 Member Full Band</option>
+                    <option value="8 - 15 Member Ensemble / Troupe">8 - 15 Member Ensemble / Troupe</option>
+                    <option value="Large Orchestra / Choir">Large Orchestra / Choir</option>
                   </select>
                 </div>
 
@@ -1955,18 +3482,41 @@ export const OnboardingModal: React.FC = () => {
                     className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    Spotify / Apple Music Link
+                  </label>
+                  <input
+                    type="url"
+                    value={bandSpotifyLink}
+                    onChange={(e) => setBandSpotifyLink(e.target.value)}
+                    placeholder="https://spotify.com/artist/..."
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Short Introduction (Max 300 characters) */}
+            {/* Short Introduction (Max 300 characters) with Auto-draft */}
             <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-2">
               <div className="flex items-center justify-between">
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
                   Short Introduction <span className="text-rose-500">*</span>
                 </label>
-                <span className="text-[11px] font-semibold text-slate-500 font-mono">
-                  {bandIntro.length}/300 characters
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAutoDraftBandBio}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-cyan-600" />
+                    <span>Auto-draft Bio</span>
+                  </button>
+                  <span className="text-[11px] font-semibold text-slate-500 font-mono">
+                    {bandIntro.length}/300 characters
+                  </span>
+                </div>
               </div>
               <textarea
                 rows={3}
@@ -2307,8 +3857,1064 @@ export const OnboardingModal: React.FC = () => {
           </div>
         )}
 
+        {/* ================= COLLECTIVE / TROUPE STAGE 2: Artistic Classification ================= */}
+        {step === 2 && !inBandFlow && profileType === 'Collective / Troupe' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Section Header Banner */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                  Section 1 · Artistic Classification
+                </div>
+                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                  Understand what the collective performs and creates
+                </h2>
+              </div>
+              <div className="px-3.5 py-2 rounded-xl bg-white border border-cyan-200 shadow-2xs text-right shrink-0">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Primary Focus</div>
+                <div className="text-xs font-extrabold text-cyan-900">
+                  {collectivePrimaryDiscipline === 'Other' && collectivePrimaryDisciplineOther.trim()
+                    ? collectivePrimaryDisciplineOther.trim()
+                    : collectivePrimaryDiscipline}
+                </div>
+              </div>
+            </div>
+
+            {/* 1. Primary Discipline (Single select · Required) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Primary Discipline <span className="text-rose-500">*</span>{' '}
+                <span className="text-slate-400 font-normal normal-case">(Single select)</span>
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {COLLECTIVE_PRIMARY_DISCIPLINES.map((disc) => {
+                  const isSelected = collectivePrimaryDiscipline === disc;
+                  return (
+                    <button
+                      key={disc}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        setCollectivePrimaryDiscipline(disc);
+                      }}
+                      className={`relative p-3 pr-8 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                        isSelected
+                          ? 'border-cyan-600 bg-cyan-50/70 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-600/25'
+                          : 'border-slate-200 bg-white text-slate-700 font-semibold hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="block leading-snug">{disc}</span>
+                      {isSelected && (
+                        <span className="absolute top-2.5 right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-cyan-600 text-white">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {collectivePrimaryDiscipline === 'Other' && (
+                <input
+                  type="text"
+                  value={collectivePrimaryDisciplineOther}
+                  onChange={(e) => setCollectivePrimaryDisciplineOther(e.target.value)}
+                  placeholder="Specify primary discipline..."
+                  required
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                />
+              )}
+            </div>
+
+            {/* 2. Art Forms (Multi-select · Required) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Art Forms <span className="text-rose-500">*</span>{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+                </label>
+                <span className="text-[11px] font-bold text-cyan-800">
+                  {collectiveArtForms.length} selected
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {Array.from(new Set([...COLLECTIVE_ART_FORMS, ...collectiveArtForms])).map((form) => {
+                  const active = collectiveArtForms.includes(form);
+                  return (
+                    <button
+                      key={form}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setCollectiveArtForms((prev) =>
+                          prev.includes(form) ? prev.filter((item) => item !== form) : [...prev, form]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-slate-900 border-slate-900 text-white shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-cyan-400 stroke-[3]" />}
+                      <span>{form}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={customCollectiveArtForm}
+                  onChange={(e) => setCustomCollectiveArtForm(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const val = customCollectiveArtForm.trim();
+                      if (val && !collectiveArtForms.includes(val)) {
+                        setCollectiveArtForms((prev) => [...prev, val]);
+                      }
+                      setCustomCollectiveArtForm('');
+                    }
+                  }}
+                  placeholder="Add custom art form (e.g. Chhau, Dollu Kunitha, Improv Theatre)"
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const val = customCollectiveArtForm.trim();
+                    if (!val) return;
+                    if (!collectiveArtForms.includes(val)) {
+                      setCollectiveArtForms((prev) => [...prev, val]);
+                    }
+                    setCustomCollectiveArtForm('');
+                  }}
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 4. Performance Categories (Multi-select · Required) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Performance Categories <span className="text-rose-500">*</span>{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+                </label>
+                <span className="text-[11px] font-bold text-cyan-800">
+                  {collectivePerformanceCategories.length} selected
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {Array.from(new Set([...COLLECTIVE_PERFORMANCE_CATEGORIES, ...collectivePerformanceCategories])).map((cat) => {
+                  const active = collectivePerformanceCategories.includes(cat);
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setCollectivePerformanceCategories((prev) =>
+                          prev.includes(cat) ? prev.filter((item) => item !== cat) : [...prev, cat]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-cyan-600 border-cyan-600 text-white shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-white stroke-[3]" />}
+                      <span>{cat}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={customCollectiveCategory}
+                  onChange={(e) => setCustomCollectiveCategory(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const val = customCollectiveCategory.trim();
+                      if (val && !collectivePerformanceCategories.includes(val)) {
+                        setCollectivePerformanceCategories((prev) => [...prev, val]);
+                      }
+                      setCustomCollectiveCategory('');
+                    }
+                  }}
+                  placeholder="Add custom performance category..."
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const val = customCollectiveCategory.trim();
+                    if (!val) return;
+                    if (!collectivePerformanceCategories.includes(val)) {
+                      setCollectivePerformanceCategories((prev) => [...prev, val]);
+                    }
+                    setCustomCollectiveCategory('');
+                  }}
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 5. Languages Performed (Multi-select · Required) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Languages Performed <span className="text-rose-500">*</span>{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+                </label>
+                <span className="text-[11px] font-bold text-cyan-800">
+                  {collectiveLanguages.length} selected
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {Array.from(new Set([...COLLECTIVE_LANGUAGES, ...collectiveLanguages])).map((lang) => {
+                  const active = collectiveLanguages.includes(lang);
+                  return (
+                    <button
+                      key={lang}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setCollectiveLanguages((prev) =>
+                          prev.includes(lang) ? prev.filter((item) => item !== lang) : [...prev, lang]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-white stroke-[3]" />}
+                      <span>{lang}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={customCollectiveLanguage}
+                  onChange={(e) => setCustomCollectiveLanguage(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const val = customCollectiveLanguage.trim();
+                      if (val && !collectiveLanguages.includes(val)) {
+                        setCollectiveLanguages((prev) => [...prev, val]);
+                      }
+                      setCustomCollectiveLanguage('');
+                    }
+                  }}
+                  placeholder="Add another language (e.g. Tulu, Konkani, Bhojpuri)..."
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const val = customCollectiveLanguage.trim();
+                    if (!val) return;
+                    if (!collectiveLanguages.includes(val)) {
+                      setCollectiveLanguages((prev) => [...prev, val]);
+                    }
+                    setCustomCollectiveLanguage('');
+                  }}
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 6. Performance Format (Multi-select · Required) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Performance Format <span className="text-rose-500">*</span>{' '}
+                <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                {COLLECTIVE_PERFORMANCE_FORMATS.map((fmt) => {
+                  const active = collectivePerformanceFormats.includes(fmt);
+                  return (
+                    <button
+                      key={fmt}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setCollectivePerformanceFormats((prev) =>
+                          prev.includes(fmt) ? prev.filter((item) => item !== fmt) : [...prev, fmt]
+                        )
+                      }
+                      className={`relative p-3 pr-8 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                        active
+                          ? 'border-cyan-600 bg-cyan-50/70 text-cyan-950 font-bold shadow-xs'
+                          : 'border-slate-200 bg-white text-slate-700 font-semibold hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span>{fmt}</span>
+                      {active && (
+                        <span className="absolute top-3 right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-cyan-600 text-white">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 7 & 8. Group Size (Required) & Experience (Optional) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Group Size (Number / Range · Required) */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Group Size <span className="text-rose-500">*</span>{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Number / Range)</span>
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {COLLECTIVE_GROUP_SIZE_RANGES.map((range) => {
+                    const active = collectiveGroupSize === range;
+                    return (
+                      <button
+                        key={range}
+                        type="button"
+                        onClick={() => setCollectiveGroupSize(range)}
+                        className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-cyan-600 border-cyan-600 text-white shadow-2xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                        }`}
+                      >
+                        {range}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  type="text"
+                  value={collectiveGroupSize}
+                  onChange={(e) => setCollectiveGroupSize(e.target.value)}
+                  placeholder="Or enter exact member count (e.g. 14 Members)"
+                  required
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+
+              {/* Experience (Range selector · Optional) */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Experience{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Range selector · Optional)</span>
+                </label>
+                <select
+                  value={collectiveExperience}
+                  onChange={(e) => setCollectiveExperience(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 cursor-pointer"
+                >
+                  <option value="">Prefer not to specify (Optional)</option>
+                  {COLLECTIVE_EXPERIENCE_RANGES.map((exp) => (
+                    <option key={exp} value={exp}>
+                      {exp}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-slate-500">
+                  Combined active performing years of the troupe or collective.
+                </p>
+              </div>
+            </div>
+
+            {/* 9. Portfolio (Media upload · Optional) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Portfolio <span className="text-slate-400 font-normal normal-case">(Media upload · Optional)</span>
+                </label>
+                <span className="text-[11px] font-medium text-slate-500">
+                  Images, videos, or audio clips (up to 6 files)
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  type="file"
+                  ref={collectivePortfolioInputRef}
+                  accept="image/*,video/*,audio/*"
+                  multiple
+                  onChange={handleCollectivePortfolioUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => collectivePortfolioInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition-all cursor-pointer"
+                >
+                  <Upload className="h-3.5 w-3.5 text-cyan-600" />
+                  <span>Upload Portfolio Media</span>
+                </button>
+                <input
+                  type="url"
+                  value={collectivePortfolioUrl}
+                  onChange={(e) => setCollectivePortfolioUrl(e.target.value)}
+                  placeholder="Optional YouTube / Vimeo / Drive portfolio reel URL"
+                  className="flex-1 min-w-[220px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+
+              {collectivePortfolioMedia.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                  {collectivePortfolioMedia.map((media) => (
+                    <div
+                      key={media.id}
+                      className="relative group rounded-xl border border-slate-200 bg-white p-2 flex items-center gap-2 shadow-2xs"
+                    >
+                      {media.mediaType === 'image' ? (
+                        <img
+                          src={media.url}
+                          alt={media.name}
+                          className="h-11 w-11 rounded-lg object-cover shrink-0 bg-slate-100"
+                        />
+                      ) : (
+                        <div className="h-11 w-11 rounded-lg bg-cyan-50 text-cyan-700 flex items-center justify-center shrink-0">
+                          {media.mediaType === 'video' ? <Video className="h-4 w-4" /> : <Music className="h-4 w-4" />}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] font-bold text-slate-800 truncate">{media.name}</div>
+                        <div className="text-[10px] uppercase text-slate-400 font-semibold">{media.mediaType}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCollectivePortfolioMedia((prev) => prev.filter((item) => item.id !== media.id))
+                        }
+                        className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        title="Remove media"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Stage 2 Actions for Collective */}
+            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Identity</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!collectivePrimaryDiscipline) {
+                    showToast('Please select a Primary Discipline');
+                    return;
+                  }
+                  if (collectivePrimaryDiscipline === 'Other' && !collectivePrimaryDisciplineOther.trim()) {
+                    showToast('Please specify your Primary Discipline');
+                    return;
+                  }
+                  if (collectiveArtForms.length === 0) {
+                    showToast('Please select at least one Art Form');
+                    return;
+                  }
+                  if (collectivePerformanceCategories.length === 0) {
+                    showToast('Please select at least one Performance Category');
+                    return;
+                  }
+                  if (collectiveLanguages.length === 0) {
+                    showToast('Please select at least one Language Performed');
+                    return;
+                  }
+                  if (collectivePerformanceFormats.length === 0) {
+                    showToast('Please select at least one Performance Format');
+                    return;
+                  }
+                  if (!collectiveGroupSize.trim()) {
+                    showToast('Please select or enter your Group Size');
+                    return;
+                  }
+
+                  const mappedCat = mapCollectiveDisciplineToCategory(collectivePrimaryDiscipline);
+                  setSelectedDiscipline(mappedCat);
+                  setSelectedDisciplines([mappedCat]);
+                  setStep(3);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <span>Next: Location Details</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ================= ART SCHOOL STAGE 2: Academic Classification ================= */}
+        {step === 2 && !inBandFlow && profileType === 'Art School' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Section Banner */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                  Stage 2 · Academic Classification
+                </div>
+                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                  Understand what the institution teaches, its programs &amp; capabilities
+                </h2>
+                <p className="text-xs text-slate-600 mt-1">
+                  Art schools may teach multiple disciplines &amp; courses (e.g. a Bharatanatyam academy may also offer Carnatic music and yoga).
+                </p>
+              </div>
+              <div className="px-3.5 py-2 rounded-xl bg-white border border-cyan-200 shadow-2xs text-right shrink-0">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Disciplines Active</div>
+                <div className="text-xs font-extrabold text-cyan-900">
+                  {1 + schoolSecondaryDisciplines.length} Selected · {(1 + schoolSecondaryDisciplines.length) * 3} Circles
+                </div>
+              </div>
+            </div>
+
+            {/* 1. Primary Discipline (Single select · Standard Onboarding Disciplines · Required) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Primary Discipline <span className="text-rose-500">*</span>{' '}
+                <span className="text-slate-400 font-normal normal-case">(Single select)</span>
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
+                {ART_DISCIPLINES.map((d) => {
+                  const categoryName = d.name as CreativeCategory;
+                  const isSelected = schoolPrimaryDiscipline === categoryName;
+                  const Icon = d.icon;
+                  return (
+                    <button
+                      key={d.name}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        setSchoolPrimaryDiscipline(categoryName);
+                        if (schoolSecondaryDisciplines.includes(categoryName)) {
+                          setSchoolSecondaryDisciplines((prev) => prev.filter((item) => item !== categoryName));
+                        }
+                      }}
+                      className={`relative p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        isSelected
+                          ? 'border-cyan-600 bg-cyan-50/70 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-600/25'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <div className={`p-1.5 rounded-lg ${d.accentBg}`}>
+                          <Icon className={`h-3.5 w-3.5 ${d.accentText}`} />
+                        </div>
+                        {isSelected && (
+                          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-cyan-600 text-white">
+                            <Check className="h-2.5 w-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-bold leading-tight">{d.name}</div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {schoolPrimaryDiscipline === 'Other' && (
+                <input
+                  type="text"
+                  value={schoolPrimaryDisciplineOther}
+                  onChange={(e) => setSchoolPrimaryDisciplineOther(e.target.value)}
+                  placeholder="Specify primary discipline taught..."
+                  required
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                />
+              )}
+            </div>
+
+            {/* 2. Secondary Disciplines (Multi-select · Optional) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Secondary Disciplines{' '}
+                <span className="text-slate-400 font-normal normal-case">(Multi-select · Optional)</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {ART_DISCIPLINES.filter((d) => d.name !== schoolPrimaryDiscipline).map((d) => {
+                  const categoryName = d.name as CreativeCategory;
+                  const active = schoolSecondaryDisciplines.includes(categoryName);
+                  return (
+                    <button
+                      key={d.name}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setSchoolSecondaryDisciplines((prev) =>
+                          prev.includes(categoryName)
+                            ? prev.filter((item) => item !== categoryName)
+                            : [...prev, categoryName]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-cyan-50 border-cyan-500 text-cyan-950 shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-cyan-600 stroke-[3]" />}
+                      <span>{d.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3. Art Forms Taught (Multi-select · Required) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Art Forms Taught <span className="text-rose-500">*</span>{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+                </label>
+                <span className="text-[11px] font-bold text-cyan-800">{schoolArtForms.length} selected</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {Array.from(new Set([...ART_SCHOOL_ART_FORMS, ...schoolArtForms])).map((form) => {
+                  const active = schoolArtForms.includes(form);
+                  return (
+                    <button
+                      key={form}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setSchoolArtForms((prev) =>
+                          prev.includes(form) ? prev.filter((item) => item !== form) : [...prev, form]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-slate-900 border-slate-900 text-white shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-cyan-400 stroke-[3]" />}
+                      <span>{form}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={customSchoolArtForm}
+                  onChange={(e) => setCustomSchoolArtForm(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const val = customSchoolArtForm.trim();
+                      if (val && !schoolArtForms.includes(val)) {
+                        setSchoolArtForms((prev) => [...prev, val]);
+                      }
+                      setCustomSchoolArtForm('');
+                    }
+                  }}
+                  placeholder="Add custom art form taught (e.g. Mohiniyattam, Pottery, Veena)..."
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const val = customSchoolArtForm.trim();
+                    if (!val) return;
+                    if (!schoolArtForms.includes(val)) {
+                      setSchoolArtForms((prev) => [...prev, val]);
+                    }
+                    setCustomSchoolArtForm('');
+                  }}
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 4. Courses Offered (Multi-select · Required) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Courses Offered <span className="text-rose-500">*</span>{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+                </label>
+                <span className="text-[11px] font-bold text-cyan-800">{schoolCourses.length} selected</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {Array.from(new Set([...ART_SCHOOL_COURSES, ...schoolCourses])).map((course) => {
+                  const active = schoolCourses.includes(course);
+                  return (
+                    <button
+                      key={course}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setSchoolCourses((prev) =>
+                          prev.includes(course) ? prev.filter((item) => item !== course) : [...prev, course]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-cyan-600 border-cyan-600 text-white shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-white stroke-[3]" />}
+                      <span>{course}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={customSchoolCourse}
+                  onChange={(e) => setCustomSchoolCourse(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const val = customSchoolCourse.trim();
+                      if (val && !schoolCourses.includes(val)) {
+                        setSchoolCourses((prev) => [...prev, val]);
+                      }
+                      setCustomSchoolCourse('');
+                    }
+                  }}
+                  placeholder="Add custom course title (e.g. Carnatic Vocal Level 1, Vinyasa Yoga)..."
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const val = customSchoolCourse.trim();
+                    if (!val) return;
+                    if (!schoolCourses.includes(val)) {
+                      setSchoolCourses((prev) => [...prev, val]);
+                    }
+                    setCustomSchoolCourse('');
+                  }}
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 5. Education Levels (Multi-select · Required) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Education Levels <span className="text-rose-500">*</span>{' '}
+                <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {ART_SCHOOL_EDUCATION_LEVELS.map((lvl) => {
+                  const active = schoolEducationLevels.includes(lvl);
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setSchoolEducationLevels((prev) =>
+                          prev.includes(lvl) ? prev.filter((item) => item !== lvl) : [...prev, lvl]
+                        )
+                      }
+                      className={`relative p-3 pr-8 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                        active
+                          ? 'border-cyan-600 bg-cyan-50/70 text-cyan-950 font-bold shadow-xs'
+                          : 'border-slate-200 bg-white text-slate-700 font-semibold hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="block leading-snug">{lvl}</span>
+                      {active && (
+                        <span className="absolute top-3 right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-cyan-600 text-white">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 6. Course Format / Delivery Formats (Multi-select · Required) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Course Format <span className="text-rose-500">*</span>{' '}
+                <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {ART_SCHOOL_COURSE_FORMATS.map((fmt) => {
+                  const active = schoolCourseFormats.includes(fmt);
+                  return (
+                    <button
+                      key={fmt}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setSchoolCourseFormats((prev) =>
+                          prev.includes(fmt) ? prev.filter((item) => item !== fmt) : [...prev, fmt]
+                        )
+                      }
+                      className={`relative p-3 pr-8 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                        active
+                          ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950 font-bold shadow-xs'
+                          : 'border-slate-200 bg-white text-slate-700 font-semibold hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="block leading-snug">{fmt}</span>
+                      {active && (
+                        <span className="absolute top-3 right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 7. Age Groups (Multi-select · Required) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Age Groups <span className="text-rose-500">*</span>{' '}
+                <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {ART_SCHOOL_AGE_GROUPS.map((age) => {
+                  const active = schoolAgeGroups.includes(age);
+                  return (
+                    <button
+                      key={age}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setSchoolAgeGroups((prev) =>
+                          prev.includes(age) ? prev.filter((item) => item !== age) : [...prev, age]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-slate-900 border-slate-900 text-white shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-cyan-400 stroke-[3]" />}
+                      <span>{age}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 8, 9, 10, 11: Total Instructors, Total Students, Certification Offered, Course Duration */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Total Instructors (Number · Required) */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Total Instructors <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={5000}
+                  value={schoolTotalInstructors}
+                  onChange={(e) => setSchoolTotalInstructors(e.target.value.replace(/[^\d]/g, ''))}
+                  placeholder="e.g. 8"
+                  required
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                />
+              </div>
+
+              {/* Course Duration Dropdown (Optional) */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Course Duration <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                </label>
+                <select
+                  value={schoolCourseDuration}
+                  onChange={(e) => setSchoolCourseDuration(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 cursor-pointer"
+                >
+                  <option value="">Select typical duration (Optional)</option>
+                  {ART_SCHOOL_DURATIONS.map((dur) => (
+                    <option key={dur} value={dur}>
+                      {dur}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Total Students (Number / Range · Optional) */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Total Students{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Number / Range · Optional)</span>
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {ART_SCHOOL_STUDENT_RANGES.map((range) => {
+                    const active = schoolTotalStudents === range;
+                    return (
+                      <button
+                        key={range}
+                        type="button"
+                        onClick={() => setSchoolTotalStudents(active ? '' : range)}
+                        className={`px-2.5 py-1 rounded-xl border text-[11px] font-semibold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-cyan-600 border-cyan-600 text-white shadow-2xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                        }`}
+                      >
+                        {range}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  type="text"
+                  value={schoolTotalStudents}
+                  onChange={(e) => setSchoolTotalStudents(e.target.value)}
+                  placeholder="Or enter approximate student count (Optional)"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+
+              {/* Certification Offered (Yes / No · Required) */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Certification Offered <span className="text-rose-500">*</span>
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    aria-pressed={schoolCertificationOffered === true}
+                    onClick={() => setSchoolCertificationOffered(true)}
+                    className={`py-3 px-4 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                      schoolCertificationOffered === true
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-950 shadow-xs ring-1 ring-emerald-600/20'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {schoolCertificationOffered === true && <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[3]" />}
+                    <span>Yes, Certified</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={schoolCertificationOffered === false}
+                    onClick={() => setSchoolCertificationOffered(false)}
+                    className={`py-3 px-4 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                      schoolCertificationOffered === false
+                        ? 'border-slate-800 bg-slate-900 text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {schoolCertificationOffered === false && <Check className="h-3.5 w-3.5 text-cyan-400 stroke-[3]" />}
+                    <span>No Certification</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Indicate if diplomas, grade certificates, or completion credentials are awarded.
+                </p>
+              </div>
+            </div>
+
+            {/* Stage 2 Actions for Art School */}
+            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Identity</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!schoolPrimaryDiscipline) {
+                    showToast('Please select a Primary Discipline');
+                    return;
+                  }
+                  if (schoolPrimaryDiscipline === 'Other' && !schoolPrimaryDisciplineOther.trim()) {
+                    showToast('Please specify your Primary Discipline');
+                    return;
+                  }
+                  if (schoolArtForms.length === 0) {
+                    showToast('Please select at least one Art Form Taught');
+                    return;
+                  }
+                  if (schoolCourses.length === 0) {
+                    showToast('Please select at least one Course Offered');
+                    return;
+                  }
+                  if (schoolEducationLevels.length === 0) {
+                    showToast('Please select at least one Education Level');
+                    return;
+                  }
+                  if (schoolCourseFormats.length === 0) {
+                    showToast('Please select at least one Course Format');
+                    return;
+                  }
+                  if (schoolAgeGroups.length === 0) {
+                    showToast('Please select at least one Age Group');
+                    return;
+                  }
+                  if (!schoolTotalInstructors.trim() || parseInt(schoolTotalInstructors, 10) < 1) {
+                    showToast('Please enter Total Instructors (at least 1)');
+                    return;
+                  }
+                  if (schoolCertificationOffered === null) {
+                    showToast('Please specify if Certification is Offered (Yes / No)');
+                    return;
+                  }
+
+                  const allSelected = Array.from(
+                    new Set<CreativeCategory>([schoolPrimaryDiscipline, ...schoolSecondaryDisciplines])
+                  );
+                  setSelectedDiscipline(schoolPrimaryDiscipline);
+                  setSelectedDisciplines(allSelected);
+                  setStep(3);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <span>Next: Location Details</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* ================= INDIVIDUAL STAGE 2: Art Discipline ================= */}
-        {step === 2 && !inBandFlow && (
+        {step === 2 && !inBandFlow && profileType !== 'Collective / Troupe' && profileType !== 'Art School' && (
           <div className="space-y-6 animate-in fade-in duration-150">
             {/* Live Discipline & Circle Calculation Rule Banner */}
             <div
@@ -2626,8 +5232,8 @@ export const OnboardingModal: React.FC = () => {
                 <div className="flex items-center gap-2 text-cyan-900 text-xs font-bold uppercase tracking-wider">
                   <Users className="h-4 w-4 text-cyan-700" />
                   <span>
-                    {userType === 'Art Explorer'
-                      ? `${selectedDisciplines.length * 3} Circles Automatically Unlocked (${selectedDisciplines.length} Disciplines × 3 Regional Levels)`
+                    {userType === 'Art Explorer' || profileType === 'Art School'
+                      ? `${selectedDisciplines.length * 3} Circles Automatically Unlocked (${selectedDisciplines.length} Discipline${selectedDisciplines.length > 1 ? 's' : ''} × 3 Regional Levels)`
                       : `3 Circles Automatically Unlocked for ${selectedDiscipline}`}
                   </span>
                 </div>
@@ -2637,10 +5243,10 @@ export const OnboardingModal: React.FC = () => {
                 </span>
               </div>
 
-              {userType === 'Art Explorer' ? (
+              {userType === 'Art Explorer' || profileType === 'Art School' ? (
                 <>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    As an <strong>Art Explorer</strong> with <strong>{selectedDisciplines.length} discipline{selectedDisciplines.length > 1 ? 's' : ''}</strong> selected ({selectedDisciplines.join(', ')}), you will be enrolled into <strong>{selectedDisciplines.length * 3} regional circles</strong> (3 per discipline: National, State, and District):
+                    As {profileType === 'Art School' ? 'an' : 'an'} <strong>{profileType === 'Art School' ? 'Art School' : 'Art Explorer'}</strong> with <strong>{selectedDisciplines.length} discipline{selectedDisciplines.length > 1 ? 's' : ''}</strong> selected ({selectedDisciplines.join(', ')}), you will be enrolled into <strong>{selectedDisciplines.length * 3} regional circles</strong> (3 per discipline: National, State, and District):
                   </p>
 
                   <div className="space-y-3 pt-1 max-h-72 overflow-y-auto pr-1">
@@ -2899,532 +5505,236 @@ export const OnboardingModal: React.FC = () => {
       )}
 
       {/* ================= FINAL STAGE: CONFIRMATION & STUDIO LAUNCH PAGE ================= */}
-      {/* Follows Frontend-Design standards & Logged-out state aesthetics:
-          Zero-pill discipline for metadata, museum-grade credential card,
-          single dominant visual focal anchor, authentic unboxed separators,
-          and clear launch pathways. */}
       {isConfirmationStep && (
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-14 space-y-10 relative z-10 animate-in fade-in duration-300">
-          {/* Hero Welcome & Celebration Herald */}
+        <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-8 relative z-10 animate-in fade-in duration-300">
           <div className="text-center space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs border border-emerald-300/80 bg-white/95 text-emerald-900 shadow-md shadow-emerald-100/60 backdrop-blur-md">
-              <span className="h-1.5 w-1.5 rounded-full animate-pulse bg-emerald-600" />
-              <span className="font-semibold uppercase tracking-wider text-[11px]">
+            <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs border border-emerald-300/85 bg-emerald-50 text-emerald-900 shadow-sm">
+              <span className="h-2 w-2 rounded-full animate-pulse bg-emerald-600" />
+              <span className="font-bold uppercase tracking-wider text-[11px]">
                 {profileType === 'Music Band / Ensemble'
-                  ? 'Band Registration Confirmed · Official Band Pass & Landing Page Ready'
-                  : 'Registration Confirmed · Official Artist Pass Issued'}
+                  ? 'Band Registration Confirmed'
+                  : profileType === 'Collective / Troupe'
+                  ? 'Collective Registration Confirmed'
+                  : profileType === 'Art School'
+                  ? 'Art School Registration Confirmed'
+                  : 'Registration Confirmed'}
               </span>
             </div>
 
-            <h1
-              className="fredericka-the-great-regular hero-banner-title font-fredericka text-3xl sm:text-5xl md:text-6xl tracking-wide text-slate-900 leading-[1.15]"
-              style={{ fontFamily: '"Fredericka the Great", serif' }}
-            >
-              Welcome to the Ocean,{' '}
-              <span
-                className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent inline-block"
-                style={{ fontFamily: '"Fredericka the Great", serif' }}
-              >
-                {profileType === 'Music Band / Ensemble' && bandName ? bandName : (name || 'Creator')}
-              </span>
-              .
+            <h1 className="font-display font-black text-3xl sm:text-4xl text-slate-900 tracking-tight">
+              Welcome to Artistocean,{' '}
+              {profileType === 'Music Band / Ensemble' && bandName
+                ? bandName
+                : profileType === 'Collective / Troupe' && collectiveName
+                ? collectiveName
+                : profileType === 'Art School' && schoolName
+                ? schoolName
+                : (name || 'Creator')}!
             </h1>
-
-            <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto font-normal leading-relaxed">
-              {profileType === 'Music Band / Ensemble'
-                ? `Your Official Band Pass is authenticated and your dedicated Music Band Page & Command Dashboard is now live across India's cultural arts network.`
-                : `Your creator credentials are authenticated and your regional presence is activated. You are now officially enrolled in India's dedicated cultural arts network.`}
+            <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto">
+              Your credentials are authenticated. Here is your official Studio Pass summary.
             </p>
-
-            {/* Verification Milestone Ribbon (Unboxed zero-pill text with separators) */}
-            {profileType === 'Music Band / Ensemble' ? (
-              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 text-xs text-slate-600">
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                  <span>01. Registrant ({name || 'Authorized Rep'})</span>
-                </span>
-                <span className="text-slate-300" aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                  <span>02. Group Identity ({bandName || 'Ensemble'})</span>
-                </span>
-                <span className="text-slate-300" aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                  <span>03. Musical Identity ({bandPrimaryGenre})</span>
-                </span>
-                <span className="text-slate-300" aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                  <span>04. Territory ({cityVillage ? `${cityVillage}, ` : ''}{district}, {state})</span>
-                </span>
-                <span className="text-slate-300" aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                  <span>05. Mobile OTP (+91 {cleanMobileSuffix})</span>
-                </span>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 text-xs text-slate-600">
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                  <span>01. Creative Identity ({name})</span>
-                </span>
-                <span className="text-slate-300" aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                  <span>02. Art Discipline ({displayDiscipline})</span>
-                </span>
-                <span className="text-slate-300" aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                  <span>03. Territory ({cityVillage ? `${cityVillage}, ` : ''}{district}, {state})</span>
-                </span>
-                <span className="text-slate-300" aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.5]" />
-                  <span>04. Mobile OTP (+91 {cleanMobileSuffix})</span>
-                </span>
-              </div>
-            )}
           </div>
 
-          {/* Two-Column Master Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left Column: Digital Creator Pass & Verification Record (5 cols) */}
-            <div className="lg:col-span-5 space-y-6">
-              {/* THE DIGITAL CREATOR PASS (Prestigious Alabaster / Ink Credential Card) */}
-              <div className="relative overflow-hidden rounded-3xl border-2 border-slate-200/90 bg-gradient-to-br from-slate-50 via-white to-slate-50 p-6 sm:p-7 shadow-lg shadow-slate-200/60 text-slate-900 ring-1 ring-slate-900/[0.04]">
-                {/* Ambient Watermark Wave Patterning */}
-                <div
-                  className="absolute inset-0 pointer-events-none opacity-20"
-                  style={{
-                    backgroundImage: 'radial-gradient(#0891b2 1.2px, transparent 1.2px)',
-                    backgroundSize: '16px 16px',
-                  }}
-                />
-
-                {/* Pass Card Top Bar */}
-                <div className="relative z-10 flex items-center justify-between pb-4 border-b border-slate-200">
-                  <div className="flex items-center gap-2.5">
-                    <ArtistOceanLogo isDark={false} size="sm" showText={false} />
-                    <div>
-                      <div className="text-[10px] uppercase font-bold tracking-widest text-cyan-700">
-                        ArtistOcean
-                      </div>
-                      <div className="text-xs font-semibold text-slate-800">
-                        {profileType === 'Music Band / Ensemble' ? 'Official Band Pass' : 'Digital Creator Pass'}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] font-bold tracking-wider text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-300 shadow-2xs">
-                      {memberId}
-                    </span>
-                    <MembershipSeal tier="basic" size="sm" title="Artistocean Basic Seal · Initial Registered Plan" />
-                  </div>
+          {/* Simple Confirmation Card of Filled Fields */}
+          <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 sm:p-8 shadow-xl space-y-6 text-slate-900">
+            <div className="flex items-center gap-4 pb-6 border-b border-slate-100">
+              <img
+                src={
+                  profileType === 'Music Band / Ensemble' && isCustomBandLogo && bandLogo !== EMPTY_PROFILE_THUMBNAIL
+                    ? bandLogo
+                    : profileType === 'Collective / Troupe' && isCustomCollectivePortrait && collectivePortrait !== EMPTY_PROFILE_THUMBNAIL
+                    ? collectivePortrait
+                    : profileType === 'Art School' && isCustomSchoolLogo && schoolLogo !== EMPTY_PROFILE_THUMBNAIL
+                    ? schoolLogo
+                    : avatar
+                }
+                alt={
+                  profileType === 'Music Band / Ensemble' && bandName
+                    ? bandName
+                    : profileType === 'Collective / Troupe' && collectiveName
+                    ? collectiveName
+                    : profileType === 'Art School' && schoolName
+                    ? schoolName
+                    : (name || 'Artist')
+                }
+                className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-slate-200 shadow-sm bg-slate-100 shrink-0"
+              />
+              <div className="space-y-1 min-w-0">
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  <ShieldCheck className="h-3 w-3 text-emerald-600" />
+                  <span>OTP Verified Pass</span>
                 </div>
-
-                {/* Pass Main Content */}
-                <div className="relative z-10 pt-5 pb-4 space-y-4">
-                  <div className="flex items-start gap-4">
-                    <div className="relative shrink-0">
-                      <img
-                        src={profileType === 'Music Band / Ensemble' && isCustomBandLogo && bandLogo !== EMPTY_PROFILE_THUMBNAIL ? bandLogo : avatar}
-                        alt={profileType === 'Music Band / Ensemble' && bandName ? bandName : (name || 'Independent Artist')}
-                        className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-2 border-slate-300 shadow-md aspect-square bg-slate-100"
-                      />
-                      <div className="absolute -bottom-2 -right-1 drop-shadow-md">
-                        <MembershipSeal tier="basic" size="xs" />
-                      </div>
-                    </div>
-
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <div className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                          <ShieldCheck className="h-3 w-3 text-emerald-600" />
-                          <span>OTP AUTHENTICATED</span>
-                        </div>
-                        <div className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-300">
-                          <span>🟢 BASIC SEAL</span>
-                        </div>
-                      </div>
-                      <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
-                        {profileType === 'Music Band / Ensemble' && bandName ? bandName : (name || 'Independent Artist')}
-                      </h3>
-                      <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                        <span
-                          className="font-bold text-[11px] px-2 py-0.5 rounded-full border inline-flex items-center gap-1 shadow-2xs"
-                          style={{
-                            backgroundColor: persona.badgeBg,
-                            color: persona.badgeText,
-                            borderColor: persona.badgeBorder,
-                          }}
-                        >
-                          <span>{persona.icon}</span>
-                          <span>{profileType === 'Music Band / Ensemble' ? bandType : userType}</span>
-                        </span>
-                        <span className="text-slate-400">·</span>
-                        <span className="text-slate-600">{profileType}</span>
-                      </div>
-                      {profileType === 'Music Band / Ensemble' ? (
-                        <div className="text-[11px] text-slate-500">
-                          Live Status: {bandAvailableForLive ? 'Open for Shows' : 'Studio Only'}
-                          {bandYearEstablished ? ` · Est. ${bandYearEstablished}` : ''}
-                        </div>
-                      ) : (
-                        gender && (
-                          <div className="text-[11px] text-slate-500">
-                            Gender: {gender}
-                          </div>
-                        )
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Core Details Grid */}
-                  <div className="pt-3 border-t border-slate-200 space-y-2 text-xs">
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <DisciplineIcon className="h-4 w-4 text-cyan-600 shrink-0" />
-                      <span className="truncate">
-                        <strong className="text-slate-900 font-semibold">Discipline:</strong> {displayDiscipline}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <MapPin className="h-4 w-4 text-rose-500 shrink-0" />
-                      <span className="truncate">
-                        <strong className="text-slate-900 font-semibold">Territory:</strong> {cityVillage ? `${cityVillage}, ` : ''}{district}, {state}, India
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <Phone className="h-4 w-4 text-emerald-600 shrink-0" />
-                      <span className="truncate">
-                        <strong className="text-slate-900 font-semibold">Mobile:</strong> +91 {mobileNumber}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-slate-700">
-                      <Mail className="h-4 w-4 text-amber-600 shrink-0" />
-                      <span className="truncate">
-                        <strong className="text-slate-900 font-semibold">
-                          {profileType === 'Music Band / Ensemble' ? 'Band Email:' : 'Email:'}
-                        </strong>{' '}
-                        {profileType === 'Music Band / Ensemble'
-                          ? bandEmail || email || 'band@artistocean.com'
-                          : email || 'artist@artistocean.com'}
-                      </span>
-                    </div>
-
-                    {profileType === 'Music Band / Ensemble' && bandWebsite && (
-                      <div className="flex items-center gap-2 text-slate-700">
-                        <Globe2 className="h-4 w-4 text-indigo-600 shrink-0" />
-                        <span className="truncate">
-                          <strong className="text-slate-900 font-semibold">Website:</strong> {bandWebsite}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Pass Card Footer & Quick Affordances */}
-                <div className="relative z-10 pt-4 border-t border-slate-200 flex items-center justify-between gap-2">
-                  <div className="text-[11px] text-slate-500 font-mono">
-                    VALID · LIFETIME ID
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCopyProfileLink}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 transition-all active:scale-95 cursor-pointer"
-                    >
-                      {copiedLink ? <CheckCheck className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5 text-cyan-700" />}
-                      <span>{copiedLink ? 'Copied' : 'Copy Link'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleSharePass}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 border border-cyan-300 text-cyan-900 transition-all active:scale-95 cursor-pointer"
-                    >
-                      <Share2 className="h-3.5 w-3.5" />
-                      <span>Share</span>
-                    </button>
-                  </div>
-                </div>
+                <h2 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 truncate">
+                  {profileType === 'Music Band / Ensemble' && bandName
+                    ? bandName
+                    : profileType === 'Collective / Troupe' && collectiveName
+                    ? collectiveName
+                    : profileType === 'Art School' && schoolName
+                    ? schoolName
+                    : (name || 'Independent Artist')}
+                </h2>
+                <p className="text-xs text-slate-500 font-medium">
+                  {profileType === 'Music Band / Ensemble'
+                    ? `${bandType} · Music Band / Ensemble`
+                    : profileType === 'Collective / Troupe'
+                    ? `Collective / Troupe · ${displayDiscipline}`
+                    : profileType === 'Art School'
+                    ? `${schoolType === 'Other' && schoolTypeOther.trim() ? schoolTypeOther.trim() : schoolType} · ${displayDiscipline}`
+                    : `${userType} · ${displayDiscipline}`}
+                </p>
               </div>
+            </div>
 
-              {/* Certificate of Membership Record */}
-              <div className="p-5 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-md space-y-3 text-xs shadow-xs">
-                <div className="flex items-center justify-between text-slate-600 border-b border-slate-200 pb-2">
-                  <span className="font-semibold uppercase tracking-wider text-[11px] text-slate-800">Official Cultural Record</span>
-                  <span className="font-mono text-[11px] text-cyan-700 font-bold">AO-REG-IN</span>
-                </div>
-                <div className="space-y-1.5 text-slate-700">
+            {/* Filled Fields Summary List */}
+            <div className="space-y-3 text-xs sm:text-sm text-slate-700">
+              {profileType === 'Collective / Troupe' ? (
+                <>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Collective Name</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {collectiveName || 'N/A'}
+                      {collectiveAltName.trim() ? ` (${collectiveAltName.trim()})` : ''}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Contact Person & Role</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {collectiveContactPerson || 'N/A'} ({collectiveContactRole})
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Primary Discipline</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {collectivePrimaryDiscipline === 'Other' && collectivePrimaryDisciplineOther.trim()
+                        ? collectivePrimaryDisciplineOther.trim()
+                        : collectivePrimaryDiscipline}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Group Size</span>
+                    <span className="font-bold text-slate-900 text-right">{collectiveGroupSize || 'N/A'}</span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Territory Jurisdiction</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {cityVillage ? `${cityVillage}, ` : ''}{district}, {state}, India
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Mobile (OTP Verified)</span>
+                    <span className="font-bold text-slate-900 text-right">+91 {mobileNumber}</span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2">
+                    <span className="text-slate-500 font-medium shrink-0">Public Email</span>
+                    <span className="font-bold text-slate-900 text-right">{collectivePublicEmail || email || 'N/A'}</span>
+                  </div>
+                </>
+              ) : profileType === 'Art School' ? (
+                <>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Institution Name</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {schoolName || 'N/A'}
+                      {schoolShortName.trim() ? ` (${schoolShortName.trim()})` : ''}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Institution Type</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {schoolType === 'Other' && schoolTypeOther.trim() ? schoolTypeOther.trim() : schoolType}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Contact &amp; Designation</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {schoolContactPerson || 'N/A'} ({schoolDesignation})
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Disciplines &amp; Faculty</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {displayDiscipline} · {schoolTotalInstructors || 1} Instructor(s)
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Certification Offered</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {schoolCertificationOffered ? 'Yes' : 'No'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Territory Jurisdiction</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {cityVillage ? `${cityVillage}, ` : ''}{district}, {state}, India
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Mobile (OTP Verified)</span>
+                    <span className="font-bold text-slate-900 text-right">+91 {mobileNumber}</span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2">
+                    <span className="text-slate-500 font-medium shrink-0">Official Email</span>
+                    <span className="font-bold text-slate-900 text-right">{schoolOfficialEmail || email || 'N/A'}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex justify-between py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium">Registered Name / Moniker</span>
+                    <span className="font-bold text-slate-900">{name || 'N/A'}</span>
+                  </div>
                   {profileType === 'Music Band / Ensemble' && (
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Band / Ensemble:</span>
-                      <span className="font-bold text-slate-900">{bandName || 'Registered Ensemble'}</span>
+                    <div className="flex justify-between py-2 border-b border-slate-100">
+                      <span className="text-slate-500 font-medium">Band / Ensemble Name</span>
+                      <span className="font-bold text-slate-900">{bandName || 'N/A'}</span>
                     </div>
                   )}
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">
-                      {profileType === 'Music Band / Ensemble' ? 'Authorized Registrant:' : 'Registry Member:'}
-                    </span>
-                    <span className="font-semibold text-slate-900">{name || 'Independent Artist'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Classification:</span>
-                    <span className="font-medium text-slate-900">
-                      {profileType === 'Music Band / Ensemble' ? `${bandType} · Music Band / Ensemble` : userType}
+                  <div className="flex justify-between py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium">Classification / Discipline</span>
+                    <span className="font-bold text-slate-900">
+                      {profileType === 'Music Band / Ensemble' ? `${bandType} (${bandPrimaryGenre})` : `${userType} · ${displayDiscipline}`}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Territory Jurisdiction:</span>
-                    <span className="font-medium text-slate-900">{state}, India</span>
+                  <div className="flex justify-between py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium">Territory Jurisdiction</span>
+                    <span className="font-bold text-slate-900">{cityVillage ? `${cityVillage}, ` : ''}{district}, {state}, India</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Issuing Authority:</span>
-                    <span className="font-medium text-slate-900">Artistocean Cultural Registry</span>
+                  <div className="flex justify-between py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium">Mobile (OTP Verified)</span>
+                    <span className="font-bold text-slate-900">+91 {mobileNumber}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Authentication:</span>
-                    <span className="font-bold text-emerald-700">OTP Verified · Active</span>
+                  <div className="flex justify-between py-2">
+                    <span className="text-slate-500 font-medium">Contact Email</span>
+                    <span className="font-bold text-slate-900">{email || 'N/A'}</span>
                   </div>
-                  <div className="flex justify-between items-center pt-1.5 border-t border-slate-100">
-                    <span className="text-slate-500">Initial Membership Plan:</span>
-                    <span className="font-bold text-emerald-800 flex items-center gap-1.5">
-                      <MembershipSeal tier="basic" size="xs" />
-                      <span>BASIC Plan (₹0 / forever)</span>
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500">Prime Upgrade:</span>
-                    <span className="text-cyan-800 font-semibold text-[11px]">
-                      Eligible on pay (₹499/yr) for Prime Seal
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Platform Unlocks & Launch Pathways (7 cols) */}
-            <div className="lg:col-span-7 space-y-6">
-              {/* Platform Unlocks Box */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold uppercase tracking-wider text-slate-800">
-                    {profileType === 'Music Band / Ensemble' ? 'Music Band Page & Platform Unlocks Active' : 'Platform Unlocks Active'}
-                  </span>
-                  <span className="text-emerald-700 font-semibold">3 of 3 Provisioned</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {/* Unlock 1 */}
-                  <div className="p-4 rounded-2xl border border-slate-200 bg-white/85 backdrop-blur-md space-y-1.5 shadow-2xs">
-                    <div className="flex items-center gap-2 text-cyan-700">
-                      <Users className="h-4 w-4" />
-                      <span className="text-[11px] font-bold uppercase">3 Music Circles</span>
-                    </div>
-                    <div className="text-xs font-bold text-slate-900 leading-tight">
-                      {state} & {district}
-                    </div>
-                    <p className="text-[11px] text-slate-500 leading-snug">
-                      Enrolled in National, State, and District creative chapters.
-                    </p>
-                  </div>
-
-                  {/* Unlock 2 */}
-                  <div className="p-4 rounded-2xl border border-slate-200 bg-white/85 backdrop-blur-md space-y-1.5 shadow-2xs">
-                    <div className="flex items-center gap-2 text-amber-700">
-                      <Compass className="h-4 w-4" />
-                      <span className="text-[11px] font-bold uppercase">
-                        {profileType === 'Music Band / Ensemble' ? 'Music Band Page' : 'AO Wall'}
-                      </span>
-                    </div>
-                    <div className="text-xs font-bold text-slate-900 leading-tight">
-                      {profileType === 'Music Band / Ensemble' ? 'Public & Press Ready' : 'Live for Discovery'}
-                    </div>
-                    <p className="text-[11px] text-slate-500 leading-snug">
-                      {profileType === 'Music Band / Ensemble'
-                        ? 'Full Music Band Page with press bio, lineup, discography & live status.'
-                        : 'Indexed for art explorers and curators across India.'}
-                    </p>
-                  </div>
-
-                  {/* Unlock 3 */}
-                  <div className="p-4 rounded-2xl border border-slate-200 bg-white/85 backdrop-blur-md space-y-1.5 shadow-2xs">
-                    <div className="flex items-center gap-2 text-emerald-700">
-                      <Sparkles className="h-4 w-4" />
-                      <span className="text-[11px] font-bold uppercase">
-                        {profileType === 'Music Band / Ensemble' ? 'Band Dashboard' : 'Studio Hub'}
-                      </span>
-                    </div>
-                    <div className="text-xs font-bold text-slate-900 leading-tight">
-                      {profileType === 'Music Band / Ensemble' ? 'Command Center' : 'Portfolio Space'}
-                    </div>
-                    <p className="text-[11px] text-slate-500 leading-snug">
-                      {profileType === 'Music Band / Ensemble'
-                        ? 'Manage members, releases, technical rider, bookings & metrics.'
-                        : 'Ready to host artworks, soundscapes, and creative posts.'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Dedicated Band Landing Page Preview Summary Card (when Music Band / Ensemble) */}
-              {profileType === 'Music Band / Ensemble' && (
-                <div className="p-5 rounded-3xl border border-cyan-200/90 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white shadow-xl space-y-3">
-                  <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-cyan-300">
-                        Music Band Page · Landing Page & Dashboard Generated
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-white border border-white/15">
-                      Navigation: “Music Band Page”
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                    <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                      <span className="text-[10px] text-slate-400 uppercase block">Genre & Style</span>
-                      <span className="font-bold text-white truncate block">{bandPrimaryGenre}</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                      <span className="text-[10px] text-slate-400 uppercase block">Languages</span>
-                      <span className="font-bold text-white truncate block">{bandLanguages.join(', ')}</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                      <span className="text-[10px] text-slate-400 uppercase block">Editorial Bio</span>
-                      <span className="font-bold text-emerald-300 truncate block">{bandIntro.length} Chars</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                      <span className="text-[10px] text-slate-400 uppercase block">Live Booking</span>
-                      <span className="font-bold text-cyan-300 truncate block">
-                        {bandAvailableForLive ? 'Open for Shows' : 'Studio Only'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                </>
               )}
-
-              {/* Launch Pathways Section */}
-              <div className="space-y-4 pt-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800">
-                    Launch Pathways — Choose Where to Begin
-                  </h3>
-                  <span className="text-xs text-slate-500">Next Action</span>
-                </div>
-
-                {/* Primary Hero CTA: Enter Music Band Page / Artist Profile */}
-                <button
-                  type="button"
-                  onClick={handleLaunchProfile}
-                  className="w-full flex items-center justify-between p-6 sm:p-7 rounded-3xl text-white font-bold transition-all shadow-xl active:scale-[0.99] text-left group cursor-pointer"
-                  style={{
-                    backgroundColor: persona.mainColor,
-                    boxShadow: `0 12px 28px ${persona.glow}`,
-                  }}
-                >
-                  <div className="space-y-1 pr-4">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-white/90">
-                      {profileType === 'Music Band / Ensemble'
-                        ? 'Band Pass Onboarding Complete · Launch Music Band Page'
-                        : 'Recommended First Step'}
-                    </div>
-                    <h4 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">
-                      {profileType === 'Music Band / Ensemble'
-                        ? 'Open Music Band Page'
-                        : 'Enter My Artist Studio & Profile'}
-                    </h4>
-                    <p className="text-xs sm:text-sm text-white/85 font-medium">
-                      {profileType === 'Music Band / Ensemble'
-                        ? 'Explore your live Band Landing Page, executive Band Dashboard, member lineup, discography, technical rider, and regional music circles.'
-                        : 'Review your live profile, customize your portfolio banner, and explore your creator settings.'}
-                    </p>
-                  </div>
-                  <div className="h-12 w-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0 shadow-md group-hover:scale-105 transition-transform">
-                    <ArrowRight className="h-6 w-6 text-white group-hover:translate-x-0.5 transition-transform" />
-                  </div>
-                </button>
-
-                {/* Secondary Pathways Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Secondary 1: Publish First Creation */}
-                  <button
-                    type="button"
-                    onClick={handlePublishFirstCreation}
-                    className="p-5 rounded-3xl border border-slate-200 bg-white/90 hover:bg-slate-50 hover:border-slate-300 transition-all text-left group active:scale-[0.99] cursor-pointer space-y-2.5 shadow-2xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div
-                        className="p-2 rounded-xl"
-                        style={{
-                          backgroundColor: persona.badgeBg,
-                          color: persona.mainColor,
-                        }}
-                      >
-                        <Plus className="h-5 w-5" />
-                      </div>
-                      <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-slate-700 group-hover:translate-x-1 transition-all" />
-                    </div>
-                    <div>
-                      <div className="text-base font-bold text-slate-900">Publish First Creation</div>
-                      <p className="text-xs text-slate-500 mt-1 leading-snug">
-                        Upload an artwork, audio track, or visual craft directly to your portfolio.
-                      </p>
-                    </div>
-                  </button>
-
-                  {/* Secondary 2: Explore Circles */}
-                  <button
-                    type="button"
-                    onClick={handleExploreCircles}
-                    className="p-5 rounded-3xl border border-slate-200 bg-white/90 hover:bg-slate-50 hover:border-slate-300 transition-all text-left group active:scale-[0.99] cursor-pointer space-y-2.5 shadow-2xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="p-2 rounded-xl bg-amber-50 text-amber-700">
-                        <Compass className="h-5 w-5" />
-                      </div>
-                      <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-1 transition-all" />
-                    </div>
-                    <div>
-                      <div className="text-base font-bold text-slate-900">Explore {state} Circles</div>
-                      <p className="text-xs text-slate-500 mt-1 leading-snug">
-                        Connect with fellow creators, discussions, and cultural happenings in your region.
-                      </p>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Bottom Safety Valve & Navigation Utilities */}
-              <div className="pt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="inline-flex items-center gap-1.5 hover:text-slate-900 transition-colors cursor-pointer"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Review or adjust registration details</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleExploreWall}
-                  className="inline-flex items-center gap-1.5 text-cyan-700 hover:text-cyan-800 font-semibold transition-colors cursor-pointer"
-                >
-                  <span>Browse All-India AO Wall</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
             </div>
+          </div>
+
+          {/* Single Action Button to Land on Profile Page */}
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={handleLaunchProfile}
+              className="w-full flex items-center justify-center gap-3 py-4 px-8 rounded-2xl text-white font-extrabold text-sm sm:text-base transition-all shadow-lg active:scale-95 cursor-pointer"
+              style={{
+                backgroundColor: persona.mainColor,
+                boxShadow: `0 8px 24px ${persona.glow}`,
+              }}
+            >
+              <span>
+                {profileType === 'Music Band / Ensemble'
+                  ? 'Open Music Band Page'
+                  : profileType === 'Collective / Troupe'
+                  ? 'Open Collective Profile'
+                  : profileType === 'Art School'
+                  ? 'Open Art School Profile'
+                  : 'Enter My Profile Page'}
+              </span>
+              <ArrowRight className="h-5 w-5" />
+            </button>
           </div>
         </main>
       )}
