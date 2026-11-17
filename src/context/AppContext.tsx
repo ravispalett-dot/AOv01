@@ -21,6 +21,9 @@ import {
   BandProfileDetails,
   CollectiveProfileDetails,
   ArtSchoolProfileDetails,
+  OrganizationProfileDetails,
+  PublicFigureProfileDetails,
+  ArtistAward,
   DeletedProfileRecord,
 } from '../types';
 import { getArtistOceanId } from '../utils/artistOceanId';
@@ -223,6 +226,7 @@ interface AppContextType {
     district: string;
     cityVillage: string;
     avatar?: string;
+    coverPhoto?: string;
     bio?: string;
     artStyle?: string;
     experienceYears?: number;
@@ -234,6 +238,9 @@ interface AppContextType {
     bandDetails?: BandProfileDetails;
     collectiveDetails?: CollectiveProfileDetails;
     schoolDetails?: ArtSchoolProfileDetails;
+    organizationDetails?: OrganizationProfileDetails;
+    publicFigureDetails?: PublicFigureProfileDetails;
+    awards?: ArtistAward[];
     firstCreation?: {
       title: string;
       description: string;
@@ -1744,6 +1751,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     district: string;
     cityVillage: string;
     avatar?: string;
+    coverPhoto?: string;
     bio?: string;
     artStyle?: string;
     experienceYears?: number;
@@ -1755,6 +1763,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     bandDetails?: BandProfileDetails;
     collectiveDetails?: CollectiveProfileDetails;
     schoolDetails?: ArtSchoolProfileDetails;
+    organizationDetails?: OrganizationProfileDetails;
+    publicFigureDetails?: PublicFigureProfileDetails;
+    awards?: ArtistAward[];
     firstCreation?: {
       title: string;
       description: string;
@@ -1939,6 +1950,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       avatar:
         data.avatar ||
         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+      coverPhoto: data.coverPhoto,
       bio: data.bio || `Creative on Artistocean · ${data.userType} · ${data.primaryCategory}`,
       experienceYears: data.experienceYears ?? 3,
       primaryCategory: data.primaryCategory,
@@ -1959,6 +1971,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       locality: data.cityVillage || data.locality || 'Bengaluru',
       collectiveDetails: data.collectiveDetails,
       schoolDetails: data.schoolDetails,
+      organizationDetails: data.organizationDetails,
+      publicFigureDetails: data.publicFigureDetails,
+      awards: data.awards,
       tier: 'basic',
       verificationStatus: 'none',
       isFeatured: true,

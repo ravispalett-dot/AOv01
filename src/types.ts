@@ -378,6 +378,78 @@ export interface ArtSchoolProfileDetails {
   courseDuration?: string;
 }
 
+export interface OrganizationProfileDetails {
+  organizationName: string;
+  shortName?: string;
+  organizationType: string;
+  organizationTypeOther?: string;
+  officialEmail: string;
+  contactPersonName: string;
+  designation: string;
+  contactPhone: string;
+  aboutOrganization: string;
+  yearEstablished?: string;
+  website?: string;
+  organizationLogo?: string;
+  coverImage?: string;
+  primaryFocusArea: string;
+  secondaryFocusAreas: string[];
+  artFormsSupported: string[];
+  organizationActivities: string[];
+  targetBeneficiaries: string[];
+  programTypes: string[];
+  operatingModel: string[];
+  numberOfActivePrograms?: number;
+  numberOfBeneficiaries?: string;
+  fundingModel?: string[];
+}
+
+export interface PublicFigureAwardEntry {
+  id: string;
+  awardName: string;
+  awardingOrganization: string;
+  year: string;
+  category: string;
+  supportingLink?: string;
+}
+
+export interface PublicFigureNotableWork {
+  id: string;
+  title: string;
+  year: string;
+  roleOrMedium: string;
+  link?: string;
+}
+
+export interface PublicFigureProfileDetails {
+  fullLegalName: string;
+  professionalName: string;
+  profileHeadline?: string;
+  professionalTitle?: string;
+  email: string;
+  contactPersonName: string;
+  representativeDesignation: string;
+  contactPhone: string;
+  shortBiography: string;
+  dateOfBirth?: string;
+  yearOfDebut?: string;
+  website?: string;
+  profilePortrait?: string;
+  coverImage?: string;
+  pressPhoto?: string;
+  primaryProfession: string;
+  primaryProfessionOther?: string;
+  secondaryProfessions: string[];
+  artisticDisciplines: string[];
+  areasOfExpertise: string[];
+  professionalCategories: string[];
+  languages: string[];
+  yearsOfExperience?: string;
+  professionalAchievements?: string;
+  awards: PublicFigureAwardEntry[];
+  notableWorks: PublicFigureNotableWork[];
+}
+
 export interface CreatorProfile {
   id: string;
   userId: string;
@@ -410,6 +482,8 @@ export interface CreatorProfile {
   bandDetails?: BandProfileDetails;
   collectiveDetails?: CollectiveProfileDetails;
   schoolDetails?: ArtSchoolProfileDetails;
+  organizationDetails?: OrganizationProfileDetails;
+  publicFigureDetails?: PublicFigureProfileDetails;
   createdBandId?: string;
   tier: CreatorTier;
   verificationStatus: VerificationStatus;

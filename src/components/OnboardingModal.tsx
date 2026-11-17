@@ -1,6 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
-import { CreativeCategory, UserType, ProfileType } from '../types';
+import {
+  CreativeCategory,
+  UserType,
+  ProfileType,
+  PublicFigureAwardEntry,
+  PublicFigureNotableWork,
+  ArtistAward,
+} from '../types';
 import { INDIA_STATES_DATA, ALL_INDIAN_STATES } from '../data/indiaLocations';
 import { ProfilePhotoCropModal } from './ProfilePhotoCropModal';
 import {
@@ -41,6 +48,7 @@ import {
   Copy,
   Share2,
   Plus,
+  Trash2,
   ExternalLink,
   CheckCheck,
   AlertTriangle,
@@ -408,6 +416,298 @@ const ART_SCHOOL_DURATIONS = [
   'Flexible / Ongoing',
 ];
 
+const ORGANIZATION_STAGES = [
+  { number: 1, label: 'Identity', title: 'Institutional Identity' },
+  { number: 2, label: 'Discipline', title: 'Mission & Activities' },
+  { number: 3, label: 'Location', title: 'Location (India)' },
+  { number: 4, label: 'Verification', title: 'Mobile Verification' },
+  { number: 5, label: 'Studio Pass', title: 'Organization Pass & Launch' },
+];
+
+const ORGANIZATION_TYPES = [
+  'Registered Trust',
+  'NGO',
+  'Non-Governmental Foundation',
+  'Registered Society',
+  'Cultural Organization',
+  'Arts Council',
+  'Non-Profit Organization',
+  'Government Cultural Institution',
+  'Community Organization',
+  'Other',
+];
+
+const ORGANIZATION_DESIGNATIONS = [
+  'Founder',
+  'Chairperson',
+  'President',
+  'Secretary',
+  'Managing Trustee',
+  'Director',
+  'CEO',
+  'Program Coordinator',
+  'Authorized Representative',
+];
+
+const ORG_FOCUS_AREAS = [
+  'Arts & Culture',
+  'Performing Arts',
+  'Music & Dance',
+  'Theatre & Drama',
+  'Traditional & Folk Arts',
+  'Cultural Heritage Preservation',
+  'Visual Arts & Crafts',
+  'Artist Development',
+  'Arts Education',
+  'Community Development through Arts',
+  'Cultural Research & Documentation',
+  'Multidisciplinary Arts',
+];
+
+const ORG_ART_FORMS_SUPPORTED = [
+  'Classical Music (Carnatic / Hindustani)',
+  'Classical & Folk Dance',
+  'Theatre & Dramatic Arts',
+  'Folk & Tribal Performing Arts',
+  'Painting & Fine Arts',
+  'Sculpture & Pottery',
+  'Traditional Handloom & Crafts',
+  'Literature & Poetry',
+  'Documentary Film & Photography',
+  'Puppetry & Oral Storytelling',
+  'Digital & New Media Arts',
+  'Architecture & Heritage Restoration',
+];
+
+const ORG_ACTIVITIES = [
+  'Organizing cultural festivals',
+  'Artist promotion and development',
+  'Cultural heritage preservation',
+  'Art education and training',
+  'Artist grants and scholarships',
+  'Community cultural programs',
+  'Cultural research',
+  'Competitions and awards',
+  'Exhibitions and performances',
+  'Workshops and seminars',
+  'Artist welfare and support',
+  'International cultural exchange',
+];
+
+const ORG_BENEFICIARIES = [
+  'Emerging artists',
+  'Professional artists',
+  'Students',
+  'Children',
+  'Women artists',
+  'Rural communities',
+  'Traditional art practitioners',
+  'Cultural institutions',
+  'General public',
+  'Underprivileged communities',
+];
+
+const ORG_PROGRAM_TYPES = [
+  'Annual festivals',
+  'Cultural events',
+  'Artist development programs',
+  'Scholarships',
+  'Training initiatives',
+  'Community outreach',
+  'Research projects',
+  'Heritage preservation projects',
+  'Artist recognition and awards',
+];
+
+const ORG_OPERATING_MODELS = [
+  'Non-profit / Charitable Trust',
+  'Grant-making & Fellowships',
+  'Cultural Venue / Performing Center',
+  'Festival & Event Organizer',
+  'Community-led / Volunteer Collective',
+  'Educational / Training Wing',
+  'Research & Archival Institution',
+  'Public-Private Cultural Partnership',
+  'Online / Hybrid Cultural Network',
+];
+
+const ORG_BENEFICIARY_RANGES = [
+  '1–100 Beneficiaries',
+  '101–500 Beneficiaries',
+  '501–2,000 Beneficiaries',
+  '2,001–10,000 Beneficiaries',
+  '10,000+ Beneficiaries',
+];
+
+const ORG_FUNDING_MODELS = [
+  'Philanthropic Grants & Endowments',
+  'CSR Partnerships',
+  'Government / Cultural Ministry Grants',
+  'Public Donations & Crowdfunding',
+  'Corporate Sponsorships & Patrons',
+  'Ticketed Events & Programs',
+  'Membership / Patron Circles',
+  'Self-funded / Corpus',
+];
+
+const mapOrgFocusToCategory = (focus: string): CreativeCategory => {
+  switch (focus) {
+    case 'Music & Dance':
+    case 'Performing Arts':
+      return 'Music';
+    case 'Theatre & Drama':
+      return 'Theatre';
+    case 'Visual Arts & Crafts':
+      return 'Visual Art';
+    case 'Arts Education':
+    case 'Artist Development':
+    case 'Cultural Research & Documentation':
+      return 'Design';
+    default:
+      return 'Other';
+  }
+};
+
+const PUBLIC_FIGURE_STAGES = [
+  { number: 1, label: 'Identity', title: 'Personal Identity' },
+  { number: 2, label: 'Discipline', title: 'Professional Classification' },
+  { number: 3, label: 'Location', title: 'Location (India)' },
+  { number: 4, label: 'Verification', title: 'Mobile Verification' },
+  { number: 5, label: 'Studio Pass', title: 'Public Figure Pass & Launch' },
+];
+
+const PUBLIC_FIGURE_REP_DESIGNATIONS = [
+  'Self-managed',
+  'Personal Manager',
+  'Talent Manager',
+  'Artist Manager',
+  'Public Relations Manager',
+  'Agent',
+  'Authorized Representative',
+];
+
+const PUBLIC_FIGURE_HEADLINE_EXAMPLES = [
+  'Award-winning Indian Classical Dancer',
+  'Nationally Recognized Playback Singer',
+  'International Theatre Artist',
+  'Film Director & Producer',
+  'Carnatic Music Maestro',
+  'Cultural Ambassador',
+];
+
+const PUBLIC_FIGURE_PROFESSIONS = [
+  'Actor / Actress',
+  'Singer / Vocalist',
+  'Musician / Instrumentalist',
+  'Dancer / Choreographer',
+  'Director / Filmmaker',
+  'Theatre Artist',
+  'Writer / Author / Poet',
+  'Composer / Music Producer',
+  'Visual Artist / Painter',
+  'Photographer',
+  'Celebrity / Entertainer',
+  'Cultural Ambassador',
+  'Influencer / Digital Creator',
+  'Television / Media Personality',
+  'Other',
+];
+
+const PUBLIC_FIGURE_ARTISTIC_DISCIPLINES = [
+  'Film & Cinema',
+  'Classical Music',
+  'Contemporary & Playback Music',
+  'Classical Dance',
+  'Contemporary & Folk Dance',
+  'Theatre & Stage Drama',
+  'Fine Arts & Painting',
+  'Photography & Visual Storytelling',
+  'Literature & Poetry',
+  'Television & Broadcast Media',
+  'Digital & New Media',
+  'Cultural Heritage & Folk Arts',
+];
+
+const PUBLIC_FIGURE_CLASSIFICATION_GROUPS: { group: string; items: string[] }[] = [
+  {
+    group: 'Performance',
+    items: [
+      'Film',
+      'Television',
+      'Theatre',
+      'Live concerts',
+      'Classical performances',
+      'Dance performances',
+    ],
+  },
+  {
+    group: 'Creative & Production',
+    items: [
+      'Direction',
+      'Music composition',
+      'Screenwriting',
+      'Choreography',
+      'Music production',
+      'Art direction',
+    ],
+  },
+  {
+    group: 'Recognition & Influence',
+    items: [
+      'National recognition',
+      'International recognition',
+      'Cultural contribution',
+      'Industry awards',
+      'Social influence',
+      'Public speaking',
+    ],
+  },
+];
+
+const PUBLIC_FIGURE_EXPERTISE_AREAS = [
+  'Live Concert Headlining',
+  'Method Acting & Character Craft',
+  'Classical Vocal & Raga Mastery',
+  'Film Direction & Visual Storytelling',
+  'Stage Choreography & Ensemble Direction',
+  'Original Composition & Scoring',
+  'Screenwriting & Dramatic Adaptation',
+  'Media Interviews & Cultural Advocacy',
+  'Masterclasses & Keynotes',
+  'Brand Endorsements & Cultural Diplomacy',
+];
+
+const PUBLIC_FIGURE_EXPERIENCE_RANGES = [
+  '1–3 Years',
+  '3–5 Years',
+  '5–10 Years',
+  '10–20 Years',
+  '20+ Years',
+];
+
+const mapPublicFigureProfessionToCategory = (profession: string): CreativeCategory => {
+  switch (profession) {
+    case 'Singer / Vocalist':
+    case 'Musician / Instrumentalist':
+    case 'Composer / Music Producer':
+      return 'Music';
+    case 'Dancer / Choreographer':
+      return 'Dance';
+    case 'Actor / Actress':
+    case 'Theatre Artist':
+    case 'Director / Filmmaker':
+      return 'Theatre';
+    case 'Visual Artist / Painter':
+      return 'Visual Art';
+    case 'Photographer':
+      return 'Photography';
+    case 'Influencer / Digital Creator':
+      return 'Content Creator';
+    default:
+      return 'Other';
+  }
+};
+
 // Helper to count words for minimum requirement enforcement
 export const countWords = (text: string): number => {
   const trimmed = (text || '').trim();
@@ -463,12 +763,19 @@ export const OnboardingModal: React.FC = () => {
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const [imageToCrop, setImageToCrop] = useState('');
 
-  // Dedicated file input ref for Band Logo, Collective Portrait & Art School Logo
+  // Dedicated file input ref for Band Logo, Collective Portrait, Art School Logo & Organization Logo/Cover
   const bandLogoInputRef = useRef<HTMLInputElement>(null);
   const collectivePortraitInputRef = useRef<HTMLInputElement>(null);
   const collectivePortfolioInputRef = useRef<HTMLInputElement>(null);
   const schoolLogoInputRef = useRef<HTMLInputElement>(null);
-  const [targetCropType, setTargetCropType] = useState<'avatar' | 'bandLogo' | 'collectivePortrait' | 'schoolLogo'>('avatar');
+  const orgLogoInputRef = useRef<HTMLInputElement>(null);
+  const orgCoverImageInputRef = useRef<HTMLInputElement>(null);
+  const pubFigPortraitInputRef = useRef<HTMLInputElement>(null);
+  const pubFigCoverInputRef = useRef<HTMLInputElement>(null);
+  const pubFigPressPhotoInputRef = useRef<HTMLInputElement>(null);
+  const [targetCropType, setTargetCropType] = useState<
+    'avatar' | 'bandLogo' | 'collectivePortrait' | 'schoolLogo' | 'orgLogo' | 'pubFigPortrait'
+  >('avatar');
 
   // Field: User Type (Art Explorer, Art Student, Professional Artist)
   const [userType, setUserType] = useState<UserType>('Professional Artist');
@@ -602,13 +909,84 @@ export const OnboardingModal: React.FC = () => {
   const [schoolCertificationOffered, setSchoolCertificationOffered] = useState<boolean | null>(true);
   const [schoolCourseDuration, setSchoolCourseDuration] = useState('');
 
-  // Active stages list adapting to Band vs Collective vs Art School vs Individual
+  // Organization Dedicated Stage 1 & Stage 2 Onboarding State
+  const [orgLogo, setOrgLogo] = useState(EMPTY_PROFILE_THUMBNAIL);
+  const [isCustomOrgLogo, setIsCustomOrgLogo] = useState(false);
+  const [orgCoverImage, setOrgCoverImage] = useState('');
+  const [isCustomOrgCover, setIsCustomOrgCover] = useState(false);
+  const [orgName, setOrgName] = useState('');
+  const [orgShortName, setOrgShortName] = useState('');
+  const [orgType, setOrgType] = useState('Registered Trust');
+  const [orgTypeOther, setOrgTypeOther] = useState('');
+  const [orgOfficialEmail, setOrgOfficialEmail] = useState('');
+  const [orgContactPerson, setOrgContactPerson] = useState('');
+  const [orgDesignation, setOrgDesignation] = useState('Founder');
+  const [orgContactPhone, setOrgContactPhone] = useState('');
+  const [orgAbout, setOrgAbout] = useState('');
+  const [orgYearEstablished, setOrgYearEstablished] = useState('');
+  const [orgWebsite, setOrgWebsite] = useState('');
+
+  // Organization Stage 2: Mission & Activities State
+  const [orgPrimaryFocusArea, setOrgPrimaryFocusArea] = useState('Arts & Culture');
+  const [orgSecondaryFocusAreas, setOrgSecondaryFocusAreas] = useState<string[]>([]);
+  const [orgArtForms, setOrgArtForms] = useState<string[]>([]);
+  const [customOrgArtForm, setCustomOrgArtForm] = useState('');
+  const [orgActivities, setOrgActivities] = useState<string[]>([]);
+  const [customOrgActivity, setCustomOrgActivity] = useState('');
+  const [orgBeneficiaries, setOrgBeneficiaries] = useState<string[]>([]);
+  const [orgProgramTypes, setOrgProgramTypes] = useState<string[]>([]);
+  const [orgOperatingModels, setOrgOperatingModels] = useState<string[]>(['Non-profit / Charitable Trust']);
+  const [orgActiveProgramsCount, setOrgActiveProgramsCount] = useState('');
+  const [orgBeneficiariesCount, setOrgBeneficiariesCount] = useState('');
+  const [orgFundingModels, setOrgFundingModels] = useState<string[]>([]);
+
+  // Public Figure / Celebrity Dedicated Stage 1 & Stage 2 Onboarding State
+  const [pubFigPortrait, setPubFigPortrait] = useState(EMPTY_PROFILE_THUMBNAIL);
+  const [isCustomPubFigPortrait, setIsCustomPubFigPortrait] = useState(false);
+  const [pubFigCoverImage, setPubFigCoverImage] = useState('');
+  const [isCustomPubFigCover, setIsCustomPubFigCover] = useState(false);
+  const [pubFigPressPhoto, setPubFigPressPhoto] = useState('');
+  const [isCustomPubFigPressPhoto, setIsCustomPubFigPressPhoto] = useState(false);
+  const [pubFigLegalName, setPubFigLegalName] = useState('');
+  const [pubFigStageName, setPubFigStageName] = useState('');
+  const [pubFigHeadline, setPubFigHeadline] = useState('');
+  const [pubFigTitle, setPubFigTitle] = useState('');
+  const [pubFigEmail, setPubFigEmail] = useState('');
+  const [pubFigContactPerson, setPubFigContactPerson] = useState('');
+  const [pubFigRepDesignation, setPubFigRepDesignation] = useState('Self-managed');
+  const [pubFigContactPhone, setPubFigContactPhone] = useState('');
+  const [pubFigBio, setPubFigBio] = useState('');
+  const [pubFigDob, setPubFigDob] = useState('');
+  const [pubFigDebutYear, setPubFigDebutYear] = useState('');
+  const [pubFigWebsite, setPubFigWebsite] = useState('');
+
+  // Public Figure Stage 2: Professional Classification State
+  const [pubFigPrimaryProfession, setPubFigPrimaryProfession] = useState('Actor / Actress');
+  const [pubFigPrimaryProfessionOther, setPubFigPrimaryProfessionOther] = useState('');
+  const [pubFigSecondaryProfessions, setPubFigSecondaryProfessions] = useState<string[]>([]);
+  const [pubFigArtisticDisciplines, setPubFigArtisticDisciplines] = useState<string[]>([]);
+  const [customPubFigDiscipline, setCustomPubFigDiscipline] = useState('');
+  const [pubFigAreasOfExpertise, setPubFigAreasOfExpertise] = useState<string[]>([]);
+  const [customPubFigExpertise, setCustomPubFigExpertise] = useState('');
+  const [pubFigCategories, setPubFigCategories] = useState<string[]>([]);
+  const [pubFigLanguages, setPubFigLanguages] = useState<string[]>(['English', 'Hindi']);
+  const [customPubFigLanguage, setCustomPubFigLanguage] = useState('');
+  const [pubFigYearsExperience, setPubFigYearsExperience] = useState('');
+  const [pubFigAchievements, setPubFigAchievements] = useState('');
+  const [pubFigAwards, setPubFigAwards] = useState<PublicFigureAwardEntry[]>([]);
+  const [pubFigNotableWorks, setPubFigNotableWorks] = useState<PublicFigureNotableWork[]>([]);
+
+  // Active stages list adapting to Band vs Collective vs Art School vs Organization vs Public Figure vs Individual
   const STAGES = inBandFlow
     ? BAND_STAGES
     : profileType === 'Collective / Troupe'
     ? COLLECTIVE_STAGES
     : profileType === 'Art School'
     ? ART_SCHOOL_STAGES
+    : profileType === 'Organization'
+    ? ORGANIZATION_STAGES
+    : profileType === 'Public Figure'
+    ? PUBLIC_FIGURE_STAGES
     : INDIVIDUAL_STAGES;
 
   // Discipline change warning modal state during band onboarding
@@ -817,6 +1195,168 @@ export const OnboardingModal: React.FC = () => {
     setCropModalOpen(true);
   };
 
+  const handleOrgLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      return;
+    }
+
+    if (file.size > 12 * 1024 * 1024) {
+      showToast('Image file size should be less than 12MB');
+      return;
+    }
+
+    compressImageFile(file, 800, 800, 0.85)
+      .then((result) => {
+        if (result) {
+          setTargetCropType('orgLogo');
+          setImageToCrop(result);
+          setCropModalOpen(true);
+        }
+      })
+      .catch(() => {
+        showToast('Could not process this organization logo. Please try another.');
+      });
+    e.target.value = '';
+  };
+
+  const handleOpenCropForOrg = () => {
+    if (!isCustomOrgLogo || orgLogo === EMPTY_PROFILE_THUMBNAIL) {
+      showToast('Please browse and upload an Organization Logo first');
+      orgLogoInputRef.current?.click();
+      return;
+    }
+    setTargetCropType('orgLogo');
+    setImageToCrop(orgLogo);
+    setCropModalOpen(true);
+  };
+
+  const handleOrgCoverUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      return;
+    }
+
+    if (file.size > 12 * 1024 * 1024) {
+      showToast('Cover image file size should be less than 12MB');
+      return;
+    }
+
+    compressImageFile(file, 1600, 900, 0.85)
+      .then((result) => {
+        if (result) {
+          setOrgCoverImage(result);
+          setIsCustomOrgCover(true);
+          showToast('Public organization cover image uploaded!');
+        }
+      })
+      .catch(() => {
+        showToast('Could not process this cover image. Please try another.');
+      });
+    e.target.value = '';
+  };
+
+  const handlePubFigPortraitUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      return;
+    }
+
+    if (file.size > 12 * 1024 * 1024) {
+      showToast('Image file size should be less than 12MB');
+      return;
+    }
+
+    compressImageFile(file, 800, 800, 0.85)
+      .then((result) => {
+        if (result) {
+          setTargetCropType('pubFigPortrait');
+          setImageToCrop(result);
+          setCropModalOpen(true);
+        }
+      })
+      .catch(() => {
+        showToast('Could not process this portrait image. Please try another.');
+      });
+    e.target.value = '';
+  };
+
+  const handleOpenCropForPubFig = () => {
+    if (!isCustomPubFigPortrait || pubFigPortrait === EMPTY_PROFILE_THUMBNAIL) {
+      showToast('Please browse and upload a Profile Portrait first');
+      pubFigPortraitInputRef.current?.click();
+      return;
+    }
+    setTargetCropType('pubFigPortrait');
+    setImageToCrop(pubFigPortrait);
+    setCropModalOpen(true);
+  };
+
+  const handlePubFigCoverUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      return;
+    }
+
+    if (file.size > 12 * 1024 * 1024) {
+      showToast('Cover image file size should be less than 12MB');
+      return;
+    }
+
+    compressImageFile(file, 1600, 900, 0.85)
+      .then((result) => {
+        if (result) {
+          setPubFigCoverImage(result);
+          setIsCustomPubFigCover(true);
+          showToast('Cover / banner image uploaded!');
+        }
+      })
+      .catch(() => {
+        showToast('Could not process this cover image. Please try another.');
+      });
+    e.target.value = '';
+  };
+
+  const handlePubFigPressPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      return;
+    }
+
+    if (file.size > 12 * 1024 * 1024) {
+      showToast('Press photograph file size should be less than 12MB');
+      return;
+    }
+
+    compressImageFile(file, 1200, 1200, 0.88)
+      .then((result) => {
+        if (result) {
+          setPubFigPressPhoto(result);
+          setIsCustomPubFigPressPhoto(true);
+          showToast('Professional press photograph uploaded!');
+        }
+      })
+      .catch(() => {
+        showToast('Could not process this press photograph. Please try another.');
+      });
+    e.target.value = '';
+  };
+
   const handleOpenCropForBand = () => {
     if (!isCustomBandLogo || bandLogo === EMPTY_PROFILE_THUMBNAIL) {
       showToast('Please browse and select a band logo first');
@@ -841,6 +1381,14 @@ export const OnboardingModal: React.FC = () => {
       setSchoolLogo(croppedDataUrl);
       setIsCustomSchoolLogo(true);
       showToast('Institution logo cropped to 1:1 square ratio!');
+    } else if (targetCropType === 'orgLogo') {
+      setOrgLogo(croppedDataUrl);
+      setIsCustomOrgLogo(true);
+      showToast('Organization logo cropped to 1:1 square ratio!');
+    } else if (targetCropType === 'pubFigPortrait') {
+      setPubFigPortrait(croppedDataUrl);
+      setIsCustomPubFigPortrait(true);
+      showToast('Profile portrait cropped to 1:1 square ratio!');
     } else {
       setAvatar(croppedDataUrl);
       setIsCustomPhoto(true);
@@ -955,6 +1503,67 @@ export const OnboardingModal: React.FC = () => {
       setSchoolTotalStudents('');
       setSchoolCertificationOffered(true);
       setSchoolCourseDuration('');
+      // Reset Organization fields
+      setOrgLogo(EMPTY_PROFILE_THUMBNAIL);
+      setIsCustomOrgLogo(false);
+      setOrgCoverImage('');
+      setIsCustomOrgCover(false);
+      setOrgName('');
+      setOrgShortName('');
+      setOrgType('Registered Trust');
+      setOrgTypeOther('');
+      setOrgOfficialEmail('');
+      setOrgContactPerson('');
+      setOrgDesignation('Founder');
+      setOrgContactPhone('');
+      setOrgAbout('');
+      setOrgYearEstablished('');
+      setOrgWebsite('');
+      setOrgPrimaryFocusArea('Arts & Culture');
+      setOrgSecondaryFocusAreas([]);
+      setOrgArtForms([]);
+      setCustomOrgArtForm('');
+      setOrgActivities([]);
+      setCustomOrgActivity('');
+      setOrgBeneficiaries([]);
+      setOrgProgramTypes([]);
+      setOrgOperatingModels(['Non-profit / Charitable Trust']);
+      setOrgActiveProgramsCount('');
+      setOrgBeneficiariesCount('');
+      setOrgFundingModels([]);
+      // Reset Public Figure fields
+      setPubFigPortrait(EMPTY_PROFILE_THUMBNAIL);
+      setIsCustomPubFigPortrait(false);
+      setPubFigCoverImage('');
+      setIsCustomPubFigCover(false);
+      setPubFigPressPhoto('');
+      setIsCustomPubFigPressPhoto(false);
+      setPubFigLegalName('');
+      setPubFigStageName('');
+      setPubFigHeadline('');
+      setPubFigTitle('');
+      setPubFigEmail('');
+      setPubFigContactPerson('');
+      setPubFigRepDesignation('Self-managed');
+      setPubFigContactPhone('');
+      setPubFigBio('');
+      setPubFigDob('');
+      setPubFigDebutYear('');
+      setPubFigWebsite('');
+      setPubFigPrimaryProfession('Actor / Actress');
+      setPubFigPrimaryProfessionOther('');
+      setPubFigSecondaryProfessions([]);
+      setPubFigArtisticDisciplines([]);
+      setCustomPubFigDiscipline('');
+      setPubFigAreasOfExpertise([]);
+      setCustomPubFigExpertise('');
+      setPubFigCategories([]);
+      setPubFigLanguages(['English', 'Hindi']);
+      setCustomPubFigLanguage('');
+      setPubFigYearsExperience('');
+      setPubFigAchievements('');
+      setPubFigAwards([]);
+      setPubFigNotableWorks([]);
     }
   }, [activeModal]);
 
@@ -1052,7 +1661,12 @@ export const OnboardingModal: React.FC = () => {
     }
 
     const isBand = profileType === 'Music Band / Ensemble' || inBandFlow;
-    const displayName = isBand && bandName.trim() ? bandName.trim() : (name || 'Creator');
+    const displayName =
+      isBand && bandName.trim()
+        ? bandName.trim()
+        : profileType === 'Public Figure' && pubFigStageName.trim()
+        ? pubFigStageName.trim()
+        : (name || 'Creator');
     setActiveModal(null);
     setCurrentView('profile');
     if (isBand) {
@@ -1167,6 +1781,8 @@ export const OnboardingModal: React.FC = () => {
     const isBand = profileType === 'Music Band / Ensemble' || inBandFlow;
     const isCollective = profileType === 'Collective / Troupe' && !isBand;
     const isSchool = profileType === 'Art School' && !isBand;
+    const isOrg = profileType === 'Organization' && !isBand;
+    const isPublicFig = profileType === 'Public Figure' && !isBand;
 
     const effectiveName = isBand && bandName.trim()
       ? bandName.trim()
@@ -1174,6 +1790,10 @@ export const OnboardingModal: React.FC = () => {
       ? collectiveName.trim()
       : isSchool && schoolName.trim()
       ? schoolName.trim()
+      : isOrg && orgName.trim()
+      ? orgName.trim()
+      : isPublicFig && pubFigStageName.trim()
+      ? pubFigStageName.trim()
       : (name.trim() || 'Independent Artist');
 
     const effectiveCollectiveDiscipline =
@@ -1193,13 +1813,28 @@ export const OnboardingModal: React.FC = () => {
       new Set<CreativeCategory>([schoolPrimaryDiscipline, ...schoolSecondaryDisciplines])
     );
 
-    const isMultipleDisciplines = userType === 'Art Explorer' && !isBand && !isCollective && !isSchool;
+    const effectiveOrgType =
+      orgType === 'Other' && orgTypeOther.trim() ? orgTypeOther.trim() : orgType;
+    const mappedOrgCategory = mapOrgFocusToCategory(orgPrimaryFocusArea);
+
+    const effectivePubFigProfession =
+      pubFigPrimaryProfession === 'Other' && pubFigPrimaryProfessionOther.trim()
+        ? pubFigPrimaryProfessionOther.trim()
+        : pubFigPrimaryProfession;
+    const mappedPubFigCategory = mapPublicFigureProfessionToCategory(pubFigPrimaryProfession);
+
+    const isMultipleDisciplines =
+      userType === 'Art Explorer' && !isBand && !isCollective && !isSchool && !isOrg && !isPublicFig;
     const finalCategories: CreativeCategory[] = isBand
       ? ['Music']
       : isCollective
       ? [mappedCollectiveCategory]
       : isSchool
       ? schoolCategories
+      : isOrg
+      ? [mappedOrgCategory]
+      : isPublicFig
+      ? [mappedPubFigCategory]
       : isMultipleDisciplines
       ? selectedDisciplines
       : [selectedDiscipline];
@@ -1210,6 +1845,10 @@ export const OnboardingModal: React.FC = () => {
       ? `${effectiveCollectiveDiscipline}${collectiveArtForms.length > 0 ? ` · ${collectiveArtForms.slice(0, 3).join(', ')}` : ''}`
       : isSchool
       ? `${effectiveSchoolType} · ${effectiveSchoolPrimaryLabel}${schoolSecondaryDisciplines.length > 0 ? ` (+${schoolSecondaryDisciplines.length} disciplines)` : ''}`
+      : isOrg
+      ? `${effectiveOrgType} · ${orgPrimaryFocusArea}${orgSecondaryFocusAreas.length > 0 ? ` (+${orgSecondaryFocusAreas.length} focus areas)` : ''}`
+      : isPublicFig
+      ? `${effectivePubFigProfession}${pubFigHeadline.trim() ? ` · ${pubFigHeadline.trim()}` : ''}`
       : selectedDiscipline === 'Other' && otherDiscipline.trim()
       ? otherDiscipline.trim()
       : isMultipleDisciplines
@@ -1222,6 +1861,10 @@ export const OnboardingModal: React.FC = () => {
       ? collectiveAbout.trim()
       : isSchool
       ? schoolAbout.trim()
+      : isOrg
+      ? orgAbout.trim()
+      : isPublicFig
+      ? pubFigBio.trim()
       : (bio.trim() || `${userType} in ${effectiveDisciplineName} · Based in ${cityVillage}, ${district}, ${state}, India`);
 
     const finalEmail = isBand
@@ -1230,6 +1873,10 @@ export const OnboardingModal: React.FC = () => {
       ? (collectivePublicEmail.trim() || email.trim() || `collective-${Date.now()}@artistocean.com`)
       : isSchool
       ? (schoolOfficialEmail.trim() || email.trim() || `school-${Date.now()}@artistocean.com`)
+      : isOrg
+      ? (orgOfficialEmail.trim() || email.trim() || `org-${Date.now()}@artistocean.com`)
+      : isPublicFig
+      ? (pubFigEmail.trim() || email.trim() || `publicfigure-${Date.now()}@artistocean.com`)
       : (email.trim() || `artist-${Date.now()}@artistocean.com`);
 
     const resolvedBandLogo =
@@ -1241,6 +1888,10 @@ export const OnboardingModal: React.FC = () => {
         ? collectivePortrait
         : isSchool && isCustomSchoolLogo && schoolLogo !== EMPTY_PROFILE_THUMBNAIL
         ? schoolLogo
+        : isOrg && isCustomOrgLogo && orgLogo !== EMPTY_PROFILE_THUMBNAIL
+        ? orgLogo
+        : isPublicFig && isCustomPubFigPortrait && pubFigPortrait !== EMPTY_PROFILE_THUMBNAIL
+        ? pubFigPortrait
         : avatar;
 
     const mappedCollectiveExpYears =
@@ -1263,11 +1914,56 @@ export const OnboardingModal: React.FC = () => {
         ? Math.max(1, new Date().getFullYear() - Number(schoolYearEstablished))
         : 5;
 
+    const orgExpYears =
+      orgYearEstablished && /^\d{4}$/.test(orgYearEstablished)
+        ? Math.max(1, new Date().getFullYear() - Number(orgYearEstablished))
+        : 5;
+
+    const pubFigExpYears =
+      pubFigDebutYear && /^\d{4}$/.test(pubFigDebutYear)
+        ? Math.max(1, new Date().getFullYear() - Number(pubFigDebutYear))
+        : pubFigYearsExperience === '20+ Years'
+        ? 22
+        : pubFigYearsExperience === '10–20 Years'
+        ? 15
+        : pubFigYearsExperience === '5–10 Years'
+        ? 7
+        : pubFigYearsExperience === '3–5 Years'
+        ? 4
+        : /^\d+$/.test(pubFigYearsExperience.trim())
+        ? Math.max(1, parseInt(pubFigYearsExperience.trim(), 10))
+        : 5;
+
+    const cleanedPubFigAwards = pubFigAwards.filter((item) => item.awardName.trim().length > 0);
+    const cleanedPubFigWorks = pubFigNotableWorks.filter((item) => item.title.trim().length > 0);
+
+    const mappedArtistAwards: ArtistAward[] | undefined =
+      isPublicFig && cleanedPubFigAwards.length > 0
+        ? cleanedPubFigAwards.map((entry) => ({
+            id: entry.id,
+            awardName: entry.awardName.trim(),
+            awardedYear: entry.year.trim() || '2025',
+            awardPhotos: [],
+            awardGrantedYear: entry.year.trim() || '2025',
+            awardDescription: [
+              entry.awardingOrganization.trim() && `Presented by ${entry.awardingOrganization.trim()}`,
+              entry.category.trim() && `Category: ${entry.category.trim()}`,
+              entry.supportingLink?.trim() && `Reference: ${entry.supportingLink.trim()}`,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          }))
+        : undefined;
+
     const collectiveSocials =
       isCollective && collectiveWebsite.trim()
         ? [{ platform: 'website', url: collectiveWebsite.trim() }]
         : isSchool && schoolWebsite.trim()
         ? [{ platform: 'website', url: schoolWebsite.trim() }]
+        : isOrg && orgWebsite.trim()
+        ? [{ platform: 'website', url: orgWebsite.trim() }]
+        : isPublicFig && pubFigWebsite.trim()
+        ? [{ platform: 'website', url: pubFigWebsite.trim() }]
         : isBand && bandWebsite.trim()
         ? [{ platform: 'website', url: bandWebsite.trim() }]
         : undefined;
@@ -1278,11 +1974,13 @@ export const OnboardingModal: React.FC = () => {
         ? `${effectiveName} (${collectiveAltName.trim()})`
         : isSchool && schoolShortName.trim()
         ? `${effectiveName} (${schoolShortName.trim()})`
+        : isOrg && orgShortName.trim()
+        ? `${effectiveName} (${orgShortName.trim()})`
         : effectiveName,
       email: finalEmail,
-      userType: isBand || isCollective || isSchool ? 'Professional Artist' : userType,
+      userType: isBand || isCollective || isSchool || isOrg || isPublicFig ? 'Professional Artist' : userType,
       profileType,
-      gender: isCollective || isSchool ? undefined : (gender || 'Prefer not to say'),
+      gender: isCollective || isSchool || isOrg || isPublicFig ? undefined : (gender || 'Prefer not to say'),
       categories: finalCategories,
       primaryCategory: isBand
         ? 'Music'
@@ -1290,6 +1988,10 @@ export const OnboardingModal: React.FC = () => {
         ? mappedCollectiveCategory
         : isSchool
         ? schoolPrimaryDiscipline
+        : isOrg
+        ? mappedOrgCategory
+        : isPublicFig
+        ? mappedPubFigCategory
         : (finalCategories[0] || 'Visual Art'),
       mobileNumber: `${countryCode} ${mobileNumber.trim()}`,
       country: 'India',
@@ -1297,20 +1999,39 @@ export const OnboardingModal: React.FC = () => {
       district: district.trim() || 'Bengaluru Urban',
       cityVillage: cityVillage.trim() || 'Bengaluru',
       avatar: resolvedBandLogo,
+      coverPhoto:
+        isOrg && isCustomOrgCover && orgCoverImage
+          ? orgCoverImage
+          : isPublicFig && isCustomPubFigCover && pubFigCoverImage
+          ? pubFigCoverImage
+          : isPublicFig && isCustomPubFigPressPhoto && pubFigPressPhoto
+          ? pubFigPressPhoto
+          : undefined,
       bio: finalBio,
-      experienceYears: isCollective ? mappedCollectiveExpYears : isSchool ? schoolExpYears : 3,
+      experienceYears: isCollective
+        ? mappedCollectiveExpYears
+        : isSchool
+        ? schoolExpYears
+        : isOrg
+        ? orgExpYears
+        : isPublicFig
+        ? pubFigExpYears
+        : 3,
       artStyle: isBand
         ? `${bandType} · ${bandPrimaryGenre}${bandSubgenre ? ` (${bandSubgenre})` : ''}`
         : effectiveDisciplineName,
-      creatorType: isBand || isCollective || isSchool ? 'group' : 'independent',
+      creatorType: isBand || isCollective || isSchool || isOrg ? 'group' : 'independent',
       groupName: isBand
         ? bandName.trim()
         : isCollective
         ? collectiveName.trim()
         : isSchool
         ? schoolName.trim()
+        : isOrg
+        ? orgName.trim()
         : undefined,
       socials: collectiveSocials,
+      awards: mappedArtistAwards,
       schoolDetails: isSchool
         ? {
             institutionName: schoolName.trim(),
@@ -1338,6 +2059,64 @@ export const OnboardingModal: React.FC = () => {
             totalStudents: schoolTotalStudents.trim() || undefined,
             certificationOffered: Boolean(schoolCertificationOffered),
             courseDuration: schoolCourseDuration || undefined,
+          }
+        : undefined,
+      organizationDetails: isOrg
+        ? {
+            organizationName: orgName.trim(),
+            shortName: orgShortName.trim() || undefined,
+            organizationType: effectiveOrgType,
+            organizationTypeOther: orgType === 'Other' ? orgTypeOther.trim() : undefined,
+            officialEmail: finalEmail,
+            contactPersonName: orgContactPerson.trim(),
+            designation: orgDesignation,
+            contactPhone: orgContactPhone.trim(),
+            aboutOrganization: orgAbout.trim(),
+            yearEstablished: orgYearEstablished || undefined,
+            website: orgWebsite.trim() || undefined,
+            organizationLogo: resolvedBandLogo,
+            coverImage: isCustomOrgCover && orgCoverImage ? orgCoverImage : undefined,
+            primaryFocusArea: orgPrimaryFocusArea,
+            secondaryFocusAreas: orgSecondaryFocusAreas,
+            artFormsSupported: orgArtForms,
+            organizationActivities: orgActivities,
+            targetBeneficiaries: orgBeneficiaries,
+            programTypes: orgProgramTypes,
+            operatingModel: orgOperatingModels,
+            numberOfActivePrograms: orgActiveProgramsCount.trim() ? Math.max(0, parseInt(orgActiveProgramsCount, 10) || 0) : undefined,
+            numberOfBeneficiaries: orgBeneficiariesCount.trim() || undefined,
+            fundingModel: orgFundingModels.length > 0 ? orgFundingModels : undefined,
+          }
+        : undefined,
+      publicFigureDetails: isPublicFig
+        ? {
+            fullLegalName: pubFigLegalName.trim(),
+            professionalName: pubFigStageName.trim(),
+            profileHeadline: pubFigHeadline.trim() || undefined,
+            professionalTitle: pubFigTitle.trim() || undefined,
+            email: finalEmail,
+            contactPersonName: pubFigContactPerson.trim(),
+            representativeDesignation: pubFigRepDesignation,
+            contactPhone: pubFigContactPhone.trim(),
+            shortBiography: pubFigBio.trim(),
+            dateOfBirth: pubFigDob || undefined,
+            yearOfDebut: pubFigDebutYear || undefined,
+            website: pubFigWebsite.trim() || undefined,
+            profilePortrait: resolvedBandLogo,
+            coverImage: isCustomPubFigCover && pubFigCoverImage ? pubFigCoverImage : undefined,
+            pressPhoto: isCustomPubFigPressPhoto && pubFigPressPhoto ? pubFigPressPhoto : undefined,
+            primaryProfession: effectivePubFigProfession,
+            primaryProfessionOther:
+              pubFigPrimaryProfession === 'Other' ? pubFigPrimaryProfessionOther.trim() : undefined,
+            secondaryProfessions: pubFigSecondaryProfessions,
+            artisticDisciplines: pubFigArtisticDisciplines,
+            areasOfExpertise: pubFigAreasOfExpertise,
+            professionalCategories: pubFigCategories,
+            languages: pubFigLanguages,
+            yearsOfExperience: pubFigYearsExperience.trim() || undefined,
+            professionalAchievements: pubFigAchievements.trim() || undefined,
+            awards: cleanedPubFigAwards,
+            notableWorks: cleanedPubFigWorks,
           }
         : undefined,
       collectiveDetails: isCollective
@@ -1395,6 +2174,10 @@ export const OnboardingModal: React.FC = () => {
         ? `Collective Pass issued for ${effectiveName}! Welcome to Artistocean.`
         : isSchool
         ? `Institution Pass issued for ${effectiveName}! Your Art School profile is ready.`
+        : isOrg
+        ? `Organization Pass issued for ${effectiveName}! Your public organization profile is ready.`
+        : isPublicFig
+        ? `Public Figure Pass issued for ${effectiveName}! Your official profile is ready.`
         : `Welcome to ArtistOcean, ${effectiveName}! Your profile is ready.`
     );
   };
@@ -1408,6 +2191,10 @@ export const OnboardingModal: React.FC = () => {
       ? Users
       : profileType === 'Art School'
       ? GraduationCap
+      : profileType === 'Organization'
+      ? Building2
+      : profileType === 'Public Figure'
+      ? Star
       : (disciplineMeta?.icon || Palette);
   const cleanMobileSuffix = mobileNumber.replace(/\D/g, '').slice(-4) || '2026';
   const stateCode = (state.slice(0, 2) || 'IN').toUpperCase();
@@ -1419,6 +2206,10 @@ export const OnboardingModal: React.FC = () => {
       ? `${collectivePrimaryDiscipline === 'Other' && collectivePrimaryDisciplineOther.trim() ? collectivePrimaryDisciplineOther.trim() : collectivePrimaryDiscipline}${collectiveArtForms.length > 0 ? ` (${collectiveArtForms.slice(0, 2).join(', ')})` : ''}`
       : profileType === 'Art School'
       ? `${schoolPrimaryDiscipline === 'Other' && schoolPrimaryDisciplineOther.trim() ? schoolPrimaryDisciplineOther.trim() : schoolPrimaryDiscipline}${schoolSecondaryDisciplines.length > 0 ? `, ${schoolSecondaryDisciplines.join(', ')}` : ''}`
+      : profileType === 'Organization'
+      ? `${orgPrimaryFocusArea}${orgSecondaryFocusAreas.length > 0 ? `, ${orgSecondaryFocusAreas.slice(0, 2).join(', ')}` : ''}`
+      : profileType === 'Public Figure'
+      ? `${pubFigPrimaryProfession === 'Other' && pubFigPrimaryProfessionOther.trim() ? pubFigPrimaryProfessionOther.trim() : pubFigPrimaryProfession}${pubFigArtisticDisciplines.length > 0 ? ` (${pubFigArtisticDisciplines.slice(0, 2).join(', ')})` : ''}`
       : userType === 'Art Explorer'
       ? selectedDisciplines.join(', ')
       : selectedDiscipline === 'Other' && otherDiscipline.trim()
@@ -1457,6 +2248,26 @@ export const OnboardingModal: React.FC = () => {
       : step === 4
       ? 'Stage 04 · Mobile Verification'
       : 'Stage 05 · School Pass & Launch'
+    : profileType === 'Organization'
+    ? step === 1
+      ? 'Stage 01 · Institutional Identity'
+      : step === 2
+      ? 'Stage 02 · Mission & Activities'
+      : step === 3
+      ? 'Stage 03 · Regional Location'
+      : step === 4
+      ? 'Stage 04 · Mobile Verification'
+      : 'Stage 05 · Organization Pass & Launch'
+    : profileType === 'Public Figure'
+    ? step === 1
+      ? 'Stage 01 · Personal Identity'
+      : step === 2
+      ? 'Stage 02 · Professional Classification'
+      : step === 3
+      ? 'Stage 03 · Regional Location'
+      : step === 4
+      ? 'Stage 04 · Mobile Verification'
+      : 'Stage 05 · Public Figure Pass & Launch'
     : step === 1
     ? 'Stage 01 · Creative Identity'
     : step === 2
@@ -1514,6 +2325,10 @@ export const OnboardingModal: React.FC = () => {
                 ? 'Collective Registration'
                 : profileType === 'Art School'
                 ? 'Art School Registration'
+                : profileType === 'Organization'
+                ? 'Organization Registration'
+                : profileType === 'Public Figure'
+                ? 'Public Figure Registration'
                 : 'Creator Registration'}
             </span>
           </div>
@@ -1798,6 +2613,76 @@ export const OnboardingModal: React.FC = () => {
                     </>
                   )}
                 </>
+              ) : profileType === 'Organization' ? (
+                <>
+                  {step === 1 && (
+                    <>
+                      Institutional Identity.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Organization Profile.
+                      </span>
+                    </>
+                  )}
+                  {step === 2 && (
+                    <>
+                      Mission &amp; Activities.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Cultural Impact &amp; Programs.
+                      </span>
+                    </>
+                  )}
+                  {step === 3 && (
+                    <>
+                      Specify Territory.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Connect across India.
+                      </span>
+                    </>
+                  )}
+                  {step === 4 && (
+                    <>
+                      Mobile Authentication.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Activate organization pass.
+                      </span>
+                    </>
+                  )}
+                </>
+              ) : profileType === 'Public Figure' ? (
+                <>
+                  {step === 1 && (
+                    <>
+                      Personal Identity.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Public Figure Profile.
+                      </span>
+                    </>
+                  )}
+                  {step === 2 && (
+                    <>
+                      Professional Classification.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Craft &amp; Recognition.
+                      </span>
+                    </>
+                  )}
+                  {step === 3 && (
+                    <>
+                      Specify Base Location.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Connect across India.
+                      </span>
+                    </>
+                  )}
+                  {step === 4 && (
+                    <>
+                      Mobile Authentication.{' '}
+                      <span className="bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        Activate public figure pass.
+                      </span>
+                    </>
+                  )}
+                </>
               ) : (
                 <>
                   {step === 1 && (
@@ -1857,6 +2742,20 @@ export const OnboardingModal: React.FC = () => {
                   {step === 2 && 'Objective: Understand what the institution teaches, its programs and its educational capabilities.'}
                   {step === 3 && 'Your territory connects your institution automatically with local, state, and national creative circles.'}
                   {step === 4 && 'Authenticate your 10-digit mobile number with SMS OTP to activate your Art School pass.'}
+                </>
+              ) : profileType === 'Organization' ? (
+                <>
+                  {step === 1 && 'Objective: Establish the organization\'s identity, legal or operating structure, and authorized representative.'}
+                  {step === 2 && 'Objective: Identify the organization\'s mission, artistic focus, activities and contribution to the arts and cultural ecosystem.'}
+                  {step === 3 && 'Your territory connects your organization automatically with regional cultural circles across India.'}
+                  {step === 4 && 'Authenticate your 10-digit mobile number with SMS OTP to activate your Organization pass.'}
+                </>
+              ) : profileType === 'Public Figure' ? (
+                <>
+                  {step === 1 && 'Objective: Establish the public figure\'s professional identity and official representation.'}
+                  {step === 2 && 'Objective: Identify the public figure\'s professional domain, artistic disciplines and areas of expertise.'}
+                  {step === 3 && 'Your territory connects your official profile with regional and national audiences across India.'}
+                  {step === 4 && 'Authenticate your 10-digit mobile number with SMS OTP to activate your Public Figure pass.'}
                 </>
               ) : (
                 <>
@@ -2646,10 +3545,849 @@ export const OnboardingModal: React.FC = () => {
               </div>
             )}
 
-            {/* If Individual/Other non-Band, non-Collective & non-Art-School Profile Type, show Profile Portrait and Name & Email */}
+            {/* If Organization Profile Type, show Dedicated Stage 1 Institutional Identity */}
+            {profileType === 'Organization' && (
+              <div className="space-y-6 animate-in fade-in duration-200">
+                {/* Section 1 Banner + Preselected Profile Type */}
+                <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                      Section 1 · Institutional Identity
+                    </div>
+                    <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                      Establish the organization&apos;s legal structure &amp; authorized representative
+                    </h2>
+                  </div>
+                  <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-cyan-300 shadow-2xs shrink-0">
+                    <span className="text-sm">🏢</span>
+                    <div className="text-left">
+                      <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                        Profile Type
+                      </div>
+                      <div className="text-xs font-extrabold text-cyan-950 leading-tight mt-0.5">
+                        Organization · Preselected
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Organization Logo (Profile Portrait · Required + 1:1 Crop) */}
+                <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                      Organization Logo / Profile Portrait (1:1 Square Ratio) <span className="text-rose-500">*</span>
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                      Required
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center gap-5">
+                    <div className="relative group shrink-0">
+                      {isCustomOrgLogo ? (
+                        <>
+                          <img
+                            src={orgLogo}
+                            alt="Organization logo preview"
+                            className="h-24 w-24 rounded-2xl object-cover border-2 border-cyan-400 shadow-sm transition-all group-hover:scale-105 aspect-square bg-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleOpenCropForOrg}
+                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                            title="Crop / Adjust 1:1"
+                          >
+                            <Crop className="h-4 w-4 text-cyan-400" />
+                            <span>Crop 1:1</span>
+                          </button>
+                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-[9px] font-bold px-1.5 py-0.2 rounded-full shadow-xs">
+                            1:1
+                          </span>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => orgLogoInputRef.current?.click()}
+                          className="h-24 w-24 rounded-2xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-1.5 transition-all hover:border-cyan-500 hover:text-cyan-700 hover:bg-cyan-50/40 text-slate-400 cursor-pointer shadow-xs"
+                          title="Click to upload organization logo"
+                        >
+                          <Building2 className="h-7 w-7 opacity-60" />
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-center px-1">
+                            Org Logo
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex-1 text-center sm:text-left space-y-2">
+                      <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
+                        <input
+                          type="file"
+                          ref={orgLogoInputRef}
+                          accept="image/*"
+                          onChange={handleOrgLogoUpload}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => orgLogoInputRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-4 py-2 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>Upload Organization Logo</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleOpenCropForOrg}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all active:scale-95 cursor-pointer shadow-xs"
+                          title="Open 1:1 Crop Tool"
+                        >
+                          <Crop className="h-3.5 w-3.5 text-cyan-600" />
+                          <span>Crop (1:1 Ratio)</span>
+                        </button>
+
+                        {isCustomOrgLogo && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                            <Check className="h-3 w-3 stroke-[3] text-emerald-600" />
+                            Organization Logo Ready
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        Your official organization logo serves as your profile portrait across ArtistOcean.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Separate Cover Image for Public Organization Profile (Optional UX Recommendation) */}
+                  <div className="pt-4 border-t border-slate-200/80 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                        Public Profile Cover Image{' '}
+                        <span className="text-slate-400 font-normal normal-case">(Optional · Wide Banner)</span>
+                      </label>
+                      {isCustomOrgCover && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOrgCoverImage('');
+                            setIsCustomOrgCover(false);
+                          }}
+                          className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                        >
+                          Remove Cover
+                        </button>
+                      )}
+                    </div>
+
+                    <input
+                      type="file"
+                      ref={orgCoverImageInputRef}
+                      accept="image/*"
+                      onChange={handleOrgCoverUpload}
+                      className="hidden"
+                    />
+
+                    {isCustomOrgCover && orgCoverImage ? (
+                      <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 h-32 sm:h-36">
+                        <img
+                          src={orgCoverImage}
+                          alt="Organization public profile cover preview"
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => orgCoverImageInputRef.current?.click()}
+                          className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-xl bg-white/95 hover:bg-white px-3 py-1.5 text-xs font-bold text-slate-800 shadow-sm cursor-pointer"
+                        >
+                          <Upload className="h-3.5 w-3.5 text-cyan-600" />
+                          <span>Change Cover</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => orgCoverImageInputRef.current?.click()}
+                        className="w-full py-4 px-4 rounded-xl border-2 border-dashed border-slate-300 bg-white hover:border-cyan-500 hover:bg-cyan-50/30 transition-all flex items-center justify-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer"
+                      >
+                        <Upload className="h-4 w-4 text-cyan-600" />
+                        <span>Upload Separate Cover Image for Public Organization Profile (Optional)</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Organization Profile Fields */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Organization name (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Organization Name <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Building2 className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={orgName}
+                        onChange={(e) => setOrgName(e.target.value)}
+                        placeholder="e.g. India Heritage & Arts Foundation"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Short name / acronym (Optional) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Short Name / Acronym <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={orgShortName}
+                      onChange={(e) => setOrgShortName(e.target.value)}
+                      placeholder="e.g. IHAF, SPICMACAY"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                    />
+                  </div>
+
+                  {/* Organization type Dropdown (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Organization Type <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={orgType}
+                      onChange={(e) => setOrgType(e.target.value)}
+                      required
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all cursor-pointer"
+                    >
+                      {ORGANIZATION_TYPES.map((typeOption) => (
+                        <option key={typeOption} value={typeOption}>
+                          {typeOption}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Official email address (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Official Email Address <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="email"
+                        value={orgOfficialEmail}
+                        onChange={(e) => setOrgOfficialEmail(e.target.value)}
+                        placeholder="contact@artsfoundation.org"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {orgType === 'Other' && (
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                        Specify Organization Type <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={orgTypeOther}
+                        onChange={(e) => setOrgTypeOther(e.target.value)}
+                        placeholder="e.g. Section 8 Non-Profit Arts Collective"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  )}
+
+                  {/* Contact person's name (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Contact Person&apos;s Name <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={orgContactPerson}
+                        onChange={(e) => setOrgContactPerson(e.target.value)}
+                        placeholder="Full name of authorized representative"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Designation Dropdown (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Designation <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={orgDesignation}
+                      onChange={(e) => setOrgDesignation(e.target.value)}
+                      required
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all cursor-pointer"
+                    >
+                      {ORGANIZATION_DESIGNATIONS.map((desig) => (
+                        <option key={desig} value={desig}>
+                          {desig}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Contact phone (Required · 10 digits) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Contact Phone <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative flex">
+                      <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 text-xs font-bold text-slate-700">
+                        +91
+                      </span>
+                      <div className="relative flex-1">
+                        <Phone className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
+                          value={orgContactPhone}
+                          onChange={(e) => setOrgContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                          placeholder="9876543210"
+                          required
+                          className="w-full rounded-r-xl border border-slate-300 bg-white pl-9 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Year established (Optional) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Year Established <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <select
+                      value={orgYearEstablished}
+                      onChange={(e) => setOrgYearEstablished(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all cursor-pointer"
+                    >
+                      <option value="">Select Year (Optional)</option>
+                      {ESTABLISHED_YEARS.map((yr) => (
+                        <option key={yr} value={yr}>
+                          {yr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Website (Optional) */}
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Website <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <div className="relative">
+                      <Globe2 className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="url"
+                        value={orgWebsite}
+                        onChange={(e) => setOrgWebsite(e.target.value)}
+                        placeholder="https://yourorganization.org"
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* About the organization (Required) */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    About the Organization <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={orgAbout}
+                    onChange={(e) => setOrgAbout(e.target.value)}
+                    placeholder="Describe your organization's vision, governance, artistic patronage, festivals, grants, and community impact..."
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all resize-y"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* If Public Figure Profile Type, show Dedicated Stage 1 Personal Identity */}
+            {profileType === 'Public Figure' && (
+              <div className="space-y-6 animate-in fade-in duration-200">
+                {/* Section 1 Banner + Preselected Profile Type */}
+                <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                      Section 1 · Personal Identity
+                    </div>
+                    <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                      Establish your public-facing professional identity &amp; official representation
+                    </h2>
+                  </div>
+                  <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-cyan-300 shadow-2xs shrink-0">
+                    <span className="text-sm">🌟</span>
+                    <div className="text-left">
+                      <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                        Profile Type
+                      </div>
+                      <div className="text-xs font-extrabold text-cyan-950 leading-tight mt-0.5">
+                        Public Figure · Preselected
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Portrait (1:1), Optional Cover/Banner & Optional Press Photograph */}
+                <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                      Profile Portrait (Professional Individual Photograph · 1:1 Ratio) <span className="text-rose-500">*</span>
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                      Required
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center gap-5">
+                    <div className="relative group shrink-0">
+                      {isCustomPubFigPortrait ? (
+                        <>
+                          <img
+                            src={pubFigPortrait}
+                            alt="Public figure portrait preview"
+                            className="h-24 w-24 rounded-2xl object-cover border-2 border-cyan-400 shadow-sm transition-all group-hover:scale-105 aspect-square bg-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleOpenCropForPubFig}
+                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                            title="Crop / Adjust 1:1"
+                          >
+                            <Crop className="h-4 w-4 text-cyan-400" />
+                            <span>Crop 1:1</span>
+                          </button>
+                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-[9px] font-bold px-1.5 py-0.2 rounded-full shadow-xs">
+                            1:1
+                          </span>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => pubFigPortraitInputRef.current?.click()}
+                          className="h-24 w-24 rounded-2xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-1.5 transition-all hover:border-cyan-500 hover:text-cyan-700 hover:bg-cyan-50/40 text-slate-400 cursor-pointer shadow-xs"
+                          title="Click to upload professional portrait"
+                        >
+                          <Star className="h-7 w-7 opacity-60" />
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-center px-1">
+                            Portrait
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex-1 text-center sm:text-left space-y-2">
+                      <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
+                        <input
+                          type="file"
+                          ref={pubFigPortraitInputRef}
+                          accept="image/*"
+                          onChange={handlePubFigPortraitUpload}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => pubFigPortraitInputRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 px-4 py-2 text-xs font-bold text-neutral-950 transition-all shadow-sm active:scale-95 cursor-pointer"
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>Upload Portrait</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleOpenCropForPubFig}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all active:scale-95 cursor-pointer shadow-xs"
+                          title="Open 1:1 Crop Tool"
+                        >
+                          <Crop className="h-3.5 w-3.5 text-cyan-600" />
+                          <span>Crop (1:1 Ratio)</span>
+                        </button>
+
+                        {isCustomPubFigPortrait && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                            <Check className="h-3 w-3 stroke-[3] text-emerald-600" />
+                            Portrait Ready
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        Use a clear, high-resolution individual photograph. Your professional/stage name will serve as the primary display name.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Optional Cover / Banner Image & Optional Professional Press Photograph */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-200/80">
+                    {/* Cover / Banner Image (Optional) */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                          Cover / Banner Image <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                        </label>
+                        {isCustomPubFigCover && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPubFigCoverImage('');
+                              setIsCustomPubFigCover(false);
+                            }}
+                            className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="file"
+                        ref={pubFigCoverInputRef}
+                        accept="image/*"
+                        onChange={handlePubFigCoverUpload}
+                        className="hidden"
+                      />
+                      {isCustomPubFigCover && pubFigCoverImage ? (
+                        <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 h-28">
+                          <img
+                            src={pubFigCoverImage}
+                            alt="Public figure cover preview"
+                            className="w-full h-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => pubFigCoverInputRef.current?.click()}
+                            className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-white/95 hover:bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm cursor-pointer"
+                          >
+                            <Upload className="h-3 w-3 text-cyan-600" />
+                            <span>Change</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => pubFigCoverInputRef.current?.click()}
+                          className="w-full h-28 px-3 rounded-xl border-2 border-dashed border-slate-300 bg-white hover:border-cyan-500 hover:bg-cyan-50/30 transition-all flex flex-col items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer text-center"
+                        >
+                          <Upload className="h-4 w-4 text-cyan-600" />
+                          <span>Upload Cover / Banner Image</span>
+                          <span className="text-[10px] font-normal text-slate-400">Wide hero banner for public profile</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Professional Press Photograph (Optional) */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                          Professional Press Photo <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                        </label>
+                        {isCustomPubFigPressPhoto && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPubFigPressPhoto('');
+                              setIsCustomPubFigPressPhoto(false);
+                            }}
+                            className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="file"
+                        ref={pubFigPressPhotoInputRef}
+                        accept="image/*"
+                        onChange={handlePubFigPressPhotoUpload}
+                        className="hidden"
+                      />
+                      {isCustomPubFigPressPhoto && pubFigPressPhoto ? (
+                        <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 h-28">
+                          <img
+                            src={pubFigPressPhoto}
+                            alt="Public figure press photograph preview"
+                            className="w-full h-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => pubFigPressPhotoInputRef.current?.click()}
+                            className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-white/95 hover:bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm cursor-pointer"
+                          >
+                            <Upload className="h-3 w-3 text-cyan-600" />
+                            <span>Change</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => pubFigPressPhotoInputRef.current?.click()}
+                          className="w-full h-28 px-3 rounded-xl border-2 border-dashed border-slate-300 bg-white hover:border-cyan-500 hover:bg-cyan-50/30 transition-all flex flex-col items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer text-center"
+                        >
+                          <Camera className="h-4 w-4 text-cyan-600" />
+                          <span>Upload Press Photograph</span>
+                          <span className="text-[10px] font-normal text-slate-400">Editorial / media kit photo</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Personal & Representation Fields */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Full legal name (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Full Legal Name <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={pubFigLegalName}
+                        onChange={(e) => setPubFigLegalName(e.target.value)}
+                        placeholder="Official legal name for verification"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Professional name / Stage name (Required · Primary Display Name) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Professional Name / Stage Name <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Star className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={pubFigStageName}
+                        onChange={(e) => setPubFigStageName(e.target.value)}
+                        placeholder="Public-facing display name"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Displayed as your primary public profile name.
+                    </p>
+                  </div>
+
+                  {/* Profile headline (Optional + clickable examples) */}
+                  <div className="sm:col-span-2 space-y-2">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                      Profile Headline <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={pubFigHeadline}
+                      onChange={(e) => setPubFigHeadline(e.target.value)}
+                      placeholder="e.g. Award-winning Indian Classical Dancer"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                    />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                        Examples:
+                      </span>
+                      {PUBLIC_FIGURE_HEADLINE_EXAMPLES.map((example) => (
+                        <button
+                          key={example}
+                          type="button"
+                          onClick={() => setPubFigHeadline(example)}
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-cyan-50 hover:border-cyan-300 text-[11px] font-medium text-slate-600 hover:text-cyan-900 transition-colors cursor-pointer"
+                        >
+                          {example}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Professional title (Optional) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Professional Title <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={pubFigTitle}
+                      onChange={(e) => setPubFigTitle(e.target.value)}
+                      placeholder="e.g. Padma Shri Awardee / Principal Choreographer"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                    />
+                  </div>
+
+                  {/* Email address (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Email Address <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="email"
+                        value={pubFigEmail}
+                        onChange={(e) => setPubFigEmail(e.target.value)}
+                        placeholder="office@publicfigure.com"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Contact person's name (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Contact Person&apos;s Name <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={pubFigContactPerson}
+                        onChange={(e) => setPubFigContactPerson(e.target.value)}
+                        placeholder="Self or representative's full name"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Representative's designation Dropdown (Required) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Representative&apos;s Designation <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={pubFigRepDesignation}
+                      onChange={(e) => setPubFigRepDesignation(e.target.value)}
+                      required
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all cursor-pointer"
+                    >
+                      {PUBLIC_FIGURE_REP_DESIGNATIONS.map((desig) => (
+                        <option key={desig} value={desig}>
+                          {desig}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Contact phone (Required · 10 digits) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Contact Phone <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative flex">
+                      <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 text-xs font-bold text-slate-700">
+                        +91
+                      </span>
+                      <div className="relative flex-1">
+                        <Phone className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
+                          value={pubFigContactPhone}
+                          onChange={(e) => setPubFigContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                          placeholder="9876543210"
+                          required
+                          className="w-full rounded-r-xl border border-slate-300 bg-white pl-9 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Date of birth (Date · Optional) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Date of Birth <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <input
+                      type="date"
+                      value={pubFigDob}
+                      onChange={(e) => setPubFigDob(e.target.value)}
+                      max={new Date().toISOString().split('T')[0]}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                    />
+                  </div>
+
+                  {/* Year of professional debut (Year selector · Optional) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Year of Professional Debut <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <select
+                      value={pubFigDebutYear}
+                      onChange={(e) => setPubFigDebutYear(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all cursor-pointer"
+                    >
+                      <option value="">Select Debut Year (Optional)</option>
+                      {ESTABLISHED_YEARS.map((yr) => (
+                        <option key={yr} value={yr}>
+                          {yr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Official website (URL · Optional) */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Official Website <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                    </label>
+                    <div className="relative">
+                      <Globe2 className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="url"
+                        value={pubFigWebsite}
+                        onChange={(e) => setPubFigWebsite(e.target.value)}
+                        placeholder="https://officialwebsite.com"
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Short biography (Required) */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    Short Biography <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={pubFigBio}
+                    onChange={(e) => setPubFigBio(e.target.value)}
+                    placeholder="Share your artistic journey, career milestones, iconic performances, cultural impact, and creative vision..."
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all resize-y"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* If Individual/Other non-Band, non-Collective, non-Art-School, non-Organization & non-Public-Figure Profile Type, show Profile Portrait and Name & Email */}
             {profileType !== 'Music Band / Ensemble' &&
               profileType !== 'Collective / Troupe' &&
-              profileType !== 'Art School' && (
+              profileType !== 'Art School' &&
+              profileType !== 'Organization' &&
+              profileType !== 'Public Figure' && (
               <>
                 {/* 2. Profile Photo Upload & 1:1 Cropping Card */}
                 <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-4">
@@ -2935,6 +4673,102 @@ export const OnboardingModal: React.FC = () => {
                     return;
                   }
 
+                  if (profileType === 'Organization') {
+                    if (!isCustomOrgLogo || orgLogo === EMPTY_PROFILE_THUMBNAIL) {
+                      showToast('Please upload your Organization Logo');
+                      return;
+                    }
+                    if (!orgName.trim()) {
+                      showToast('Please enter the Organization Name');
+                      return;
+                    }
+                    if (!orgType.trim()) {
+                      showToast('Please select the Organization Type');
+                      return;
+                    }
+                    if (orgType === 'Other' && !orgTypeOther.trim()) {
+                      showToast('Please specify your Organization Type');
+                      return;
+                    }
+                    if (!orgOfficialEmail.trim() || !orgOfficialEmail.includes('@') || !orgOfficialEmail.includes('.')) {
+                      showToast('Please enter a valid Official Email Address');
+                      return;
+                    }
+                    if (!orgContactPerson.trim()) {
+                      showToast("Please enter the Contact Person's Name");
+                      return;
+                    }
+                    if (!orgDesignation.trim()) {
+                      showToast('Please select the Designation');
+                      return;
+                    }
+                    const cleanOrgDigits = orgContactPhone.replace(/\D/g, '');
+                    if (cleanOrgDigits.length !== 10) {
+                      showToast('Please enter a valid 10-digit Contact Phone Number');
+                      return;
+                    }
+                    if (!orgAbout.trim()) {
+                      showToast('Please write a brief description About the Organization');
+                      return;
+                    }
+
+                    setName(orgName.trim());
+                    setEmail(orgOfficialEmail.trim());
+                    setBio(orgAbout.trim());
+                    setAvatar(orgLogo);
+                    if (!mobileNumber.trim()) {
+                      setMobileNumber(cleanOrgDigits);
+                    }
+                    setStep(2);
+                    return;
+                  }
+
+                  if (profileType === 'Public Figure') {
+                    if (!isCustomPubFigPortrait || pubFigPortrait === EMPTY_PROFILE_THUMBNAIL) {
+                      showToast('Please upload your Profile Portrait');
+                      return;
+                    }
+                    if (!pubFigLegalName.trim()) {
+                      showToast('Please enter your Full Legal Name');
+                      return;
+                    }
+                    if (!pubFigStageName.trim()) {
+                      showToast('Please enter your Professional Name / Stage Name');
+                      return;
+                    }
+                    if (!pubFigEmail.trim() || !pubFigEmail.includes('@') || !pubFigEmail.includes('.')) {
+                      showToast('Please enter a valid Email Address');
+                      return;
+                    }
+                    if (!pubFigContactPerson.trim()) {
+                      showToast("Please enter the Contact Person's Name");
+                      return;
+                    }
+                    if (!pubFigRepDesignation.trim()) {
+                      showToast("Please select the Representative's Designation");
+                      return;
+                    }
+                    const cleanPubFigDigits = pubFigContactPhone.replace(/\D/g, '');
+                    if (cleanPubFigDigits.length !== 10) {
+                      showToast('Please enter a valid 10-digit Contact Phone Number');
+                      return;
+                    }
+                    if (!pubFigBio.trim()) {
+                      showToast('Please write a Short Biography');
+                      return;
+                    }
+
+                    setName(pubFigStageName.trim());
+                    setEmail(pubFigEmail.trim());
+                    setBio(pubFigBio.trim());
+                    setAvatar(pubFigPortrait);
+                    if (!mobileNumber.trim()) {
+                      setMobileNumber(cleanPubFigDigits);
+                    }
+                    setStep(2);
+                    return;
+                  }
+
                   if (!name.trim()) {
                     showToast('Please enter your full name / moniker');
                     return;
@@ -2959,6 +4793,10 @@ export const OnboardingModal: React.FC = () => {
                     ? 'Next: Artistic Classification'
                     : profileType === 'Art School'
                     ? 'Next: Academic Classification'
+                    : profileType === 'Organization'
+                    ? 'Next: Mission & Activities'
+                    : profileType === 'Public Figure'
+                    ? 'Next: Professional Classification'
                     : 'Next: Art Discipline'}
                 </span>
                 <ArrowRight className="h-4 w-4" />
@@ -4913,8 +6751,1210 @@ export const OnboardingModal: React.FC = () => {
           </div>
         )}
 
+        {/* ================= ORGANIZATION STAGE 2: Mission & Activities ================= */}
+        {step === 2 && !inBandFlow && profileType === 'Organization' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Section Banner */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                  Stage 2 · Mission &amp; Activities
+                </div>
+                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                  Identify your organization&apos;s mission, artistic focus &amp; cultural contribution
+                </h2>
+              </div>
+              <div className="px-3.5 py-2 rounded-xl bg-white border border-cyan-200 shadow-2xs text-right shrink-0">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Primary Focus</div>
+                <div className="text-xs font-extrabold text-cyan-900">{orgPrimaryFocusArea}</div>
+              </div>
+            </div>
+
+            {/* 1. Primary Focus Area (Single select · Required) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Primary Focus Area <span className="text-rose-500">*</span>{' '}
+                <span className="text-slate-400 font-normal normal-case">(Single select)</span>
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                {ORG_FOCUS_AREAS.map((area) => {
+                  const isSelected = orgPrimaryFocusArea === area;
+                  return (
+                    <button
+                      key={area}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        setOrgPrimaryFocusArea(area);
+                        if (orgSecondaryFocusAreas.includes(area)) {
+                          setOrgSecondaryFocusAreas((prev) => prev.filter((item) => item !== area));
+                        }
+                      }}
+                      className={`relative p-3 pr-8 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                        isSelected
+                          ? 'border-cyan-600 bg-cyan-50/70 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-600/25'
+                          : 'border-slate-200 bg-white text-slate-700 font-semibold hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="block leading-snug">{area}</span>
+                      {isSelected && (
+                        <span className="absolute top-2.5 right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-cyan-600 text-white">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2. Secondary Focus Areas (Multi-select · Optional) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Secondary Focus Areas{' '}
+                <span className="text-slate-400 font-normal normal-case">(Multi-select · Optional)</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {ORG_FOCUS_AREAS.filter((area) => area !== orgPrimaryFocusArea).map((area) => {
+                  const active = orgSecondaryFocusAreas.includes(area);
+                  return (
+                    <button
+                      key={area}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setOrgSecondaryFocusAreas((prev) =>
+                          prev.includes(area) ? prev.filter((item) => item !== area) : [...prev, area]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-cyan-50 border-cyan-500 text-cyan-950 shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-cyan-600 stroke-[3]" />}
+                      <span>{area}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3. Art Forms Supported (Multi-select · Required) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Art Forms Supported <span className="text-rose-500">*</span>{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+                </label>
+                <span className="text-[11px] font-bold text-cyan-800">{orgArtForms.length} selected</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {Array.from(new Set([...ORG_ART_FORMS_SUPPORTED, ...orgArtForms])).map((form) => {
+                  const active = orgArtForms.includes(form);
+                  return (
+                    <button
+                      key={form}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setOrgArtForms((prev) =>
+                          prev.includes(form) ? prev.filter((item) => item !== form) : [...prev, form]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-slate-900 border-slate-900 text-white shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-cyan-400 stroke-[3]" />}
+                      <span>{form}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={customOrgArtForm}
+                  onChange={(e) => setCustomOrgArtForm(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const val = customOrgArtForm.trim();
+                      if (val && !orgArtForms.includes(val)) {
+                        setOrgArtForms((prev) => [...prev, val]);
+                      }
+                      setCustomOrgArtForm('');
+                    }
+                  }}
+                  placeholder="Add custom art form supported (e.g. Chhau, Pattachitra, Baul)..."
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const val = customOrgArtForm.trim();
+                    if (!val) return;
+                    if (!orgArtForms.includes(val)) {
+                      setOrgArtForms((prev) => [...prev, val]);
+                    }
+                    setCustomOrgArtForm('');
+                  }}
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 4. Organization Activities (Multi-select · Required) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Organization Activities <span className="text-rose-500">*</span>{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+                </label>
+                <span className="text-[11px] font-bold text-cyan-800">{orgActivities.length} selected</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {Array.from(new Set([...ORG_ACTIVITIES, ...orgActivities])).map((activity) => {
+                  const active = orgActivities.includes(activity);
+                  return (
+                    <button
+                      key={activity}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setOrgActivities((prev) =>
+                          prev.includes(activity) ? prev.filter((item) => item !== activity) : [...prev, activity]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-cyan-600 border-cyan-600 text-white shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-white stroke-[3]" />}
+                      <span>{activity}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={customOrgActivity}
+                  onChange={(e) => setCustomOrgActivity(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const val = customOrgActivity.trim();
+                      if (val && !orgActivities.includes(val)) {
+                        setOrgActivities((prev) => [...prev, val]);
+                      }
+                      setCustomOrgActivity('');
+                    }
+                  }}
+                  placeholder="Add custom organization activity..."
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const val = customOrgActivity.trim();
+                    if (!val) return;
+                    if (!orgActivities.includes(val)) {
+                      setOrgActivities((prev) => [...prev, val]);
+                    }
+                    setCustomOrgActivity('');
+                  }}
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 5. Target Beneficiaries (Multi-select · Required) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Target Beneficiaries <span className="text-rose-500">*</span>{' '}
+                <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {ORG_BENEFICIARIES.map((ben) => {
+                  const active = orgBeneficiaries.includes(ben);
+                  return (
+                    <button
+                      key={ben}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setOrgBeneficiaries((prev) =>
+                          prev.includes(ben) ? prev.filter((item) => item !== ben) : [...prev, ben]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-slate-900 border-slate-900 text-white shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-cyan-400 stroke-[3]" />}
+                      <span>{ben}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 6. Program Types (Multi-select · Required) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Program Types <span className="text-rose-500">*</span>{' '}
+                <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {ORG_PROGRAM_TYPES.map((prog) => {
+                  const active = orgProgramTypes.includes(prog);
+                  return (
+                    <button
+                      key={prog}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setOrgProgramTypes((prev) =>
+                          prev.includes(prog) ? prev.filter((item) => item !== prog) : [...prev, prog]
+                        )
+                      }
+                      className={`relative p-3 pr-8 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                        active
+                          ? 'border-cyan-600 bg-cyan-50/70 text-cyan-950 font-bold shadow-xs'
+                          : 'border-slate-200 bg-white text-slate-700 font-semibold hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="block leading-snug">{prog}</span>
+                      {active && (
+                        <span className="absolute top-3 right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-cyan-600 text-white">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 7. Operating Model (Multi-select · Required) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Operating Model <span className="text-rose-500">*</span>{' '}
+                <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {ORG_OPERATING_MODELS.map((model) => {
+                  const active = orgOperatingModels.includes(model);
+                  return (
+                    <button
+                      key={model}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setOrgOperatingModels((prev) =>
+                          prev.includes(model) ? prev.filter((item) => item !== model) : [...prev, model]
+                        )
+                      }
+                      className={`relative p-3 pr-8 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                        active
+                          ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950 font-bold shadow-xs'
+                          : 'border-slate-200 bg-white text-slate-700 font-semibold hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="block leading-snug">{model}</span>
+                      {active && (
+                        <span className="absolute top-3 right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 8 & 9: Number of Active Programs (Optional) + Number of Beneficiaries (Optional) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Number of active programs (Number · Optional) */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Number of Active Programs{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={5000}
+                  value={orgActiveProgramsCount}
+                  onChange={(e) => setOrgActiveProgramsCount(e.target.value.replace(/[^\d]/g, ''))}
+                  placeholder="e.g. 12"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                />
+              </div>
+
+              {/* Number of beneficiaries (Number / Range · Optional) */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Number of Beneficiaries{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Number / Range · Optional)</span>
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {ORG_BENEFICIARY_RANGES.map((range) => {
+                    const active = orgBeneficiariesCount === range;
+                    return (
+                      <button
+                        key={range}
+                        type="button"
+                        onClick={() => setOrgBeneficiariesCount(active ? '' : range)}
+                        className={`px-2.5 py-1 rounded-xl border text-[11px] font-semibold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-cyan-600 border-cyan-600 text-white shadow-2xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                        }`}
+                      >
+                        {range}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  type="text"
+                  value={orgBeneficiariesCount}
+                  onChange={(e) => setOrgBeneficiariesCount(e.target.value)}
+                  placeholder="Or enter approximate annual reach (Optional)"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+            </div>
+
+            {/* 10. Funding Model (Multi-select · Optional) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Funding Model{' '}
+                <span className="text-slate-400 font-normal normal-case">(Multi-select · Optional)</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {ORG_FUNDING_MODELS.map((fund) => {
+                  const active = orgFundingModels.includes(fund);
+                  return (
+                    <button
+                      key={fund}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setOrgFundingModels((prev) =>
+                          prev.includes(fund) ? prev.filter((item) => item !== fund) : [...prev, fund]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-cyan-50 border-cyan-500 text-cyan-950 shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-cyan-600 stroke-[3]" />}
+                      <span>{fund}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Stage 2 Actions for Organization */}
+            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Identity</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!orgPrimaryFocusArea) {
+                    showToast('Please select a Primary Focus Area');
+                    return;
+                  }
+                  if (orgArtForms.length === 0) {
+                    showToast('Please select at least one Art Form Supported');
+                    return;
+                  }
+                  if (orgActivities.length === 0) {
+                    showToast('Please select at least one Organization Activity');
+                    return;
+                  }
+                  if (orgBeneficiaries.length === 0) {
+                    showToast('Please select at least one Target Beneficiary group');
+                    return;
+                  }
+                  if (orgProgramTypes.length === 0) {
+                    showToast('Please select at least one Program Type');
+                    return;
+                  }
+                  if (orgOperatingModels.length === 0) {
+                    showToast('Please select at least one Operating Model');
+                    return;
+                  }
+
+                  const mappedCat = mapOrgFocusToCategory(orgPrimaryFocusArea);
+                  setSelectedDiscipline(mappedCat);
+                  setSelectedDisciplines([mappedCat]);
+                  setStep(3);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <span>Next: Location Details</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ================= PUBLIC FIGURE STAGE 2: Professional Classification ================= */}
+        {step === 2 && !inBandFlow && profileType === 'Public Figure' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Section Banner */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                  Stage 2 · Professional Classification
+                </div>
+                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                  Identify your professional domain, artistic disciplines &amp; milestone recognition
+                </h2>
+              </div>
+              <div className="px-3.5 py-2 rounded-xl bg-white border border-cyan-200 shadow-2xs text-right shrink-0">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Primary Profession</div>
+                <div className="text-xs font-extrabold text-cyan-900">
+                  {pubFigPrimaryProfession === 'Other' && pubFigPrimaryProfessionOther.trim()
+                    ? pubFigPrimaryProfessionOther.trim()
+                    : pubFigPrimaryProfession}
+                </div>
+              </div>
+            </div>
+
+            {/* 1. Primary Profession (Single select · Required) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Primary Profession <span className="text-rose-500">*</span>{' '}
+                <span className="text-slate-400 font-normal normal-case">(Single select)</span>
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                {PUBLIC_FIGURE_PROFESSIONS.map((prof) => {
+                  const isSelected = pubFigPrimaryProfession === prof;
+                  return (
+                    <button
+                      key={prof}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        setPubFigPrimaryProfession(prof);
+                        if (pubFigSecondaryProfessions.includes(prof)) {
+                          setPubFigSecondaryProfessions((prev) => prev.filter((item) => item !== prof));
+                        }
+                      }}
+                      className={`relative p-3 pr-8 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                        isSelected
+                          ? 'border-cyan-600 bg-cyan-50/70 text-cyan-950 font-bold shadow-xs ring-1 ring-cyan-600/25'
+                          : 'border-slate-200 bg-white text-slate-700 font-semibold hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="block leading-snug">{prof}</span>
+                      {isSelected && (
+                        <span className="absolute top-2.5 right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-cyan-600 text-white">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              {pubFigPrimaryProfession === 'Other' && (
+                <input
+                  type="text"
+                  value={pubFigPrimaryProfessionOther}
+                  onChange={(e) => setPubFigPrimaryProfessionOther(e.target.value)}
+                  placeholder="Specify primary profession..."
+                  required
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+              )}
+            </div>
+
+            {/* 2. Secondary Professions (Multi-select · Optional) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Secondary Professions{' '}
+                <span className="text-slate-400 font-normal normal-case">(Multi-select · Optional)</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {PUBLIC_FIGURE_PROFESSIONS.filter((p) => p !== 'Other' && p !== pubFigPrimaryProfession).map((prof) => {
+                  const active = pubFigSecondaryProfessions.includes(prof);
+                  return (
+                    <button
+                      key={prof}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setPubFigSecondaryProfessions((prev) =>
+                          prev.includes(prof) ? prev.filter((item) => item !== prof) : [...prev, prof]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-cyan-50 border-cyan-500 text-cyan-950 shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-cyan-600 stroke-[3]" />}
+                      <span>{prof}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3. Artistic Disciplines (Multi-select · Required) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Artistic Disciplines <span className="text-rose-500">*</span>{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+                </label>
+                <span className="text-[11px] font-bold text-cyan-800">
+                  {pubFigArtisticDisciplines.length} selected
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {Array.from(new Set([...PUBLIC_FIGURE_ARTISTIC_DISCIPLINES, ...pubFigArtisticDisciplines])).map(
+                  (disc) => {
+                    const active = pubFigArtisticDisciplines.includes(disc);
+                    return (
+                      <button
+                        key={disc}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          setPubFigArtisticDisciplines((prev) =>
+                            prev.includes(disc) ? prev.filter((item) => item !== disc) : [...prev, disc]
+                          )
+                        }
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-slate-900 border-slate-900 text-white shadow-2xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                        }`}
+                      >
+                        {active && <Check className="h-3 w-3 text-cyan-400 stroke-[3]" />}
+                        <span>{disc}</span>
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={customPubFigDiscipline}
+                  onChange={(e) => setCustomPubFigDiscipline(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const val = customPubFigDiscipline.trim();
+                      if (val && !pubFigArtisticDisciplines.includes(val)) {
+                        setPubFigArtisticDisciplines((prev) => [...prev, val]);
+                      }
+                      setCustomPubFigDiscipline('');
+                    }
+                  }}
+                  placeholder="Add custom artistic discipline (e.g. Bharatanatyam, Hindustani Vocal)..."
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const val = customPubFigDiscipline.trim();
+                    if (!val) return;
+                    if (!pubFigArtisticDisciplines.includes(val)) {
+                      setPubFigArtisticDisciplines((prev) => [...prev, val]);
+                    }
+                    setCustomPubFigDiscipline('');
+                  }}
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 4. Professional Categories (Multi-select · Required · Performance / Creative & Production / Recognition & Influence) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Professional Categories <span className="text-rose-500">*</span>{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+                </label>
+                <span className="text-[11px] font-bold text-cyan-800">{pubFigCategories.length} selected</span>
+              </div>
+
+              <div className="space-y-3.5">
+                {PUBLIC_FIGURE_CLASSIFICATION_GROUPS.map((grp) => (
+                  <div key={grp.group} className="space-y-1.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      {grp.group}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {grp.items.map((item) => {
+                        const active = pubFigCategories.includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() =>
+                              setPubFigCategories((prev) =>
+                                prev.includes(item) ? prev.filter((cat) => cat !== item) : [...prev, item]
+                              )
+                            }
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                              active
+                                ? 'bg-cyan-600 border-cyan-600 text-white shadow-2xs'
+                                : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                            }`}
+                          >
+                            {active && <Check className="h-3 w-3 text-white stroke-[3]" />}
+                            <span>{item}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 5. Areas of Expertise (Multi-select · Optional) */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Areas of Expertise{' '}
+                <span className="text-slate-400 font-normal normal-case">(Multi-select · Optional)</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {Array.from(new Set([...PUBLIC_FIGURE_EXPERTISE_AREAS, ...pubFigAreasOfExpertise])).map((area) => {
+                  const active = pubFigAreasOfExpertise.includes(area);
+                  return (
+                    <button
+                      key={area}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setPubFigAreasOfExpertise((prev) =>
+                          prev.includes(area) ? prev.filter((item) => item !== area) : [...prev, area]
+                        )
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-slate-900 border-slate-900 text-white shadow-2xs'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3 text-cyan-400 stroke-[3]" />}
+                      <span>{area}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={customPubFigExpertise}
+                  onChange={(e) => setCustomPubFigExpertise(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const val = customPubFigExpertise.trim();
+                      if (val && !pubFigAreasOfExpertise.includes(val)) {
+                        setPubFigAreasOfExpertise((prev) => [...prev, val]);
+                      }
+                      setCustomPubFigExpertise('');
+                    }
+                  }}
+                  placeholder="Add custom area of expertise..."
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const val = customPubFigExpertise.trim();
+                    if (!val) return;
+                    if (!pubFigAreasOfExpertise.includes(val)) {
+                      setPubFigAreasOfExpertise((prev) => [...prev, val]);
+                    }
+                    setCustomPubFigExpertise('');
+                  }}
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 6. Languages (Multi-select · Required) & 7. Years of Experience (Range / Number · Optional) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Languages */}
+              <div className="space-y-2.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Languages <span className="text-rose-500">*</span>{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {Array.from(new Set([...COLLECTIVE_LANGUAGES, ...pubFigLanguages])).map((lang) => {
+                    const active = pubFigLanguages.includes(lang);
+                    return (
+                      <button
+                        key={lang}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          setPubFigLanguages((prev) =>
+                            prev.includes(lang) ? prev.filter((item) => item !== lang) : [...prev, lang]
+                          )
+                        }
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-cyan-50 border-cyan-500 text-cyan-950 shadow-2xs'
+                            : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                        }`}
+                      >
+                        {active && <Check className="h-3 w-3 text-cyan-600 stroke-[3]" />}
+                        <span>{lang}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={customPubFigLanguage}
+                    onChange={(e) => setCustomPubFigLanguage(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const val = customPubFigLanguage.trim();
+                        if (val && !pubFigLanguages.includes(val)) {
+                          setPubFigLanguages((prev) => [...prev, val]);
+                        }
+                        setCustomPubFigLanguage('');
+                      }
+                    }}
+                    placeholder="Add language..."
+                    className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = customPubFigLanguage.trim();
+                      if (!val) return;
+                      if (!pubFigLanguages.includes(val)) {
+                        setPubFigLanguages((prev) => [...prev, val]);
+                      }
+                      setCustomPubFigLanguage('');
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Years of experience (Range / Number · Optional) */}
+              <div className="space-y-2.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Years of Experience{' '}
+                  <span className="text-slate-400 font-normal normal-case">(Range / Number · Optional)</span>
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {PUBLIC_FIGURE_EXPERIENCE_RANGES.map((range) => {
+                    const active = pubFigYearsExperience === range;
+                    return (
+                      <button
+                        key={range}
+                        type="button"
+                        onClick={() => setPubFigYearsExperience(active ? '' : range)}
+                        className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-cyan-600 border-cyan-600 text-white shadow-2xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                        }`}
+                      >
+                        {range}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  type="text"
+                  value={pubFigYearsExperience}
+                  onChange={(e) => setPubFigYearsExperience(e.target.value)}
+                  placeholder="Or enter exact years (e.g. 18)"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+            </div>
+
+            {/* 8. Professional Achievements (Text area · Optional) */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                Professional Achievements{' '}
+                <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+              </label>
+              <textarea
+                rows={3}
+                value={pubFigAchievements}
+                onChange={(e) => setPubFigAchievements(e.target.value)}
+                placeholder="Highlight keynote appearances, international tours, cultural honors, box-office milestones, or institutional fellowships..."
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all resize-y"
+              />
+            </div>
+
+            {/* 9. Awards & Recognition (Repeatable Structured Entries · Optional) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-amber-200/80 bg-amber-50/40 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                    Awards &amp; Recognition{' '}
+                    <span className="text-slate-400 font-normal normal-case">(Repeatable entries · Optional)</span>
+                  </label>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Add structured honours to render a verified achievements timeline on your public profile.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPubFigAwards((prev) => [
+                      ...prev,
+                      {
+                        id: `pf-award-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                        awardName: '',
+                        awardingOrganization: '',
+                        year: '',
+                        category: '',
+                        supportingLink: '',
+                      },
+                    ])
+                  }
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-xs font-bold text-white shadow-xs transition-all cursor-pointer active:scale-95"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Award Entry</span>
+                </button>
+              </div>
+
+              {pubFigAwards.length > 0 ? (
+                <div className="space-y-3">
+                  {pubFigAwards.map((entry, idx) => (
+                    <div
+                      key={entry.id}
+                      className="p-4 rounded-xl bg-white border border-amber-200/90 shadow-2xs space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
+                          Award #{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPubFigAwards((prev) => prev.filter((item) => item.id !== entry.id))
+                          }
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          value={entry.awardName}
+                          onChange={(e) =>
+                            setPubFigAwards((prev) =>
+                              prev.map((item) =>
+                                item.id === entry.id ? { ...item, awardName: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="Award Name (e.g. Sangeet Natak Akademi Award)"
+                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                        />
+                        <input
+                          type="text"
+                          value={entry.awardingOrganization}
+                          onChange={(e) =>
+                            setPubFigAwards((prev) =>
+                              prev.map((item) =>
+                                item.id === entry.id
+                                  ? { ...item, awardingOrganization: e.target.value }
+                                  : item
+                              )
+                            )
+                          }
+                          placeholder="Awarding Organization / Institution"
+                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                        />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={4}
+                          value={entry.year}
+                          onChange={(e) =>
+                            setPubFigAwards((prev) =>
+                              prev.map((item) =>
+                                item.id === entry.id
+                                  ? { ...item, year: e.target.value.replace(/\D/g, '').slice(0, 4) }
+                                  : item
+                              )
+                            )
+                          }
+                          placeholder="Year (e.g. 2023)"
+                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                        />
+                        <input
+                          type="text"
+                          value={entry.category}
+                          onChange={(e) =>
+                            setPubFigAwards((prev) =>
+                              prev.map((item) =>
+                                item.id === entry.id ? { ...item, category: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="Award Category (e.g. Best Classical Vocalist)"
+                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                        />
+                        <input
+                          type="url"
+                          value={entry.supportingLink || ''}
+                          onChange={(e) =>
+                            setPubFigAwards((prev) =>
+                              prev.map((item) =>
+                                item.id === entry.id
+                                  ? { ...item, supportingLink: e.target.value }
+                                  : item
+                              )
+                            )
+                          }
+                          placeholder="Supporting Link (Optional citation or press URL)"
+                          className="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500 italic">
+                  No awards added yet. Click &ldquo;Add Award Entry&rdquo; to include awards, honours, or national citations.
+                </p>
+              )}
+            </div>
+
+            {/* 10. Notable Works (Repeatable Entries · Optional) */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                    Notable Works{' '}
+                    <span className="text-slate-400 font-normal normal-case">(Repeatable entries · Optional)</span>
+                  </label>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    List landmark films, albums, books, productions, exhibitions, or major cultural works.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPubFigNotableWorks((prev) => [
+                      ...prev,
+                      {
+                        id: `pf-work-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                        title: '',
+                        year: '',
+                        roleOrMedium: '',
+                        link: '',
+                      },
+                    ])
+                  }
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white shadow-xs transition-all cursor-pointer active:scale-95"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Notable Work</span>
+                </button>
+              </div>
+
+              {pubFigNotableWorks.length > 0 ? (
+                <div className="space-y-3">
+                  {pubFigNotableWorks.map((work, idx) => (
+                    <div
+                      key={work.id}
+                      className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                          Work #{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPubFigNotableWorks((prev) => prev.filter((item) => item.id !== work.id))
+                          }
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          value={work.title}
+                          onChange={(e) =>
+                            setPubFigNotableWorks((prev) =>
+                              prev.map((item) =>
+                                item.id === work.id ? { ...item, title: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="Work Title (e.g. Symphony of Monsoon)"
+                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                        />
+                        <input
+                          type="text"
+                          value={work.roleOrMedium}
+                          onChange={(e) =>
+                            setPubFigNotableWorks((prev) =>
+                              prev.map((item) =>
+                                item.id === work.id ? { ...item, roleOrMedium: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="Role / Medium (e.g. Lead Actor · Feature Film)"
+                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                        />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={4}
+                          value={work.year}
+                          onChange={(e) =>
+                            setPubFigNotableWorks((prev) =>
+                              prev.map((item) =>
+                                item.id === work.id
+                                  ? { ...item, year: e.target.value.replace(/\D/g, '').slice(0, 4) }
+                                  : item
+                              )
+                            )
+                          }
+                          placeholder="Year (e.g. 2024)"
+                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                        />
+                        <input
+                          type="url"
+                          value={work.link || ''}
+                          onChange={(e) =>
+                            setPubFigNotableWorks((prev) =>
+                              prev.map((item) =>
+                                item.id === work.id ? { ...item, link: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="Reference URL (Optional)"
+                          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500 italic">
+                  No notable works added yet. Click &ldquo;Add Notable Work&rdquo; to showcase signature releases or productions.
+                </p>
+              )}
+            </div>
+
+            {/* Stage 2 Actions for Public Figure */}
+            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Identity</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!pubFigPrimaryProfession) {
+                    showToast('Please select your Primary Profession');
+                    return;
+                  }
+                  if (pubFigPrimaryProfession === 'Other' && !pubFigPrimaryProfessionOther.trim()) {
+                    showToast('Please specify your Primary Profession');
+                    return;
+                  }
+                  if (pubFigArtisticDisciplines.length === 0) {
+                    showToast('Please select at least one Artistic Discipline');
+                    return;
+                  }
+                  if (pubFigCategories.length === 0) {
+                    showToast('Please select at least one Professional Category');
+                    return;
+                  }
+                  if (pubFigLanguages.length === 0) {
+                    showToast('Please select at least one Language');
+                    return;
+                  }
+
+                  const mappedCat = mapPublicFigureProfessionToCategory(pubFigPrimaryProfession);
+                  setSelectedDiscipline(mappedCat);
+                  setSelectedDisciplines([mappedCat]);
+                  setStep(3);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <span>Next: Location Details</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* ================= INDIVIDUAL STAGE 2: Art Discipline ================= */}
-        {step === 2 && !inBandFlow && profileType !== 'Collective / Troupe' && profileType !== 'Art School' && (
+        {step === 2 && !inBandFlow && profileType !== 'Collective / Troupe' && profileType !== 'Art School' && profileType !== 'Organization' && profileType !== 'Public Figure' && (
           <div className="space-y-6 animate-in fade-in duration-150">
             {/* Live Discipline & Circle Calculation Rule Banner */}
             <div
@@ -5517,6 +8557,10 @@ export const OnboardingModal: React.FC = () => {
                   ? 'Collective Registration Confirmed'
                   : profileType === 'Art School'
                   ? 'Art School Registration Confirmed'
+                  : profileType === 'Organization'
+                  ? 'Organization Registration Confirmed'
+                  : profileType === 'Public Figure'
+                  ? 'Public Figure Registration Confirmed'
                   : 'Registration Confirmed'}
               </span>
             </div>
@@ -5529,6 +8573,10 @@ export const OnboardingModal: React.FC = () => {
                 ? collectiveName
                 : profileType === 'Art School' && schoolName
                 ? schoolName
+                : profileType === 'Organization' && orgName
+                ? orgName
+                : profileType === 'Public Figure' && pubFigStageName
+                ? pubFigStageName
                 : (name || 'Creator')}!
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto">
@@ -5547,6 +8595,10 @@ export const OnboardingModal: React.FC = () => {
                     ? collectivePortrait
                     : profileType === 'Art School' && isCustomSchoolLogo && schoolLogo !== EMPTY_PROFILE_THUMBNAIL
                     ? schoolLogo
+                    : profileType === 'Organization' && isCustomOrgLogo && orgLogo !== EMPTY_PROFILE_THUMBNAIL
+                    ? orgLogo
+                    : profileType === 'Public Figure' && isCustomPubFigPortrait && pubFigPortrait !== EMPTY_PROFILE_THUMBNAIL
+                    ? pubFigPortrait
                     : avatar
                 }
                 alt={
@@ -5556,6 +8608,10 @@ export const OnboardingModal: React.FC = () => {
                     ? collectiveName
                     : profileType === 'Art School' && schoolName
                     ? schoolName
+                    : profileType === 'Organization' && orgName
+                    ? orgName
+                    : profileType === 'Public Figure' && pubFigStageName
+                    ? pubFigStageName
                     : (name || 'Artist')
                 }
                 className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-slate-200 shadow-sm bg-slate-100 shrink-0"
@@ -5572,6 +8628,10 @@ export const OnboardingModal: React.FC = () => {
                     ? collectiveName
                     : profileType === 'Art School' && schoolName
                     ? schoolName
+                    : profileType === 'Organization' && orgName
+                    ? orgName
+                    : profileType === 'Public Figure' && pubFigStageName
+                    ? pubFigStageName
                     : (name || 'Independent Artist')}
                 </h2>
                 <p className="text-xs text-slate-500 font-medium">
@@ -5581,6 +8641,10 @@ export const OnboardingModal: React.FC = () => {
                     ? `Collective / Troupe · ${displayDiscipline}`
                     : profileType === 'Art School'
                     ? `${schoolType === 'Other' && schoolTypeOther.trim() ? schoolTypeOther.trim() : schoolType} · ${displayDiscipline}`
+                    : profileType === 'Organization'
+                    ? `${orgType === 'Other' && orgTypeOther.trim() ? orgTypeOther.trim() : orgType} · ${displayDiscipline}`
+                    : profileType === 'Public Figure'
+                    ? `Public Figure · ${displayDiscipline}`
                     : `${userType} · ${displayDiscipline}`}
                 </p>
               </div>
@@ -5678,6 +8742,99 @@ export const OnboardingModal: React.FC = () => {
                     <span className="font-bold text-slate-900 text-right">{schoolOfficialEmail || email || 'N/A'}</span>
                   </div>
                 </>
+              ) : profileType === 'Organization' ? (
+                <>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Organization Name</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {orgName || 'N/A'}
+                      {orgShortName.trim() ? ` (${orgShortName.trim()})` : ''}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Organization Type</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {orgType === 'Other' && orgTypeOther.trim() ? orgTypeOther.trim() : orgType}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Authorized Contact</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {orgContactPerson || 'N/A'} ({orgDesignation})
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Primary Focus Area</span>
+                    <span className="font-bold text-slate-900 text-right">{orgPrimaryFocusArea}</span>
+                  </div>
+                  {orgActiveProgramsCount.trim() && (
+                    <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                      <span className="text-slate-500 font-medium shrink-0">Active Programs</span>
+                      <span className="font-bold text-slate-900 text-right">{orgActiveProgramsCount} Program(s)</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Territory Jurisdiction</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {cityVillage ? `${cityVillage}, ` : ''}{district}, {state}, India
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Mobile (OTP Verified)</span>
+                    <span className="font-bold text-slate-900 text-right">+91 {mobileNumber}</span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2">
+                    <span className="text-slate-500 font-medium shrink-0">Official Email</span>
+                    <span className="font-bold text-slate-900 text-right">{orgOfficialEmail || email || 'N/A'}</span>
+                  </div>
+                </>
+              ) : profileType === 'Public Figure' ? (
+                <>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Professional / Stage Name</span>
+                    <span className="font-bold text-slate-900 text-right">{pubFigStageName || 'N/A'}</span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Full Legal Name</span>
+                    <span className="font-bold text-slate-900 text-right">{pubFigLegalName || 'N/A'}</span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Official Representative</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {pubFigContactPerson || 'N/A'} ({pubFigRepDesignation})
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Primary Profession</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {pubFigPrimaryProfession === 'Other' && pubFigPrimaryProfessionOther.trim()
+                        ? pubFigPrimaryProfessionOther.trim()
+                        : pubFigPrimaryProfession}
+                    </span>
+                  </div>
+                  {pubFigAwards.filter((a) => a.awardName.trim()).length > 0 && (
+                    <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                      <span className="text-slate-500 font-medium shrink-0">Awards Listed</span>
+                      <span className="font-bold text-slate-900 text-right">
+                        {pubFigAwards.filter((a) => a.awardName.trim()).length} Structured Entry(s)
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Base Territory</span>
+                    <span className="font-bold text-slate-900 text-right">
+                      {cityVillage ? `${cityVillage}, ` : ''}{district}, {state}, India
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium shrink-0">Mobile (OTP Verified)</span>
+                    <span className="font-bold text-slate-900 text-right">+91 {mobileNumber}</span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2">
+                    <span className="text-slate-500 font-medium shrink-0">Official Email</span>
+                    <span className="font-bold text-slate-900 text-right">{pubFigEmail || email || 'N/A'}</span>
+                  </div>
+                </>
               ) : (
                 <>
                   <div className="flex justify-between py-2 border-b border-slate-100">
@@ -5731,6 +8888,10 @@ export const OnboardingModal: React.FC = () => {
                   ? 'Open Collective Profile'
                   : profileType === 'Art School'
                   ? 'Open Art School Profile'
+                  : profileType === 'Organization'
+                  ? 'Open Organization Profile'
+                  : profileType === 'Public Figure'
+                  ? 'Open Public Figure Profile'
                   : 'Enter My Profile Page'}
               </span>
               <ArrowRight className="h-5 w-5" />
