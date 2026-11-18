@@ -149,9 +149,10 @@ export const LandingPage: React.FC = () => {
                   onClick={() => {
                     if (currentUser?.profileId) {
                       navigateToProfile(currentUser.profileId);
+                    } else if (creators[0]?.id) {
+                      navigateToProfile(creators[0].id);
                     } else {
-                      const firstId = creators[0]?.id || 'creator-ashwini';
-                      navigateToProfile(firstId);
+                      setActiveModal('onboarding');
                     }
                   }}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-7 py-3.5 text-sm font-bold text-neutral-950 transition-all hover:bg-cyan-400 hover:shadow-xl hover:shadow-cyan-500/25 active:scale-[0.98] cursor-pointer"

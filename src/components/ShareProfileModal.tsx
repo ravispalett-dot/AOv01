@@ -18,6 +18,7 @@ export const ShareProfileModal: React.FC = () => {
   if (activeModal !== 'share-profile') return null;
 
   const creator = creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
+  if (!creator) return null;
   const profileUrl = `https://artistocean.com/@${creator.artistName.toLowerCase().replace(/\s+/g, '')}`;
 
   const handleCopy = () => {

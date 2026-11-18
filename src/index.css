@@ -618,7 +618,7 @@ button:focus-visible {
 .animate-ticker {
   display: inline-flex;
   width: max-content;
-  animation: ticker-slide 160s linear infinite;
+  animation: ticker-slide 12s linear infinite;
   will-change: transform;
 }
 

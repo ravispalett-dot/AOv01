@@ -42,7 +42,7 @@ export const AcademiaView: React.FC = () => {
     setActiveModal('login');
   };
 
-  // Institutional Categories for 'Who Can Join Academia'
+  // Institutional Categories for 'Who Can Join Art Schools'
   const INSTITUTION_CATEGORIES = [
     {
       title: 'Schools',
@@ -173,7 +173,7 @@ export const AcademiaView: React.FC = () => {
           <div className="flex justify-center mb-4">
             <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold backdrop-blur-md shadow-xs border border-sky-300/80 bg-white/95 text-sky-900">
               <School className="h-3.5 w-3.5 text-sky-600" />
-              <span>ArtistOcean Academia · For Creative Education</span>
+              <span>ArtistOcean Art Schools · For Creative Education</span>
             </div>
           </div>
 
@@ -356,10 +356,10 @@ export const AcademiaView: React.FC = () => {
               Institutional Eligibility
             </span>
             <h2 className="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 tracking-tight">
-              Who Can Join Academia?
+              Who Can Join Art Schools?
             </h2>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto">
-              Academia welcomes educational institutions nurturing creative talent across disciplines. Whether you teach foundational arts in primary education or classical performing traditions in university ateliers, ArtistOcean provides a dedicated home for your institution.
+              ArtistOcean Art Schools welcomes educational institutions nurturing creative talent across disciplines. Whether you teach foundational arts in primary education or classical performing traditions in university ateliers, ArtistOcean provides a dedicated home for your institution.
             </p>
           </div>
 

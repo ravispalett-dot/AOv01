@@ -194,8 +194,6 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
     if (c.mobileNumber && c.mobileNumber.replace(/\D/g, '').length >= 10) {
       return c.mobileNumber.replace(/\D/g, '').slice(-10);
     }
-    if (c.id === 'creator-ravi') return '9845012345';
-    if (c.id === 'creator-ashwini') return '9980154321';
     const sum = c.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
     return `98${String(sum * 713).padStart(8, '0').slice(0, 8)}`;
   };
@@ -1969,7 +1967,6 @@ export const CreatorProfile: React.FC = () => {
     selectedCreatorId,
     activeProfile,
     setActiveModal,
-    switchUserPersona,
   } = useApp();
 
   const creator = creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
@@ -1985,86 +1982,15 @@ export const CreatorProfile: React.FC = () => {
 
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-semibold mb-3">
             <span className="h-2 w-2 rounded-full bg-cyan-500 animate-pulse" />
-            All Users Deleted · Ready for Testing
+            Empty State · Ready for Registration
           </div>
 
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
-            Workspace Cleared for Recreation
+            No Profiles Registered Yet
           </h2>
           <p className="text-slate-600 text-xs sm:text-sm max-w-lg mx-auto mb-8 leading-relaxed">
-            All user profiles and accounts have been reset. You can now build your own profile from scratch or test each persona with the approved Art Explorer standard.
+            The workspace is completely empty. Register your first profile—Individual, Collective / Troupe, Art School, Organization, Public Figure, or Music Band—to test onboarding and profile flows one by one.
           </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-left max-w-3xl mx-auto mb-6">
-            {/* Option 1: Recreate Art Explorer */}
-            <button
-              onClick={() => switchUserPersona('ashwini')}
-              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-[#ee653f] bg-slate-50/60 hover:bg-[#fff2ee]/40 transition-all text-left shadow-2xs group cursor-pointer"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-2xl">🎨</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#fff2ee] text-[#ee653f] border border-[#fbc7b7]">
-                  Master Standard
-                </span>
-              </div>
-              <h3 className="font-bold text-sm text-slate-900 group-hover:text-[#ee653f] transition-colors">
-                Recreate Art Explorer
-              </h3>
-              <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
-                Ashwini H.S. profile with Approved Basic & Prime Seals, Patron Mode, Circles, and Wall.
-              </p>
-              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-[#ee653f] flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                <span>Recreate Persona</span>
-                <ArrowRight className="h-3 w-3" />
-              </div>
-            </button>
-
-            {/* Option 2: Recreate Art Student */}
-            <button
-              onClick={() => switchUserPersona('pooja')}
-              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-[#0171d3] bg-slate-50/60 hover:bg-[#eef6fc]/40 transition-all text-left shadow-2xs group cursor-pointer"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-2xl">🎓</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#eef6fc] text-[#0171d3] border border-[#b3d8f7]">
-                  Master Standard
-                </span>
-              </div>
-              <h3 className="font-bold text-sm text-slate-900 group-hover:text-[#0171d3] transition-colors">
-                Recreate Art Student
-              </h3>
-              <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
-                Pooja Hegde profile with Apprentice Credentials, Portfolio, Studio Wall & Mentor info.
-              </p>
-              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-[#0171d3] flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                <span>Recreate Persona</span>
-                <ArrowRight className="h-3 w-3" />
-              </div>
-            </button>
-
-            {/* Option 3: Recreate Professional Artist */}
-            <button
-              onClick={() => switchUserPersona('ravi')}
-              className="flex flex-col p-4 rounded-2xl border border-slate-200 hover:border-[#e98d44] bg-slate-50/60 hover:bg-[#fef7ee]/40 transition-all text-left shadow-2xs group cursor-pointer"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-2xl">🎵</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6]">
-                  Master Standard
-                </span>
-              </div>
-              <h3 className="font-bold text-sm text-slate-900 group-hover:text-[#e98d44] transition-colors">
-                Recreate Professional Artist
-              </h3>
-              <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
-                Ravi Shankar V. (Ravispalette) with Verified status, Creations, Services, Exhibitions.
-              </p>
-              <div className="mt-3 pt-2 border-t border-slate-200/60 text-xs font-semibold text-[#e98d44] flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                <span>Recreate Persona</span>
-                <ArrowRight className="h-3 w-3" />
-              </div>
-            </button>
-          </div>
 
           {/* Primary Action: Full Custom Profile Creation */}
           <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -2073,7 +1999,7 @@ export const CreatorProfile: React.FC = () => {
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-6 py-3 text-xs sm:text-sm font-bold text-white transition-all shadow-md shadow-cyan-600/25 active:scale-95 cursor-pointer"
             >
               <Sparkles className="h-4 w-4" />
-              <span>Create Custom User & Profile</span>
+              <span>Create New User &amp; Profile</span>
             </button>
 
             <button

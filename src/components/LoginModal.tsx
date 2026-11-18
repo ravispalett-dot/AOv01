@@ -20,7 +20,6 @@ export const LoginModal: React.FC = () => {
     loginAsCreator,
     showToast,
     creators,
-    completeOnboarding,
     currentView,
   } = useApp();
 
@@ -52,13 +51,7 @@ export const LoginModal: React.FC = () => {
   ];
 
   const filteredTestArtists = React.useMemo(() => {
-    const proArtists = creators.filter(
-      (c) =>
-        c.userType === 'Professional Artist' &&
-        c.profileType !== 'Music Band / Ensemble' &&
-        !c.bandDetails
-    );
-    return proArtists.filter((c) => {
+    return creators.filter((c) => {
       const matchesDiscipline =
         selectedTestDiscipline === 'All' || c.primaryCategory === selectedTestDiscipline;
       if (!matchesDiscipline) return false;
@@ -68,6 +61,7 @@ export const LoginModal: React.FC = () => {
         c.name.toLowerCase().includes(q) ||
         (c.artistName && c.artistName.toLowerCase().includes(q)) ||
         c.primaryCategory.toLowerCase().includes(q) ||
+        (c.profileType && c.profileType.toLowerCase().includes(q)) ||
         (c.mobileNumber && c.mobileNumber.includes(q)) ||
         (c.locality && c.locality.toLowerCase().includes(q)) ||
         (c.state && c.state.toLowerCase().includes(q))
@@ -97,12 +91,11 @@ export const LoginModal: React.FC = () => {
       setIsLoading(false);
       setCountdown(30);
       setCanResend(false);
-      // Pre-fill default test number if empty
-      if (!mobileNumber) {
-        setMobileNumber('9845012345');
+      if (creators.length === 0) {
+        setMobileNumber('');
       }
     }
-  }, [activeModal]);
+  }, [activeModal, creators.length]);
 
   // Handle countdown timer for OTP resend
   useEffect(() => {
@@ -229,45 +222,12 @@ export const LoginModal: React.FC = () => {
       if (cleanMobileDigits === '9800000001') {
         switchUserPersona('admin');
         showToast('Logged in as Platform Admin');
-      } else if (cleanMobileDigits === '9980154321') {
-        switchUserPersona('ashwini');
-        showToast('Welcome back, Ashwini H.S.!');
-      } else if (cleanMobileDigits === '9845112233') {
-        switchUserPersona('pooja');
-        showToast('Welcome back, Pooja Hegde!');
-      } else if (cleanMobileDigits === '9845012345') {
-        switchUserPersona('ravi');
-        showToast('Welcome back, Ravi Shankar V.!');
-      } else if (cleanMobileDigits === '9845099881') {
-        switchUserPersona('art-school');
-        showToast('Welcome back, Chitrakala Parishath Academy!');
-      } else if (cleanMobileDigits === '9845098765') {
-        switchUserPersona('band');
-        showToast('Welcome back, The Deccan Resonance Collective!');
-      } else {
-        // 3. New mobile number: create session profile so user is seamlessly logged in
-        const suffix = cleanMobileDigits.slice(-4) || '1001';
-        completeOnboarding({
-          name: `User ${suffix}`,
-          artistName: `Artist ${suffix}`,
-          email: `user${suffix}@artistocean.com`,
-          userType: 'Art Explorer',
-          profileType: 'Individual',
-          categories: ['Visual Art'],
-          primaryCategory: 'Visual Art',
-          mobileNumber: cleanMobileDigits,
-          country: 'India',
-          state: 'Karnataka',
-          district: 'Bengaluru Urban',
-          cityVillage: 'Bengaluru',
-          bio: `Member on Artistocean via Mobile OTP (+91 ${formattedDisplayNumber}).`,
-          artStyle: 'Contemporary Art Explorer',
-          experienceYears: 1,
-        });
-        showToast(`Welcome to Artistocean! Mobile verified (+91 ${formattedDisplayNumber}).`);
+        setActiveModal(null);
+        return;
       }
 
-      setActiveModal(null);
+      showToast(`No registered profile found for +91 ${formattedDisplayNumber}. Click Sign Up to create one.`);
+      setStep('number');
     }, 400);
   };
 
@@ -361,7 +321,7 @@ export const LoginModal: React.FC = () => {
                       maxLength={11}
                       value={formattedDisplayNumber}
                       onChange={handleMobileInputChange}
-                      placeholder="98450 12345"
+                      placeholder="Enter 10-digit mobile number"
                       required
                       className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 pl-9 pr-8 py-2.5 text-sm font-mono font-bold tracking-wider transition-all focus:outline-none focus:ring-2 focus:ring-slate-400/25 focus:border-slate-800"
                     />
@@ -395,79 +355,19 @@ export const LoginModal: React.FC = () => {
                 <ArrowRight className="h-4 w-4" />
               </button>
 
-              {/* Quick Persona Test Bar including Art School */}
-              <div className="p-3 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                    Quick Persona Switch:
-                  </span>
-                  <span className="text-[10px] text-slate-400">1-click test</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      switchUserPersona('art-school');
-                      setActiveModal(null);
-                      showToast('Logged in as Chitrakala Parishath Academy (Art School)');
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-bold transition-colors cursor-pointer shadow-2xs"
-                    title="Art School Profile (Shows Academia menu item in top nav)"
-                  >
-                    🏫 Art School (Academia Visible)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      switchUserPersona('ravi');
-                      setActiveModal(null);
-                      showToast('Logged in as Ravi Shankar V. (Professional Artist)');
-                    }}
-                    className="px-2 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
-                    title="Professional Artist (Academia hidden in top nav)"
-                  >
-                    🎵 Artist
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      switchUserPersona('pooja');
-                      setActiveModal(null);
-                      showToast('Logged in as Pooja Hegde (Art Student)');
-                    }}
-                    className="px-2 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-900 border border-blue-200 text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
-                    title="Art Student (Academia hidden in top nav)"
-                  >
-                    🎓 Student
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      switchUserPersona('ashwini');
-                      setActiveModal(null);
-                      showToast('Logged in as Ashwini H.S. (Art Explorer)');
-                    }}
-                    className="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-900 border border-rose-200 text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
-                    title="Art Explorer (Academia hidden in top nav)"
-                  >
-                    🧭 Explorer
-                  </button>
-                </div>
-              </div>
-
-              {/* ================= TEST LOGIN DIRECTORY: ALL 14 ART DISCIPLINES ================= */}
+              {/* ================= REGISTERED PROFILES QUICK ACCESS ================= */}
               <div className="rounded-2xl border border-[#f9d2a6] bg-[#fef7ee]/60 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#c96a1b]">
-                      Test Login — Professional Artists (All 14 Disciplines)
+                      Registered Profiles
                     </p>
                     <p className="text-[11px] text-slate-600">
-                      Click <strong>Instant Login</strong> or <strong>Use Number</strong> (OTP: <code className="font-mono font-bold text-slate-900">1234</code>)
+                      Sign in with any profile you registered (Default OTP: <code className="font-mono font-bold text-slate-900">1234</code>)
                     </p>
                   </div>
                   <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-white text-[#e98d44] border border-[#f9d2a6]">
-                    {filteredTestArtists.length} Artists
+                    {filteredTestArtists.length} {filteredTestArtists.length === 1 ? 'Profile' : 'Profiles'}
                   </span>
                 </div>
 
@@ -502,7 +402,14 @@ export const LoginModal: React.FC = () => {
 
                 {/* Scrollable Artist Test Login Cards */}
                 <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
-                  {filteredTestArtists.map((artist) => {
+                  {filteredTestArtists.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-[#f9d2a6] bg-white/80 p-4 text-center text-xs text-slate-500">
+                      No registered profiles yet. Click{' '}
+                      <strong className="text-slate-800">Create New Account / Sign Up</strong> below to
+                      register and test profiles one by one.
+                    </div>
+                  ) : (
+                    filteredTestArtists.map((artist) => {
                     const mobile = artist.mobileNumber || '9845012345';
                     return (
                       <div
@@ -516,13 +423,18 @@ export const LoginModal: React.FC = () => {
                             className="h-8 w-8 rounded-lg object-cover border border-[#f9d2a6] shrink-0"
                           />
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="text-xs font-bold text-slate-900 truncate">
                                 {artist.name}
                               </span>
                               <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6]">
                                 {artist.primaryCategory}
                               </span>
+                              {artist.profileType && artist.profileType !== 'Individual' && (
+                                <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                  {artist.profileType}
+                                </span>
+                              )}
                             </div>
                             <div className="text-[10px] text-slate-500 font-mono truncate">
                               +91 {mobile.slice(0, 5)} {mobile.slice(5)} · {artist.locality || artist.state}
@@ -557,7 +469,8 @@ export const LoginModal: React.FC = () => {
                         </div>
                       </div>
                     );
-                  })}
+                    })
+                  )}
                 </div>
               </div>
 

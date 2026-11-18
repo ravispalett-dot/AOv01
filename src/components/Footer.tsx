@@ -38,7 +38,7 @@ export const Footer: React.FC = () => {
               onClick={() => setCurrentView('academia')}
               className={isLightMode ? 'hover:text-slate-900 text-teal-600 font-medium transition-colors' : 'text-teal-400 hover:text-white transition-colors'}
             >
-              Academia
+              Art Schools
             </button>
             <button
               onClick={() => setCurrentView('discover')}

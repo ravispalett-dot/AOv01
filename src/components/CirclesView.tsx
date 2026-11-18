@@ -130,7 +130,7 @@ export const CirclesView: React.FC = () => {
     if (creators.length > 0) {
       return creators[0].artistName || creators[0].name;
     }
-    return 'Ravi Shankar V.';
+    return 'Guest Artist';
   }, [currentUser, activeProfile, creators]);
 
   // Active user's disciplines selected during onboarding or added in profile

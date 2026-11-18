@@ -1136,14 +1136,6 @@ export const DiscoverView: React.FC = () => {
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                   <button
                     type="button"
-                    onClick={() => switchUserPersona('ravi')}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
-                  >
-                    <span>🎵</span>
-                    <span>Recreate Professional Artist (Ravi)</span>
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => setActiveModal('onboarding')}
                     className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors shadow-xs cursor-pointer flex items-center gap-1.5"
                   >

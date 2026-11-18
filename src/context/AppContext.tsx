@@ -36,9 +36,6 @@ import {
   INITIAL_CIRCLES,
   INITIAL_VERIFICATIONS,
   CURRENT_USER,
-  SAMPLE_PROFILES,
-  SAMPLE_CREATIONS,
-  SAMPLE_POSTS,
 } from '../data/initialData';
 import { INITIAL_EVENTS } from '../data/initialEvents';
 import { INITIAL_COLLECTIONS } from '../data/initialCollections';
@@ -137,7 +134,7 @@ interface AppContextType {
   // Auth / Persona
   currentUser: UserAccount | null;
   activeProfile: CreatorProfile | null;
-  switchUserPersona: (type: 'ravi' | 'ashwini' | 'pooja' | 'band' | 'art-school' | 'new' | 'admin' | 'guest') => void;
+  switchUserPersona: (type: 'new' | 'admin' | 'guest') => void;
   loginAsCreator: (creatorId: string) => void;
   isAdmin: boolean;
   setIsAdmin: (val: boolean) => void;
@@ -341,9 +338,9 @@ export const safeStorage = {
   },
 };
 
-// One-time clean wipe of bloated legacy cache to ensure 100% fresh, clean state and fix any QuotaExceededError
+// One-time clean wipe of legacy/pre-seeded user profiles so the workspace starts with 0 users for 1-by-1 testing
 if (typeof window !== 'undefined') {
-  const PURGE_FLAG = 'artistocean_storage_recovery_v9';
+  const PURGE_FLAG = 'artistocean_empty_state_v11';
   if (safeStorage.getItem(PURGE_FLAG) !== 'true') {
     safeStorage.clear();
     try {
@@ -379,7 +376,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return new Set();
   };
 
-  // Load from localStorage or defaults
+  // Load from localStorage or empty clean-slate defaults
   const [creators, setCreators] = useState<CreatorProfile[]>(() => {
     const deletedIds = getDeletedProfileIdSet();
     const saved = safeStorage.getItem('artistocean_creators');
@@ -387,36 +384,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          if (parsed.length === 0 && deletedIds.size > 0) {
-            return [];
-          }
-          if (parsed.length > 0) {
-            const filteredParsed = parsed.filter((c: CreatorProfile) => !deletedIds.has(c.id));
-            const existingIds = new Set(filteredParsed.map((c: CreatorProfile) => c.id));
-            const missing = INITIAL_CREATORS.filter((c) => !existingIds.has(c.id) && !deletedIds.has(c.id));
-            const combined = [...filteredParsed, ...missing];
-            const hasPaidPrime = safeStorage.getItem('artistocean_explorer_prime_paid') === 'true';
-            return combined.map((c: CreatorProfile) => {
-              if (c.userType === 'Art Explorer' && !hasPaidPrime && c.id === 'creator-ashwini') {
-                return { ...c, tier: 'basic' as const };
-              }
-              if (c.id === 'creator-ravi' && !c.createdBandId && !deletedIds.has('creator-band-deccan')) {
-                return { ...c, createdBandId: 'creator-band-deccan', email: c.email || 'ravispalett@gmail.com' };
-              }
-              if (c.id === 'creator-band-deccan' && c.bandDetails && !c.bandDetails.registrantId) {
-                return {
-                  ...c,
-                  bandDetails: {
-                    ...c.bandDetails,
-                    registrantId: 'creator-ravi',
-                    registrantName: 'Ravi Shankar V.',
-                    registrantEmail: 'ravispalett@gmail.com',
-                  },
-                };
-              }
-              return c;
-            });
-          }
+          return parsed.filter((c: CreatorProfile) => !deletedIds.has(c.id));
         }
       } catch (e) {}
     }
@@ -430,15 +398,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          if (parsed.length === 0 && deletedIds.size > 0) return [];
-          if (parsed.length > 0) {
-            const filteredParsed = parsed.filter((c: Creation) => !deletedIds.has(c.creatorId));
-            const existingIds = new Set(filteredParsed.map((c: Creation) => c.id));
-            const missing = INITIAL_CREATIONS.filter(
-              (c) => !existingIds.has(c.id) && !deletedIds.has(c.creatorId)
-            );
-            return [...filteredParsed, ...missing];
-          }
+          return parsed.filter((c: Creation) => !deletedIds.has(c.creatorId));
         }
       } catch (e) {}
     }
@@ -452,15 +412,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          if (parsed.length === 0 && deletedIds.size > 0) return [];
-          if (parsed.length > 0) {
-            const filteredParsed = parsed.filter((p: Post) => !deletedIds.has(p.creatorId));
-            const existingIds = new Set(filteredParsed.map((p: Post) => p.id));
-            const missing = INITIAL_POSTS.filter(
-              (p) => !existingIds.has(p.id) && !deletedIds.has(p.creatorId)
-            );
-            return [...filteredParsed, ...missing];
-          }
+          return parsed.filter((p: Post) => !deletedIds.has(p.creatorId));
         }
       } catch (e) {}
     }
@@ -474,17 +426,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const filteredParsed = parsed.filter((s: SocialLink) => !deletedIds.has(s.creatorId));
-          if (filteredParsed.length > 0) {
-            const map = new Map(filteredParsed.map((s: SocialLink) => [s.id, s]));
-            for (const init of INITIAL_SOCIAL_LINKS) {
-              if (!map.has(init.id) && !deletedIds.has(init.creatorId)) {
-                filteredParsed.push(init);
-              }
-            }
-            return filteredParsed;
-          }
-          if (deletedIds.size > 0) return [];
+          return parsed.filter((s: SocialLink) => !deletedIds.has(s.creatorId));
         }
       } catch (e) {}
     }
@@ -538,29 +480,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return null;
   });
 
-  const DEFAULT_FOLLOWED_IDS = [
-    'creator-ravi',
-    'creator-kavita',
-    'creator-raghu',
-    'creator-arundhati',
-    'creator-padma',
-    'creator-vikram',
-    'creator-mickey',
-    'creator-ranveer',
-    'creator-sameer',
-    'creator-dhruv',
-    'creator-ratan',
-    'creator-ramlal',
-    'creator-gayatri',
-    'creator-dakshina',
-  ];
+  const DEFAULT_FOLLOWED_IDS: string[] = [];
 
   const [followedCreatorIds, setFollowedCreatorIds] = useState<string[]>(() => {
     const saved = safeStorage.getItem('artistocean_followed');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       } catch (e) {
         // fallback
       }
@@ -634,10 +561,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [isChatLoading, setIsChatLoading] = useState(false);
 
-  // Navigation state - starts on landing / clean state with recreate options, supports /academia URL
+  // Navigation state - starts on landing / clean state, supports /art-schools URL
   const [currentView, setCurrentViewState] = useState<ViewType>(() => {
-    if (typeof window !== 'undefined' && window.location.pathname.toLowerCase().startsWith('/academia')) {
-      return 'academia';
+    if (typeof window !== 'undefined') {
+      const path = window.location.pathname.toLowerCase();
+      if (path.startsWith('/art-schools') || path.startsWith('/academia')) {
+        return 'academia';
+      }
     }
     return 'landing';
   });
@@ -645,7 +575,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setCurrentView = (view: ViewType) => {
     setCurrentViewState(view);
     if (typeof window !== 'undefined') {
-      const targetPath = view === 'academia' ? '/academia' : view === 'landing' ? '/' : `/${view}`;
+      const targetPath = view === 'academia' ? '/art-schools' : view === 'landing' ? '/' : `/${view}`;
       if (window.location.pathname !== targetPath) {
         window.history.pushState({ view }, '', targetPath);
       }
@@ -656,7 +586,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname.toLowerCase();
-      if (path === '/academia' || path.startsWith('/academia')) {
+      if (path === '/art-schools' || path.startsWith('/art-schools') || path === '/academia' || path.startsWith('/academia')) {
         setCurrentViewState('academia');
       } else if (path === '/home') {
         setCurrentViewState('home');
@@ -944,7 +874,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (byUserId) return byUserId.id;
 
     const fallbackArtist =
-      creators.find((c) => c.id === 'creator-ravi' && !isBand(c)) ||
       creators.find((c) => c.userType === 'Professional Artist' && !isBand(c)) ||
       creators.find((c) => !isBand(c));
     return fallbackArtist?.id || '';
@@ -1264,7 +1193,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     category: CreativeCategory;
     coverImage?: string;
   }): Circle => {
-    const creatorId = activeProfile?.id || 'creator-ravi';
+    const creatorId = activeProfile?.id || '';
     const creatorName = activeProfile?.artistName || 'Artistocean Member';
 
     const newCircle: Circle = {
@@ -1335,7 +1264,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const upgradeToPrime = (profileId: string) => {
     const target = creators.find((c) => c.id === profileId);
-    const isExplorer = target?.userType === 'Art Explorer' || profileId === 'creator-ashwini';
+    const isExplorer = target?.userType === 'Art Explorer';
     if (isExplorer) {
       safeStorage.setItem('artistocean_explorer_prime_paid', 'true');
     }
@@ -1353,7 +1282,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const downgradeToBasic = (profileId: string) => {
     const target = creators.find((c) => c.id === profileId);
-    const isExplorer = target?.userType === 'Art Explorer' || profileId === 'creator-ashwini';
+    const isExplorer = target?.userType === 'Art Explorer';
     if (isExplorer) {
       safeStorage.removeItem('artistocean_explorer_prime_paid');
     }
@@ -2104,9 +2033,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setJoinedCircleIds(newCircleIds);
     safeStorage.setItem('artistocean_joined_circles', JSON.stringify(newCircleIds));
 
-    // Automatically follow a couple of featured creators
-    setFollowedCreatorIds((prev) => [...prev, 'creator-ravi', 'creator-ananya']);
-
     setSelectedCreatorId(newProfileId);
     setCurrentView('profile');
     showToast(`Welcome to Artistocean, ${data.artistName}!`);
@@ -2311,384 +2237,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return newBandProfile;
   };
 
-  const switchUserPersona = (type: 'ravi' | 'ashwini' | 'pooja' | 'band' | 'art-school' | 'new' | 'admin' | 'guest') => {
-    if (type === 'ravi') {
-      const raviProfile: CreatorProfile = {
-        ...SAMPLE_PROFILES.ravi,
-        mobileNumber: '9845012345',
-        stats: { followersCount: 420, followingCount: 86, creationsCount: 2, profileViews: 3820 },
-      };
-      if (!creators.some((c) => c.id === 'creator-ravi')) {
-        setCreators((prev) => [raviProfile, ...prev]);
-      }
-      // Populate Ravi creations & posts for testing if empty
-      setCreations((prev) => {
-        const existing = prev.filter((cr) => cr.creatorId === 'creator-ravi');
-        if (existing.length === 0) {
-          const raviCreations = SAMPLE_CREATIONS.filter((cr) => cr.creatorId === 'creator-ravi');
-          return [...prev, ...raviCreations];
-        }
-        return prev;
-      });
-      setPosts((prev) => {
-        const existing = prev.filter((p) => p.creatorId === 'creator-ravi');
-        if (existing.length === 0) {
-          const raviPosts = SAMPLE_POSTS.filter((p) => p.creatorId === 'creator-ravi');
-          return [...prev, ...raviPosts];
-        }
-        return prev;
-      });
-      setCurrentUser({
-        id: 'user-ravi',
-        name: 'Ravi Shankar V.',
-        email: 'ravispalett@gmail.com',
-        isAdmin: false,
-        profileId: 'creator-ravi',
-      });
-      setSelectedCreatorId('creator-ravi');
-      const raviCircles = getCreatorRegionalCircles(raviProfile).map((c) => c.id);
-      setJoinedCircleIds(raviCircles);
-      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(raviCircles));
-      setIsAdmin(false);
-      setCurrentView('profile');
-      showToast('Switched to Ravi Shankar V. (Professional Artist)');
-    } else if (type === 'pooja') {
-      const poojaProfile: CreatorProfile = {
-        ...SAMPLE_PROFILES.pooja,
-        mobileNumber: '9845112233',
-        stats: { followersCount: 340, followingCount: 65, creationsCount: 2, profileViews: 1890 },
-      };
-      if (!creators.some((c) => c.id === 'creator-pooja')) {
-        setCreators((prev) => [poojaProfile, ...prev]);
-      }
-      // Populate Pooja creations & posts for testing if empty
-      setCreations((prev) => {
-        const existing = prev.filter((cr) => cr.creatorId === 'creator-pooja');
-        if (existing.length === 0) {
-          const poojaCreations = SAMPLE_CREATIONS.filter((cr) => cr.creatorId === 'creator-pooja');
-          return [...prev, ...poojaCreations];
-        }
-        return prev;
-      });
-      setPosts((prev) => {
-        const existing = prev.filter((p) => p.creatorId === 'creator-pooja');
-        if (existing.length === 0) {
-          const poojaPosts = SAMPLE_POSTS.filter((p) => p.creatorId === 'creator-pooja');
-          return [...prev, ...poojaPosts];
-        }
-        return prev;
-      });
-      setCurrentUser({
-        id: 'user-pooja',
-        name: 'Pooja Hegde',
-        email: 'pooja@artistocean.com',
-        isAdmin: false,
-        profileId: 'creator-pooja',
-      });
-      setSelectedCreatorId('creator-pooja');
-      const poojaCircles = getCreatorRegionalCircles(poojaProfile).map((c) => c.id);
-      setJoinedCircleIds(poojaCircles);
-      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(poojaCircles));
-      setIsAdmin(false);
-      setCurrentView('profile');
-      showToast('Switched to Pooja Hegde (Art Student)');
-    } else if (type === 'ashwini') {
-      const ashwiniProfile: CreatorProfile = {
-        ...SAMPLE_PROFILES.ashwini,
-        mobileNumber: '9980154321',
-        stats: { followersCount: 180, followingCount: 45, creationsCount: 1, profileViews: 1240 },
-      };
-      if (!creators.some((c) => c.id === 'creator-ashwini')) {
-        setCreators((prev) => [ashwiniProfile, ...prev]);
-      }
-      // Populate Ashwini creation & post for testing if empty
-      setCreations((prev) => {
-        const existing = prev.filter((cr) => cr.creatorId === 'creator-ashwini');
-        if (existing.length === 0) {
-          const ashwiniCreations = SAMPLE_CREATIONS.filter((cr) => cr.creatorId === 'creator-ashwini');
-          return [...prev, ...ashwiniCreations];
-        }
-        return prev;
-      });
-      setPosts((prev) => {
-        const existing = prev.filter((p) => p.creatorId === 'creator-ashwini');
-        if (existing.length === 0) {
-          const ashwiniPosts = SAMPLE_POSTS.filter((p) => p.creatorId === 'creator-ashwini');
-          return [...prev, ...ashwiniPosts];
-        }
-        return prev;
-      });
-      setCurrentUser({
-        id: 'user-ashwini',
-        name: 'Ashwini H.S.',
-        email: 'ashwini@artistocean.com',
-        isAdmin: false,
-        profileId: 'creator-ashwini',
-      });
-      setSelectedCreatorId('creator-ashwini');
-      const ashwiniCircles = getCreatorRegionalCircles(ashwiniProfile).map((c) => c.id);
-      setJoinedCircleIds(ashwiniCircles);
-      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(ashwiniCircles));
-      setIsAdmin(false);
-      setCurrentView('profile');
-      showToast('Switched to Ashwini H.S. (Art Explorer)');
-    } else if (type === 'band') {
-      const bandId = 'creator-band-deccan';
-      const sampleBandBio =
-        'Formed with a shared passion for genre-defying sonic exploration and artistic unity, The Deccan Resonance Collective weaves together traditional South Indian melodic sensibilities with contemporary progressive rock, jazz improvisation, and ambient electronic soundscapes. Grounded in years of dedicated musicianship, collective songwriting, and studio experimentation, our sound is characterized by dynamic polyrhythms, rich acoustic and electric instrumentation, layered multi-part vocal harmonies, and evocative storytelling that resonates deeply across diverse audiences, cultural venues, and concert halls nationwide.\n\nOur lineup brings together seasoned vocalists, instrumentalists, sound designers, and arrangers who draw deep inspiration from timeless classical roots while fearlessly pushing modern production boundaries. Over our creative journey, we have performed extensively across premier national music festivals, cultural auditoriums, university amphitheaters, and intimate club gigs, building a vibrant and devoted community of music lovers who appreciate authentic artistic expression and sonic craft.\n\nOur core creative philosophy centers on artistic honesty, spontaneous live energy, and continuous auditory experimentation. We believe that live music is a transformative shared human experience that dissolves barriers, heals spirits, and bridges cultural divides. Every single live performance is approached with meticulous attention to detail, organic arrangements, and heartfelt spontaneity, ensuring an immersive, powerful, and unforgettable auditory journey for every listener in attendance.\n\nAs we embark on this exciting chapter on ArtistOcean, we are actively collaborating with multidisciplinary visual creators, poets, choreographers, and audio producers to craft unique multimedia live experiences. We are preparing to release our upcoming full-length original studio album, alongside intimate acoustic live session recordings, official music videos, and behind-the-scenes rehearsal documentaries.';
-
-      const bandProfile: CreatorProfile = {
-        id: bandId,
-        userId: 'user-band-deccan',
-        name: 'The Deccan Resonance Collective',
-        artistName: 'The Deccan Resonance Collective',
-        avatar: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
-        bio: sampleBandBio,
-        experienceYears: 7,
-        primaryCategory: 'Music',
-        categories: ['Music'],
-        artStyle: 'Band · Indie / Folk Fusion (Carnatic Progressive Rock)',
-        creatorType: 'group',
-        groupName: 'The Deccan Resonance Collective',
-        userType: 'Professional Artist',
-        profileType: 'Music Band / Ensemble',
-        email: 'bookings@deccanresonance.in',
-        mobileNumber: '9845098765',
-        country: 'India',
-        state: 'Karnataka',
-        district: 'Bengaluru Urban',
-        cityVillage: 'Indiranagar, Bengaluru',
-        region: 'Karnataka',
-        locality: 'Indiranagar, Bengaluru',
-        tier: 'prime',
-        verificationStatus: 'verified',
-        isFeatured: true,
-        joinedAt: '2024-06-15',
-        stats: {
-          followersCount: 1480,
-          followingCount: 92,
-          creationsCount: 3,
-          profileViews: 8420,
-        },
-        bandDetails: {
-          registrantId: 'creator-ravi',
-          registrantName: 'Ravi Shankar V.',
-          registrantEmail: 'ravispalett@gmail.com',
-          registrantGender: 'Male',
-          bandName: 'The Deccan Resonance Collective',
-          bandEmail: 'bookings@deccanresonance.in',
-          bandWebsite: 'https://deccanresonance.artistocean.art',
-          bandLogo: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
-          bandType: 'Band',
-          shortIntro: sampleBandBio,
-          yearEstablished: '2019',
-          primaryGenre: 'Indie / Folk Fusion',
-          subgenre: 'Carnatic Progressive & Ambient Rock',
-          languagesPerformed: ['English', 'Kannada', 'Hindi', 'Tamil', 'Sanskrit'],
-          musicStyles: ['Original Compositions', 'Live Improvisation', 'Classical Re-interpretations', 'Heavy Percussion'],
-          availableForLive: true,
-          members: [
-            {
-              id: 'm-1',
-              name: 'Vikramaditya Rao',
-              role: 'Band Registrant · Lead Vocals & Violin',
-              instrument: 'Carnatic Electric Violin & Vocals',
-              isFounder: true,
-            },
-            {
-              id: 'm-2',
-              name: 'Siddharth Nair',
-              role: 'Lead Guitar & Soundscapes',
-              instrument: '7-String Electric & Baritone Guitar',
-              isFounder: true,
-            },
-            {
-              id: 'm-3',
-              name: 'Meera Krishnan',
-              role: 'Keys, Synth & Vocal Harmonies',
-              instrument: 'Analog Synth, Piano & Konnakol',
-              isFounder: false,
-            },
-            {
-              id: 'm-4',
-              name: 'Rohan Kulkarni',
-              role: 'Bass Groove',
-              instrument: '6-String Fretless Bass',
-              isFounder: false,
-            },
-            {
-              id: 'm-5',
-              name: 'Karthikeya Iyer',
-              role: 'Drums & World Percussion',
-              instrument: 'Drum Kit, Mridangam & Khanjira',
-              isFounder: false,
-            },
-          ],
-          releases: [
-            {
-              id: 'rel-1',
-              title: 'Monsoon over Hampi (Studio Single)',
-              releaseType: 'Single',
-              year: '2026',
-              duration: '05:42',
-              coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
-              streamUrl: 'https://deccanresonance.artistocean.art/monsoon',
-              featured: true,
-            },
-            {
-              id: 'rel-2',
-              title: 'Kaveri Nocturnes (Full Concept EP)',
-              releaseType: 'EP',
-              year: '2025',
-              duration: '26:18',
-              coverUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=80',
-              streamUrl: 'https://deccanresonance.artistocean.art/kaveri',
-              featured: true,
-            },
-            {
-              id: 'rel-3',
-              title: 'Live at Chowdiah Memorial Hall',
-              releaseType: 'Live Session',
-              year: '2025',
-              duration: '14:05',
-              coverUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=800&q=80',
-              streamUrl: 'https://deccanresonance.artistocean.art/live',
-              featured: false,
-            },
-          ],
-          upcomingShows: [
-            {
-              id: 'sh-1',
-              title: 'Bengaluru Sonic Confluence 2026 — Headline Set',
-              date: 'Nov 22, 2026',
-              venue: 'Jayamahal Palace Amphitheatre',
-              city: 'Bengaluru, Karnataka',
-              status: 'Confirmed',
-            },
-            {
-              id: 'sh-2',
-              title: 'December Music Season Crossover Concert',
-              date: 'Dec 14, 2026',
-              venue: 'Music Academy Open Stage',
-              city: 'Chennai, Tamil Nadu',
-              status: 'Confirmed',
-            },
-            {
-              id: 'sh-3',
-              title: 'University Cultural Tour — Winter Dates',
-              date: 'Jan 2027',
-              venue: 'Multiple Campuses across South India',
-              city: 'Mysuru · Manipal · Kochi',
-              status: 'Open Booking',
-            },
-          ],
-          technicalRider: {
-            stageSize: 'Minimum 28ft × 20ft stage with 8ft × 8ft drum & percussion riser',
-            soundSystem: '3-way active Line Array FOH + 5 independent stereo IEM mixes',
-            backlineNotes: '5-piece Birch Drum Kit, 2x Fender Twin Reverb amps, Ampeg SVT Bass stack, 3x DI boxes for Violin & Synths',
-            hospitalityNotes: 'Dedicated green room for 5 band members + 1 FOH engineer, 90-minute soundcheck window',
-          },
-        },
-      };
-
-      const raviProfile: CreatorProfile = {
-        ...SAMPLE_PROFILES.ravi,
-        createdBandId: bandId,
-        email: SAMPLE_PROFILES.ravi.email || 'ravispalett@gmail.com',
-      };
-      setCreators((prev) => {
-        let next = [...prev];
-        const bandExists = next.some((c) => c.id === bandId);
-        next = bandExists ? next.map((c) => (c.id === bandId ? bandProfile : c)) : [bandProfile, ...next];
-        const raviExists = next.some((c) => c.id === 'creator-ravi');
-        next = raviExists
-          ? next.map((c) => (c.id === 'creator-ravi' ? { ...c, createdBandId: bandId } : c))
-          : [raviProfile, ...next];
-        return next;
-      });
-      setCreations((prev) => {
-        if (prev.some((cr) => cr.creatorId === bandId)) return prev;
-        return [
-          {
-            id: 'creation-band-1',
-            creatorId: bandId,
-            title: 'Monsoon over Hampi — Official Studio Single',
-            description: '7/8 Carnatic progressive rock anthem featuring electric violin, mridangam, and baritone guitars.',
-            mediaUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80',
-            mediaType: 'audio',
-            category: 'Music',
-            style: 'Carnatic Progressive Rock',
-            year: 2026,
-            externalUrl: 'https://deccanresonance.artistocean.art',
-            createdAt: new Date().toISOString(),
-            likesCount: 94,
-            featured: true,
-          },
-          {
-            id: 'creation-band-2',
-            creatorId: bandId,
-            title: 'Kaveri Nocturnes — Live Amphitheatre Session',
-            description: 'Recorded live in Bengaluru with 5-piece ensemble and polyphonic vocal arrangements.',
-            mediaUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80',
-            mediaType: 'audio',
-            category: 'Music',
-            style: 'Indie / Folk Fusion',
-            year: 2025,
-            externalUrl: 'https://deccanresonance.artistocean.art',
-            createdAt: new Date().toISOString(),
-            likesCount: 68,
-            featured: true,
-          },
-          ...prev,
-        ];
-      });
-      setCurrentUser({
-        id: 'user-ravi',
-        name: 'Ravi Shankar V.',
-        email: 'ravispalett@gmail.com',
-        isAdmin: false,
-        profileId: 'creator-ravi',
-        profileType: 'Individual',
-      });
-      setSelectedCreatorId(bandId);
-      const bandCircles = getCreatorRegionalCircles(bandProfile).map((c) => c.id);
-      setJoinedCircleIds(bandCircles);
-      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(bandCircles));
-      setIsAdmin(false);
-      setCurrentView('profile');
-      showToast('Switched to Music Band Page: The Deccan Resonance Collective');
-    } else if (type === 'art-school') {
-      const artSchoolId = 'creator-chitrakala-parishath';
-      const artSchoolProfile: CreatorProfile = {
-        ...SAMPLE_PROFILES.artSchool,
-        mobileNumber: '9845099881',
-      };
-      setCreators((prev) => {
-        const exists = prev.some((c) => c.id === artSchoolId);
-        return exists ? prev.map((c) => (c.id === artSchoolId ? artSchoolProfile : c)) : [artSchoolProfile, ...prev];
-      });
-      setCurrentUser({
-        id: 'user-chitrakala-parishath',
-        name: 'Chitrakala Parishath Academy of Fine Arts',
-        email: 'admissions@chitrakalaparishath.edu.in',
-        isAdmin: false,
-        profileId: artSchoolId,
-        profileType: 'Art School',
-      });
-      setSelectedCreatorId(artSchoolId);
-      const schoolCircles = getCreatorRegionalCircles(artSchoolProfile).map((c) => c.id);
-      setJoinedCircleIds(schoolCircles);
-      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(schoolCircles));
-      setIsAdmin(false);
-      setCurrentView('profile');
-      showToast('Switched to Art School: Chitrakala Parishath Academy of Fine Arts');
-    } else if (type === 'admin') {
+  const switchUserPersona = (type: 'new' | 'admin' | 'guest') => {
+    if (type === 'admin') {
       setCurrentUser({
         id: 'user-admin',
         name: 'Artistocean Staff Admin',
         email: 'admin@artistocean.com',
         isAdmin: true,
-        profileId: 'creator-ravi',
+        profileId: creators[0]?.id || '',
       });
       setIsAdmin(true);
       setCurrentView('admin');
@@ -2875,7 +2431,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       sessionStorage.clear();
     } catch {}
-    safeStorage.setItem('artistocean_storage_recovery_v7', 'true');
+    safeStorage.setItem('artistocean_empty_state_v11', 'true');
 
     setCreators([]);
     setCreations([]);
@@ -2904,7 +2460,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentView('landing');
     setIsAdmin(false);
 
-    showToast('🗑️ All users deleted! Database is completely empty. You can now recreate and test.');
+    showToast('🗑️ All users deleted! Application reset to empty state.');
   };
 
   const resetToDefaults = () => {
@@ -2912,12 +2468,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const isArtExplorer =
-    currentUser?.profileId === 'creator-ashwini' ||
-    currentUser?.email === 'ashwini@artistocean.com' ||
     activeProfile?.userType === 'Art Explorer' ||
-    activeProfile?.id === 'creator-ashwini' ||
     creators.find((c) => c.id === currentUser?.profileId)?.userType === 'Art Explorer' ||
-    (!currentUser && (selectedCreatorId === 'creator-ashwini' || creators.find((c) => c.id === selectedCreatorId)?.userType === 'Art Explorer')) ||
+    (!currentUser && creators.find((c) => c.id === selectedCreatorId)?.userType === 'Art Explorer') ||
     false;
 
   return (

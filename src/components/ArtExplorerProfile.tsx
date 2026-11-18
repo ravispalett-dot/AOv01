@@ -225,7 +225,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   // Dynamically resolve live creator state from context so upgrades instantly reflect in seal change
   const liveCreator = creators.find((c) => c.id === creator.id) || creator;
   const artistOceanId = getArtistOceanId(liveCreator);
-  const explorerMobile = liveCreator.mobileNumber?.replace(/\D/g, '').slice(-10) || (liveCreator.id === 'creator-ashwini' ? '9980154321' : '9845012345');
+  const explorerMobile = liveCreator.mobileNumber?.replace(/\D/g, '').slice(-10) || '9845012345';
   const isPrime = liveCreator.tier === 'prime';
   const isOwnProfile = activeProfile?.id === creator.id || currentUser?.profileId === creator.id || currentUser?.id === creator.userId;
   const isExplorer = (liveCreator.userType || creator.userType) === 'Art Explorer';
@@ -252,7 +252,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
         c.id !== liveCreator.id &&
         (
           (liveCreator.createdBandId && liveCreator.createdBandId === c.id) ||
-          ((liveCreator.id === 'creator-ravi' || liveCreator.userId === 'user-ravi') && c.id === 'creator-band-deccan') ||
           (c.bandDetails?.registrantId && c.bandDetails.registrantId === liveCreator.id) ||
           (isOwnProfile && currentUser?.id && c.userId === currentUser.id) ||
           (Boolean(liveCreator.email) &&

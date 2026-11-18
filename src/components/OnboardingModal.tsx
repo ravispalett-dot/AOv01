@@ -1567,7 +1567,7 @@ export const OnboardingModal: React.FC = () => {
     }
   }, [activeModal]);
 
-  // Listen for institutional onboarding intent from Academia landing page
+  // Listen for institutional onboarding intent from Art Schools landing page
   useEffect(() => {
     const handleInstitutionalOnboarding = (e: Event) => {
       const customEvent = e as CustomEvent<{ profileType?: ProfileType; userType?: UserType }>;
@@ -1590,7 +1590,7 @@ export const OnboardingModal: React.FC = () => {
       case 'landing':
         return 'Home Screen';
       case 'academia':
-        return 'Academia';
+        return 'Art Schools';
       case 'discover':
         return 'Explore Artists';
       case 'home':

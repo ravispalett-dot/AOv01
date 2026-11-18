@@ -166,8 +166,8 @@ Requirements:
     }
   });
 
-  // Mount Vite middleware in development
-  if (process.env.NODE_ENV !== 'production') {
+  // Mount Vite middleware in development (serve built dist in production or npm start)
+  if (process.env.NODE_ENV !== 'production' && process.env.npm_lifecycle_event !== 'start') {
     const isHmrDisabled = process.env.DISABLE_HMR === 'true';
     const vitePromise = import('vite').then(({ createServer: createViteServer }) =>
       createViteServer({

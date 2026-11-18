@@ -27,10 +27,10 @@ export const PrimeModal: React.FC = () => {
 
   if (activeModal !== 'prime') return null;
 
-  const targetProfileId = activeProfile?.id || selectedCreatorId || 'creator-ashwini';
+  const targetProfileId = activeProfile?.id || selectedCreatorId || '';
   const targetCreator = creators.find((c) => c.id === targetProfileId) || activeProfile;
   const isPrime = targetCreator?.tier === 'prime';
-  const isArtExplorer = targetCreator?.userType === 'Art Explorer' || targetProfileId === 'creator-ashwini';
+  const isArtExplorer = targetCreator?.userType === 'Art Explorer';
 
   const handleStartCheckout = () => {
     setPaymentStep('checkout');

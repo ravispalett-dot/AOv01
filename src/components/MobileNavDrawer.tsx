@@ -65,8 +65,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   } = useApp();
 
   const [isProfileTabsExpanded, setIsProfileTabsExpanded] = useState(false);
-  const [isTestPersonasExpanded, setIsTestPersonasExpanded] = useState(false);
-  const [isAllDisciplinesExpanded, setIsAllDisciplinesExpanded] = useState(false);
+  const [isRegisteredProfilesExpanded, setIsRegisteredProfilesExpanded] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -217,15 +216,6 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
         ]
       : []),
   ];
-
-  const professionalArtistsByDiscipline = React.useMemo(() => {
-    return creators.filter(
-      (c) =>
-        c.userType === 'Professional Artist' &&
-        c.profileType !== 'Music Band / Ensemble' &&
-        !c.bandDetails
-    );
-  }, [creators]);
 
   if (!isOpen) return null;
 
@@ -440,7 +430,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
               >
                 <div className="flex items-center gap-2.5">
                   <School className="h-4 w-4 text-sky-600" />
-                  <span>Academia (Schools & Institutes)</span>
+                  <span>Art Schools</span>
                 </div>
                 <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
               </button>
@@ -661,171 +651,78 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
             )}
           </div>
 
-          {/* Quick Recreate & Test Personas Section */}
+          {/* Account Actions & Registered Profiles */}
           <div className="pt-2 border-t border-slate-100 space-y-2">
-            <button
-              type="button"
-              onClick={() => setIsTestPersonasExpanded(!isTestPersonasExpanded)}
-              className="w-full flex items-center justify-between px-2 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors"
-            >
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-amber-500" />
-                <span>Recreate & Test Personas</span>
-              </div>
-              {isTestPersonasExpanded ? (
-                <ChevronDown className="h-4 w-4 text-slate-400" />
-              ) : (
-                <ChevronRight className="h-4 w-4 text-slate-400" />
-              )}
-            </button>
-
-            {isTestPersonasExpanded && (
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5 space-y-1.5 animate-in fade-in duration-150">
+            {creators.length > 0 && (
+              <>
                 <button
                   type="button"
-                  onClick={() => {
-                    switchUserPersona('ashwini');
-                    onClose();
-                  }}
-                  className="flex w-full items-center justify-between p-2 rounded-xl bg-white hover:bg-[#fff2ee] border border-slate-200 text-left transition-colors cursor-pointer"
+                  onClick={() => setIsRegisteredProfilesExpanded(!isRegisteredProfilesExpanded)}
+                  className="w-full flex items-center justify-between px-2 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors"
                 >
-                  <div>
-                    <div className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                      <span>🎨 Ashwini H.S.</span>
-                    </div>
-                    <div className="text-[10px] text-slate-500">Art Explorer (Patron & Circles)</div>
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-cyan-600" />
+                    <span>Switch Registered Profile ({creators.length})</span>
                   </div>
-                  <span className="text-[9px] bg-[#fff2ee] text-[#ee653f] border border-[#fbc7b7] font-bold px-1.5 py-0.5 rounded">
-                    Explorer
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    switchUserPersona('pooja');
-                    onClose();
-                  }}
-                  className="flex w-full items-center justify-between p-2 rounded-xl bg-white hover:bg-[#eef6fc] border border-slate-200 text-left transition-colors cursor-pointer"
-                >
-                  <div>
-                    <div className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                      <span>🎓 Pooja Hegde</span>
-                    </div>
-                    <div className="text-[10px] text-slate-500">Art Student (Apprentice)</div>
-                  </div>
-                  <span className="text-[9px] bg-[#eef6fc] text-[#0171d3] border border-[#b3d8f7] font-bold px-1.5 py-0.5 rounded">
-                    Student
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    switchUserPersona('ravi');
-                    onClose();
-                  }}
-                  className="flex w-full items-center justify-between p-2 rounded-xl bg-white hover:bg-[#fef7ee] border border-slate-200 text-left transition-colors cursor-pointer"
-                >
-                  <div>
-                    <div className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                      <span>🎵 Ravi Shankar V.</span>
-                    </div>
-                    <div className="text-[10px] text-slate-500">Professional Artist (Composer & Music Band Page)</div>
-                  </div>
-                  <span className="text-[9px] bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6] font-bold px-1.5 py-0.5 rounded">
-                    Artist
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    switchUserPersona('art-school');
-                    onClose();
-                  }}
-                  className="flex w-full items-center justify-between p-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 text-left transition-colors cursor-pointer"
-                >
-                  <div>
-                    <div className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                      <span>🏫 Chitrakala Parishath Academy</span>
-                    </div>
-                    <div className="text-[10px] text-slate-500">Art School & Academy (Has Academia menu)</div>
-                  </div>
-                  <span className="text-[9px] bg-sky-50 text-sky-800 border border-sky-200 font-bold px-1.5 py-0.5 rounded">
-                    Art School
-                  </span>
-                </button>
-
-                {/* Sub-accordion: All 14 Disciplines */}
-                <div className="pt-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setIsAllDisciplinesExpanded(!isAllDisciplinesExpanded)}
-                    className="w-full flex items-center justify-between px-2 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100/50 rounded-lg transition-colors"
-                  >
-                    <span>All 14 Disciplines Artists ({professionalArtistsByDiscipline.length})</span>
-                    {isAllDisciplinesExpanded ? (
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    ) : (
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-
-                  {isAllDisciplinesExpanded && (
-                    <div className="max-h-52 overflow-y-auto space-y-1 pt-1 pr-1">
-                      {professionalArtistsByDiscipline.map((artist) => (
-                        <button
-                          key={artist.id}
-                          type="button"
-                          onClick={() => {
-                            loginAsCreator(artist.id);
-                            onClose();
-                          }}
-                          className="flex w-full items-center justify-between p-1.5 rounded-lg bg-white border border-slate-200 text-left text-xs hover:bg-slate-100 transition-colors"
-                        >
-                          <div className="min-w-0 pr-1">
-                            <p className="font-semibold text-slate-900 truncate text-[11px]">
-                              {artist.name}
-                            </p>
-                            <p className="text-[10px] text-slate-500 truncate">
-                              {artist.locality || artist.state}
-                            </p>
-                          </div>
-                          <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6]">
-                            {artist.primaryCategory}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
+                  {isRegisteredProfilesExpanded ? (
+                    <ChevronDown className="h-4 w-4 text-slate-400" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4 text-slate-400" />
                   )}
-                </div>
+                </button>
 
-                <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveModal('onboarding');
-                      onClose();
-                    }}
-                    className="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold text-center transition-colors"
-                  >
-                    + Custom User
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      deleteAllUserData();
-                      onClose();
-                    }}
-                    className="py-1.5 px-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition-colors"
-                    title="Delete all created users and clear storage"
-                  >
-                    Reset Users
-                  </button>
-                </div>
-              </div>
+                {isRegisteredProfilesExpanded && (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1 max-h-52 overflow-y-auto">
+                    {creators.map((profile) => (
+                      <button
+                        key={profile.id}
+                        type="button"
+                        onClick={() => {
+                          loginAsCreator(profile.id);
+                          onClose();
+                        }}
+                        className="flex w-full items-center justify-between p-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-left text-xs transition-colors"
+                      >
+                        <div className="min-w-0 pr-1">
+                          <p className="font-semibold text-slate-900 truncate text-[11px]">
+                            {profile.artistName || profile.name}
+                          </p>
+                          <p className="text-[10px] text-slate-500 truncate">
+                            {profile.profileType || 'Individual'} · {profile.primaryCategory}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
+
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveModal('onboarding');
+                  onClose();
+                }}
+                className="flex-1 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold text-center transition-colors cursor-pointer"
+              >
+                + Create Profile
+              </button>
+              {creators.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteAllUserData();
+                    onClose();
+                  }}
+                  className="py-2 px-3 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-colors cursor-pointer"
+                  title="Delete all created users and clear storage"
+                >
+                  Reset Data
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

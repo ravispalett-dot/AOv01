@@ -29,7 +29,7 @@ export const NotificationTickerBar: React.FC = () => {
   const [isPaused, setIsPaused] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [activeCycleIndex, setActiveCycleIndex] = useState(0);
-  const [tickerSpeed, setTickerSpeed] = useState<'normal' | 'slow'>('normal');
+  const [tickerSpeed, setTickerSpeed] = useState<'0.5x' | '1x' | '1.5x' | '2x'>('2x');
 
   // Formatted date strictly matching the reference format: "Sunday, 27 September 2026"
   const formattedDate = useMemo(() => {
@@ -138,13 +138,16 @@ export const NotificationTickerBar: React.FC = () => {
             onClick={() => handleNotificationClick(prioritizedNotifications[activeCycleIndex])}
             title="Running Live Push Notifications - Hover to pause, click to view details"
           >
-            {/* Smooth Running Marquee Track (repeated for seamless infinite scroll at reduced gentle speed) */}
+            {/* Smooth Running Marquee Track (repeated for seamless infinite scroll) */}
             <div
               className={`animate-ticker flex items-center gap-8 pl-4 py-1 whitespace-nowrap ${
                 isPaused ? '[animation-play-state:paused]' : ''
               }`}
               style={{
-                animationDuration: tickerSpeed === 'slow' ? '240s' : '160s',
+                animationDuration: `${(
+                  Math.max(24, prioritizedNotifications.length * 10) /
+                  (tickerSpeed === '0.5x' ? 0.5 : tickerSpeed === '1x' ? 1 : tickerSpeed === '1.5x' ? 1.5 : 2)
+                ).toFixed(1)}s`,
                 animationPlayState: isPaused ? 'paused' : 'running',
               }}
             >
@@ -214,22 +217,20 @@ export const NotificationTickerBar: React.FC = () => {
               {isPaused ? <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <Pause className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
             </button>
 
-            {/* Speed Toggle: Reduced Pace (160s) or Extra Slow (240s) */}
+            {/* Speed Toggle: Cycles 0.5x -> 1x -> 1.5x -> 2x (Default 2x) */}
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setTickerSpeed(tickerSpeed === 'normal' ? 'slow' : 'normal');
+                const order: Array<'0.5x' | '1x' | '1.5x' | '2x'> = ['0.5x', '1x', '1.5x', '2x'];
+                const next = order[(order.indexOf(tickerSpeed) + 1) % order.length];
+                setTickerSpeed(next);
               }}
-              className="px-2 py-0.5 text-[10px] font-mono font-bold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 rounded transition-colors hidden sm:inline-flex items-center gap-1 shadow-2xs"
-              title={
-                tickerSpeed === 'normal'
-                  ? 'Current: Gentle pace (160s). Click for extra slow (240s)'
-                  : 'Current: Extra slow pace (240s). Click for gentle pace (160s)'
-              }
+              className="px-2 py-0.5 text-[10px] font-mono font-bold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 rounded transition-colors hidden sm:inline-flex items-center gap-1 shadow-2xs cursor-pointer"
+              title={`Current scroll speed: ${tickerSpeed.toUpperCase()}. Click to cycle 0.5x – 2x`}
             >
               <span>Speed:</span>
-              <span className="text-cyan-700 font-extrabold">{tickerSpeed === 'normal' ? 'Gentle' : '0.5x'}</span>
+              <span className="text-cyan-700 font-extrabold uppercase">{tickerSpeed}</span>
             </button>
 
             {/* Previous Notification Button */}
