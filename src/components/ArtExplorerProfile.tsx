@@ -32,6 +32,7 @@ import { DesignShowcase } from './DesignShowcase';
 import { OtherShowcase } from './OtherShowcase';
 import { MyAwardsTab, getDefaultAwardsForCreator } from './MyAwardsTab';
 import { PublicProfileView } from './PublicProfileView';
+import { ArtistMartManager } from './ArtistMartManager';
 import { compressImageFile } from '../utils/imageUtils';
 
 // Curated 1:1 artist & explorer avatar presets for quick portrait changes
@@ -151,6 +152,7 @@ import {
   Hammer,
   AlertTriangle,
   ShieldAlert,
+  Store,
 } from 'lucide-react';
 
 const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
@@ -208,6 +210,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     verifications,
     activeProfileTab,
     setActiveProfileTab,
+    martItems,
   } = useApp();
 
   const isLoggedOut = !currentUser;
@@ -235,6 +238,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     (liveCreator.userType || creator.userType) === 'Professional Artist' ||
     ((liveCreator.userType || creator.userType) as string) === 'Art Professional';
   const isArtProfessionalOrStudent = isArtist || isStudent;
+  const myMartListingsCount = martItems.filter((item) => item.sellerProfileId === liveCreator.id).length;
 
   const viewerIsPrime = activeProfile?.tier === 'prime' || Boolean(currentUser?.isAdmin);
   const canViewFullPhone = Boolean(currentUser) && (
@@ -662,6 +666,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     | 'public-profile'
     | 'details'
     | 'artists'
+    | 'ao-mart'
     | 'circles'
     | 'prime'
     | 'social'
@@ -767,10 +772,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     if (!isArtProfessionalOrStudent && activeSecondaryTab === 'awards') {
       setActiveSecondaryTab('details');
     }
+    if ((!isArtist || !isOwnProfile) && activeSecondaryTab === 'ao-mart') {
+      setActiveSecondaryTab('details');
+    }
     if (!canEditCard1 && activeSecondaryTab === 'delete-profile') {
       setActiveSecondaryTab('details');
     }
-  }, [isOwnProfile, isExplorer, isArtProfessionalOrStudent, activeSecondaryTab, currentUser]);
+  }, [isOwnProfile, isExplorer, isArtist, isArtProfessionalOrStudent, activeSecondaryTab, currentUser]);
 
   // Biography Tab dedicated editable state
   const [isEditingBiography, setIsEditingBiography] = useState(false);
@@ -1679,6 +1687,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   ? 'My Details'
                   : activeSecondaryTab === 'artists'
                   ? 'My Showcase'
+                  : activeSecondaryTab === 'ao-mart'
+                  ? 'AO Mart'
                   : activeSecondaryTab === 'circles'
                   ? 'My Circles'
                   : activeSecondaryTab === 'prime'
@@ -1822,6 +1832,17 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         },
                       ]
                     : []),
+                  ...(isArtist && isOwnProfile
+                    ? [
+                        {
+                          id: 'ao-mart' as const,
+                          label: 'AO Mart',
+                          subtitle: 'Sell Artworks & Deliveries',
+                          icon: Store,
+                          count: myMartListingsCount,
+                        },
+                      ]
+                    : []),
                   {
                     id: 'circles' as const,
                     label: 'My Circles',
@@ -1924,34 +1945,56 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       }
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <span
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                            isActive
-                              ? 'bg-white/20 text-white onboarding-white-text'
-                              : 'bg-white border border-slate-200/80 text-slate-600 group-hover:border-slate-300'
-                          }`}
-                          style={!isActive ? { color: persona.mainColor } : { color: '#ffffff' }}
-                        >
-                          <Icon className="h-4 w-4 shrink-0 stroke-[2]" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div
-                            className={`text-xs truncate leading-snug ${
-                              isActive ? 'text-white onboarding-white-text font-bold' : 'text-slate-900 font-semibold'
-                            }`}
-                            style={isActive ? { color: '#ffffff' } : undefined}
-                          >
-                            {tab.label}
+                        {tab.id === 'ao-mart' ? (
+                          <div className="min-w-0 flex-1">
+                            <img
+                              src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
+                              alt="AO Mart"
+                              className={`h-6 w-auto object-contain block transition-all ${
+                                isActive ? 'brightness-0 invert' : ''
+                              }`}
+                            />
+                            <div
+                              className={`mt-0.5 text-[10px] truncate leading-tight ${
+                                isActive ? 'text-white/85 onboarding-white-text font-normal' : 'text-slate-500 font-normal'
+                              }`}
+                              style={isActive ? { color: 'rgba(255,255,255,0.85)' } : undefined}
+                            >
+                              {tab.subtitle}
+                            </div>
                           </div>
-                          <div
-                            className={`text-[10px] truncate leading-tight ${
-                              isActive ? 'text-white/85 onboarding-white-text font-normal' : 'text-slate-500 font-normal'
-                            }`}
-                            style={isActive ? { color: 'rgba(255,255,255,0.85)' } : undefined}
-                          >
-                            {tab.subtitle}
-                          </div>
-                        </div>
+                        ) : (
+                          <>
+                            <span
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                                isActive
+                                  ? 'bg-white/20 text-white onboarding-white-text'
+                                  : 'bg-white border border-slate-200/80 text-slate-600 group-hover:border-slate-300'
+                              }`}
+                              style={!isActive ? { color: persona.mainColor } : { color: '#ffffff' }}
+                            >
+                              <Icon className="h-4 w-4 shrink-0 stroke-[2]" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div
+                                className={`text-xs truncate leading-snug ${
+                                  isActive ? 'text-white onboarding-white-text font-bold' : 'text-slate-900 font-semibold'
+                                }`}
+                                style={isActive ? { color: '#ffffff' } : undefined}
+                              >
+                                {tab.label}
+                              </div>
+                              <div
+                                className={`text-[10px] truncate leading-tight ${
+                                  isActive ? 'text-white/85 onboarding-white-text font-normal' : 'text-slate-500 font-normal'
+                                }`}
+                                style={isActive ? { color: 'rgba(255,255,255,0.85)' } : undefined}
+                              >
+                                {tab.subtitle}
+                              </div>
+                            </div>
+                          </>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -7394,6 +7437,11 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               persona={persona}
               registeredUserType={registeredUserType}
             />
+          )}
+
+          {/* TAB: AO MART SELLER STUDIO (Strictly ONLY for Professional Artists) */}
+          {activeSecondaryTab === 'ao-mart' && isArtist && isOwnProfile && (
+            <ArtistMartManager creator={liveCreator} accentColor={persona.mainColor} />
           )}
 
           {/* TAB 10: DELETE MY PROFILE PAGE (Terms List + Delete Button) */}

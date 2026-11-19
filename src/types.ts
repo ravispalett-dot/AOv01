@@ -645,3 +645,117 @@ export interface DeletedProfileRecord {
     chatMessages: number;
   };
 }
+
+export type UserAlertCategory =
+  | 'account'
+  | 'verification'
+  | 'prime'
+  | 'security'
+  | 'action_required'
+  | 'announcement';
+
+export type UserAlertPriority = 'normal' | 'high' | 'urgent';
+
+export interface UserAlert {
+  id: string;
+  recipientProfileId: string;
+  recipientUserId?: string;
+  recipientName?: string;
+  title: string;
+  message: string;
+  category: UserAlertCategory;
+  priority: UserAlertPriority;
+  publishedBy: string;
+  createdAt: string;
+  isRead: boolean;
+  readAt?: string;
+  isDeleted: boolean;
+  deletedAt?: string;
+}
+
+export type MartCategory =
+  | 'Original Painting'
+  | 'Sculpture & Ceramics'
+  | 'Fine Art Print'
+  | 'Photography Print'
+  | 'Handcrafted Artifact'
+  | 'Textile & Fiber Art'
+  | 'Book & Monograph'
+  | 'Music & Collectibles'
+  | 'Design & Decor'
+  | 'Other';
+
+export type MartEditionType = 'Original (1 of 1)' | 'Signed Limited Edition' | 'Open Edition / Merch';
+
+export interface MartItem {
+  id: string;
+  sellerProfileId: string;
+  sellerUserId: string;
+  sellerName: string;
+  sellerAvatar?: string;
+  sellerLocation: string;
+  sellerCategory: CreativeCategory;
+  title: string;
+  description: string;
+  category: MartCategory;
+  medium: string;
+  dimensions: string;
+  yearCreated: string;
+  editionType: MartEditionType;
+  price: number;
+  compareAtPrice?: number;
+  stock: number;
+  images: string[];
+  packagingType: string;
+  dispatchTime: string;
+  deliveryCoverage: 'Pan-India' | 'Regional / State Only' | 'Worldwide';
+  shippingFee: number;
+  fulfillmentNote?: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface MartCartItem {
+  itemId: string;
+  quantity: number;
+  addedAt: string;
+}
+
+export type MartOrderStatus = 'received' | 'packed' | 'dispatched' | 'delivered';
+
+export interface MartOrderItem {
+  itemId: string;
+  title: string;
+  image: string;
+  price: number;
+  shippingFee: number;
+  quantity: number;
+  sellerProfileId: string;
+  sellerName: string;
+  sellerLocation: string;
+  packagingType: string;
+  dispatchTime: string;
+  status: MartOrderStatus;
+  trackingNote?: string;
+}
+
+export interface MartOrder {
+  id: string;
+  orderNumber: string;
+  buyerUserId?: string;
+  buyerName: string;
+  buyerPhone: string;
+  buyerEmail: string;
+  shippingAddress: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  paymentMethod: 'upi' | 'card' | 'cod';
+  subtotal: number;
+  shippingTotal: number;
+  grandTotal: number;
+  items: MartOrderItem[];
+  createdAt: string;
+}
+
+

@@ -25,8 +25,18 @@ import {
   PublicFigureProfileDetails,
   ArtistAward,
   DeletedProfileRecord,
+  UserAlert,
+  UserAlertCategory,
+  UserAlertPriority,
+  MartItem,
+  MartCartItem,
+  MartOrder,
+  MartOrderStatus,
+  MartCategory,
+  MartEditionType,
 } from '../types';
 import { getArtistOceanId } from '../utils/artistOceanId';
+import { sanitizeMartImages } from '../utils/imageUtils';
 import {
   INITIAL_CREATORS,
   INITIAL_CREATIONS,
@@ -48,7 +58,7 @@ import {
   RegionalCircle,
 } from '../utils/circleUtils';
 
-export type ViewType = 'landing' | 'home' | 'profile' | 'discover' | 'circles' | 'circle-detail' | 'admin' | 'academia';
+export type ViewType = 'landing' | 'home' | 'profile' | 'discover' | 'circles' | 'circle-detail' | 'admin' | 'academia' | 'alerts' | 'mart';
 export type ModalType =
   | null
   | 'login'
@@ -67,6 +77,7 @@ export type ProfileSecondaryTab =
   | 'public-profile'
   | 'details'
   | 'artists'
+  | 'ao-mart'
   | 'circles'
   | 'prime'
   | 'social'
@@ -284,6 +295,73 @@ interface AppContextType {
   addPushNotification: (notification: Omit<PushNotification, 'id' | 'timestamp'>) => void;
   removePushNotification: (id: string) => void;
   clearAllPushNotifications: () => void;
+
+  // Per-User Account Alerts (Published from Admin Panel)
+  userAlerts: UserAlert[];
+  activeUserAlerts: UserAlert[];
+  unreadAlertsCount: number;
+  publishUserAlert: (data: {
+    recipientProfileId: string;
+    title: string;
+    message: string;
+    category?: UserAlertCategory;
+    priority?: UserAlertPriority;
+  }) => UserAlert | null;
+  markAlertAsRead: (alertId: string) => void;
+  markAlertAsUnread: (alertId: string) => void;
+  markAllAlertsAsRead: () => void;
+  deleteUserAlert: (alertId: string) => void;
+  restoreUserAlert: (alertId: string) => void;
+  permanentlyDeleteUserAlert: (alertId: string) => void;
+
+  // AO Mart Marketplace (Professional Artists Seller Outlet + Shopping Cart)
+  martItems: MartItem[];
+  martCart: MartCartItem[];
+  martOrders: MartOrder[];
+  martCartCount: number;
+  addMartItem: (
+    data: {
+      title: string;
+      description: string;
+      category: MartCategory;
+      medium: string;
+      dimensions: string;
+      yearCreated: string;
+      editionType: MartEditionType;
+      price: number;
+      compareAtPrice?: number;
+      stock: number;
+      images: string[];
+      packagingType: string;
+      dispatchTime: string;
+      deliveryCoverage: 'Pan-India' | 'Regional / State Only' | 'Worldwide';
+      shippingFee: number;
+      fulfillmentNote?: string;
+    },
+    sellerCreator?: CreatorProfile | null
+  ) => MartItem | null;
+  updateMartItem: (itemId: string, updates: Partial<MartItem>, options?: { silent?: boolean }) => void;
+  deleteMartItem: (itemId: string) => void;
+  addToMartCart: (itemId: string, quantity?: number) => void;
+  updateMartCartQuantity: (itemId: string, quantity: number) => void;
+  removeFromMartCart: (itemId: string) => void;
+  clearMartCart: () => void;
+  placeMartOrder: (checkoutData: {
+    buyerName: string;
+    buyerPhone: string;
+    buyerEmail: string;
+    shippingAddress: string;
+    city: string;
+    state: string;
+    postalCode: string;
+    paymentMethod: 'upi' | 'card' | 'cod';
+  }) => MartOrder | null;
+  updateMartOrderItemStatus: (
+    orderId: string,
+    itemId: string,
+    status: MartOrderStatus,
+    trackingNote?: string
+  ) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -561,12 +639,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [isChatLoading, setIsChatLoading] = useState(false);
 
-  // Navigation state - starts on landing / clean state, supports /art-schools URL
+  // Navigation state - starts on landing / clean state, supports /ao-mart, /art-schools, /alerts URLs
   const [currentView, setCurrentViewState] = useState<ViewType>(() => {
     if (typeof window !== 'undefined') {
       const path = window.location.pathname.toLowerCase();
+      const params = new URLSearchParams(window.location.search);
+      const hash = window.location.hash.toLowerCase();
+      if (
+        path === '/ao-mart' ||
+        path.startsWith('/ao-mart') ||
+        path === '/mart' ||
+        params.get('view') === 'mart' ||
+        hash === '#/ao-mart'
+      ) {
+        return 'mart';
+      }
       if (path.startsWith('/art-schools') || path.startsWith('/academia')) {
         return 'academia';
+      }
+      if (path === '/alerts' || path.startsWith('/alerts')) {
+        return 'alerts';
       }
     }
     return 'landing';
@@ -575,7 +667,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setCurrentView = (view: ViewType) => {
     setCurrentViewState(view);
     if (typeof window !== 'undefined') {
-      const targetPath = view === 'academia' ? '/art-schools' : view === 'landing' ? '/' : `/${view}`;
+      const targetPath =
+        view === 'academia'
+          ? '/art-schools'
+          : view === 'mart'
+          ? '/ao-mart'
+          : view === 'landing'
+          ? '/'
+          : `/${view}`;
       if (window.location.pathname !== targetPath) {
         window.history.pushState({ view }, '', targetPath);
       }
@@ -586,8 +685,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname.toLowerCase();
-      if (path === '/art-schools' || path.startsWith('/art-schools') || path === '/academia' || path.startsWith('/academia')) {
+      const params = new URLSearchParams(window.location.search);
+      const hash = window.location.hash.toLowerCase();
+      if (
+        path === '/ao-mart' ||
+        path.startsWith('/ao-mart') ||
+        path === '/mart' ||
+        params.get('view') === 'mart' ||
+        hash === '#/ao-mart'
+      ) {
+        setCurrentViewState('mart');
+      } else if (path === '/art-schools' || path.startsWith('/art-schools') || path === '/academia' || path.startsWith('/academia')) {
         setCurrentViewState('academia');
+      } else if (path === '/alerts' || path.startsWith('/alerts')) {
+        setCurrentViewState('alerts');
       } else if (path === '/home') {
         setCurrentViewState('home');
       } else if (path === '/discover') {
@@ -600,8 +711,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCurrentViewState('landing');
       }
     };
+    const handleCrossTabStorage = (e: StorageEvent) => {
+      if (!e.key) return;
+      try {
+        if (e.key === 'artistocean_mart_items') {
+          const parsed = e.newValue ? JSON.parse(e.newValue) : [];
+          setMartItems(
+            Array.isArray(parsed)
+              ? parsed.map((m: MartItem) => ({ ...m, images: sanitizeMartImages(m.images) }))
+              : []
+          );
+        } else if (e.key === 'artistocean_mart_cart') {
+          setMartCart(e.newValue ? JSON.parse(e.newValue) : []);
+        } else if (e.key === 'artistocean_mart_orders') {
+          setMartOrders(e.newValue ? JSON.parse(e.newValue) : []);
+        } else if (e.key === 'artistocean_creators') {
+          setCreators(e.newValue ? JSON.parse(e.newValue) : []);
+        } else if (e.key === 'artistocean_current_user') {
+          setCurrentUser(e.newValue ? JSON.parse(e.newValue) : null);
+        }
+      } catch {
+        // ignore malformed storage payloads
+      }
+    };
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('storage', handleCrossTabStorage);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('storage', handleCrossTabStorage);
+    };
   }, []);
   const [selectedCreatorId, setSelectedCreatorId] = useState<string>('');
   const [selectedCircleId, setSelectedCircleId] = useState<string | null>(null);
@@ -651,6 +789,450 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const clearAllPushNotifications = () => {
     setPushNotifications([]);
     safeStorage.removeItem('artistocean_push_notifications');
+  };
+
+  // Per-User Account Alerts (Published from Admin Panel to specific user accounts)
+  const [userAlerts, setUserAlerts] = useState<UserAlert[]>(() => {
+    const saved = safeStorage.getItem('artistocean_user_alerts');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    safeStorage.setItem('artistocean_user_alerts', JSON.stringify(userAlerts));
+  }, [userAlerts]);
+
+  const publishUserAlert = (data: {
+    recipientProfileId: string;
+    title: string;
+    message: string;
+    category?: UserAlertCategory;
+    priority?: UserAlertPriority;
+  }): UserAlert | null => {
+    const recipient = creators.find((c) => c.id === data.recipientProfileId);
+    if (!recipient) return null;
+    const trimmedTitle = data.title.trim();
+    const trimmedMessage = data.message.trim();
+    if (!trimmedTitle || !trimmedMessage) return null;
+
+    const newAlert: UserAlert = {
+      id: `alert-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      recipientProfileId: recipient.id,
+      recipientUserId: recipient.userId,
+      recipientName: recipient.artistName || recipient.name,
+      title: trimmedTitle,
+      message: trimmedMessage,
+      category: data.category || 'account',
+      priority: data.priority || 'normal',
+      publishedBy: 'Artistocean Admin',
+      createdAt: new Date().toISOString(),
+      isRead: false,
+      isDeleted: false,
+    };
+
+    setUserAlerts((prev) => {
+      const updated = [newAlert, ...prev];
+      safeStorage.setItem('artistocean_user_alerts', JSON.stringify(updated));
+      return updated;
+    });
+
+    showToast(`Alert published to ${recipient.artistName || recipient.name}`);
+    return newAlert;
+  };
+
+  const markAlertAsRead = (alertId: string) => {
+    setUserAlerts((prev) =>
+      prev.map((a) =>
+        a.id === alertId
+          ? { ...a, isRead: true, readAt: new Date().toISOString() }
+          : a
+      )
+    );
+  };
+
+  const markAlertAsUnread = (alertId: string) => {
+    setUserAlerts((prev) =>
+      prev.map((a) =>
+        a.id === alertId
+          ? { ...a, isRead: false, readAt: undefined }
+          : a
+      )
+    );
+  };
+
+  const deleteUserAlert = (alertId: string) => {
+    setUserAlerts((prev) =>
+      prev.map((a) =>
+        a.id === alertId
+          ? { ...a, isDeleted: true, deletedAt: new Date().toISOString() }
+          : a
+      )
+    );
+    showToast('Alert moved to Deleted');
+  };
+
+  const restoreUserAlert = (alertId: string) => {
+    setUserAlerts((prev) =>
+      prev.map((a) =>
+        a.id === alertId
+          ? { ...a, isDeleted: false, deletedAt: undefined }
+          : a
+      )
+    );
+    showToast('Alert restored');
+  };
+
+  const permanentlyDeleteUserAlert = (alertId: string) => {
+    setUserAlerts((prev) => prev.filter((a) => a.id !== alertId));
+    showToast('Alert permanently deleted');
+  };
+
+  // AO Mart State (Listings, Cart, Orders)
+  const [martItems, setMartItems] = useState<MartItem[]>(() => {
+    const deletedIds = getDeletedProfileIdSet();
+    const saved = safeStorage.getItem('artistocean_mart_items');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .filter((m: MartItem) => !deletedIds.has(m.sellerProfileId))
+            .map((m: MartItem) => ({
+              ...m,
+              isActive: m.isActive !== false,
+              images: sanitizeMartImages(m.images),
+            }));
+        }
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  const [martCart, setMartCart] = useState<MartCartItem[]>(() => {
+    const saved = safeStorage.getItem('artistocean_mart_cart');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  const [martOrders, setMartOrders] = useState<MartOrder[]>(() => {
+    const saved = safeStorage.getItem('artistocean_mart_orders');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    safeStorage.setItem('artistocean_mart_items', JSON.stringify(martItems));
+  }, [martItems]);
+
+  useEffect(() => {
+    safeStorage.setItem('artistocean_mart_cart', JSON.stringify(martCart));
+  }, [martCart]);
+
+  useEffect(() => {
+    safeStorage.setItem('artistocean_mart_orders', JSON.stringify(martOrders));
+  }, [martOrders]);
+
+  const martCartCount = React.useMemo(
+    () =>
+      martCart.reduce((sum, entry) => {
+        const item = martItems.find((m) => m.id === entry.itemId && m.isActive && m.stock > 0);
+        return item ? sum + entry.quantity : sum;
+      }, 0),
+    [martCart, martItems]
+  );
+
+  const addMartItem = (
+    data: {
+      title: string;
+      description: string;
+      category: MartCategory;
+      medium: string;
+      dimensions: string;
+      yearCreated: string;
+      editionType: MartEditionType;
+      price: number;
+      compareAtPrice?: number;
+      stock: number;
+      images: string[];
+      packagingType: string;
+      dispatchTime: string;
+      deliveryCoverage: 'Pan-India' | 'Regional / State Only' | 'Worldwide';
+      shippingFee: number;
+      fulfillmentNote?: string;
+    },
+    sellerCreator?: CreatorProfile | null
+  ): MartItem | null => {
+    const seller =
+      sellerCreator ||
+      (currentUser?.profileId ? creators.find((c) => c.id === currentUser.profileId) : null) ||
+      creators.find((c) => c.userId === currentUser?.id);
+
+    const isProfessionalSeller =
+      seller &&
+      (seller.userType === 'Professional Artist' ||
+        (seller.userType as string) === 'Art Professional');
+
+    if (!isProfessionalSeller) {
+      showToast('Only registered Professional Artists can list artworks in AO Mart.');
+      return null;
+    }
+
+    const locationStr = [seller.locality || seller.district, seller.state, seller.country]
+      .filter(Boolean)
+      .join(', ');
+
+    const cleanImages = sanitizeMartImages(data.images);
+
+    const newItem: MartItem = {
+      id: `mart-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      sellerProfileId: seller.id,
+      sellerUserId: seller.userId,
+      sellerName: seller.artistName || seller.name,
+      sellerAvatar: seller.avatar,
+      sellerLocation: locationStr || 'India',
+      sellerCategory: seller.primaryCategory,
+      title: data.title.trim(),
+      description: data.description.trim(),
+      category: data.category,
+      medium: data.medium.trim() || 'Original Studio Medium',
+      dimensions: data.dimensions.trim() || 'Standard Studio Size',
+      yearCreated: data.yearCreated.trim() || String(new Date().getFullYear()),
+      editionType: data.editionType,
+      price: Math.max(1, Number(data.price) || 0),
+      compareAtPrice:
+        data.compareAtPrice && Number(data.compareAtPrice) > Number(data.price)
+          ? Number(data.compareAtPrice)
+          : undefined,
+      stock: Math.max(0, Math.floor(Number(data.stock) || 1)),
+      images: cleanImages,
+      packagingType: data.packagingType.trim() || 'Protective Artist Packaging',
+      dispatchTime: data.dispatchTime.trim() || '3–5 business days',
+      deliveryCoverage: data.deliveryCoverage || 'Pan-India',
+      shippingFee: Math.max(0, Number(data.shippingFee) || 0),
+      fulfillmentNote: data.fulfillmentNote?.trim() || undefined,
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    let savedOk = true;
+    setMartItems((prev) => {
+      const updated = [newItem, ...prev];
+      savedOk = safeStorage.setItem('artistocean_mart_items', JSON.stringify(updated));
+      return updated;
+    });
+
+    if (!savedOk) {
+      showToast('Published in current session — browser storage is nearly full, try using fewer or smaller photos.');
+    } else {
+      showToast(`"${newItem.title}" published to AO Mart!`);
+    }
+    return newItem;
+  };
+
+  const updateMartItem = (
+    itemId: string,
+    updates: Partial<MartItem>,
+    options?: { silent?: boolean }
+  ) => {
+    const sanitizedUpdates: Partial<MartItem> = {
+      ...updates,
+      ...(updates.images !== undefined ? { images: sanitizeMartImages(updates.images) } : {}),
+    };
+
+    let savedOk = true;
+    setMartItems((prev) => {
+      const updated = prev.map((m) =>
+        m.id === itemId ? { ...m, ...sanitizedUpdates } : m
+      );
+      savedOk = safeStorage.setItem('artistocean_mart_items', JSON.stringify(updated));
+      return updated;
+    });
+
+    if (!savedOk) {
+      showToast('Updated in view — browser storage is nearly full, try removing older unused photos.');
+    } else if (!options?.silent) {
+      showToast('AO Mart listing updated');
+    }
+  };
+
+  const deleteMartItem = (itemId: string) => {
+    setMartItems((prev) => {
+      const updated = prev.filter((m) => m.id !== itemId);
+      safeStorage.setItem('artistocean_mart_items', JSON.stringify(updated));
+      return updated;
+    });
+    setMartCart((prev) => prev.filter((c) => c.itemId !== itemId));
+    showToast('Listing removed from AO Mart');
+  };
+
+  const addToMartCart = (itemId: string, quantity = 1) => {
+    const item = martItems.find((m) => m.id === itemId);
+    if (!item || !item.isActive || item.stock <= 0) {
+      showToast('This artwork is currently unavailable.');
+      return;
+    }
+
+    setMartCart((prev) => {
+      const existing = prev.find((c) => c.itemId === itemId);
+      if (existing) {
+        const nextQty = Math.min(item.stock, existing.quantity + quantity);
+        return prev.map((c) => (c.itemId === itemId ? { ...c, quantity: nextQty } : c));
+      }
+      return [
+        ...prev,
+        {
+          itemId,
+          quantity: Math.min(item.stock, Math.max(1, quantity)),
+          addedAt: new Date().toISOString(),
+        },
+      ];
+    });
+    showToast(`Added "${item.title}" to your AO Mart bag`);
+  };
+
+  const updateMartCartQuantity = (itemId: string, quantity: number) => {
+    if (quantity <= 0) {
+      setMartCart((prev) => prev.filter((c) => c.itemId !== itemId));
+      return;
+    }
+    const item = martItems.find((m) => m.id === itemId);
+    const maxStock = item ? Math.max(1, item.stock) : quantity;
+    setMartCart((prev) =>
+      prev.map((c) =>
+        c.itemId === itemId ? { ...c, quantity: Math.min(maxStock, quantity) } : c
+      )
+    );
+  };
+
+  const removeFromMartCart = (itemId: string) => {
+    setMartCart((prev) => prev.filter((c) => c.itemId !== itemId));
+    showToast('Item removed from bag');
+  };
+
+  const clearMartCart = () => {
+    setMartCart([]);
+  };
+
+  const placeMartOrder = (checkoutData: {
+    buyerName: string;
+    buyerPhone: string;
+    buyerEmail: string;
+    shippingAddress: string;
+    city: string;
+    state: string;
+    postalCode: string;
+    paymentMethod: 'upi' | 'card' | 'cod';
+  }): MartOrder | null => {
+    const validEntries = martCart
+      .map((entry) => {
+        const item = martItems.find((m) => m.id === entry.itemId && m.isActive && m.stock > 0);
+        if (!item) return null;
+        return {
+          item,
+          quantity: Math.min(item.stock, entry.quantity),
+        };
+      })
+      .filter((x): x is { item: MartItem; quantity: number } => Boolean(x));
+
+    if (validEntries.length === 0) {
+      showToast('Your shopping bag has no available items.');
+      return null;
+    }
+
+    const orderItems = validEntries.map(({ item, quantity }) => ({
+      itemId: item.id,
+      title: item.title,
+      image: item.images[0] || '',
+      price: item.price,
+      shippingFee: item.shippingFee,
+      quantity,
+      sellerProfileId: item.sellerProfileId,
+      sellerName: item.sellerName,
+      sellerLocation: item.sellerLocation,
+      packagingType: item.packagingType,
+      dispatchTime: item.dispatchTime,
+      status: 'received' as MartOrderStatus,
+    }));
+
+    const subtotal = orderItems.reduce((sum, oi) => sum + oi.price * oi.quantity, 0);
+    const shippingTotal = orderItems.reduce((sum, oi) => sum + oi.shippingFee, 0);
+    const grandTotal = subtotal + shippingTotal;
+
+    const orderNumber = `AOM-${new Date().getFullYear()}-${String(1000 + martOrders.length + 1)}`;
+    const newOrder: MartOrder = {
+      id: `order-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      orderNumber,
+      buyerUserId: currentUser?.id,
+      buyerName: checkoutData.buyerName.trim(),
+      buyerPhone: checkoutData.buyerPhone.trim(),
+      buyerEmail: checkoutData.buyerEmail.trim(),
+      shippingAddress: checkoutData.shippingAddress.trim(),
+      city: checkoutData.city.trim(),
+      state: checkoutData.state.trim(),
+      postalCode: checkoutData.postalCode.trim(),
+      paymentMethod: checkoutData.paymentMethod,
+      subtotal,
+      shippingTotal,
+      grandTotal,
+      items: orderItems,
+      createdAt: new Date().toISOString(),
+    };
+
+    // Decrement available stock
+    const qtyById = new Map(orderItems.map((oi) => [oi.itemId, oi.quantity]));
+    setMartItems((prev) =>
+      prev.map((m) => {
+        const bought = qtyById.get(m.id);
+        if (!bought) return m;
+        return { ...m, stock: Math.max(0, m.stock - bought) };
+      })
+    );
+
+    setMartOrders((prev) => [newOrder, ...prev]);
+    setMartCart([]);
+    showToast(`Order ${orderNumber} confirmed! Artist will pack & ship directly.`);
+    return newOrder;
+  };
+
+  const updateMartOrderItemStatus = (
+    orderId: string,
+    itemId: string,
+    status: MartOrderStatus,
+    trackingNote?: string
+  ) => {
+    setMartOrders((prev) =>
+      prev.map((order) => {
+        if (order.id !== orderId) return order;
+        return {
+          ...order,
+          items: order.items.map((oi) =>
+            oi.itemId === itemId
+              ? {
+                  ...oi,
+                  status,
+                  trackingNote: trackingNote !== undefined ? trackingNote : oi.trackingNote,
+                }
+              : oi
+          ),
+        };
+      })
+    );
+    showToast(`Order status updated to "${status}"`);
   };
 
   // Store page/view state before onboarding or login was triggered
@@ -795,6 +1377,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ) ||
     creators.find((c) => c.userId === currentUser?.id) ||
     null;
+
+  // Strictly scope alerts to the currently logged-in user's account/profile
+  const activeUserAlerts = React.useMemo(() => {
+    if (!currentUser) return [];
+    const targetProfileIds = new Set<string>();
+    if (activeProfile?.id) targetProfileIds.add(activeProfile.id);
+    if (currentUser.profileId) targetProfileIds.add(currentUser.profileId);
+
+    return userAlerts.filter(
+      (a) =>
+        targetProfileIds.has(a.recipientProfileId) ||
+        (Boolean(a.recipientUserId) && a.recipientUserId === currentUser.id)
+    );
+  }, [userAlerts, currentUser, activeProfile?.id]);
+
+  const unreadAlertsCount = React.useMemo(
+    () => activeUserAlerts.filter((a) => !a.isRead && !a.isDeleted).length,
+    [activeUserAlerts]
+  );
+
+  const markAllAlertsAsRead = () => {
+    if (!currentUser) return;
+    const activeIds = new Set(activeUserAlerts.filter((a) => !a.isDeleted && !a.isRead).map((a) => a.id));
+    if (activeIds.size === 0) return;
+    const now = new Date().toISOString();
+    setUserAlerts((prev) =>
+      prev.map((a) => (activeIds.has(a.id) ? { ...a, isRead: true, readAt: now } : a))
+    );
+    showToast('All unread alerts marked as read');
+  };
 
   // Synchronize joined circles strictly to the active profile's 3 preseeded regional circles
   useEffect(() => {
@@ -1452,6 +2064,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nextSocials = socialLinks.filter((s) => !idsToRemove.has(s.creatorId));
     setSocialLinks(nextSocials);
     safeStorage.setItem('artistocean_social_links', JSON.stringify(nextSocials));
+
+    // Remove alerts belonging to deleted profile
+    const nextAlerts = userAlerts.filter(
+      (a) => !idsToRemove.has(a.recipientProfileId) && a.recipientUserId !== target.userId
+    );
+    setUserAlerts(nextAlerts);
+    safeStorage.setItem('artistocean_user_alerts', JSON.stringify(nextAlerts));
+
+    // Remove AO Mart listings belonging to deleted profile
+    const nextMartItems = martItems.filter((m) => !idsToRemove.has(m.sellerProfileId));
+    setMartItems(nextMartItems);
+    safeStorage.setItem('artistocean_mart_items', JSON.stringify(nextMartItems));
 
     // Remove verification records
     const nextVerifications = verifications.filter(
@@ -2481,6 +3105,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setUserCollections([]);
     setChatMessages([]);
     setDeletedProfiles([]);
+    setUserAlerts([]);
+    setMartItems([]);
+    setMartCart([]);
+    setMartOrders([]);
     setIsChatOpen(false);
     setSelectedCreatorId('');
     setSelectedCircleId(null);
@@ -2616,6 +3244,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addPushNotification,
         removePushNotification,
         clearAllPushNotifications,
+        userAlerts,
+        activeUserAlerts,
+        unreadAlertsCount,
+        publishUserAlert,
+        markAlertAsRead,
+        markAlertAsUnread,
+        markAllAlertsAsRead,
+        deleteUserAlert,
+        restoreUserAlert,
+        permanentlyDeleteUserAlert,
+        martItems,
+        martCart,
+        martOrders,
+        martCartCount,
+        addMartItem,
+        updateMartItem,
+        deleteMartItem,
+        addToMartCart,
+        updateMartCartQuantity,
+        removeFromMartCart,
+        clearMartCart,
+        placeMartOrder,
+        updateMartOrderItemStatus,
       }}
     >
       {children}

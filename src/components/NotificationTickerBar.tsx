@@ -4,6 +4,8 @@ import { PushNotification } from '../types';
 import { INITIAL_PUSH_NOTIFICATIONS } from '../data/initialNotifications';
 import {
   Bell,
+  BellRing,
+  Megaphone,
   ChevronLeft,
   ChevronRight,
   Pause,
@@ -19,6 +21,8 @@ import {
 export const NotificationTickerBar: React.FC = () => {
   const {
     pushNotifications,
+    currentView,
+    unreadAlertsCount,
     setCurrentView,
     navigateToProfile,
     setSelectedCircleId,
@@ -255,21 +259,59 @@ export const NotificationTickerBar: React.FC = () => {
               <ChevronRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             </button>
 
-            {/* All Push Notifications Tray Button */}
+            {/* All Push Notifications Tray Button (Megaphone Icon) */}
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setIsDrawerOpen(!isDrawerOpen);
               }}
-              className="ml-0.5 px-2 py-1 flex items-center gap-1 text-[11px] font-semibold text-slate-700 hover:text-cyan-800 bg-white hover:bg-cyan-50 border border-slate-200 rounded-lg shadow-2xs transition-all"
+              className="ml-0.5 px-2 py-1 flex items-center gap-1 text-[11px] font-semibold text-slate-700 hover:text-cyan-800 bg-white hover:bg-cyan-50 border border-slate-200 rounded-lg shadow-2xs transition-all cursor-pointer"
               title="View all prioritized push notifications"
             >
-              <Bell className="h-3 w-3 text-rose-500 shrink-0" />
+              <Megaphone className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
               <span className="hidden sm:inline">Pushes</span>
-              <span className="font-mono text-[10px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.2 rounded-full">
+              <span className="font-mono text-[10px] bg-cyan-100 text-cyan-800 font-bold px-1.5 py-0.2 rounded-full tabular-nums">
                 {prioritizedNotifications.length}
               </span>
+            </button>
+
+            {/* Account Alerts Button (Bell Icon with Unread Unit Counter — Placed Next to Pushes) */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrentView('alerts');
+              }}
+              className={`ml-0.5 px-2 py-1 flex items-center gap-1 text-[11px] font-semibold border rounded-lg shadow-2xs transition-all cursor-pointer ${
+                currentView === 'alerts'
+                  ? 'border-rose-300 bg-rose-50 text-rose-700 font-bold'
+                  : unreadAlertsCount > 0
+                  ? 'border-rose-200 bg-rose-50/80 hover:bg-rose-100 text-rose-700'
+                  : 'border-slate-200 bg-white hover:bg-amber-50 hover:border-amber-200 text-slate-700 hover:text-amber-800'
+              }`}
+              title={
+                unreadAlertsCount > 0
+                  ? `Account Alerts (${unreadAlertsCount} unread)`
+                  : 'Account Alerts'
+              }
+              aria-label={
+                unreadAlertsCount > 0
+                  ? `Open Account Alerts, ${unreadAlertsCount} unread`
+                  : 'Open Account Alerts'
+              }
+            >
+              {unreadAlertsCount > 0 ? (
+                <BellRing className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+              ) : (
+                <Bell className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+              )}
+              <span className="hidden sm:inline">Alerts</span>
+              {unreadAlertsCount > 0 && (
+                <span className="font-mono text-[10px] bg-rose-600 text-[#FAF9F6] font-extrabold px-1.5 py-0.2 rounded-full tabular-nums">
+                  {unreadAlertsCount > 99 ? '99+' : unreadAlertsCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -287,8 +329,8 @@ export const NotificationTickerBar: React.FC = () => {
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-slate-50/80">
               <div className="flex items-center gap-2">
-                <div className="h-7 w-7 rounded-lg bg-rose-500 text-white flex items-center justify-center shadow-xs">
-                  <Bell className="h-4 w-4" />
+                <div className="h-7 w-7 rounded-lg bg-cyan-600 text-[#FAF9F6] flex items-center justify-center shadow-xs">
+                  <Megaphone className="h-4 w-4 text-[#FAF9F6]" />
                 </div>
                 <div>
                   <h3 className="font-display font-bold text-sm text-slate-900">

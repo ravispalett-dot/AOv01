@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   Compass,
@@ -13,7 +13,6 @@ import {
   LogOut,
   UserCheck,
   LogIn,
-  Check,
   Trash2,
   Menu,
   School,
@@ -46,6 +45,7 @@ export const Navbar: React.FC = () => {
     getMusicBandId,
     isMobileMenuOpen,
     setIsMobileMenuOpen,
+    martCartCount,
   } = useApp();
 
   const [isPersonaMenuOpen, setIsPersonaMenuOpen] = useState(false);
@@ -118,7 +118,7 @@ export const Navbar: React.FC = () => {
 
             <button
               onClick={() => setCurrentView('home')}
-              className={`transition-colors flex items-center gap-1.5 ${
+              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 currentView === 'home'
                   ? 'font-bold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -128,6 +128,25 @@ export const Navbar: React.FC = () => {
             >
               <LayoutGrid className="h-4 w-4" />
               {t('nav_wall')}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCurrentView('mart')}
+              className="group transition-opacity flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:opacity-80"
+              title="Enter AO Mart Shopping Storefront"
+              aria-label="AO Mart"
+            >
+              <img
+                src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
+                alt="AO Mart"
+                className="h-6 sm:h-7 w-auto object-contain block"
+              />
+              {martCartCount > 0 && (
+                <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-slate-900 px-1 text-[10px] font-bold text-white tabular-nums">
+                  {martCartCount > 99 ? '99+' : martCartCount}
+                </span>
+              )}
             </button>
 
             {showAcademia && (
@@ -291,7 +310,7 @@ export const Navbar: React.FC = () => {
               </button>
             </div>
           ) : (
-            /* Logged In State: Lighter Theme with Logout button, Persona switcher */
+            /* Logged In State: Lighter Theme with Logout button & Persona switcher (Alerts moved next to Pushes in top header bar) */
             <div className="flex items-center gap-1.5 sm:gap-2">
               {/* Logout Button in lighter theme (Desktop/Tablet) */}
               <button

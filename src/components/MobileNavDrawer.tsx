@@ -27,6 +27,8 @@ import {
   School,
   Music,
   Globe,
+  Bell,
+  Store,
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { getUserPersona } from '../utils/userPersona';
@@ -62,6 +64,9 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
     events,
     followedCreatorIds,
     getRegionalCirclesForCreator,
+    unreadAlertsCount,
+    martItems,
+    martCartCount,
   } = useApp();
 
   const [isProfileTabsExpanded, setIsProfileTabsExpanded] = useState(false);
@@ -99,6 +104,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   const isOwnProfile = !currentUser || activeProfile?.id === profileCreator?.id || currentUser?.profileId === profileCreator?.id;
 
   const myCreationsCount = creations.filter((c) => c.creatorId === profileCreator?.id).length;
+  const myMartListingsCount = martItems.filter((m) => m.sellerProfileId === profileCreator?.id).length;
   const myPostsCount = posts.filter((p) => p.creatorId === profileCreator?.id).length;
   const myCirclesCount = profileCreator ? getRegionalCirclesForCreator(profileCreator).length : 3;
   const followingCount = followedCreatorIds.length;
@@ -126,6 +132,17 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
             icon: Palette,
             count: myCreationsCount,
             badge: undefined,
+          },
+        ]
+      : []),
+    ...(isArtist && isOwnProfile
+      ? [
+          {
+            id: 'ao-mart' as ProfileSecondaryTab,
+            label: 'AO Mart',
+            icon: Store,
+            count: myMartListingsCount,
+            badge: 'Sell',
           },
         ]
       : []),
@@ -418,6 +435,29 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
               <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
             </button>
 
+            <button
+              type="button"
+              onClick={() => handleNavigate('mart')}
+              className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-slate-700 hover:text-slate-950 hover:bg-slate-50"
+              aria-label="AO Mart"
+            >
+              <div className="flex items-center">
+                <img
+                  src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
+                  alt="AO Mart"
+                  className="h-6 w-auto object-contain block"
+                />
+              </div>
+              <div className="flex items-center gap-1.5">
+                {martCartCount > 0 && (
+                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white tabular-nums">
+                    {martCartCount > 99 ? '99+' : martCartCount}
+                  </span>
+                )}
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+              </div>
+            </button>
+
             {showAcademia && (
               <button
                 type="button"
@@ -534,11 +574,21 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <Icon
-                            className={`h-3.5 w-3.5 shrink-0 ${isDeleteTab ? 'text-white' : ''}`}
-                            style={!isDeleteTab && isTabActive ? { color: activePersona.mainColor } : undefined}
-                          />
-                          <span className="truncate">{tab.label}</span>
+                          {tab.id === 'ao-mart' ? (
+                            <img
+                              src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
+                              alt="AO Mart"
+                              className="h-4.5 w-auto object-contain block"
+                            />
+                          ) : (
+                            <>
+                              <Icon
+                                className={`h-3.5 w-3.5 shrink-0 ${isDeleteTab ? 'text-white' : ''}`}
+                                style={!isDeleteTab && isTabActive ? { color: activePersona.mainColor } : undefined}
+                              />
+                              <span className="truncate">{tab.label}</span>
+                            </>
+                          )}
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -626,6 +676,31 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                   <span>My Regional Circles</span>
                 </div>
                 <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+              </button>
+            )}
+
+            {!isLoggedOut && (
+              <button
+                type="button"
+                onClick={() => handleNavigate('alerts')}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                  currentView === 'alerts'
+                    ? 'bg-rose-50 text-rose-900 font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Bell className={`h-4 w-4 ${unreadAlertsCount > 0 ? 'text-rose-600' : 'text-slate-500'}`} />
+                  <span>Account Alerts</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {unreadAlertsCount > 0 && (
+                    <span className="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white tabular-nums">
+                      {unreadAlertsCount > 99 ? '99+' : unreadAlertsCount}
+                    </span>
+                  )}
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                </div>
               </button>
             )}
 

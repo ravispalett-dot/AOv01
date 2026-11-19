@@ -13,6 +13,8 @@ import { DiscoverView } from './components/DiscoverView';
 import { CirclesView } from './components/CirclesView';
 import { AdminPanel } from './components/AdminPanel';
 import { AcademiaView } from './components/AcademiaView';
+import { AlertsPage } from './components/AlertsPage';
+import { AOMartPage } from './components/AOMartPage';
 import { Footer } from './components/Footer';
 import { MobileNavDrawer } from './components/MobileNavDrawer';
 
@@ -38,7 +40,9 @@ const AppContent: React.FC = () => {
   const isDiscoverView = currentView === 'discover';
   const isCirclesView = currentView === 'circles' || currentView === 'circle-detail';
   const isAcademiaView = currentView === 'academia';
-  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView || isAcademiaView;
+  const isAlertsView = currentView === 'alerts';
+  const isMartView = currentView === 'mart';
+  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView || isAcademiaView || isAlertsView || isMartView;
 
   const activeUserType =
     activeProfile?.userType ||
@@ -47,13 +51,15 @@ const AppContent: React.FC = () => {
   const persona = getUserPersona(activeUserType);
 
   let canvasColor = '#ffffff';
-  if (currentUser) {
+  if (isMartView) {
+    canvasColor = '#FAF9F6';
+  } else if (currentUser) {
     if (isHomeView) {
       canvasColor = persona.pageBg;
     } else if (isProfileView) {
       const profileUserType = viewingCreator?.userType || activeUserType;
       canvasColor = getUserPersona(profileUserType).pageBg;
-    } else if (isDiscoverView || isCirclesView) {
+    } else if (isDiscoverView || isCirclesView || isAlertsView) {
       canvasColor = persona.pageBg;
     } else {
       canvasColor = '#ffffff';
@@ -86,7 +92,10 @@ const AppContent: React.FC = () => {
       document.documentElement.classList.add('dark');
       document.documentElement.classList.remove('logged-out-light');
     }
-  }, [canvasColor, isLightMode, persona]);
+    document.title = isMartView
+      ? 'AO Mart — Curated Art & Collectibles by Artistocean'
+      : 'Artistocean — Your Creative Identity. All in one ocean.';
+  }, [canvasColor, isLightMode, persona, isMartView]);
 
   return (
     <div
@@ -97,28 +106,32 @@ const AppContent: React.FC = () => {
       }`}
       style={{ backgroundColor: canvasColor }}
     >
-      {/* Top Bar Contract compliant Navigation */}
-      <Navbar />
+      {/* Top Bar Navigation (Hidden in standalone AO Mart Brand Shopping App) */}
+      {!isMartView && <Navbar />}
 
       {/* Main View Router */}
       <main className="flex-1 w-full" style={{ backgroundColor: canvasColor }}>
         {currentView === 'landing' && <LandingPage />}
         {currentView === 'academia' && <AcademiaView />}
         {currentView === 'home' && <HomeFeed />}
+        {currentView === 'mart' && <AOMartPage />}
         {currentView === 'profile' && <CreatorProfile />}
         {currentView === 'discover' && <DiscoverView />}
         {(currentView === 'circles' || currentView === 'circle-detail') && <CirclesView />}
+        {currentView === 'alerts' && <AlertsPage />}
         {currentView === 'admin' && <AdminPanel />}
       </main>
 
-      {/* Footer */}
-      <Footer />
+      {/* Footer (AO Mart provides its own dedicated brand footer) */}
+      {!isMartView && <Footer />}
 
       {/* Mobile Top Navigation Menu Drawer (Rendered at root outside header stacking context) */}
-      <MobileNavDrawer
-        isOpen={isMobileMenuOpen}
-        onClose={() => setIsMobileMenuOpen(false)}
-      />
+      {!isMartView && (
+        <MobileNavDrawer
+          isOpen={isMobileMenuOpen}
+          onClose={() => setIsMobileMenuOpen(false)}
+        />
+      )}
 
       {/* Modals & Overlays */}
       <OnboardingModal />
