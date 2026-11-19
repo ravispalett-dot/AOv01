@@ -53,14 +53,15 @@ import { getDefaultAwardsForCreator } from './MyAwardsTab';
 import { SocialIconsStrip, PlatformBrandIcon, getPlatformConfig } from './MySocialTab';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 
-// Authentic Seal JPG assets
-import primeSealJpg from '../assets/seals/art-explorer-prime.jpg';
-import basicArtExplorerJpg from '../assets/seals/basic-art-explorer.jpg';
-import primeSealGenericJpg from '../assets/seals/art-explorer-prime.jpg';
-import basicSealGenericJpg from '../assets/seals/art-explorer-basic.jpg';
+import {
+  getIndividualTierSealSrc,
+  getVerificationSealSrc,
+  isIndividualProfileForSeal,
+} from './seals/MembershipSeal';
 
 const getSealUrl = (src: string) => {
   if (!src) return '';
+  if (src.endsWith('.svg')) return src;
   return `${src}${src.includes('?') ? '&' : '?'}v=immut_seal_20261009`;
 };
 
@@ -202,8 +203,11 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   const myPosts = posts.filter((p) => p.creatorId === creator.id);
   const creatorAwards = getDefaultAwardsForCreator(creator);
 
-  const basicSealToUse = isExplorer ? basicArtExplorerJpg : basicSealGenericJpg;
-  const primeSealToUse = isExplorer ? primeSealJpg : primeSealGenericJpg;
+  const isIndividualSealProfile = isIndividualProfileForSeal(creator.profileType, creator.userType);
+  const isVerifiedAccount = creator.verificationStatus === 'verified';
+  const verificationSealToUse = getVerificationSealSrc(creator.verificationStatus);
+  const basicSealToUse = getIndividualTierSealSrc('basic', creator.userType, isExplorer);
+  const primeSealToUse = getIndividualTierSealSrc('prime', creator.userType, isExplorer);
   const activeSealImg = getSealUrl(isPrime ? primeSealToUse : basicSealToUse);
 
   const currentDisciplines = Array.from(
@@ -737,26 +741,34 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       <Maximize2 className="h-4 w-4" />
                     </div>
 
-                    {/* Bottom Overlay: Official Seal Medallion & Verification */}
-                    <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-center justify-between gap-3 p-3 rounded-xl bg-cyan-950/85 border border-cyan-400/40 backdrop-blur-md">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={activeSealImg}
-                          alt="Official Membership Seal"
-                          referrerPolicy="no-referrer"
-                          className="h-11 w-11 object-contain rounded-full bg-white p-0.5 ring-2 ring-cyan-300 shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <span className="text-xs font-extrabold text-white block truncate">
-                            {isPrime ? 'Official Prime Seal' : 'Verified Basic Seal'}
-                          </span>
-                          <span className="text-[11px] text-cyan-200 block truncate">
-                            ArtistOcean Authenticated Member
-                          </span>
+                    {/* Bottom Overlay: Official Individual Seals (Tier + Verification) */}
+                    {isIndividualSealProfile && (
+                      <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-center justify-between gap-3 p-3 rounded-xl bg-cyan-950/85 border border-cyan-400/40 backdrop-blur-md">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={activeSealImg}
+                            alt={`${registeredUserType} ${isPrime ? 'Prime' : 'Basic'} Seal`}
+                            referrerPolicy="no-referrer"
+                            className="h-11 w-11 object-contain rounded-full bg-white p-0.5 ring-2 ring-cyan-300 shrink-0"
+                          />
+                          <img
+                            src={getSealUrl(verificationSealToUse)}
+                            alt={isVerifiedAccount ? 'Artist Ocean Verified Seal' : 'Verification in Progress Seal'}
+                            referrerPolicy="no-referrer"
+                            className="h-10 w-10 object-contain rounded-full bg-white p-0.5 ring-2 ring-emerald-300 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <span className="text-xs font-extrabold text-white block truncate">
+                              {registeredUserType} {isPrime ? 'Prime Seal' : 'Basic Seal'}
+                            </span>
+                            <span className="text-[11px] text-cyan-200 block truncate">
+                              {isVerifiedAccount ? 'Verified Member · ArtistOcean' : 'Verification in Progress'}
+                            </span>
+                          </div>
                         </div>
+                        <BadgeCheck className="h-5 w-5 text-cyan-300 shrink-0" />
                       </div>
-                      <BadgeCheck className="h-5 w-5 text-cyan-300 shrink-0" />
-                    </div>
+                    )}
                   </div>
                 </div>
               </div>

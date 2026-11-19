@@ -1011,16 +1011,11 @@ export const OnboardingModal: React.FC = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      showToast('Please select a valid image file (JPG, PNG, WebP, SVG)');
       return;
     }
 
-    if (file.size > 12 * 1024 * 1024) {
-      showToast('Image file size should be less than 12MB');
-      return;
-    }
-
-    compressImageFile(file, 800, 800, 0.85).then((result) => {
+    compressImageFile(file, 800, 800, 0.82).then((result) => {
       if (result) {
         setTargetCropType('avatar');
         setImageToCrop(result);
@@ -1038,16 +1033,11 @@ export const OnboardingModal: React.FC = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      showToast('Please select a valid image file (JPG, PNG, WebP, SVG)');
       return;
     }
 
-    if (file.size > 12 * 1024 * 1024) {
-      showToast('Image file size should be less than 12MB');
-      return;
-    }
-
-    compressImageFile(file, 800, 800, 0.85).then((result) => {
+    compressImageFile(file, 800, 800, 0.82).then((result) => {
       if (result) {
         setTargetCropType('bandLogo');
         setImageToCrop(result);
@@ -1075,16 +1065,11 @@ export const OnboardingModal: React.FC = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      showToast('Please select a valid image file (JPG, PNG, WebP, SVG)');
       return;
     }
 
-    if (file.size > 12 * 1024 * 1024) {
-      showToast('Image file size should be less than 12MB');
-      return;
-    }
-
-    compressImageFile(file, 800, 800, 0.85)
+    compressImageFile(file, 800, 800, 0.82)
       .then((result) => {
         if (result) {
           setTargetCropType('collectivePortrait');
@@ -1114,13 +1099,8 @@ export const OnboardingModal: React.FC = () => {
     if (files.length === 0) return;
 
     files.slice(0, 6).forEach((file) => {
-      if (file.size > 15 * 1024 * 1024) {
-        showToast(`"${file.name}" exceeds 15MB limit`);
-        return;
-      }
-
       if (file.type.startsWith('image/')) {
-        compressImageFile(file, 1000, 1000, 0.85).then((dataUrl) => {
+        compressImageFile(file, 900, 900, 0.82).then((dataUrl) => {
           if (dataUrl) {
             setCollectivePortfolioMedia((prev) => [
               ...prev,
@@ -1161,16 +1141,11 @@ export const OnboardingModal: React.FC = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      showToast('Please select a valid image file (JPG, PNG, WebP, SVG)');
       return;
     }
 
-    if (file.size > 12 * 1024 * 1024) {
-      showToast('Image file size should be less than 12MB');
-      return;
-    }
-
-    compressImageFile(file, 800, 800, 0.85)
+    compressImageFile(file, 800, 800, 0.82)
       .then((result) => {
         if (result) {
           setTargetCropType('schoolLogo');
@@ -1200,16 +1175,11 @@ export const OnboardingModal: React.FC = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      showToast('Please select a valid image file (JPG, PNG, WebP, SVG)');
       return;
     }
 
-    if (file.size > 12 * 1024 * 1024) {
-      showToast('Image file size should be less than 12MB');
-      return;
-    }
-
-    compressImageFile(file, 800, 800, 0.85)
+    compressImageFile(file, 800, 800, 0.82)
       .then((result) => {
         if (result) {
           setTargetCropType('orgLogo');
@@ -1239,16 +1209,11 @@ export const OnboardingModal: React.FC = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      showToast('Please select a valid image file (JPG, PNG, WebP, SVG)');
       return;
     }
 
-    if (file.size > 12 * 1024 * 1024) {
-      showToast('Cover image file size should be less than 12MB');
-      return;
-    }
-
-    compressImageFile(file, 1600, 900, 0.85)
+    compressImageFile(file, 1200, 700, 0.8)
       .then((result) => {
         if (result) {
           setOrgCoverImage(result);
@@ -1267,16 +1232,11 @@ export const OnboardingModal: React.FC = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      showToast('Please select a valid image file (JPG, PNG, WebP, SVG)');
       return;
     }
 
-    if (file.size > 12 * 1024 * 1024) {
-      showToast('Image file size should be less than 12MB');
-      return;
-    }
-
-    compressImageFile(file, 800, 800, 0.85)
+    compressImageFile(file, 800, 800, 0.82)
       .then((result) => {
         if (result) {
           setTargetCropType('pubFigPortrait');
@@ -1306,16 +1266,11 @@ export const OnboardingModal: React.FC = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      showToast('Please select a valid image file (JPG, PNG, WebP, SVG)');
       return;
     }
 
-    if (file.size > 12 * 1024 * 1024) {
-      showToast('Cover image file size should be less than 12MB');
-      return;
-    }
-
-    compressImageFile(file, 1600, 900, 0.85)
+    compressImageFile(file, 1200, 700, 0.8)
       .then((result) => {
         if (result) {
           setPubFigCoverImage(result);
@@ -1334,16 +1289,11 @@ export const OnboardingModal: React.FC = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      showToast('Please select a valid image file (JPG, PNG, WebP)');
+      showToast('Please select a valid image file (JPG, PNG, WebP, SVG)');
       return;
     }
 
-    if (file.size > 12 * 1024 * 1024) {
-      showToast('Press photograph file size should be less than 12MB');
-      return;
-    }
-
-    compressImageFile(file, 1200, 1200, 0.88)
+    compressImageFile(file, 1000, 1000, 0.82)
       .then((result) => {
         if (result) {
           setPubFigPressPhoto(result);

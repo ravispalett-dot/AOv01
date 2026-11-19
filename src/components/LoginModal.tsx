@@ -266,8 +266,12 @@ export const LoginModal: React.FC = () => {
         {/* Header */}
         <div className="px-6 pt-5 pb-4 border-b border-slate-100 flex items-start justify-between bg-slate-50/60 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
-              <Smartphone className="h-5 w-5" />
+            <div className="flex h-11 w-12 shrink-0 items-center justify-center rounded-2xl bg-white border border-slate-200 p-1.5 shadow-xs">
+              <img
+                src="/assets/aistudio/AO-icons-02_49f9cfa6.svg"
+                alt="ArtistOcean Logo"
+                className="h-full w-full object-contain"
+              />
             </div>
             <div>
               <h2 className="font-display text-lg font-bold tracking-tight text-slate-900">

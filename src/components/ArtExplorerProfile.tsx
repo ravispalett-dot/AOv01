@@ -2,16 +2,16 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation, Post, ArtEvent, Circle, CreativeCategory, UserType, ProfileType } from '../types';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
-import { MembershipSeal, VerifiedUserBadge } from './seals/MembershipSeal';
+import {
+  MembershipSeal,
+  VerifiedUserBadge,
+  VERIFICATION_IN_PROGRESS_SEAL_SVG,
+  VERIFIED_USER_SEAL_SVG,
+  getVerificationSealSrc,
+  getIndividualTierSealSrc,
+  isIndividualProfileForSeal,
+} from './seals/MembershipSeal';
 import { ProfilePhotoCropModal } from './ProfilePhotoCropModal';
-import basicSealJpg from '../assets/seals/art-explorer-basic.jpg';
-import primeSealJpg from '../assets/seals/art-explorer-prime.jpg';
-import verifiedUserBadgeJpg from '../assets/seals/verified-user-badge.jpg';
-import verifiedUserBadgePng from '../assets/seals/verified-user-badge.png';
-import basicArtExplorerJpg from '../assets/seals/basic-art-explorer.jpg';
-import verifiedJpg from '../assets/seals/verified.jpg';
-import basicSealGenericJpg from '../assets/seals/basic-seal.jpg';
-import primeSealGenericJpg from '../assets/seals/prime-seal.jpg';
 import { getUserPersona } from '../utils/userPersona';
 import { MySocialTab, SocialIconsStrip, PlatformBrandIcon, getPlatformConfig } from './MySocialTab';
 import { DigitalVisitingCardTool } from './DigitalVisitingCardTool';
@@ -65,6 +65,7 @@ const SAMPLE_AVATAR_PRESETS = [
 // Cache-busting helper to ensure browsers immediately fetch approved immutable seal images
 const getSealUrl = (src: string): string => {
   if (!src) return '';
+  if (src.endsWith('.svg')) return src;
   return `${src}${src.includes('?') ? '&' : '?'}v=immut_seal_20261009`;
 };
 import {
@@ -511,8 +512,11 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       : creators.filter((c) => c.id !== creator.id && c.userType === 'Professional Artist').slice(0, 14);
   const followingCount = followedCreators.length;
 
-  const basicSealToUse = isExplorer ? basicArtExplorerJpg : basicSealGenericJpg;
-  const primeSealToUse = isExplorer ? primeSealJpg : primeSealGenericJpg;
+  const isIndividualSealProfile = isIndividualProfileForSeal(liveCreator.profileType, liveCreator.userType);
+  const isVerifiedAccount = liveCreator.verificationStatus === 'verified';
+  const verificationSealToUse = getVerificationSealSrc(liveCreator.verificationStatus);
+  const basicSealToUse = getIndividualTierSealSrc('basic', liveCreator.userType, isExplorer);
+  const primeSealToUse = getIndividualTierSealSrc('prime', liveCreator.userType, isExplorer);
 
   const myCreations = creations.filter((cr) => cr.creatorId === creator.id);
   const myPosts = posts.filter((p) => p.creatorId === creator.id);
@@ -853,11 +857,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        showToast('Image size exceeds 10MB. Please choose a smaller photo.');
-        return;
-      }
-      compressImageFile(file, 1000, 1000, 0.85).then((result) => {
+      compressImageFile(file, 900, 900, 0.82).then((result) => {
         if (result) {
           setTempPhotoSrc(result);
           setPhotoCropModalOpen(true);
@@ -1731,11 +1731,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     className="h-12 w-12 rounded-xl object-cover border-2 bg-white shadow-2xs aspect-square"
                     style={{ borderColor: persona.mainColor }}
                   />
-                  <img
-                    src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
-                    alt=""
-                    className="absolute -bottom-1.5 -right-1.5 h-5 w-5 rounded-full bg-white ring-1 ring-white object-contain shadow-xs"
-                  />
+                  {isIndividualSealProfile && (
+                    <img
+                      src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                      alt=""
+                      className="absolute -bottom-1.5 -right-1.5 h-5 w-5 rounded-full bg-white ring-1 ring-white object-contain shadow-xs"
+                    />
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-display font-bold text-sm text-slate-900 truncate leading-tight">
@@ -2149,23 +2151,45 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           </button>
                         )}
 
-                        {/* Seal Emblem badge inside bottom-right of avatar as per reference */}
-                        <div
-                          className="absolute bottom-1 right-1 drop-shadow-md cursor-pointer transition-transform hover:scale-105 active:scale-95 z-10"
-                          onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                          title={isPrime ? `${registeredUserType} Prime Seal Active` : `${registeredUserType} Basic Seal Active`}
-                        >
-                          <img
-                            src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
-                            alt=""
-                            className="h-14 w-14 object-contain rounded-full bg-white p-0.5 shadow-md select-none"
-                          />
-                          {isPrime && (
-                            <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[9px] font-black shadow-xs ring-1 ring-white">
-                              ★
-                            </span>
-                          )}
-                        </div>
+                        {/* Individual Seals (Type 1 Verification Seal + Type 2 Basic/Prime Seal) inside bottom of avatar */}
+                        {isIndividualSealProfile && (
+                          <div className="absolute bottom-1 right-1 flex items-center gap-1 z-10">
+                            {/* Type 1: Verification Seal (Verification in Progress -> Verified) */}
+                            <div
+                              className="drop-shadow-md cursor-pointer transition-transform hover:scale-105 active:scale-95 relative"
+                              onClick={() => setSealInspectorModal('verified-user')}
+                              title={
+                                isVerifiedAccount
+                                  ? 'Official Verified Seal · Verified by Admin'
+                                  : 'Verification in Progress · Default Individual Signup Seal'
+                              }
+                            >
+                              <img
+                                src={getSealUrl(verificationSealToUse)}
+                                alt={isVerifiedAccount ? 'Verified Seal' : 'Verification in Progress Seal'}
+                                className="h-12 w-12 object-contain rounded-full bg-white p-0.5 shadow-md select-none"
+                              />
+                            </div>
+
+                            {/* Type 2: Profile Tier Seal (Basic -> Prime) */}
+                            <div
+                              className="drop-shadow-md cursor-pointer transition-transform hover:scale-105 active:scale-95 relative"
+                              onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                              title={isPrime ? `${registeredUserType} Prime Seal Active` : `${registeredUserType} Basic Seal Active`}
+                            >
+                              <img
+                                src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                                alt=""
+                                className="h-12 w-12 object-contain rounded-full bg-white p-0.5 shadow-md select-none"
+                              />
+                              {isPrime && (
+                                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[9px] font-black shadow-xs ring-1 ring-white">
+                                  ★
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -3015,19 +3039,27 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           )}
                         </div>
 
-                        {/* Verified User Badge */}
+                        {/* Type 1 Verification Seal (Verification in Progress / Verified) */}
                         <div
                           onClick={() => setSealInspectorModal('verified-user')}
                           className="cursor-pointer transition-transform hover:scale-105 active:scale-95 relative group"
-                          title="Verified User Badge · Click to inspect"
+                          title={
+                            isVerifiedAccount
+                              ? 'Verified User Seal · Click to inspect'
+                              : 'Verification in Progress Seal · Click to inspect'
+                          }
                         >
                           <img
-                            src={getSealUrl(verifiedJpg)}
-                            alt="Verified User Badge"
+                            src={getSealUrl(verificationSealToUse)}
+                            alt={isVerifiedAccount ? 'Verified User Seal' : 'Verification in Progress Seal'}
                             className="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-sm select-none"
                           />
-                          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px] font-bold shadow-xs ring-1 ring-white">
-                            ✓
+                          <span
+                            className={`absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-white text-[10px] font-bold shadow-xs ring-1 ring-white ${
+                              isVerifiedAccount ? 'bg-emerald-600' : 'bg-amber-500'
+                            }`}
+                          >
+                            {isVerifiedAccount ? '✓' : '⏳'}
                           </span>
                         </div>
                       </div>
@@ -4099,6 +4131,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                     >
                                       <MembershipSeal
                                         tier={artist.tier}
+                                        profileType={artist.profileType}
+                                        userType={artist.userType}
                                         size="xs"
                                         title={isArtistPrime ? 'Prime Seal' : 'Basic Seal'}
                                       />
@@ -4299,7 +4333,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                           style={{ borderColor: aPersona.cardBorder }}
                                         />
                                         <div className="absolute -bottom-1 -right-1">
-                                          <MembershipSeal tier={artist.tier} size="xs" />
+                                          <MembershipSeal
+                                            tier={artist.tier}
+                                            profileType={artist.profileType}
+                                            userType={artist.userType}
+                                            size="xs"
+                                          />
                                         </div>
                                       </div>
                                       <div>
@@ -4469,7 +4508,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 className="h-12 w-12 rounded-xl object-cover border border-slate-200"
                               />
                               <div className="absolute -bottom-1 -right-1">
-                                <MembershipSeal tier={recArtist.tier} size="xs" />
+                                <MembershipSeal
+                                  tier={recArtist.tier}
+                                  profileType={recArtist.profileType}
+                                  userType={recArtist.userType}
+                                  size="xs"
+                                />
                               </div>
                             </div>
                             <div className="min-w-0 flex-1">
@@ -4524,13 +4568,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
                       title={
                         isPrime
-                          ? 'Art Explorer Prime Seal · Click to inspect official credential'
-                          : 'Art Explorer Basic Logo · Click to inspect official credential'
+                          ? `${registeredUserType} Prime Seal · Click to inspect official credential`
+                          : `${registeredUserType} Basic Seal · Click to inspect official credential`
                       }
                     >
                       <img
-                        src={getSealUrl(isPrime ? primeSealJpg : basicArtExplorerJpg)}
-                        alt={isPrime ? 'Art Explorer Prime Seal' : 'Art Explorer Basic Logo'}
+                        src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                        alt={isPrime ? `${registeredUserType} Prime Seal` : `${registeredUserType} Basic Seal`}
                         className="h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 object-contain select-none"
                       />
                     </div>
@@ -4542,19 +4586,19 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         {isPrime ? (
                           <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-900 bg-amber-100 px-3 py-1 rounded-full border border-amber-300">
                             <Sparkles className="h-3.5 w-3.5 text-amber-600 fill-amber-500" />
-                            <span>🔵 Prime Seal Active</span>
+                            <span>🔵 {registeredUserType} Prime Seal Active</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-900 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-300">
                             <ShieldCheck className="h-4 w-4 text-emerald-700" />
-                            <span>🟢 Art Explorer Basic · Active Plan</span>
+                            <span>🟢 {registeredUserType} Basic · Active Plan</span>
                           </span>
                         )}
                       </div>
                       <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
                         {isPrime
-                          ? `Verified Prime Plan is active for ${creator.name}. Direct WhatsApp inquiries, unmasked calling, 0% platform commission, priority directory ranking, and your verified Prime Seal are unlocked.`
-                          : `Your profile is registered in the Basic Plan with the Art Explorer Basic Logo. Upgrade to Prime to unlock direct WhatsApp patron inquiries, unmasked phone calling, priority ranking in city & national feeds, and the verified Prime Seal.`}
+                          ? `Verified Prime Plan is active for ${creator.name}. Direct WhatsApp inquiries, unmasked calling, 0% platform commission, priority directory ranking, and your verified ${registeredUserType} Prime Seal are unlocked.`
+                          : `Your profile is registered in the Basic Plan with the ${registeredUserType} Basic Seal. Upgrade to Prime to unlock direct WhatsApp patron inquiries, unmasked phone calling, priority ranking in city & national feeds, and the verified ${registeredUserType} Prime Seal.`}
                       </p>
                     </div>
                   </div>
@@ -4788,21 +4832,21 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <td className="py-3 px-4 text-center text-slate-700">
                             <div className="inline-flex items-center gap-1.5 justify-center">
                               <img
-                                src={getSealUrl(basicArtExplorerJpg)}
-                                alt="Art Explorer Basic Seal"
+                                src={getSealUrl(basicSealToUse)}
+                                alt={`${registeredUserType} Basic Seal`}
                                 className="h-5 w-5 object-contain inline"
                               />
-                              <span className="font-semibold text-emerald-800">Art Explorer Basic Seal</span>
+                              <span className="font-semibold text-emerald-800">{registeredUserType} Basic Seal</span>
                             </div>
                           </td>
                           <td className="py-3 px-4 text-center font-bold text-amber-900 bg-amber-50/30">
                             <div className="inline-flex items-center gap-1.5 justify-center">
                               <img
-                                src={getSealUrl(primeSealJpg)}
-                                alt="Art Explorer Prime Seal"
+                                src={getSealUrl(primeSealToUse)}
+                                alt={`${registeredUserType} Prime Seal`}
                                 className="h-5 w-5 object-contain inline"
                               />
-                              <span>🔵 Art Explorer Prime Seal (1200×1200 JPEG)</span>
+                              <span>🔵 {registeredUserType} Prime Seal</span>
                             </div>
                           </td>
                           <td className="py-3 px-4 text-center">
@@ -4894,14 +4938,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900 uppercase tracking-wide">
-                            Official Art Explorer Credentials & JPEG Seals
+                            Official {registeredUserType} Credentials & Seals
                           </h3>
                           <span className="text-[10px] font-mono text-amber-900 bg-amber-100 font-bold px-2.5 py-0.5 rounded-full border border-amber-300">
-                            1200 × 1200 px
+                            {primeSealToUse.endsWith('.svg') ? 'Official Vector SVG' : 'High-Res Official Asset'}
                           </span>
                         </div>
                         <p className="text-xs text-slate-600 mt-0.5">
-                          High-resolution cryptographic JPEG assets verified for your profile, social handles, press kit, and collection prints.
+                          Official verified seal assets for your {registeredUserType} profile, social handles, press kit, and credentials.
                         </p>
                       </div>
                     </div>
@@ -4913,12 +4957,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
                       >
                         <Eye className="h-3.5 w-3.5" />
-                        <span>Inspect High-Res JPEG</span>
+                        <span>Inspect Official Seal</span>
                       </button>
                     </div>
                   </div>
 
-                  {/* 3 Authentic JPEG Assets Grid in My Prime */}
+                  {/* 3 Authentic Seal Assets Grid in My Prime */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* 1. Prime Seal Card (Featured) */}
                     <div
@@ -4938,15 +4982,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <div
                           onClick={() => setSealInspectorModal('prime')}
                           className="relative h-28 w-28 sm:h-32 sm:w-32 my-2 cursor-pointer transition-transform group-hover:scale-105 active:scale-95"
-                          title="Click to inspect full 1200×1200 JPEG Prime Seal"
+                          title={`Click to inspect official ${registeredUserType} Prime Seal`}
                         >
                           <img
-                            src={getSealUrl(primeSealJpg)}
-                            alt="Art Explorer Prime Seal"
+                            src={getSealUrl(primeSealToUse)}
+                            alt={`${registeredUserType} Prime Seal`}
                             className="h-full w-full object-contain rounded-full drop-shadow-lg"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = '/Art Explorer-Prime.jpg';
-                            }}
                           />
                           <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-xs font-black shadow-md ring-2 ring-white">
                             ★
@@ -4954,7 +4995,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         </div>
 
                         <h4 className="font-display font-extrabold text-sm sm:text-base text-slate-900 uppercase tracking-wide mt-2">
-                          Art Explorer Prime Seal
+                          {registeredUserType} Prime Seal
                         </h4>
                         <span className="text-xs font-bold text-amber-800 mt-0.5">
                           {isPrime ? '🔵 Verified Prime Tier · Active' : 'Official Prime Tier Medallion'}
@@ -4964,7 +5005,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         </p>
 
                         <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-mono text-amber-900 font-semibold">
-                          <span>1200×1200 JPEG · Official Master</span>
+                          <span>{primeSealToUse.endsWith('.svg') ? 'Official Vector SVG · Prime' : '1200×1200 JPEG · Official Master'}</span>
                         </div>
                       </div>
 
@@ -4976,13 +5017,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            <span>Inspect Full JPEG</span>
+                            <span>Inspect Seal</span>
                           </button>
                           <a
-                            href={primeSealJpg}
-                            download="Art-Explorer-Prime-Seal-1200x1200.jpg"
+                            href={primeSealToUse}
+                            download={`${registeredUserType.replace(/\s+/g, '-')}-Prime-Seal.${primeSealToUse.endsWith('.svg') ? 'svg' : 'jpg'}`}
                             className="inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors"
-                            title="Download Official 1200×1200 JPEG Prime Seal"
+                            title={`Download Official ${registeredUserType} Prime Seal`}
                           >
                             <Download className="h-3.5 w-3.5" />
                           </a>
@@ -5004,7 +5045,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </div>
                     </div>
 
-                    {/* 2. Basic Seal Card - Art Explorer Basic Logo */}
+                    {/* 2. Basic Seal Card */}
                     <div
                       className={`p-5 rounded-2xl border transition-all flex flex-col justify-between text-center relative group shadow-sm ${
                         !isPrime
@@ -5026,11 +5067,11 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <div
                           onClick={() => setSealInspectorModal('basic')}
                           className="relative h-28 w-28 sm:h-32 sm:w-32 my-2 cursor-pointer transition-transform group-hover:scale-105 active:scale-95"
-                          title="Click to inspect Art Explorer Basic Seal"
+                          title={`Click to inspect ${registeredUserType} Basic Seal`}
                         >
                           <img
-                            src={getSealUrl(basicArtExplorerJpg)}
-                            alt="Art Explorer Basic Seal"
+                            src={getSealUrl(basicSealToUse)}
+                            alt={`${registeredUserType} Basic Seal`}
                             className="h-full w-full object-contain drop-shadow-md select-none"
                           />
                           {!isPrime && (
@@ -5041,17 +5082,17 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         </div>
 
                         <h4 className="font-display font-extrabold text-sm sm:text-base text-slate-900 uppercase tracking-wide mt-2">
-                          Art Explorer Basic Seal
+                          {registeredUserType} Basic Seal
                         </h4>
                         <span className="text-xs font-bold text-emerald-800 mt-0.5">
-                          {!isPrime ? '🟢 Default Registered Patron Tier · Active' : 'Default Registered Seal (Upgraded to Prime)'}
+                          {!isPrime ? '🟢 Default Registered Tier · Active' : 'Default Registered Seal (Upgraded to Prime)'}
                         </span>
                         <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
                           Assigned upon registration. Includes full Pan-India, State, and District circle enrollments and event RSVPs.
                         </p>
 
                         <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-mono text-emerald-850 font-semibold">
-                          <span>Official Original Artwork · 1200 × 1200 JPEG</span>
+                          <span>{basicSealToUse.endsWith('.svg') ? 'Official Vector SVG · Basic' : 'Official Original Artwork · 1200 × 1200 JPEG'}</span>
                         </div>
                       </div>
 
@@ -5063,13 +5104,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            <span>Inspect Logo</span>
+                            <span>Inspect Seal</span>
                           </button>
                           <a
-                            href={basicArtExplorerJpg}
-                            download="Art-Explorer-Basic-Logo.jpg"
+                            href={basicSealToUse}
+                            download={`${registeredUserType.replace(/\s+/g, '-')}-Basic-Seal.${basicSealToUse.endsWith('.svg') ? 'svg' : 'jpg'}`}
                             className="inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors"
-                            title="Download Official Art Explorer Basic Logo (.jpg)"
+                            title={`Download Official ${registeredUserType} Basic Seal`}
                           >
                             <Download className="h-3.5 w-3.5" />
                           </a>
@@ -5077,43 +5118,67 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </div>
                     </div>
 
-                    {/* 3. Verified User Badge Card */}
+                    {/* 3. Type 1 Verification Seal Card (Verification in Progress -> Verified) */}
                     <div className="p-5 rounded-2xl border border-emerald-200/90 bg-gradient-to-b from-white to-emerald-50/40 hover:border-emerald-400 hover:shadow-md transition-all flex flex-col justify-between text-center relative group shadow-sm">
-                      <span className="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                        Authenticated
+                      <span
+                        className={`absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                          isVerifiedAccount
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                            : 'bg-amber-100 text-amber-800 border-amber-300'
+                        }`}
+                      >
+                        {isVerifiedAccount ? 'Verified by Admin' : 'Verification in Progress'}
                       </span>
 
                       <div className="flex flex-col items-center">
                         <div
                           onClick={() => setSealInspectorModal('verified-user')}
                           className="relative h-28 w-28 sm:h-32 sm:w-32 my-2 cursor-pointer transition-transform group-hover:scale-105 active:scale-95"
-                          title="Click to inspect full 1200×1200 JPEG Verified User Badge"
+                          title={
+                            isVerifiedAccount
+                              ? 'Click to inspect Verified User Seal'
+                              : 'Click to inspect Verification in Progress Seal (.svg)'
+                          }
                         >
                           <img
-                            src={getSealUrl(verifiedJpg)}
-                            alt="Artist Ocean Verified User Badge"
+                            src={getSealUrl(verificationSealToUse)}
+                            alt={
+                              isVerifiedAccount
+                                ? 'Artist Ocean Verified User Seal'
+                                : 'Artist Ocean Verification in Progress Seal'
+                            }
                             className="h-full w-full object-contain rounded-full drop-shadow-md"
                             onError={(e) => {
-                              (e.target as HTMLImageElement).src = '/verified.jpg';
+                              (e.target as HTMLImageElement).src = isVerifiedAccount
+                                ? VERIFIED_USER_SEAL_SVG
+                                : VERIFICATION_IN_PROGRESS_SEAL_SVG;
                             }}
                           />
-                          <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white text-xs font-bold shadow-md ring-2 ring-white">
-                            ✓
+                          <span
+                            className={`absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full text-white text-xs font-bold shadow-md ring-2 ring-white ${
+                              isVerifiedAccount ? 'bg-emerald-600' : 'bg-amber-500'
+                            }`}
+                          >
+                            {isVerifiedAccount ? '✓' : '⏳'}
                           </span>
                         </div>
 
                         <h4 className="font-display font-extrabold text-sm sm:text-base text-emerald-950 uppercase tracking-wide mt-2">
-                          Verified User Badge
+                          {isVerifiedAccount ? 'Verified User' : 'Verification in Progress'}
                         </h4>
                         <span className="text-xs font-bold text-emerald-800 mt-0.5">
-                          Official Platform Authenticated Badge
+                          {isVerifiedAccount
+                            ? 'Official Admin-Verified Individual Seal'
+                            : 'Default Individual Signup Verification Seal'}
                         </span>
                         <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
-                          Permanent identity credential authenticating verified phone OTP, identity registration, and patron rights.
+                          {isVerifiedAccount
+                            ? 'Authenticated by Admin. Confirms verified identity, credentials, and patron rights on Artist Ocean.'
+                            : 'Assigned by default to all Individual users (Art Explorer, Art Student, Professional Artist) upon signup until verified by Admin.'}
                         </p>
 
                         <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-mono text-emerald-900 font-semibold">
-                          <span>1200×1200 JPEG / PNG · Reference</span>
+                          <span>{isVerifiedAccount ? 'Vector SVG · Verified Seal' : 'Vector SVG · Default Seal'}</span>
                         </div>
                       </div>
 
@@ -5125,13 +5190,17 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            <span>Inspect Full JPEG</span>
+                            <span>Inspect Seal</span>
                           </button>
                           <a
-                            href={verifiedUserBadgeJpg}
-                            download="Artist-Ocean-Verified-User-Badge-1200x1200.jpg"
+                            href={verificationSealToUse}
+                            download={
+                              isVerifiedAccount
+                                ? 'user-verified.svg'
+                                : 'user-verification-in-progress.svg'
+                            }
                             className="inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors"
-                            title="Download Official 1200×1200 JPEG Verified User Badge"
+                            title="Download Official Verification Seal"
                           >
                             <Download className="h-3.5 w-3.5" />
                           </a>
@@ -6731,20 +6800,22 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               type="button"
                               onClick={() => setSealInspectorModal('verified-user')}
                               className="inline-flex items-center gap-2 hover:underline cursor-pointer group text-left"
-                              title="Click to inspect official Artist Ocean Verified User Badge (JPEG)"
+                              title="Click to inspect official Verification Seal"
                             >
                               <img
-                                src={getSealUrl(verifiedJpg)}
-                                alt="Artist Ocean Verified User"
+                                src={getSealUrl(verificationSealToUse)}
+                                alt={isVerifiedAccount ? 'Artist Ocean Verified User' : 'Verification in Progress'}
                                 className="h-5 w-5 rounded-full object-contain border border-emerald-400 shadow-2xs group-hover:scale-110 transition-transform"
                               />
                               <span className="font-semibold text-emerald-950">
-                                Artist Ocean Verified User · Authenticated Cultural Patron
+                                {isVerifiedAccount
+                                  ? 'Artist Ocean Verified Seal · Authenticated by Admin'
+                                  : 'Verification in Progress · Default Individual Signup Seal'}
                               </span>
                             </button>
                           </td>
                           <td className="py-3 px-4 text-right font-mono text-xs text-emerald-700 font-bold">
-                            ✓ Authenticated
+                            {isVerifiedAccount ? '✓ Verified' : '⏳ In Progress'}
                           </td>
                         </tr>
                         <tr className="bg-slate-50/70 hover:bg-slate-100/60 transition-colors">
@@ -6757,20 +6828,20 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               type="button"
                               onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
                               className="inline-flex items-center gap-2 hover:underline cursor-pointer group text-left"
-                              title="Click to inspect official JPEG seal"
+                              title={`Click to inspect official ${registeredUserType} seal`}
                             >
                               <img
-                                src={getSealUrl(isPrime ? primeSealJpg : basicArtExplorerJpg)}
-                                alt={isPrime ? 'Prime Seal' : 'Basic Seal'}
+                                src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                                alt={isPrime ? `${registeredUserType} Prime Seal` : `${registeredUserType} Basic Seal`}
                                 className="h-5 w-5 rounded-full object-contain border border-slate-300 shadow-2xs group-hover:scale-110 transition-transform"
                               />
                               <span className="font-semibold text-slate-900">
-                                {isPrime ? 'Art Explorer Prime Seal (1200×1200 JPEG)' : 'Art Explorer Basic Seal (1200×1200 JPEG)'}
+                                {isPrime ? `${registeredUserType} Prime Seal` : `${registeredUserType} Basic Seal`}
                               </span>
                             </button>
                           </td>
                           <td className="py-3 px-4 text-right font-mono text-xs font-bold" style={{ color: persona.mainColor }}>
-                            ✓ JPEG Loaded
+                            ✓ {(isPrime ? primeSealToUse : basicSealToUse).endsWith('.svg') ? 'SVG Loaded' : 'Seal Loaded'}
                           </td>
                         </tr>
                       </tbody>
@@ -6794,8 +6865,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         onClick={() => setSealInspectorModal('verified-user')}
                         className="inline-flex items-center gap-1.5 text-emerald-800 font-bold hover:underline cursor-pointer"
                       >
-                        <img src={getSealUrl(verifiedJpg)} alt="" className="h-4 w-4 rounded-full object-contain" />
-                        <span>Artist Ocean Verified User Badge (Official JPEG)</span>
+                        <img src={getSealUrl(verificationSealToUse)} alt="" className="h-4 w-4 rounded-full object-contain" />
+                        <span>
+                          {isVerifiedAccount
+                            ? 'Artist Ocean Verified Seal (Admin Verified)'
+                            : 'Verification in Progress (Default Individual Seal)'}
+                        </span>
                       </button>
                     </div>
                     <div className="flex flex-wrap justify-between py-1 border-b border-slate-200/60">
@@ -6805,8 +6880,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
                         className="inline-flex items-center gap-1.5 text-slate-900 font-bold hover:underline cursor-pointer"
                       >
-                        <img src={getSealUrl(isPrime ? primeSealJpg : basicArtExplorerJpg)} alt="" className="h-4 w-4 rounded-full object-contain" />
-                        <span>{isPrime ? 'Prime Seal (1200×1200 JPEG)' : 'Basic Seal (1200×1200 JPEG)'}</span>
+                        <img src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)} alt="" className="h-4 w-4 rounded-full object-contain" />
+                        <span>{isPrime ? `${registeredUserType} Prime Seal` : `${registeredUserType} Basic Seal`}</span>
                       </button>
                     </div>
                     <div className="flex flex-wrap justify-between py-1 border-b border-slate-200/60">
@@ -6858,52 +6933,56 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </div>
                       <div>
                         <h4 className="font-display font-extrabold text-xs sm:text-sm text-emerald-950 uppercase tracking-wide">
-                          Official Art Explorer Credentials & JPEG Seals
+                          Official {registeredUserType} Credentials & Seals
                         </h4>
                         <p className="text-[11px] text-slate-500">
-                          High-resolution JPEG credentials shared for verified patrons on Artistocean
+                          Official verified credentials and profile tier seals on Artistocean
                         </p>
                       </div>
                     </div>
                     <span className="text-[10px] font-mono text-emerald-800 bg-emerald-100 font-bold px-2.5 py-0.5 rounded-full border border-emerald-300">
-                      JPEG Format
+                      {basicSealToUse.endsWith('.svg') ? 'Vector SVG' : 'Official Assets'}
                     </span>
                   </div>
 
-                  {/* 3 Authentic JPEG Assets Grid */}
+                  {/* 3 Authentic Seal Assets Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                    {/* 1. Official Verified User Badge */}
+                    {/* 1. Official Verification Seal (Verification in Progress -> Verified) */}
                     <div
                       onClick={() => setSealInspectorModal('verified-user')}
                       className="p-4 rounded-2xl border border-emerald-200 bg-white hover:bg-emerald-50/70 hover:border-emerald-400 transition-all cursor-pointer group flex flex-col items-center text-center shadow-2xs"
-                      title="Click to inspect full 1200×1200 JPEG"
+                      title="Click to inspect Verification Seal"
                     >
                       <div className="relative h-18 w-18 mb-2.5">
                         <img
-                          src={getSealUrl(verifiedJpg)}
-                          alt="Artist Ocean Verified User"
+                          src={getSealUrl(verificationSealToUse)}
+                          alt={isVerifiedAccount ? 'Artist Ocean Verified Seal' : 'Verification in Progress Seal'}
                           className="h-full w-full object-contain rounded-full shadow-md group-hover:scale-105 transition-transform"
                         />
-                        <span className="absolute -top-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px] font-bold">
-                          ✓
+                        <span
+                          className={`absolute -top-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full text-white text-[10px] font-bold ${
+                            isVerifiedAccount ? 'bg-emerald-600' : 'bg-amber-500'
+                          }`}
+                        >
+                          {isVerifiedAccount ? '✓' : '⏳'}
                         </span>
                       </div>
                       <span className="text-xs font-extrabold font-display uppercase tracking-wider text-emerald-950 block">
-                        Verified User
+                        {isVerifiedAccount ? 'Verified Seal' : 'Verification in Progress'}
                       </span>
                       <span className="text-[11px] text-emerald-700 font-semibold block mt-0.5">
-                        Official Platform Badge
+                        {isVerifiedAccount ? 'Admin Verified' : 'Default Signup Seal'}
                       </span>
                       <span className="text-[10px] font-mono text-slate-400 mt-1 block">
-                        1200×1200 JPEG · Reference
+                        Official Vector SVG
                       </span>
                       <span className="mt-2 text-[11px] font-bold text-emerald-800 group-hover:underline flex items-center gap-0.5">
-                        <span>Inspect Full JPEG</span>
+                        <span>Inspect Seal</span>
                         <ArrowRight className="h-3 w-3" />
                       </span>
                     </div>
 
-                    {/* 2. Art Explorer Basic Seal */}
+                    {/* 2. Role Basic Seal */}
                     <div
                       onClick={() => setSealInspectorModal('basic')}
                       className={`p-4 rounded-2xl border transition-all cursor-pointer group flex flex-col items-center text-center shadow-2xs ${
@@ -6911,12 +6990,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           ? 'border-emerald-400 bg-emerald-50/40 ring-1 ring-emerald-400/30'
                           : 'border-slate-200 bg-white hover:bg-slate-50'
                       }`}
-                      title="Click to inspect full 1200×1200 JPEG"
+                      title={`Click to inspect ${registeredUserType} Basic Seal`}
                     >
                       <div className="relative h-18 w-18 mb-2.5">
                         <img
-                          src={getSealUrl(basicArtExplorerJpg)}
-                          alt="Art Explorer Basic Seal"
+                          src={getSealUrl(basicSealToUse)}
+                          alt={`${registeredUserType} Basic Seal`}
                           className="h-full w-full object-contain rounded-full shadow-md group-hover:scale-105 transition-transform"
                         />
                         {!isPrime && (
@@ -6932,15 +7011,15 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         {!isPrime ? 'Currently Active' : 'Registered Plan'}
                       </span>
                       <span className="text-[10px] font-mono text-slate-400 mt-1 block">
-                        1200×1200 JPEG · Shared
+                        {basicSealToUse.endsWith('.svg') ? 'Official Vector SVG' : 'Official Seal Asset'}
                       </span>
                       <span className="mt-2 text-[11px] font-bold text-cyan-800 group-hover:underline flex items-center gap-0.5">
-                        <span>Inspect Full JPEG</span>
+                        <span>Inspect Seal</span>
                         <ArrowRight className="h-3 w-3" />
                       </span>
                     </div>
 
-                    {/* 3. Art Explorer Prime Seal */}
+                    {/* 3. Role Prime Seal */}
                     <div
                       onClick={() => setSealInspectorModal('prime')}
                       className={`p-4 rounded-2xl border transition-all cursor-pointer group flex flex-col items-center text-center shadow-2xs ${
@@ -6948,12 +7027,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           ? 'border-amber-400 bg-amber-50/40 ring-1 ring-amber-400/30'
                           : 'border-slate-200 bg-white hover:bg-amber-50/40 hover:border-amber-300'
                       }`}
-                      title="Click to inspect full 1200×1200 JPEG"
+                      title={`Click to inspect ${registeredUserType} Prime Seal`}
                     >
                       <div className="relative h-18 w-18 mb-2.5">
                         <img
-                          src={getSealUrl(primeSealJpg)}
-                          alt="Art Explorer Prime Seal"
+                          src={getSealUrl(primeSealToUse)}
+                          alt={`${registeredUserType} Prime Seal`}
                           className="h-full w-full object-contain rounded-full shadow-md group-hover:scale-105 transition-transform"
                         />
                         {isPrime ? (
@@ -6973,10 +7052,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         {isPrime ? 'Currently Active' : 'Prime Upgrade'}
                       </span>
                       <span className="text-[10px] font-mono text-slate-400 mt-1 block">
-                        1200×1200 JPEG · Shared
+                        {primeSealToUse.endsWith('.svg') ? 'Official Vector SVG' : 'Official Seal Asset'}
                       </span>
                       <span className="mt-2 text-[11px] font-bold text-amber-800 group-hover:underline flex items-center gap-0.5">
-                        <span>Inspect Full JPEG</span>
+                        <span>Inspect Seal</span>
                         <ArrowRight className="h-3 w-3" />
                       </span>
                     </div>
@@ -7087,17 +7166,24 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       alt={liveCreator.name || creator.name}
                       className="h-28 w-28 sm:h-32 sm:w-32 md:h-36 md:w-36 aspect-square rounded-2xl object-cover ring-4 ring-white shadow-lg border border-slate-200"
                     />
-                    <div
-                      className="absolute -bottom-2 -right-2 drop-shadow-md cursor-pointer transition-transform hover:scale-105"
-                      onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                      title="Verified Identity Seal"
-                    >
-                      <img
-                        src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
-                        alt="Membership Seal"
-                        className="h-10 w-10 object-contain rounded-full bg-white ring-2 ring-white select-none"
-                      />
-                    </div>
+                    {isIndividualSealProfile && (
+                      <div
+                        className="absolute -bottom-2 -right-2 flex items-center gap-1 drop-shadow-md cursor-pointer transition-transform hover:scale-105"
+                        onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                        title="Verified Identity & Membership Seals"
+                      >
+                        <img
+                          src={getSealUrl(verificationSealToUse)}
+                          alt="Verification Seal"
+                          className="h-9 w-9 object-contain rounded-full bg-white ring-2 ring-white select-none"
+                        />
+                        <img
+                          src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                          alt="Membership Seal"
+                          className="h-10 w-10 object-contain rounded-full bg-white ring-2 ring-white select-none"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* Details */}
@@ -7752,8 +7838,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 <div className="relative mx-auto inline-block">
                   <div className="h-32 w-32 sm:h-36 sm:w-36 rounded-full bg-gradient-to-tr from-amber-200 via-amber-100 to-amber-300 p-2 shadow-xl shadow-amber-400/30">
                     <img
-                      src={getSealUrl(primeSealJpg)}
-                      alt="Art Explorer Prime Seal"
+                      src={getSealUrl(primeSealToUse)}
+                      alt={`${registeredUserType} Prime Seal`}
                       className="h-full w-full object-contain drop-shadow-md select-none rounded-full"
                     />
                   </div>
@@ -7768,10 +7854,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <span>Payment of ₹499.00 Confirmed</span>
                   </div>
                   <h4 className="text-lg sm:text-xl font-display font-black text-slate-900">
-                    🎉 Welcome to Prime Art Explorer!
+                    🎉 Welcome to Prime {registeredUserType}!
                   </h4>
                   <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
-                    Your profile seal has been upgraded from the <strong>Art Explorer Basic Seal</strong> to the prestigious <strong>Art Explorer Prime Seal</strong>.
+                    Your profile seal has been upgraded from the <strong>{registeredUserType} Basic Seal</strong> to the prestigious <strong>{registeredUserType} Prime Seal</strong>.
                   </p>
                 </div>
 
@@ -7782,12 +7868,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <span className="font-bold text-slate-900">AO-PRIME-EXP-2026</span>
                   </div>
                   <div className="flex justify-between text-slate-500 text-[11px]">
-                    <span>Patron Name:</span>
+                    <span>Member Name:</span>
                     <span className="font-bold text-slate-900">{creator.name}</span>
                   </div>
                   <div className="flex justify-between text-slate-500 text-[11px]">
                     <span>Seal Status:</span>
-                    <span className="font-bold text-amber-700">Art Explorer Prime Seal (Active)</span>
+                    <span className="font-bold text-amber-700">{registeredUserType} Prime Seal (Active)</span>
                   </div>
                   <div className="flex justify-between text-slate-500 text-[11px]">
                     <span>Privileges:</span>
@@ -7816,8 +7902,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <div className="flex items-center gap-2.5">
                       <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 p-1 bg-white rounded-2xl border border-slate-200 shadow-2xs">
                         <img
-                          src={getSealUrl(basicArtExplorerJpg)}
-                          alt="Art Explorer Basic Seal"
+                          src={getSealUrl(basicSealToUse)}
+                          alt={`${registeredUserType} Basic Seal`}
                           className="h-full w-full object-contain"
                         />
                       </div>
@@ -7826,7 +7912,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           Current Default
                         </span>
                         <div className="text-xs font-bold text-slate-900 mt-0.5">
-                          Art Explorer Basic Seal
+                          {registeredUserType} Basic Seal
                         </div>
                         <div className="text-[10px] text-slate-500">Free Registered Plan</div>
                       </div>
@@ -7842,8 +7928,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <div className="flex items-center gap-2.5">
                       <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 p-1 bg-gradient-to-tr from-amber-100 to-amber-200 rounded-2xl border-2 border-amber-400 shadow-md">
                         <img
-                          src={getSealUrl(primeSealJpg)}
-                          alt="Art Explorer Prime Seal"
+                          src={getSealUrl(primeSealToUse)}
+                          alt={`${registeredUserType} Prime Seal`}
                           className="h-full w-full object-contain"
                         />
                       </div>
@@ -7852,7 +7938,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           After Payment
                         </span>
                         <div className="text-xs font-extrabold text-amber-950 mt-0.5">
-                          Art Explorer Prime Seal
+                          {registeredUserType} Prime Seal
                         </div>
                         <div className="text-[10px] text-amber-800 font-semibold">Official Prime Status</div>
                       </div>
@@ -8164,14 +8250,17 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 </div>
                 <div>
                   <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900">
-                    {sealInspectorModal === 'verified-user' && 'Official Artist Ocean Verified User Badge'}
-                    {sealInspectorModal === 'basic' && 'Art Explorer Basic Logo (Official Vector SVG)'}
-                    {sealInspectorModal === 'prime' && 'Art Explorer Prime Seal (Official JPEG)'}
+                    {sealInspectorModal === 'verified-user' &&
+                      (isVerifiedAccount
+                        ? 'Official Artist Ocean Verified Seal'
+                        : 'Verification in Progress Seal (Official Vector SVG)')}
+                    {sealInspectorModal === 'basic' && `${registeredUserType} Basic Seal`}
+                    {sealInspectorModal === 'prime' && `${registeredUserType} Prime Seal`}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    {sealInspectorModal === 'basic'
-                      ? 'High-resolution cryptographic vector SVG credential displayed as it is'
-                      : 'High-resolution JPEG credential asset displayed as it is'}
+                    {sealInspectorModal === 'verified-user' && !isVerifiedAccount
+                      ? 'Default Individual verification seal assigned upon registration until verified by Admin'
+                      : 'Official Artist Ocean Individual credential seal'}
                   </p>
                 </div>
               </div>
@@ -8185,7 +8274,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               </button>
             </div>
 
-            {/* Switcher Tabs to view all 3 shared JPEG assets */}
+            {/* Switcher Tabs to view all 3 Individual Seals */}
             <div className="flex flex-wrap items-center gap-2 p-1 bg-slate-100 rounded-2xl border border-slate-200">
               <button
                 type="button"
@@ -8196,8 +8285,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
-                <img src={getSealUrl(verifiedJpg)} alt="" className="h-4 w-4 rounded-full object-contain" />
-                <span>Verified User Badge</span>
+                <img src={getSealUrl(verificationSealToUse)} alt="" className="h-4 w-4 rounded-full object-contain" />
+                <span>{isVerifiedAccount ? 'Verified Seal' : 'Verification in Progress'}</span>
               </button>
 
               <button
@@ -8209,8 +8298,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
-                <img src={getSealUrl(basicArtExplorerJpg)} alt="" className="h-4 w-4 rounded-full object-contain" />
-                <span>Art Explorer Basic</span>
+                <img src={getSealUrl(basicSealToUse)} alt="" className="h-4 w-4 rounded-full object-contain" />
+                <span>{registeredUserType} Basic</span>
               </button>
 
               <button
@@ -8222,8 +8311,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
-                <img src={getSealUrl(primeSealJpg)} alt="" className="h-4 w-4 rounded-full object-contain" />
-                <span>Prime Seal</span>
+                <img src={getSealUrl(primeSealToUse)} alt="" className="h-4 w-4 rounded-full object-contain" />
+                <span>{registeredUserType} Prime</span>
               </button>
             </div>
 
@@ -8233,17 +8322,19 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 <img
                   src={getSealUrl(
                     sealInspectorModal === 'verified-user'
-                      ? verifiedJpg
+                      ? verificationSealToUse
                       : sealInspectorModal === 'prime'
-                      ? primeSealJpg
-                      : basicArtExplorerJpg
+                      ? primeSealToUse
+                      : basicSealToUse
                   )}
                   alt={
                     sealInspectorModal === 'verified-user'
-                      ? 'Artist Ocean Verified User Badge'
+                      ? isVerifiedAccount
+                        ? 'Artist Ocean Verified Seal'
+                        : 'Artist Ocean Verification in Progress Seal'
                       : sealInspectorModal === 'prime'
-                      ? 'Art Explorer Prime Seal'
-                      : 'Art Explorer Basic Logo'
+                      ? `${registeredUserType} Prime Seal`
+                      : `${registeredUserType} Basic Seal`
                   }
                   className="h-full w-full object-contain transition-all"
                   loading="eager"
@@ -8251,10 +8342,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   onError={(e) => {
                     const fallback =
                       sealInspectorModal === 'verified-user'
-                        ? '/ARTISTOCEAN Verified User Badge.jpg'
+                        ? isVerifiedAccount
+                          ? VERIFIED_USER_SEAL_SVG
+                          : VERIFICATION_IN_PROGRESS_SEAL_SVG
                         : sealInspectorModal === 'prime'
-                        ? '/Art Explorer-Prime.jpg'
-                        : '/art-explorer-Basic.jpg';
+                        ? primeSealToUse
+                        : basicSealToUse;
                     (e.target as HTMLImageElement).src = fallback;
                   }}
                 />
@@ -8263,17 +8356,23 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               {/* Asset Technical Metadata Bar */}
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-mono">
                 <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold">
-                  Format: image/jpeg
-                </span>
-                <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold">
-                  Resolution: 1200 × 1200 px
+                  {(sealInspectorModal === 'verified-user'
+                    ? verificationSealToUse
+                    : sealInspectorModal === 'prime'
+                    ? primeSealToUse
+                    : basicSealToUse
+                  ).endsWith('.svg')
+                    ? 'Format: image/svg+xml'
+                    : 'Format: Official Seal Asset'}
                 </span>
                 <span className="px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold">
                   {sealInspectorModal === 'verified-user'
-                    ? 'Official Reference Asset'
+                    ? isVerifiedAccount
+                      ? 'Official Verified User Seal (SVG)'
+                      : 'Verification in Progress (Default SVG)'
                     : sealInspectorModal === 'prime'
                     ? 'Official Prime Seal'
-                    : 'Official Art Explorer Basic Seal'}
+                    : 'Official Basic Seal'}
                 </span>
               </div>
             </div>
@@ -8281,17 +8380,22 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             {/* Asset Purpose Description */}
             <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-1.5 text-xs text-slate-700">
               <div className="font-bold text-slate-900 uppercase tracking-wide text-[11px]">
-                {sealInspectorModal === 'verified-user' && 'Verified User Patron Status on Artist Ocean:'}
-                {sealInspectorModal === 'basic' && 'Art Explorer Basic Seal Tier Details:'}
-                {sealInspectorModal === 'prime' && 'Art Explorer Prime Tier Privileges:'}
+                {sealInspectorModal === 'verified-user' &&
+                  (isVerifiedAccount
+                    ? 'Verified Individual Status on Artist Ocean:'
+                    : 'Verification in Progress Status on Artist Ocean:')}
+                {sealInspectorModal === 'basic' && `${registeredUserType} Basic Seal Tier Details:`}
+                {sealInspectorModal === 'prime' && `${registeredUserType} Prime Tier Privileges:`}
               </div>
               <p className="leading-relaxed">
                 {sealInspectorModal === 'verified-user' &&
-                  'The official Artist Ocean Verified User Badge authenticates cultural patrons, gallery collectors, and art explorers. It signifies an OTP-verified identity, enrollment in pre-assigned regional circles, and direct communication privileges with registered artists.'}
+                  (isVerifiedAccount
+                    ? 'This official Verified User Seal confirms that an Admin has verified the Individual profile identity and credentials.'
+                    : 'This Verification in Progress seal is assigned by default to all Individual users (Art Explorer, Art Student, Professional Artist) upon signup. Once verified by an Admin, it is replaced by the official Verified User seal.')}
                 {sealInspectorModal === 'basic' &&
-                  'The Art Explorer Basic Seal is assigned by default upon registration. It includes full access to Pan-India, State, and District regional circles, event RSVP confirmations, saved bookmarks, and a verified profile presence.'}
+                  `The ${registeredUserType} Basic Seal is assigned by default upon registration. On payment upgrade, the profile seal upgrades to Prime.`}
                 {sealInspectorModal === 'prime' &&
-                  'The Art Explorer Prime Seal unlocks unmasked phone numbers, direct WhatsApp messaging with artists, priority ranking in city discovery feeds, zero commission on transactions, and a prominent gold Prime seal.'}
+                  `The ${registeredUserType} Prime Seal unlocks unmasked phone numbers, direct WhatsApp messaging with artists, priority ranking in city discovery feeds, and zero commission on transactions.`}
               </p>
             </div>
 
@@ -8316,23 +8420,25 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 <a
                   href={
                     sealInspectorModal === 'verified-user'
-                      ? verifiedJpg
+                      ? verificationSealToUse
                       : sealInspectorModal === 'prime'
-                      ? primeSealJpg
-                      : basicArtExplorerJpg
+                      ? primeSealToUse
+                      : basicSealToUse
                   }
                   download={
                     sealInspectorModal === 'verified-user'
-                      ? 'Artist-Ocean-Verified-User-Badge-1200x1200.jpg'
+                      ? isVerifiedAccount
+                        ? 'user-verified.svg'
+                        : 'user-verification-in-progress.svg'
                       : sealInspectorModal === 'prime'
-                      ? 'Art-Explorer-Prime-Seal-1200x1200.jpg'
-                      : 'Art-Explorer-Basic-Logo-1200x1200.jpg'
+                      ? `${registeredUserType.replace(/\s+/g, '-')}-Prime-Seal.${primeSealToUse.endsWith('.svg') ? 'svg' : 'jpg'}`
+                      : `${registeredUserType.replace(/\s+/g, '-')}-Basic-Seal.${basicSealToUse.endsWith('.svg') ? 'svg' : 'jpg'}`
                   }
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
                   title="Download asset"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>Download JPEG Asset</span>
+                  <span>Download Seal Asset</span>
                 </a>
 
                 <button

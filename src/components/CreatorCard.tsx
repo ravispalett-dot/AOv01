@@ -73,6 +73,8 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
                 <div className="absolute -bottom-2 -right-1 drop-shadow-md">
                   <MembershipSeal
                     tier={creator.tier}
+                    profileType={creator.profileType}
+                    userType={creator.userType}
                     size="xs"
                     title={creator.tier === 'prime' ? 'Artistocean Prime Seal' : 'Artistocean Basic Seal'}
                   />
@@ -90,10 +92,12 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
                     >
                       {creator.artistName}
                     </h3>
-                    {/* Visual Membership Seal applied next to artist name */}
+                    {/* Visual Membership Seal applied next to artist name (Individual profiles only) */}
                     <div className="inline-flex shrink-0">
                       <MembershipSeal
                         tier={creator.tier}
+                        profileType={creator.profileType}
+                        userType={creator.userType}
                         size="xs"
                         title={creator.tier === 'prime' ? 'Artistocean Prime Seal' : 'Artistocean Basic Seal'}
                       />

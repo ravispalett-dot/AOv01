@@ -1249,17 +1249,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const reviewVerification = (id: string, status: VerificationStatus) => {
-    setVerifications((prev) =>
-      prev.map((v) => (v.id === id ? { ...v, status, reviewedAt: new Date().toISOString() } : v))
-    );
-
     const targetApp = verifications.find((v) => v.id === id);
+    setVerifications((prev) => {
+      const next = prev.map((v) => (v.id === id ? { ...v, status, reviewedAt: new Date().toISOString() } : v));
+      safeStorage.setItem('artistocean_verifications', JSON.stringify(next));
+      return next;
+    });
+
     if (targetApp) {
-      setCreators((prev) =>
-        prev.map((c) => (c.userId === targetApp.userId ? { ...c, verificationStatus: status } : c))
-      );
+      setCreators((prev) => {
+        const next = prev.map((c) =>
+          c.userId === targetApp.userId || c.id === targetApp.userId ? { ...c, verificationStatus: status } : c
+        );
+        safeStorage.setItem('artistocean_creators', JSON.stringify(next));
+        return next;
+      });
     }
-    showToast(`Verification status set to: ${status}`);
+    showToast(
+      status === 'verified'
+        ? '✅ User verified! Verification in Progress seal replaced with Verified seal.'
+        : `Verification status set to: ${status}`
+    );
   };
 
   const upgradeToPrime = (profileId: string) => {
@@ -1904,7 +1914,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       publicFigureDetails: data.publicFigureDetails,
       awards: data.awards,
       tier: 'basic',
-      verificationStatus: 'none',
+      verificationStatus: !data.profileType || data.profileType === 'Individual' ? 'pending' : 'none',
       isFeatured: true,
       joinedAt: new Date().toISOString().split('T')[0],
       stats: {
@@ -1914,6 +1924,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         profileViews: isBandProfile ? 460 : 14,
       },
     };
+
+    if (!data.profileType || data.profileType === 'Individual') {
+      const autoVerifApp: VerificationApplication = {
+        id: `verif-${Date.now()}`,
+        userId: newUserId,
+        applicantName: data.name,
+        artistName: newProfile.artistName,
+        primaryCategory: data.primaryCategory,
+        reasons: [`Individual ${data.userType} Onboarding`, 'Verification in Progress (Default Seal)'],
+        evidenceNotes: `Registered as Individual (${data.userType}) from ${data.cityVillage || data.locality || ''}, ${data.state || ''}. Awaiting Admin verification to replace Verification in Progress seal with Verified seal.`,
+        submittedAt: new Date().toISOString(),
+        status: 'pending',
+      };
+      setVerifications((prev) => {
+        const next = [autoVerifApp, ...prev];
+        safeStorage.setItem('artistocean_verifications', JSON.stringify(next));
+        return next;
+      });
+    }
 
     const newUser: UserAccount = {
       id: newUserId,

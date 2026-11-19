@@ -77,6 +77,10 @@ export const DiscoverView: React.FC = () => {
     );
   }, [creators]);
 
+  const totalArtExplorersCount = useMemo(() => {
+    return creators.filter((c) => c.userType === 'Art Explorer').length;
+  }, [creators]);
+
   // Search & Filters State directly mapped to Onboarding data
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CreativeCategory | 'All'>('All');
@@ -364,6 +368,32 @@ export const DiscoverView: React.FC = () => {
   // Reusable Filter Panel Content grounded in Onboarding Data
   const filterPanelContent = (
     <div className="space-y-4 text-xs">
+      {/* Total Art Explorers Count (Shown above filter "ART DISCIPLINE") */}
+      <div
+        className="p-2.5 rounded-xl border flex items-center justify-between gap-2 shadow-2xs"
+        style={{
+          backgroundColor: '#fff5f2',
+          borderColor: '#fed7aa',
+        }}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#ee653f]/15 text-[#ee653f]">
+            <Users className="h-3.5 w-3.5" />
+          </span>
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-800 leading-tight">
+              Total Art Explorers
+            </div>
+            <div className="text-[10px] text-slate-500 leading-tight truncate">
+              Registered Explorers &amp; Patrons
+            </div>
+          </div>
+        </div>
+        <span className="font-mono font-extrabold text-sm px-2.5 py-1 rounded-lg bg-white border border-orange-200 text-[#ee653f] tabular-nums shrink-0 shadow-2xs">
+          {totalArtExplorersCount}
+        </span>
+      </div>
+
       {/* 2. Creative Disciplines (from Onboarding ART_DISCIPLINES - all 14 disciplines) */}
       <div className="space-y-1">
         <label className="text-[11px] font-bold uppercase tracking-wider flex items-center justify-between text-slate-600">

@@ -1,14 +1,118 @@
 import React, { useState } from 'react';
-import { CreatorTier, UserType } from '../../types';
-import primeSealJpg from '../../assets/seals/prime-seal.jpg';
-import basicSealJpg from '../../assets/seals/basic-seal.jpg';
-import artExplorerPrimeJpg from '../../assets/seals/art-explorer-prime.jpg';
-import artExplorerBasicJpg from '../../assets/seals/art-explorer-basic.jpg';
-import verifiedUserBadgeJpg from '../../assets/seals/verified-user-badge.jpg';
+import { CreatorTier, ProfileType, UserType, VerificationStatus } from '../../types';
+
+/**
+ * Type 1: Verification Seals (Individual onboarding only: Art Explorer, Art Student, Professional Artist)
+ * - Default upon signup: Verification in Progress
+ * - After Admin approval: Verified
+ */
+export const VERIFICATION_IN_PROGRESS_SEAL_SVG =
+  '/assets/aistudio/_ser-verification-in-progress_baa39ffe.svg';
+
+export const VERIFIED_USER_SEAL_SVG =
+  '/assets/aistudio/_ser-verified_d6036565.svg';
+
+export const VERIFIED_USER_SEAL_SRC = VERIFIED_USER_SEAL_SVG;
+
+/**
+ * Type 2: Individual Profile Tier Seals (Basic -> Prime on payment upgrade)
+ * Mapped by individual userType ('Art Explorer' | 'Art Student' | 'Professional Artist')
+ */
+export const ART_EXPLORER_BASIC_SEAL_SVG =
+  '/assets/aistudio/art-explorer-basic_d63552f1.svg';
+
+export const ART_EXPLORER_PRIME_SEAL_SVG =
+  '/assets/aistudio/art-explorer-prime_dde28908.svg';
+
+export const ART_STUDENT_BASIC_SEAL_SVG =
+  '/assets/aistudio/art-student-basic_8f45336b.svg';
+
+export const ART_STUDENT_PRIME_SEAL_SVG =
+  '/assets/aistudio/art-student-prime_35d96bd9.svg';
+
+export const PROFESSIONAL_ARTIST_BASIC_SEAL_SVG =
+  '/assets/aistudio/professional-artist-basic_1a09fe3f.svg';
+
+export const PROFESSIONAL_ARTIST_PRIME_SEAL_SVG =
+  '/assets/aistudio/professional-artist-prime11_50eef395.svg';
+
+export const INDIVIDUAL_TIER_SEALS: Record<
+  'Art Explorer' | 'Art Student' | 'Professional Artist',
+  { basic: string; prime: string }
+> = {
+  'Art Explorer': {
+    basic: ART_EXPLORER_BASIC_SEAL_SVG,
+    prime: ART_EXPLORER_PRIME_SEAL_SVG,
+  },
+  'Art Student': {
+    basic: ART_STUDENT_BASIC_SEAL_SVG,
+    prime: ART_STUDENT_PRIME_SEAL_SVG,
+  },
+  'Professional Artist': {
+    basic: PROFESSIONAL_ARTIST_BASIC_SEAL_SVG,
+    prime: PROFESSIONAL_ARTIST_PRIME_SEAL_SVG,
+  },
+};
+
+const INDIVIDUAL_USER_TYPES = new Set([
+  'Art Explorer',
+  'Art Student',
+  'Professional Artist',
+]);
+
+/**
+ * Seals are strictly for Individual users onboarded as:
+ * "Art Explorer", "Art Student", or "Professional Artist"
+ */
+export const isIndividualProfileForSeal = (
+  profileType?: ProfileType | string | null,
+  userType?: UserType | string | null
+): boolean => {
+  if (profileType && profileType !== 'Individual') {
+    return false;
+  }
+  if (userType && !INDIVIDUAL_USER_TYPES.has(userType)) {
+    return false;
+  }
+  return true;
+};
+
+/**
+ * Returns the Type 1 Verification Seal source for an Individual user:
+ * - 'verified' -> Verified Seal
+ * - default ('pending' | 'none' | 'rejected' | undefined) -> Verification in Progress SVG
+ */
+export const getVerificationSealSrc = (
+  verificationStatus?: VerificationStatus | string | null
+): string => {
+  return verificationStatus === 'verified'
+    ? VERIFIED_USER_SEAL_SRC
+    : VERIFICATION_IN_PROGRESS_SEAL_SVG;
+};
+
+/**
+ * Returns the Type 2 Profile Tier Seal source (Basic or Prime) for an Individual user
+ */
+export const getIndividualTierSealSrc = (
+  tier: 'basic' | 'prime',
+  userType?: UserType | string | null,
+  isExplorer?: boolean
+): string => {
+  const resolvedRole: 'Art Explorer' | 'Art Student' | 'Professional Artist' =
+    isExplorer || userType === 'Art Explorer'
+      ? 'Art Explorer'
+      : userType === 'Art Student'
+      ? 'Art Student'
+      : 'Professional Artist';
+
+  return INDIVIDUAL_TIER_SEALS[resolvedRole][tier === 'prime' ? 'prime' : 'basic'];
+};
 
 export interface MembershipSealProps {
   tier: CreatorTier | 'basic' | 'prime' | 'verified-user';
   userType?: UserType | 'Art Explorer' | 'Art Student' | 'Professional Artist' | string;
+  profileType?: ProfileType | string | null;
+  verificationStatus?: VerificationStatus | string | null;
   isExplorer?: boolean;
   sealType?: 'art-explorer' | 'creator' | 'verified-user';
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | number;
@@ -32,6 +136,8 @@ const sizeMap: Record<string, number> = {
 export const MembershipSeal: React.FC<MembershipSealProps> = ({
   tier,
   userType,
+  profileType,
+  verificationStatus,
   isExplorer = false,
   sealType,
   size = 'md',
@@ -42,37 +148,58 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
   onClick,
   title,
 }) => {
-  const isVerifiedUser = sealType === 'verified-user' || tier === 'verified-user';
+  // Only render seals for Individual user profiles ("Art Explorer", "Art Student", "Professional Artist")
+  if (!isIndividualProfileForSeal(profileType, userType)) {
+    return null;
+  }
+
+  const isVerificationSeal = sealType === 'verified-user' || tier === 'verified-user';
+  const isVerifiedStatus = verificationStatus === 'verified';
   const isPrime = tier === 'prime';
   const isArtExplorer = isExplorer || sealType === 'art-explorer' || userType === 'Art Explorer';
+  const isArtStudent = !isArtExplorer && userType === 'Art Student';
   const dimension = typeof size === 'number' ? size : sizeMap[size] || 64;
   const [useFallbackSrc, setUseFallbackSrc] = useState(false);
 
-  // Exclusively JPG format images
-  const primarySrc = isVerifiedUser
-    ? verifiedUserBadgeJpg
-    : isPrime
-    ? (isArtExplorer ? artExplorerPrimeJpg : primeSealJpg)
-    : (isArtExplorer ? artExplorerBasicJpg : basicSealJpg);
+  const primarySrc = isVerificationSeal
+    ? getVerificationSealSrc(verificationStatus)
+    : getIndividualTierSealSrc(isPrime ? 'prime' : 'basic', userType, isArtExplorer);
 
-  const fallbackSrc = isVerifiedUser
-    ? '/verified.jpg'
+  const fallbackSrc = isVerificationSeal
+    ? (isVerifiedStatus ? VERIFIED_USER_SEAL_SVG : VERIFICATION_IN_PROGRESS_SEAL_SVG)
     : isPrime
-    ? (isArtExplorer ? '/seals/art-explorer-prime.jpg' : '/seals/prime-seal.jpg')
-    : (isArtExplorer ? '/seals/art-explorer-basic.jpg' : '/seals/basic-seal.jpg');
+    ? (isArtExplorer
+        ? ART_EXPLORER_PRIME_SEAL_SVG
+        : isArtStudent
+        ? ART_STUDENT_PRIME_SEAL_SVG
+        : PROFESSIONAL_ARTIST_PRIME_SEAL_SVG)
+    : (isArtExplorer
+        ? ART_EXPLORER_BASIC_SEAL_SVG
+        : isArtStudent
+        ? ART_STUDENT_BASIC_SEAL_SVG
+        : PROFESSIONAL_ARTIST_BASIC_SEAL_SVG);
 
   const baseSrc = useFallbackSrc ? fallbackSrc : primarySrc;
-  const currentSrc = baseSrc ? `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}v=immut_seal_20261009` : '';
+  const currentSrc =
+    baseSrc && !baseSrc.endsWith('.svg')
+      ? `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}v=immut_seal_20261009`
+      : baseSrc;
 
-  const defaultTitle = isVerifiedUser
-    ? 'Artist Ocean Verified User Badge · Authenticated Cultural Patron'
+  const defaultTitle = isVerificationSeal
+    ? isVerifiedStatus
+      ? 'Artist Ocean Verified User Seal · Authenticated by Admin'
+      : 'Artist Ocean Verification in Progress · Default Individual Signup Seal'
     : isPrime
     ? (isArtExplorer
         ? 'Artistocean Art Explorer Prime Seal · Verified Prime Patron (Click to view privileges)'
-        : 'Artistocean Prime Member Seal · Verified Prime Plan (Click to view privileges)')
+        : isArtStudent
+        ? 'Artistocean Art Student Prime Seal · Verified Prime Student (Click to view privileges)'
+        : 'Artistocean Professional Artist Prime Seal · Verified Prime Artist (Click to view privileges)')
     : (isArtExplorer
         ? 'Artistocean Art Explorer Basic Seal · Initial Registered Patron (Click to Upgrade to Prime)'
-        : 'Artistocean Basic Seal · Initial Registered Plan (Click to Upgrade to Prime)');
+        : isArtStudent
+        ? 'Artistocean Art Student Basic Seal · Initial Registered Student (Click to Upgrade to Prime)'
+        : 'Artistocean Professional Artist Basic Seal · Initial Registered Artist (Click to Upgrade to Prime)');
 
   const sealImg = (
     <div
@@ -86,11 +213,21 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
       <img
         src={currentSrc}
         alt={
-          isVerifiedUser
-            ? 'Artist Ocean Verified User Badge'
+          isVerificationSeal
+            ? isVerifiedStatus
+              ? 'Artist Ocean Verified User Seal'
+              : 'Artist Ocean Verification in Progress Seal'
             : isPrime
-            ? (isArtExplorer ? 'Artistocean Art Explorer Prime Seal' : 'Artistocean Prime Seal')
-            : (isArtExplorer ? 'Artistocean Art Explorer Basic Seal' : 'Artistocean Basic Seal')
+            ? (isArtExplorer
+                ? 'Artistocean Art Explorer Prime Seal'
+                : isArtStudent
+                ? 'Artistocean Art Student Prime Seal'
+                : 'Artistocean Professional Artist Prime Seal')
+            : (isArtExplorer
+                ? 'Artistocean Art Explorer Basic Seal'
+                : isArtStudent
+                ? 'Artistocean Art Student Basic Seal'
+                : 'Artistocean Professional Artist Basic Seal')
         }
         width={dimension}
         height={dimension}
@@ -103,7 +240,7 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
           }
         }}
       />
-      {isPrime && !isVerifiedUser && (
+      {isPrime && !isVerificationSeal && (
         <span
           className="absolute inset-0 rounded-full pointer-events-none opacity-40 ring-2 ring-amber-400/60 animate-pulse"
           aria-hidden="true"
@@ -217,21 +354,36 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
 };
 
 export const VerifiedUserBadge: React.FC<{
+  verificationStatus?: VerificationStatus | string | null;
+  profileType?: ProfileType | string | null;
+  userType?: UserType | string | null;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | number;
   className?: string;
   interactive?: boolean;
   onClick?: () => void;
   title?: string;
-}> = ({ size = 'md', className = '', interactive = false, onClick, title }) => {
+}> = ({
+  verificationStatus,
+  profileType,
+  userType,
+  size = 'md',
+  className = '',
+  interactive = false,
+  onClick,
+  title,
+}) => {
   return (
     <MembershipSeal
       tier="basic"
       sealType="verified-user"
+      verificationStatus={verificationStatus}
+      profileType={profileType}
+      userType={userType || undefined}
       size={size}
       className={className}
       interactive={interactive}
       onClick={onClick}
-      title={title || 'Artist Ocean Verified User Badge · Authenticated Cultural Patron'}
+      title={title}
     />
   );
 };

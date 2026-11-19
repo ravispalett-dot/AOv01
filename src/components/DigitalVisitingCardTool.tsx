@@ -19,13 +19,11 @@ import { CreatorProfile, SocialLink, CreativeCategory } from '../types';
 import { UserPersonaConfig } from '../utils/userPersona';
 import { ArtistOceanBadgeLogo } from './ArtistOceanBadgeLogo';
 import { getArtistOceanId, isProfessionalArtist } from '../utils/artistOceanId';
-
-// Both Authentic Original JPEG Seal Assets
-import verifiedJpg from '../assets/seals/verified.jpg';
-import primeSealJpg from '../assets/seals/art-explorer-prime.jpg';
-import basicSealJpg from '../assets/seals/art-explorer-basic.jpg';
-import primeSealGenericJpg from '../assets/seals/prime-seal.jpg';
-import basicSealGenericJpg from '../assets/seals/basic-seal.jpg';
+import {
+  getVerificationSealSrc,
+  getIndividualTierSealSrc,
+  isIndividualProfileForSeal,
+} from './seals/MembershipSeal';
 
 interface DigitalVisitingCardToolProps {
   creator: CreatorProfile;
@@ -105,11 +103,13 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
       : `+91 ${explorerMobile.replace(/\D/g, '').slice(-10)}`
     : '+91 99642 37328';
 
-  // 6. Both Seals: Verified Seal + Persona / Membership Tier Seal
-  const verifiedSealSrc = verifiedJpg;
-  const membershipSealSrc = isPrime
-    ? (isExplorer ? primeSealJpg : primeSealGenericJpg)
-    : (isExplorer ? basicSealJpg : basicSealGenericJpg);
+  // 6. Both Seals: Verification Seal (Verification in Progress -> Verified) + Persona / Membership Tier Seal (Basic -> Prime)
+  const showIndividualSeals = isIndividualProfileForSeal(creator.profileType, creator.userType);
+  const isVerifiedAccount = creator.verificationStatus === 'verified';
+  const verifiedSealSrc = showIndividualSeals ? getVerificationSealSrc(creator.verificationStatus) : '';
+  const membershipSealSrc = showIndividualSeals
+    ? getIndividualTierSealSrc(isPrime ? 'prime' : 'basic', creator.userType, isExplorer)
+    : '';
 
   // 7. Address (Locality, District, State, Nation)
   const locality = creator.locality || 'Indiranagar';
@@ -197,11 +197,12 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
         });
       };
 
-      const [verifiedImg, membershipImg, qrImg, avatarImg] = await Promise.all([
+      const [verifiedImg, membershipImg, qrImg, avatarImg, logoImg] = await Promise.all([
         loadImage(verifiedSealSrc),
         loadImage(membershipSealSrc),
         loadImage(qrDataUrl),
         loadImage(creator.avatar || ''),
+        loadImage('/assets/aistudio/AO-icons-02_49f9cfa6.svg'),
       ]);
 
       const ctx = canvas.getContext('2d');
@@ -230,20 +231,14 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
         const logoY = 55;
 
         // Peacock Emblem
-        ctx.fillStyle = '#00A3FF';
-        ctx.beginPath();
-        ctx.arc(logoX + 30, logoY + 30, 26, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#00E5C8';
-        ctx.beginPath();
-        ctx.arc(logoX + 40, logoY + 24, 18, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.arc(logoX + 30, logoY + 30, 14, 0, Math.PI * 2);
-        ctx.fill();
+        if (logoImg) {
+          ctx.drawImage(logoImg, logoX, logoY + 2, 62, 52);
+        } else {
+          ctx.fillStyle = '#00A3FF';
+          ctx.beginPath();
+          ctx.arc(logoX + 30, logoY + 30, 26, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         // Brand Text
         ctx.fillStyle = '#0E2F6B';
@@ -461,20 +456,14 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
         const logoX = 50;
         const logoY = 40;
 
-        ctx.fillStyle = '#00A3FF';
-        ctx.beginPath();
-        ctx.arc(logoX + 28, logoY + 28, 25, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#00E5C8';
-        ctx.beginPath();
-        ctx.arc(logoX + 37, logoY + 22, 17, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#0A192F';
-        ctx.beginPath();
-        ctx.arc(logoX + 28, logoY + 28, 13, 0, Math.PI * 2);
-        ctx.fill();
+        if (logoImg) {
+          ctx.drawImage(logoImg, logoX, logoY + 2, 58, 49);
+        } else {
+          ctx.fillStyle = '#00A3FF';
+          ctx.beginPath();
+          ctx.arc(logoX + 28, logoY + 28, 25, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '800 28px "Montserrat", sans-serif';
@@ -854,35 +843,45 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                   <ArtistOceanBadgeLogo size={46} align="left" showTagline={true} />
                 </div>
 
-                {/* 6. Both Seals (Verified Seal + Persona / Tier Seal) */}
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="text-right hidden sm:block">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-['Roboto_Condensed']">
-                      Authentic Seals
-                    </span>
-                    <span className="text-[11px] font-extrabold text-emerald-700 font-['Roboto_Condensed']">
-                      Verified Practitioner
-                    </span>
-                  </div>
+                {/* 6. Both Seals (Verification Seal + Persona / Tier Seal — Individual profiles only) */}
+                {showIndividualSeals && (
+                  <div className="flex items-center gap-3 shrink-0">
+                    <div className="text-right hidden sm:block">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-['Roboto_Condensed']">
+                        Authentic Seals
+                      </span>
+                      <span
+                        className={`text-[11px] font-extrabold font-['Roboto_Condensed'] ${
+                          isVerifiedAccount ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {isVerifiedAccount ? 'Verified Practitioner' : 'Verification in Progress'}
+                      </span>
+                    </div>
 
-                  <div className="flex items-center gap-2">
-                    {/* Membership / Tier Seal */}
-                    <img
-                      src={membershipSealSrc}
-                      alt="Membership Tier Seal"
-                      className="h-11 w-11 sm:h-12 sm:w-12 rounded-full object-contain border border-slate-200 shadow-xs"
-                      title="Official Membership Tier Seal"
-                    />
+                    <div className="flex items-center gap-2">
+                      {/* Membership / Tier Seal */}
+                      <img
+                        src={membershipSealSrc}
+                        alt="Membership Tier Seal"
+                        className="h-11 w-11 sm:h-12 sm:w-12 rounded-full object-contain border border-slate-200 shadow-xs"
+                        title="Official Membership Tier Seal"
+                      />
 
-                    {/* Verified User Badge Seal */}
-                    <img
-                      src={verifiedSealSrc}
-                      alt="Verified Seal"
-                      className="h-11 w-11 sm:h-12 sm:w-12 rounded-full object-contain border border-slate-200 shadow-xs"
-                      title="Artist Ocean Verified Practitioner Seal"
-                    />
+                      {/* Verification Seal (Verification in Progress / Verified) */}
+                      <img
+                        src={verifiedSealSrc}
+                        alt={isVerifiedAccount ? 'Verified Seal' : 'Verification in Progress Seal'}
+                        className="h-11 w-11 sm:h-12 sm:w-12 rounded-full object-contain border border-slate-200 shadow-xs"
+                        title={
+                          isVerifiedAccount
+                            ? 'Artist Ocean Verified Seal'
+                            : 'Artist Ocean Verification in Progress Seal'
+                        }
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* 2. Main Details Grid */}
@@ -1031,8 +1030,12 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
               {/* ID Header Banner */}
               <div className="bg-gradient-to-r from-[#0A192F] via-[#0E2F6B] to-[#0078B8] px-6 py-4 flex items-center justify-between border-b-4 border-amber-400">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 backdrop-blur-md border border-white/20 text-[#00E5C8]">
-                    <ShieldCheck className="h-6 w-6" />
+                  <div className="flex h-11 w-12 items-center justify-center rounded-xl bg-white/95 p-1 border border-white/30 shadow-xs">
+                    <img
+                      src="/assets/aistudio/AO-icons-02_49f9cfa6.svg"
+                      alt="ArtistOcean Logo"
+                      className="h-full w-full object-contain"
+                    />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
@@ -1049,21 +1052,27 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                   </div>
                 </div>
 
-                {/* Both Seals */}
-                <div className="flex items-center gap-2">
-                  <img
-                    src={membershipSealSrc}
-                    alt="Membership Tier Seal"
-                    className="h-10 w-10 rounded-full object-contain bg-white/90 p-0.5 shadow-md"
-                    title="Official Tier Seal"
-                  />
-                  <img
-                    src={verifiedSealSrc}
-                    alt="Verified Seal"
-                    className="h-10 w-10 rounded-full object-contain bg-white/90 p-0.5 shadow-md"
-                    title="Artist Ocean Verified Seal"
-                  />
-                </div>
+                {/* Both Seals (Individual profiles only) */}
+                {showIndividualSeals && (
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={membershipSealSrc}
+                      alt="Membership Tier Seal"
+                      className="h-10 w-10 rounded-full object-contain bg-white/90 p-0.5 shadow-md"
+                      title="Official Tier Seal"
+                    />
+                    <img
+                      src={verifiedSealSrc}
+                      alt={isVerifiedAccount ? 'Verified Seal' : 'Verification in Progress Seal'}
+                      className="h-10 w-10 rounded-full object-contain bg-white/90 p-0.5 shadow-md"
+                      title={
+                        isVerifiedAccount
+                          ? 'Artist Ocean Verified Seal'
+                          : 'Artist Ocean Verification in Progress Seal'
+                      }
+                    />
+                  </div>
+                )}
               </div>
 
               {/* ID Body */}

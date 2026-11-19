@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { ShieldAlert, RefreshCw, Trash2 } from 'lucide-react';
+import { ArtistOceanLogo } from './ArtistOceanLogo';
 
 export const Footer: React.FC = () => {
   const { currentView, setCurrentView, setIsAdmin, resetToDefaults, deleteAllUserData, isArtExplorer, currentUser, showToast } = useApp();
@@ -18,9 +19,7 @@ export const Footer: React.FC = () => {
       <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-            <span className={`font-display font-bold text-base ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
-              Artistocean
-            </span>
+            <ArtistOceanLogo isDark={!isLightMode} size="sm" showText={true} />
             <span className={`hidden sm:inline ${isLightMode ? 'text-slate-300' : 'text-neutral-700'}`}>|</span>
             <span className={isLightMode ? 'text-slate-500' : 'text-neutral-500'}>
               Your Creative Identity. All in one ocean.

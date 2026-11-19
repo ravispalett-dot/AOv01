@@ -1274,7 +1274,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   <h1 className="band-headline text-3xl sm:text-5xl text-white leading-none tracking-wide drop-shadow">
                     {band.bandName}
                   </h1>
-                  <MembershipSeal tier={isPrime ? 'prime' : 'basic'} size="sm" />
+                  <MembershipSeal tier={isPrime ? 'prime' : 'basic'} profileType="Music Band" size="sm" />
                 </div>
 
                 <p className="text-xs sm:text-sm text-cyan-200 font-semibold">

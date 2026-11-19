@@ -310,7 +310,13 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                       : 'Basic Seal (Initial registered plan) · Click to Upgrade to Prime'
                   }
                 >
-                  <MembershipSeal tier={creator.tier} size="sm" interactive={false} />
+                  <MembershipSeal
+                    tier={creator.tier}
+                    profileType={creator.profileType}
+                    userType={creator.userType}
+                    size="sm"
+                    interactive={false}
+                  />
                 </div>
               </div>
 
@@ -569,6 +575,8 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                       >
                         <MembershipSeal
                           tier={creator.tier}
+                          profileType={creator.profileType}
+                          userType={creator.userType}
                           size="md"
                           interactive={false}
                         />
@@ -1039,7 +1047,12 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   onClick={() => setActiveModal('prime')}
                   title={isPrime ? 'Artistocean Prime Seal' : 'Artistocean Basic Seal · Click to Upgrade'}
                 >
-                  <MembershipSeal tier={creator.tier} size="lg" />
+                  <MembershipSeal
+                    tier={creator.tier}
+                    profileType={creator.profileType}
+                    userType={creator.userType}
+                    size="lg"
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2.5">

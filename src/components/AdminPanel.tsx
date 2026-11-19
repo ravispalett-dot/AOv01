@@ -11,12 +11,14 @@ import {
   Star,
   RefreshCw,
 } from 'lucide-react';
+import { getVerificationSealSrc, isIndividualProfileForSeal } from './seals/MembershipSeal';
 
 export const AdminPanel: React.FC = () => {
   const {
     creators,
     verifications,
     reviewVerification,
+    updateCreatorProfile,
     toggleFeatureCreator,
     toggleSuspendCreator,
     deletePost,
@@ -265,7 +267,12 @@ export const AdminPanel: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <img
+                          src={getVerificationSealSrc(v.status)}
+                          alt={v.status === 'verified' ? 'Verified Seal' : 'Verification in Progress'}
+                          className="h-9 w-9 rounded-full object-contain bg-white p-0.5 shadow-sm"
+                        />
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase ${
                             v.status === 'verified'
@@ -275,7 +282,7 @@ export const AdminPanel: React.FC = () => {
                               : 'bg-amber-500/20 text-amber-300'
                           }`}
                         >
-                          Status: {v.status}
+                          {v.status === 'verified' ? 'Verified' : v.status === 'pending' ? 'Verification in Progress' : v.status}
                         </span>
                       </div>
                     </div>
@@ -383,11 +390,25 @@ export const AdminPanel: React.FC = () => {
                     <tr key={c.id} className="hover:bg-neutral-900/50 transition-colors">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
-                          <img
-                            src={c.avatar}
-                            alt={c.name}
-                            className="h-8 w-8 rounded-lg object-cover"
-                          />
+                          <div className="relative shrink-0">
+                            <img
+                              src={c.avatar}
+                              alt={c.name}
+                              className="h-8 w-8 rounded-lg object-cover"
+                            />
+                            {isIndividualProfileForSeal(c.profileType, c.userType) && (
+                              <img
+                                src={getVerificationSealSrc(c.verificationStatus)}
+                                alt=""
+                                className="absolute -bottom-1.5 -right-1.5 h-4.5 w-4.5 rounded-full bg-white p-0.5 object-contain shadow-xs"
+                                title={
+                                  c.verificationStatus === 'verified'
+                                    ? 'Verified Seal'
+                                    : 'Verification in Progress Seal'
+                                }
+                              />
+                            )}
+                          </div>
                           <div>
                             <div className="font-bold text-white flex items-center gap-1">
                               {c.artistName}
@@ -395,7 +416,9 @@ export const AdminPanel: React.FC = () => {
                                 <span className="text-cyan-400">🔵</span>
                               )}
                             </div>
-                            <div className="text-[11px] text-neutral-500">{c.name}</div>
+                            <div className="text-[11px] text-neutral-500">
+                              {c.name} · {c.userType || 'Creator'} ({c.profileType || 'Individual'})
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -416,12 +439,37 @@ export const AdminPanel: React.FC = () => {
                       <td className="px-4 py-3">
                         {c.isSuspended ? (
                           <span className="text-rose-400 font-semibold">Suspended</span>
+                        ) : c.verificationStatus === 'verified' ? (
+                          <span className="text-emerald-400 font-semibold">Verified Seal</span>
                         ) : (
-                          <span className="text-emerald-400">Active</span>
+                          <span className="text-amber-300 font-semibold">Verification in Progress</span>
                         )}
                       </td>
 
                       <td className="px-4 py-3 text-right space-x-2">
+                        {isIndividualProfileForSeal(c.profileType, c.userType) && (
+                          <button
+                            onClick={() =>
+                              updateCreatorProfile(c.id, {
+                                verificationStatus:
+                                  c.verificationStatus === 'verified' ? 'pending' : 'verified',
+                              })
+                            }
+                            className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors ${
+                              c.verificationStatus === 'verified'
+                                ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                                : 'border-amber-500/50 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
+                            }`}
+                            title={
+                              c.verificationStatus === 'verified'
+                                ? 'Revert to Verification in Progress Seal'
+                                : 'Approve & Replace with Verified Seal'
+                            }
+                          >
+                            {c.verificationStatus === 'verified' ? '✓ Verified' : 'Verify Now'}
+                          </button>
+                        )}
+
                         <button
                           onClick={() => toggleFeatureCreator(c.id)}
                           className={`p-1.5 rounded-lg border text-xs transition-colors ${
