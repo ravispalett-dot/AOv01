@@ -15,6 +15,10 @@ import { AdminPanel } from './components/AdminPanel';
 import { AcademiaView } from './components/AcademiaView';
 import { AlertsPage } from './components/AlertsPage';
 import { AOMartPage } from './components/AOMartPage';
+import { AOAwardsPage } from './components/AOAwardsPage';
+import { AOOpportunitiesPage } from './components/AOOpportunitiesPage';
+import { WhyArtistOceanPage } from './components/WhyArtistOceanPage';
+import { AONewsRoomPage } from './components/AONewsRoomPage';
 import { Footer } from './components/Footer';
 import { MobileNavDrawer } from './components/MobileNavDrawer';
 
@@ -42,7 +46,12 @@ const AppContent: React.FC = () => {
   const isAcademiaView = currentView === 'academia';
   const isAlertsView = currentView === 'alerts';
   const isMartView = currentView === 'mart';
-  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView || isAcademiaView || isAlertsView || isMartView;
+  const isAwardsView = currentView === 'awards';
+  const isOpportunitiesView = currentView === 'opportunities';
+  const isWhyAoView = currentView === 'why-ao';
+  const isNewsRoomView = currentView === 'newsroom';
+  const isAdminView = currentView === 'admin';
+  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView || isAcademiaView || isAlertsView || isMartView || isAwardsView || isOpportunitiesView || isWhyAoView || isNewsRoomView || isAdminView;
 
   const activeUserType =
     activeProfile?.userType ||
@@ -51,7 +60,11 @@ const AppContent: React.FC = () => {
   const persona = getUserPersona(activeUserType);
 
   let canvasColor = '#ffffff';
-  if (isMartView) {
+  if (isAdminView) {
+    canvasColor = '#F8FAFC';
+  } else if (isAwardsView) {
+    canvasColor = '#26040C';
+  } else if (isMartView || isOpportunitiesView || isWhyAoView || isNewsRoomView) {
     canvasColor = '#FAF9F6';
   } else if (currentUser) {
     if (isHomeView) {
@@ -94,8 +107,18 @@ const AppContent: React.FC = () => {
     }
     document.title = isMartView
       ? 'AO Mart — Curated Art & Collectibles by Artistocean'
+      : isAwardsView
+      ? 'Amar Ramesh Awards — AO Awards | Artistocean'
+      : isOpportunitiesView
+      ? 'AO Job Opportunities — Open Calls, Residencies & Grants | Artistocean'
+      : isWhyAoView
+      ? 'Why Artist Ocean? — All-in-One Creative Ecosystem | Artistocean'
+      : isNewsRoomView
+      ? 'AO News Rooms — Official News & Announcements | Artistocean'
+      : isAdminView
+      ? 'Admin Console — Platform Operations | Artistocean'
       : 'Artistocean — Your Creative Identity. All in one ocean.';
-  }, [canvasColor, isLightMode, persona, isMartView]);
+  }, [canvasColor, isLightMode, persona, isMartView, isAwardsView, isOpportunitiesView, isWhyAoView, isNewsRoomView, isAdminView]);
 
   return (
     <div
@@ -119,6 +142,10 @@ const AppContent: React.FC = () => {
         {currentView === 'discover' && <DiscoverView />}
         {(currentView === 'circles' || currentView === 'circle-detail') && <CirclesView />}
         {currentView === 'alerts' && <AlertsPage />}
+        {currentView === 'awards' && <AOAwardsPage />}
+        {currentView === 'opportunities' && <AOOpportunitiesPage />}
+        {currentView === 'why-ao' && <WhyArtistOceanPage />}
+        {currentView === 'newsroom' && <AONewsRoomPage />}
         {currentView === 'admin' && <AdminPanel />}
       </main>
 

@@ -17,8 +17,9 @@ import {
   Menu,
   School,
   Music,
+  ArrowLeft,
 } from 'lucide-react';
-import { ArtistOceanLogo } from './ArtistOceanLogo';
+import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
 import { NotificationTickerBar } from './NotificationTickerBar';
 import { getUserPersona } from '../utils/userPersona';
 
@@ -26,6 +27,7 @@ export const Navbar: React.FC = () => {
   const {
     currentView,
     setCurrentView,
+    goBack,
     activeProfile,
     currentUser,
     switchUserPersona,
@@ -67,6 +69,7 @@ export const Navbar: React.FC = () => {
   // Main Menu item "Academia" appears only to users who sign up as "Art School" or login as "Art School",
   // and also appears to Logged out state users. For all other logged-in users, it does not appear.
   const showAcademia = isLoggedOut || isArtSchool;
+  const isFocusedProgramPage = currentView === 'awards' || currentView === 'opportunities';
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/90 bg-white/95 backdrop-blur-md text-slate-800 shadow-2xs transition-colors duration-200">
@@ -101,6 +104,33 @@ export const Navbar: React.FC = () => {
 
         {/* Zone 2: Navigation Links (Desktop only, hidden on mobile) */}
         <div className="hidden md:flex items-center gap-4 sm:gap-6 flex-1 justify-center max-w-4xl mx-2 sm:mx-6">
+          {isFocusedProgramPage ? (
+            <nav className="hidden md:flex items-center gap-3 lg:gap-4 text-sm font-medium shrink-0">
+              <button
+                type="button"
+                onClick={goBack}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="Go back to previous page"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentView('landing')}
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-700 hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="Return to Artist Ocean Home"
+              >
+                <img
+                  src={ARTIST_OCEAN_LOGO_ICON_PATH}
+                  alt=""
+                  aria-hidden="true"
+                  className="h-4 w-4 object-contain shrink-0"
+                />
+                <span>AO Home</span>
+              </button>
+            </nav>
+          ) : (
           <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium shrink-0">
             <button
               onClick={() => setCurrentView('landing')}
@@ -280,17 +310,18 @@ export const Navbar: React.FC = () => {
               </>
             )}
           </nav>
+          )}
         </div>
 
         {/* Zone 3: Actions & User Persona Switcher */}
         <div className="flex items-center gap-2 sm:gap-2.5">
-          {/* Logged Out State Actions vs Logged In State Actions */}
+          {/* Logged Out State Actions vs Logged In State Actions (Desktop md+ only; mobile uses sandwich menu) */}
           {isLoggedOut ? (
-            /* Logged Out State: Clean Login, Join, and Recreate & Test Options */
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            /* Logged Out State: Desktop Login and Sign Up (hidden on mobile — accessible inside sandwich menu) */
+            <div className="hidden md:flex items-center gap-2 shrink-0">
               <button
                 onClick={() => setActiveModal('login')}
-                className="shrink-0 inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 shadow-xs px-2 sm:px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 shadow-xs px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
               >
                 <LogIn className="h-3.5 w-3.5 text-slate-600" />
                 <span>{t('nav_login')}</span>
@@ -298,7 +329,7 @@ export const Navbar: React.FC = () => {
 
               <button
                 onClick={() => setActiveModal('onboarding')}
-                className="btn-white-text shrink-0 inline-flex items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3.5 py-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer hover:brightness-105 whitespace-nowrap"
+                className="btn-white-text shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer hover:brightness-105 whitespace-nowrap"
                 style={{
                   backgroundColor: '#0284c7',
                   color: '#ffffff',
@@ -310,16 +341,16 @@ export const Navbar: React.FC = () => {
               </button>
             </div>
           ) : (
-            /* Logged In State: Lighter Theme with Logout button & Persona switcher (Alerts moved next to Pushes in top header bar) */
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              {/* Logout Button in lighter theme (Desktop/Tablet) */}
+            /* Logged In State: Desktop Logout & Persona switcher (hidden on mobile — accessible inside sandwich menu) */
+            <div className="hidden md:flex items-center gap-2">
+              {/* Logout Button in lighter theme (Desktop) */}
               <button
                 onClick={() => {
                   switchUserPersona('guest');
                   setCurrentView('landing');
                   showToast('Logged out to guest view');
                 }}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 text-slate-800 shadow-xs px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 text-slate-800 shadow-xs px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
                 title="Log out to guest view"
               >
                 <LogOut className="h-3.5 w-3.5 text-rose-500" />
@@ -327,7 +358,7 @@ export const Navbar: React.FC = () => {
               </button>
 
               {/* Persona Switcher on Desktop (Dropdown) */}
-              <div className="relative hidden sm:block">
+              <div className="relative">
                 <button
                   onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
                   className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 p-1.5 pr-2.5 text-xs font-medium text-slate-800 transition-colors shadow-2xs cursor-pointer"
@@ -470,6 +501,20 @@ export const Navbar: React.FC = () => {
               </div>
 
             </div>
+          )}
+
+          {/* Mobile Back Button on AO Awards / AO Opportunities */}
+          {isFocusedProgramPage && (
+            <button
+              type="button"
+              onClick={goBack}
+              className="md:hidden inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 px-2.5 py-1.5 text-xs font-semibold shadow-2xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              title="Go back"
+              aria-label="Go back"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back</span>
+            </button>
           )}
 
           {/* Mobile Hamburger Button in Top Position */}

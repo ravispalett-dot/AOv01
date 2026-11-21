@@ -90,6 +90,7 @@ import {
   Eye,
   ArrowRight,
   ArrowLeft,
+  ArrowUpRight,
   Activity,
   Award,
   Music,
@@ -238,7 +239,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     (liveCreator.userType || creator.userType) === 'Professional Artist' ||
     ((liveCreator.userType || creator.userType) as string) === 'Art Professional';
   const isArtProfessionalOrStudent = isArtist || isStudent;
-  const myMartListingsCount = martItems.filter((item) => item.sellerProfileId === liveCreator.id).length;
+  const myMartListings = martItems.filter((item) => item.sellerProfileId === liveCreator.id);
+  const myMartListingsCount = myMartListings.length;
+  const myLiveMartItemsCount = myMartListings.filter((item) => item.isActive && item.stock > 0).length;
 
   const viewerIsPrime = activeProfile?.tier === 'prime' || Boolean(currentUser?.isAdmin);
   const canViewFullPhone = Boolean(currentUser) && (
@@ -2440,6 +2443,70 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 text-[#007498]" />
                       </div>
                     </button>
+
+                    {/* AO Mart Store Card (Matches Footer AO Mart Card · Shows Live Items or Prompt to Add) */}
+                    {isArtist && (isOwnProfile || myLiveMartItemsCount > 0) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isOwnProfile) {
+                            setIsFollowingPageOpen(false);
+                            setActiveSecondaryTab('ao-mart');
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          } else {
+                            setCurrentView('mart');
+                          }
+                        }}
+                        className="w-full group flex items-center justify-between gap-3.5 rounded-2xl border border-slate-200 bg-slate-50/80 hover:border-slate-400 hover:bg-slate-100/80 p-3.5 text-left transition-all cursor-pointer"
+                        title={
+                          isOwnProfile
+                            ? myLiveMartItemsCount > 0
+                              ? `Manage your ${myLiveMartItemsCount} live AO Mart ${myLiveMartItemsCount === 1 ? 'item' : 'items'}`
+                              : 'Open My AO Mart tab to add your first artwork'
+                            : `Explore ${myLiveMartItemsCount} live ${myLiveMartItemsCount === 1 ? 'item' : 'items'} on AO Mart`
+                        }
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-2.5 flex-wrap">
+                            <img
+                              src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
+                              alt="AO Mart"
+                              className="h-6 sm:h-7 w-auto object-contain block shrink-0"
+                            />
+                            <span
+                              className={`text-xs font-bold tabular-nums ${
+                                myLiveMartItemsCount > 0 ? 'text-emerald-700' : 'text-amber-700'
+                              }`}
+                            >
+                              {myLiveMartItemsCount > 0
+                                ? `${myLiveMartItemsCount} ${myLiveMartItemsCount === 1 ? 'Item' : 'Items'} Live`
+                                : 'No Items Live'}
+                            </span>
+                            {isOwnProfile && myMartListingsCount > myLiveMartItemsCount && (
+                              <span className="text-[11px] text-slate-400 tabular-nums">
+                                · {myMartListingsCount} total
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] sm:text-xs text-slate-600 leading-snug">
+                            {isOwnProfile
+                              ? myLiveMartItemsCount > 0
+                                ? 'Manage your live artworks & studio orders in My AO Mart'
+                                : myMartListingsCount === 0
+                                ? 'Nothing listed yet — add your first artwork to start selling on AO Mart'
+                                : 'Activate a listing or add a new artwork in My AO Mart'
+                              : 'Official curated marketplace for original artworks & studio editions'}
+                          </p>
+                        </div>
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-900 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                          {isOwnProfile && myLiveMartItemsCount === 0 ? (
+                            <Plus className="h-4 w-4" />
+                          ) : (
+                            <ArrowUpRight className="h-4 w-4" />
+                          )}
+                        </span>
+                      </button>
+                    )}
 
                     {/* Music Band Card */}
                     {isArtist && hasCreatedBand && createdBand && (

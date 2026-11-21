@@ -611,7 +611,17 @@ export interface PushNotification {
   type: 'breaking' | 'circle' | 'creation' | 'post' | 'verification' | 'event' | 'system';
   timestamp: string;
   isPriority?: boolean;
-  linkView?: 'home' | 'discover' | 'circles' | 'profile' | 'admin';
+  linkView?:
+    | 'home'
+    | 'discover'
+    | 'circles'
+    | 'profile'
+    | 'admin'
+    | 'newsroom'
+    | 'awards'
+    | 'opportunities'
+    | 'why-ao'
+    | 'mart';
   targetId?: string;
   category?: string;
 }
@@ -757,5 +767,140 @@ export interface MartOrder {
   items: MartOrderItem[];
   createdAt: string;
 }
+
+export type FeedbackType =
+  | 'Suggestion'
+  | 'Feedback'
+  | 'Feature Request'
+  | 'Improvement'
+  | 'Bug / Issue';
+
+export type FeedbackStatus = 'new' | 'reviewed' | 'planned' | 'resolved';
+
+export interface PlatformFeedback {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  type: FeedbackType;
+  area: string;
+  rating?: number;
+  subject: string;
+  message: string;
+  sourcePage: string;
+  submittedByProfileId?: string;
+  submittedByAoId?: string;
+  status: FeedbackStatus;
+  adminNote?: string;
+  createdAt: string;
+  reviewedAt?: string;
+}
+
+export type AwardNominationStatus = 'submitted' | 'shortlisted' | 'awarded' | 'declined';
+
+export interface AwardNomination {
+  id: string;
+  nomineeAoId: string;
+  nomineeProfileId?: string;
+  nomineeName: string;
+  nomineeAvatar?: string;
+  discipline: string;
+  location: string;
+  rationale: string;
+  submittedByName?: string;
+  submittedByProfileId?: string;
+  submittedByAoId?: string;
+  status: AwardNominationStatus;
+  adminNote?: string;
+  submittedAt: string;
+  createdAt: string;
+}
+
+export type NewsRoomCategory =
+  | 'Official Announcement'
+  | 'Breaking News'
+  | 'AO Awards'
+  | 'AO Mart'
+  | 'Community Spotlight'
+  | 'Events & Exhibitions'
+  | 'Platform Update';
+
+export interface NewsRoomArticle {
+  id: string;
+  headline: string;
+  summary: string;
+  body: string;
+  imageUrl: string;
+  category: NewsRoomCategory;
+  author: string;
+  publishedAt: string;
+  showInMarquee: boolean;
+  isBreaking?: boolean;
+}
+
+export interface AwardPastEventPhoto {
+  id: string;
+  src?: string;
+  alt: string;
+  caption: string;
+  momentTag: string;
+  fallbackTitle?: string;
+  fallbackSubtitle?: string;
+}
+
+export interface AwardPastEvent {
+  id: string;
+  year: string;
+  editionLabel: string;
+  title: string;
+  date: string;
+  venue: string;
+  city: string;
+  chiefGuest: string;
+  honoureesCount: string;
+  summary: string;
+  highlights: string[];
+  schedule: Array<{ time: string; session: string }>;
+  notableLaureates: Array<{ name: string; field: string }>;
+  gallery: AwardPastEventPhoto[];
+  createdAt?: string;
+}
+
+export type AwardKidsAgeGroup =
+  | 'Ages 5–8'
+  | 'Ages 9–12'
+  | 'Ages 13–15'
+  | 'All Ages (5–15)';
+
+export type AwardKidsAgeBucket = '5-8' | '9-12' | '13-15' | 'all';
+
+export interface AwardKidsEvent {
+  id: string;
+  title: string;
+  ageGroup: AwardKidsAgeGroup;
+  ageBucket: AwardKidsAgeBucket;
+  discipline: string;
+  date: string;
+  time: string;
+  venue: string;
+  materialsNote: string;
+  summary: string;
+  createdAt?: string;
+}
+
+export type AwardPanelContactStatus = 'new' | 'reviewed' | 'resolved';
+
+export interface AwardPanelContact {
+  id: string;
+  name: string;
+  mobileNumber: string;
+  subject: string;
+  content: string;
+  submittedByProfileId?: string;
+  submittedByAoId?: string;
+  status: AwardPanelContactStatus;
+  submittedAt: string;
+}
+
 
 

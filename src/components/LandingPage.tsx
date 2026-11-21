@@ -3,13 +3,10 @@ import { useApp } from '../context/AppContext';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import { CreatorCard } from './CreatorCard';
 import { ART_DISCIPLINES } from './OnboardingModal';
+import { HomeWhyArtistoceanSection } from './HomeWhyArtistoceanSection';
 import {
   Sparkles,
   ArrowRight,
-  Globe2,
-  FolderGit2,
-  Users2,
-  Fingerprint,
   Compass,
   LayoutGrid,
   Music,
@@ -255,92 +252,8 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Why Artistocean? Section */}
-      <section className="py-20 border-t border-slate-200/80 bg-white">
-        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2
-              className="fredericka-the-great-regular hero-banner-title font-fredericka text-3xl sm:text-4xl text-slate-900 tracking-wide"
-              style={{ fontFamily: '"Fredericka the Great", serif' }}
-            >
-              Why Artistocean?
-            </h2>
-            <p className="text-slate-600 text-sm mt-3">
-              Built on the principle of the Minimum Lovable Product. Fewer vanity distractions, pure creative reverence.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs hover:border-cyan-300 hover:shadow-md transition-all flex flex-col justify-between">
-              <div>
-                <div className="h-10 w-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center mb-4 border border-cyan-200/70">
-                  <Fingerprint className="h-5 w-5" />
-                </div>
-                <h3 className="font-display text-lg font-bold text-slate-900 mb-2">
-                  Your Identity
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  A permanent creative profile. Stage name, verified badges, experience, and artistic lineage in one canonical URL.
-                </p>
-              </div>
-              <div className="mt-6 text-xs text-cyan-700 font-semibold uppercase tracking-wider">
-                No algorithm treadmill
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs hover:border-sky-300 hover:shadow-md transition-all flex flex-col justify-between">
-              <div>
-                <div className="h-10 w-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-4 border border-sky-200/70">
-                  <FolderGit2 className="h-5 w-5" />
-                </div>
-                <h3 className="font-display text-lg font-bold text-slate-900 mb-2">
-                  Your Showcase
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Keep your work together. Audio tracks, gallery pieces, showreels, and manuscripts displayed side-by-side with high-res players.
-                </p>
-              </div>
-              <div className="mt-6 text-xs text-sky-700 font-semibold uppercase tracking-wider">
-                Lossless media presentation
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all flex flex-col justify-between">
-              <div>
-                <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4 border border-indigo-200/70">
-                  <Globe2 className="h-5 w-5" />
-                </div>
-                <h3 className="font-display text-lg font-bold text-slate-900 mb-2">
-                  Your Networks
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Connect locally and globally. Automatic hierarchical geographic discovery across country, state, and city levels.
-                </p>
-              </div>
-              <div className="mt-6 text-xs text-indigo-700 font-semibold uppercase tracking-wider">
-                Zero complex manual tagging
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all flex flex-col justify-between">
-              <div>
-                <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 border border-emerald-200/70">
-                  <Users2 className="h-5 w-5" />
-                </div>
-                <h3 className="font-display text-lg font-bold text-slate-900 mb-2">
-                  Your Community
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Find people who create like you. Join genre circles, share unreleased demos, exchange feedback, and form collectives.
-                </p>
-              </div>
-              <div className="mt-6 text-xs text-emerald-700 font-semibold uppercase tracking-wider">
-                Circles for real artists
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Why Artistocean? Editorial Ecosystem Showcase */}
+      <HomeWhyArtistoceanSection />
 
       {/* Featured Creators Strip / Community Spotlight */}
       <section className="border-t border-slate-200 bg-slate-50/70 py-20">

@@ -10,20 +10,34 @@ import {
   ChevronRight,
   Pause,
   Play,
-  Sparkles,
-  ExternalLink,
+  Newspaper,
   X,
-  Volume2,
-  Radio,
-  Flame,
 } from 'lucide-react';
+
+interface MarqueeItem extends PushNotification {
+  isNewsRoom?: boolean;
+}
+
+const formatShortDate = (iso: string): string => {
+  try {
+    return new Intl.DateTimeFormat('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+};
 
 export const NotificationTickerBar: React.FC = () => {
   const {
     pushNotifications,
+    newsArticles,
     currentView,
     unreadAlertsCount,
     setCurrentView,
+    openNewsRoom,
     navigateToProfile,
     setSelectedCircleId,
     removePushNotification,
@@ -50,18 +64,36 @@ export const NotificationTickerBar: React.FC = () => {
     }
   }, []);
 
-  // Sort and prioritize recent notifications (guaranteed fallback to ensure ticker is present on ALL pages):
-  const prioritizedNotifications = useMemo(() => {
+  // Combine AO News Room published headlines (prioritized at front) with platform notifications
+  const prioritizedNotifications = useMemo<MarqueeItem[]>(() => {
+    const newsItems: MarqueeItem[] = [...(newsArticles || [])]
+      .filter((article) => article.showInMarquee !== false)
+      .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+      .map((article) => ({
+        id: `newsroom-${article.id}`,
+        title: `AO News Room · ${article.category}`,
+        message: article.headline,
+        type: article.isBreaking ? 'breaking' : 'system',
+        category: article.category,
+        timestamp: formatShortDate(article.publishedAt),
+        isPriority: Boolean(article.isBreaking),
+        linkView: 'newsroom',
+        targetId: article.id,
+        isNewsRoom: true,
+      }));
+
     const list =
       pushNotifications && pushNotifications.length > 0
         ? pushNotifications
         : INITIAL_PUSH_NOTIFICATIONS;
-    return [...list].sort((a, b) => {
+    const sortedPushes: MarqueeItem[] = [...list].sort((a, b) => {
       if (a.isPriority && !b.isPriority) return -1;
       if (!a.isPriority && b.isPriority) return 1;
       return 0;
     });
-  }, [pushNotifications]);
+
+    return [...newsItems, ...sortedPushes];
+  }, [newsArticles, pushNotifications]);
 
   // Cycle through notifications index for quick previous/next buttons
   const handlePrev = (e: React.MouseEvent) => {
@@ -78,7 +110,18 @@ export const NotificationTickerBar: React.FC = () => {
     );
   };
 
-  const handleNotificationClick = (notif: PushNotification) => {
+  const handleNotificationClick = (notif?: MarqueeItem) => {
+    if (!notif) {
+      openNewsRoom();
+      setIsDrawerOpen(false);
+      return;
+    }
+    if (notif.isNewsRoom || notif.linkView === 'newsroom') {
+      // Open AO News Rooms listing page showing all news in listing order
+      openNewsRoom();
+      setIsDrawerOpen(false);
+      return;
+    }
     if (notif.linkView) {
       if (notif.linkView === 'profile' && notif.targetId) {
         navigateToProfile(notif.targetId);
@@ -125,22 +168,27 @@ export const NotificationTickerBar: React.FC = () => {
             <span className="tabular-nums tracking-tight">{formattedDate}</span>
           </div>
 
-          {/* 2. Red "Breaking News" Badge (Responsive for mobile) */}
-          <div className="flex items-center px-2.5 sm:px-4 py-1 bg-[#ef4444] text-white font-bold uppercase tracking-wider text-[10px] sm:text-xs shrink-0 shadow-2xs gap-1 sm:gap-1.5 transition-colors">
-            <span className="h-2 w-2 rounded-full bg-white animate-pulse shrink-0" />
-            <span className="font-extrabold whitespace-nowrap">
+          {/* 2. Red "Breaking News" Badge (Clickable -> Opens AO News Rooms) */}
+          <button
+            type="button"
+            onClick={() => openNewsRoom()}
+            className="flex items-center px-2.5 sm:px-4 py-1 bg-[#ef4444] hover:bg-[#dc2626] text-[#ffffff] font-bold uppercase tracking-wider text-[10px] sm:text-xs shrink-0 shadow-2xs gap-1 sm:gap-1.5 transition-colors cursor-pointer"
+            title="Open AO News Rooms — All Official News & Announcements"
+          >
+            <span className="h-2 w-2 rounded-full bg-[#ffffff] animate-pulse shrink-0" />
+            <span className="font-extrabold whitespace-nowrap text-[#ffffff]">
               <span className="hidden sm:inline">Breaking News</span>
               <span className="sm:hidden">News</span>
             </span>
-          </div>
+          </button>
 
           {/* 3. Running Notification Text Ticker (Continuous smooth marquee) */}
           <div
             className="flex-1 overflow-hidden relative flex items-center bg-white cursor-pointer group"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
-            onClick={() => handleNotificationClick(prioritizedNotifications[activeCycleIndex])}
-            title="Running Live Push Notifications - Hover to pause, click to view details"
+            onClick={() => openNewsRoom()}
+            title="AO Breaking News & Live Dispatches — Hover to pause, click any headline to open AO News Rooms"
           >
             {/* Smooth Running Marquee Track (repeated for seamless infinite scroll) */}
             <div
@@ -156,47 +204,73 @@ export const NotificationTickerBar: React.FC = () => {
               }}
             >
               {/* First pass */}
-              {prioritizedNotifications.map((notif, idx) => (
-                <div
+              {prioritizedNotifications.map((notif) => (
+                <button
+                  type="button"
                   key={`${notif.id}-pass1`}
-                  className="inline-flex items-center gap-2 group/item hover:text-cyan-700 transition-colors"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleNotificationClick(notif);
+                  }}
+                  className="inline-flex items-center gap-2 group/item hover:text-cyan-700 transition-colors cursor-pointer"
                 >
-                  <span className="text-sm shrink-0">{getNotificationIcon(notif.type)}</span>
+                  <span className="text-sm shrink-0">
+                    {notif.isNewsRoom ? '📰' : getNotificationIcon(notif.type)}
+                  </span>
                   {notif.category && (
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.2 rounded shrink-0">
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded shrink-0 ${
+                        notif.isNewsRoom
+                          ? 'text-[#0A2566] bg-[#EFF6FF] border border-[#BFDBFE]'
+                          : 'text-rose-700 bg-rose-50 border border-rose-200'
+                      }`}
+                    >
                       {notif.category}
                     </span>
                   )}
-                  <span className="font-medium text-slate-800 text-[12px] sm:text-[13px] hover:underline decoration-cyan-500 underline-offset-2">
+                  <span className="font-medium text-slate-800 text-[12px] sm:text-[13px] group-hover/item:underline decoration-cyan-500 underline-offset-2">
                     {notif.message}
                   </span>
                   <span className="text-[10px] text-slate-400 font-mono shrink-0 ml-0.5">
                     ({notif.timestamp})
                   </span>
                   <span className="text-slate-300 font-bold mx-2">|</span>
-                </div>
+                </button>
               ))}
 
               {/* Second pass for infinite continuous ticker illusion */}
-              {prioritizedNotifications.map((notif, idx) => (
-                <div
+              {prioritizedNotifications.map((notif) => (
+                <button
+                  type="button"
                   key={`${notif.id}-pass2`}
-                  className="inline-flex items-center gap-2 group/item hover:text-cyan-700 transition-colors"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleNotificationClick(notif);
+                  }}
+                  className="inline-flex items-center gap-2 group/item hover:text-cyan-700 transition-colors cursor-pointer"
                 >
-                  <span className="text-sm shrink-0">{getNotificationIcon(notif.type)}</span>
+                  <span className="text-sm shrink-0">
+                    {notif.isNewsRoom ? '📰' : getNotificationIcon(notif.type)}
+                  </span>
                   {notif.category && (
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.2 rounded shrink-0">
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded shrink-0 ${
+                        notif.isNewsRoom
+                          ? 'text-[#0A2566] bg-[#EFF6FF] border border-[#BFDBFE]'
+                          : 'text-rose-700 bg-rose-50 border border-rose-200'
+                      }`}
+                    >
                       {notif.category}
                     </span>
                   )}
-                  <span className="font-medium text-slate-800 text-[12px] sm:text-[13px] hover:underline decoration-cyan-500 underline-offset-2">
+                  <span className="font-medium text-slate-800 text-[12px] sm:text-[13px] group-hover/item:underline decoration-cyan-500 underline-offset-2">
                     {notif.message}
                   </span>
                   <span className="text-[10px] text-slate-400 font-mono shrink-0 ml-0.5">
                     ({notif.timestamp})
                   </span>
                   <span className="text-slate-300 font-bold mx-2">|</span>
-                </div>
+                </button>
               ))}
             </div>
 
@@ -359,7 +433,9 @@ export const NotificationTickerBar: React.FC = () => {
                   onClick={() => handleNotificationClick(notif)}
                   className="p-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer group flex items-start gap-3 relative"
                 >
-                  <span className="text-xl shrink-0 mt-0.5">{getNotificationIcon(notif.type)}</span>
+                  <span className="text-xl shrink-0 mt-0.5">
+                    {notif.isNewsRoom ? '📰' : getNotificationIcon(notif.type)}
+                  </span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
@@ -385,32 +461,42 @@ export const NotificationTickerBar: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removePushNotification(notif.id);
-                    }}
-                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 rounded transition-opacity"
-                    title="Dismiss"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
+                  {!notif.isNewsRoom && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removePushNotification(notif.id);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 rounded transition-opacity"
+                      title="Dismiss"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
 
             {/* Footer */}
             <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-              <span className="text-[11px]">
-                Running continuous news ticker above main header
-              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  openNewsRoom();
+                  setIsDrawerOpen(false);
+                }}
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0A2566] hover:underline cursor-pointer"
+              >
+                <Newspaper className="h-3.5 w-3.5 text-rose-600" />
+                <span>Open AO News Rooms</span>
+              </button>
               <button
                 type="button"
                 onClick={clearAllPushNotifications}
-                className="text-[11px] font-semibold text-rose-600 hover:underline"
+                className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
               >
-                Clear all
+                Clear pushes
               </button>
             </div>
           </div>

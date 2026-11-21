@@ -34,7 +34,26 @@ import {
   MartOrderStatus,
   MartCategory,
   MartEditionType,
+  PlatformFeedback,
+  FeedbackType,
+  FeedbackStatus,
+  AwardNomination,
+  AwardNominationStatus,
+  NewsRoomArticle,
+  NewsRoomCategory,
+  AwardPastEvent,
+  AwardPastEventPhoto,
+  AwardKidsEvent,
+  AwardKidsAgeGroup,
+  AwardKidsAgeBucket,
+  AwardPanelContact,
+  AwardPanelContactStatus,
 } from '../types';
+import { INITIAL_NEWS_ROOM_ARTICLES } from '../data/initialNewsRoom';
+import {
+  INITIAL_AWARDS_PAST_EVENTS,
+  INITIAL_AWARDS_KIDS_EVENTS,
+} from '../data/initialAwardsEvents';
 import { getArtistOceanId } from '../utils/artistOceanId';
 import { sanitizeMartImages } from '../utils/imageUtils';
 import {
@@ -58,7 +77,21 @@ import {
   RegionalCircle,
 } from '../utils/circleUtils';
 
-export type ViewType = 'landing' | 'home' | 'profile' | 'discover' | 'circles' | 'circle-detail' | 'admin' | 'academia' | 'alerts' | 'mart';
+export type ViewType =
+  | 'landing'
+  | 'home'
+  | 'profile'
+  | 'discover'
+  | 'circles'
+  | 'circle-detail'
+  | 'admin'
+  | 'academia'
+  | 'alerts'
+  | 'mart'
+  | 'awards'
+  | 'opportunities'
+  | 'why-ao'
+  | 'newsroom';
 export type ModalType =
   | null
   | 'login'
@@ -117,6 +150,7 @@ interface AppContextType {
   // Navigation & UI
   currentView: ViewType;
   setCurrentView: (view: ViewType) => void;
+  goBack: () => void;
   selectedCreatorId: string;
   setSelectedCreatorId: (id: string) => void;
   selectedCircleId: string | null;
@@ -313,6 +347,88 @@ interface AppContextType {
   deleteUserAlert: (alertId: string) => void;
   restoreUserAlert: (alertId: string) => void;
   permanentlyDeleteUserAlert: (alertId: string) => void;
+
+  // Platform Suggestions & Feedback (Submitted from Why Artist Ocean? -> Admin Dashboard)
+  platformFeedback: PlatformFeedback[];
+  submitPlatformFeedback: (data: {
+    name: string;
+    email: string;
+    role: string;
+    type: FeedbackType;
+    area: string;
+    rating?: number;
+    subject: string;
+    message: string;
+    sourcePage?: string;
+  }) => PlatformFeedback | null;
+  updatePlatformFeedbackStatus: (
+    id: string,
+    status: FeedbackStatus,
+    adminNote?: string
+  ) => void;
+  deletePlatformFeedback: (id: string) => void;
+
+  // Amar Ramesh Awards Nominations (Submitted from Awards Page -> Admin Dashboard)
+  awardNominations: AwardNomination[];
+  submitAwardNomination: (data: {
+    nomineeAoId: string;
+    nomineeProfileId?: string;
+    nomineeName: string;
+    nomineeAvatar?: string;
+    discipline: string;
+    location: string;
+    rationale: string;
+  }) => AwardNomination | null;
+  updateAwardNominationStatus: (
+    id: string,
+    status: AwardNominationStatus,
+    adminNote?: string
+  ) => void;
+  deleteAwardNomination: (id: string) => void;
+
+  // AO News Rooms (Published via Admin Panel -> Breaking News Marquee & News Rooms Page)
+  newsArticles: NewsRoomArticle[];
+  selectedNewsArticleId: string | null;
+  setSelectedNewsArticleId: (id: string | null) => void;
+  openNewsRoom: (articleId?: string | null) => void;
+  publishNewsArticle: (data: {
+    headline: string;
+    summary?: string;
+    body: string;
+    imageUrl?: string;
+    category: NewsRoomCategory;
+    author?: string;
+    publishedAt?: string;
+    showInMarquee?: boolean;
+    isBreaking?: boolean;
+  }) => NewsRoomArticle | null;
+  updateNewsArticle: (
+    id: string,
+    updates: Partial<Omit<NewsRoomArticle, 'id'>>
+  ) => void;
+  deleteNewsArticle: (id: string) => void;
+
+  // Amar Ramesh Awards Past Editions & Upcoming Kids Events Calendar (Managed from Admin Console)
+  awardPastEvents: AwardPastEvent[];
+  publishAwardPastEvent: (data: Omit<AwardPastEvent, 'id' | 'createdAt'>) => AwardPastEvent | null;
+  updateAwardPastEvent: (id: string, updates: Partial<Omit<AwardPastEvent, 'id'>>) => void;
+  deleteAwardPastEvent: (id: string) => void;
+
+  awardKidsEvents: AwardKidsEvent[];
+  publishAwardKidsEvent: (data: Omit<AwardKidsEvent, 'id' | 'createdAt'>) => AwardKidsEvent | null;
+  updateAwardKidsEvent: (id: string, updates: Partial<Omit<AwardKidsEvent, 'id'>>) => void;
+  deleteAwardKidsEvent: (id: string) => void;
+
+  // Amar Ramesh Awards Contact Panel Enquiries (Submitted on Awards Page, Managed in Admin Console)
+  awardPanelContacts: AwardPanelContact[];
+  submitAwardPanelContact: (data: {
+    name: string;
+    mobileNumber: string;
+    subject: string;
+    content: string;
+  }) => AwardPanelContact | null;
+  updateAwardPanelContactStatus: (id: string, status: AwardPanelContactStatus) => void;
+  deleteAwardPanelContact: (id: string) => void;
 
   // AO Mart Marketplace (Professional Artists Seller Outlet + Shopping Cart)
   martItems: MartItem[];
@@ -660,18 +776,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (path === '/alerts' || path.startsWith('/alerts')) {
         return 'alerts';
       }
+      if (path === '/ao-awards' || path.startsWith('/ao-awards') || path === '/awards') {
+        return 'awards';
+      }
+      if (path === '/ao-opportunities' || path.startsWith('/ao-opportunities') || path === '/opportunities' || path === '/ao-job-opportunities') {
+        return 'opportunities';
+      }
+      if (path === '/why-artist-ocean' || path.startsWith('/why-artist-ocean') || path === '/why-ao') {
+        return 'why-ao';
+      }
+      if (path === '/news-rooms' || path.startsWith('/news-rooms') || path === '/ao-news-rooms' || path === '/newsroom') {
+        return 'newsroom';
+      }
     }
     return 'landing';
   });
 
-  const setCurrentView = (view: ViewType) => {
-    setCurrentViewState(view);
+  const [viewHistory, setViewHistory] = useState<ViewType[]>([]);
+
+  const applyViewUrl = (view: ViewType) => {
     if (typeof window !== 'undefined') {
       const targetPath =
         view === 'academia'
           ? '/art-schools'
           : view === 'mart'
           ? '/ao-mart'
+          : view === 'awards'
+          ? '/ao-awards'
+          : view === 'opportunities'
+          ? '/ao-job-opportunities'
+          : view === 'why-ao'
+          ? '/why-artist-ocean'
+          : view === 'newsroom'
+          ? '/news-rooms'
           : view === 'landing'
           ? '/'
           : `/${view}`;
@@ -680,6 +817,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const setCurrentView = (view: ViewType) => {
+    setCurrentViewState((prev) => {
+      if (prev !== view) {
+        setViewHistory((hist) => [...hist.slice(-19), prev]);
+      }
+      return view;
+    });
+    applyViewUrl(view);
+  };
+
+  const goBack = () => {
+    if (viewHistory.length > 0) {
+      const target = viewHistory[viewHistory.length - 1];
+      setViewHistory((hist) => hist.slice(0, -1));
+      setCurrentViewState(target);
+      applyViewUrl(target);
+    } else {
+      setCurrentViewState('landing');
+      applyViewUrl('landing');
+    }
   };
 
   useEffect(() => {
@@ -699,6 +858,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCurrentViewState('academia');
       } else if (path === '/alerts' || path.startsWith('/alerts')) {
         setCurrentViewState('alerts');
+      } else if (path === '/ao-awards' || path.startsWith('/ao-awards') || path === '/awards') {
+        setCurrentViewState('awards');
+      } else if (path === '/ao-opportunities' || path.startsWith('/ao-opportunities') || path === '/opportunities' || path === '/ao-job-opportunities') {
+        setCurrentViewState('opportunities');
+      } else if (path === '/why-artist-ocean' || path.startsWith('/why-artist-ocean') || path === '/why-ao') {
+        setCurrentViewState('why-ao');
+      } else if (path === '/news-rooms' || path.startsWith('/news-rooms') || path === '/ao-news-rooms' || path === '/newsroom') {
+        setCurrentViewState('newsroom');
       } else if (path === '/home') {
         setCurrentViewState('home');
       } else if (path === '/discover') {
@@ -806,6 +973,548 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     safeStorage.setItem('artistocean_user_alerts', JSON.stringify(userAlerts));
   }, [userAlerts]);
+
+  // Platform Suggestions & Feedback (Visible in Admin Dashboard)
+  const [platformFeedback, setPlatformFeedback] = useState<PlatformFeedback[]>(() => {
+    const saved = safeStorage.getItem('artistocean_platform_feedback');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    safeStorage.setItem('artistocean_platform_feedback', JSON.stringify(platformFeedback));
+  }, [platformFeedback]);
+
+  const submitPlatformFeedback = (data: {
+    name: string;
+    email: string;
+    role: string;
+    type: FeedbackType;
+    area: string;
+    rating?: number;
+    subject: string;
+    message: string;
+    sourcePage?: string;
+  }): PlatformFeedback | null => {
+    const trimmedName = data.name.trim();
+    const trimmedEmail = data.email.trim();
+    const trimmedSubject = data.subject.trim();
+    const trimmedMessage = data.message.trim();
+    if (!trimmedName || !trimmedEmail || !trimmedSubject || !trimmedMessage) {
+      return null;
+    }
+
+    const linkedProfile = currentUser
+      ? creators.find((c) => c.id === currentUser.profileId)
+      : undefined;
+
+    const entry: PlatformFeedback = {
+      id: `FB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+      name: trimmedName,
+      email: trimmedEmail,
+      role: data.role || linkedProfile?.userType || 'Visitor',
+      type: data.type,
+      area: data.area || 'Overall Ecosystem',
+      rating: data.rating,
+      subject: trimmedSubject,
+      message: trimmedMessage,
+      sourcePage: data.sourcePage || 'Why Artist Ocean?',
+      submittedByProfileId: linkedProfile?.id,
+      submittedByAoId: linkedProfile ? getArtistOceanId(linkedProfile) : undefined,
+      status: 'new',
+      createdAt: new Date().toISOString(),
+    };
+
+    setPlatformFeedback((prev) => {
+      const updated = [entry, ...prev];
+      safeStorage.setItem('artistocean_platform_feedback', JSON.stringify(updated));
+      return updated;
+    });
+
+    showToast('Thank you! Your submission is now available in the Admin Dashboard.');
+    return entry;
+  };
+
+  const updatePlatformFeedbackStatus = (
+    id: string,
+    status: FeedbackStatus,
+    adminNote?: string
+  ) => {
+    setPlatformFeedback((prev) => {
+      const updated = prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              status,
+              adminNote: adminNote !== undefined ? adminNote : item.adminNote,
+              reviewedAt: status !== 'new' ? new Date().toISOString() : item.reviewedAt,
+            }
+          : item
+      );
+      safeStorage.setItem('artistocean_platform_feedback', JSON.stringify(updated));
+      return updated;
+    });
+    showToast(`Feedback status updated to "${status}".`);
+  };
+
+  const deletePlatformFeedback = (id: string) => {
+    setPlatformFeedback((prev) => {
+      const updated = prev.filter((item) => item.id !== id);
+      safeStorage.setItem('artistocean_platform_feedback', JSON.stringify(updated));
+      return updated;
+    });
+    showToast('Feedback submission removed.');
+  };
+
+  // Amar Ramesh Awards Nominations (Visible in Admin Dashboard & Awards Page)
+  const [awardNominations, setAwardNominations] = useState<AwardNomination[]>(() => {
+    const saved = safeStorage.getItem('artistocean_ao_award_nominations');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.map((item: any) => ({
+            id: item.id || `ARA-${Date.now()}`,
+            nomineeAoId: (item.nomineeAoId || '').toUpperCase(),
+            nomineeProfileId: item.nomineeProfileId,
+            nomineeName: item.nomineeName || 'Artist',
+            nomineeAvatar: item.nomineeAvatar,
+            discipline: item.discipline || 'FINE ARTS',
+            location: item.location || 'India',
+            rationale: item.rationale || '',
+            submittedByName: item.submittedByName,
+            submittedByProfileId: item.submittedByProfileId,
+            submittedByAoId: item.submittedByAoId,
+            status: item.status || 'submitted',
+            adminNote: item.adminNote,
+            submittedAt:
+              item.submittedAt ||
+              new Intl.DateTimeFormat('en-GB', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              }).format(new Date()),
+            createdAt: item.createdAt || new Date().toISOString(),
+          }));
+        }
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    safeStorage.setItem(
+      'artistocean_ao_award_nominations',
+      JSON.stringify(awardNominations)
+    );
+  }, [awardNominations]);
+
+  const submitAwardNomination = (data: {
+    nomineeAoId: string;
+    nomineeProfileId?: string;
+    nomineeName: string;
+    nomineeAvatar?: string;
+    discipline: string;
+    location: string;
+    rationale: string;
+  }): AwardNomination | null => {
+    const cleanedAoId = data.nomineeAoId.trim().toUpperCase();
+    const trimmedName = data.nomineeName.trim();
+    const trimmedRationale = data.rationale.trim();
+    if (!cleanedAoId || !trimmedName || !trimmedRationale) {
+      return null;
+    }
+
+    const submitterProfile = currentUser
+      ? creators.find((c) => c.id === currentUser.profileId)
+      : undefined;
+
+    const now = new Date();
+    const entry: AwardNomination = {
+      id: `ARA-${now.getTime().toString(36).toUpperCase()}-${Math.random()
+        .toString(36)
+        .slice(2, 5)
+        .toUpperCase()}`,
+      nomineeAoId: cleanedAoId,
+      nomineeProfileId: data.nomineeProfileId,
+      nomineeName: trimmedName,
+      nomineeAvatar: data.nomineeAvatar,
+      discipline: data.discipline || 'FINE ARTS',
+      location: data.location.trim() || 'India',
+      rationale: trimmedRationale,
+      submittedByName:
+        submitterProfile?.artistName ||
+        submitterProfile?.name ||
+        currentUser?.name ||
+        'Community Nominator',
+      submittedByProfileId: submitterProfile?.id,
+      submittedByAoId: submitterProfile
+        ? submitterProfile.aoId || getArtistOceanId(submitterProfile)
+        : undefined,
+      status: 'submitted',
+      submittedAt: new Intl.DateTimeFormat('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }).format(now),
+      createdAt: now.toISOString(),
+    };
+
+    setAwardNominations((prev) => {
+      const updated = [entry, ...prev];
+      safeStorage.setItem('artistocean_ao_award_nominations', JSON.stringify(updated));
+      return updated;
+    });
+
+    showToast(
+      `Nomination submitted successfully for ${entry.nomineeName} (${entry.nomineeAoId}).`
+    );
+    return entry;
+  };
+
+  const updateAwardNominationStatus = (
+    id: string,
+    status: AwardNominationStatus,
+    adminNote?: string
+  ) => {
+    setAwardNominations((prev) => {
+      const updated = prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              status,
+              adminNote: adminNote !== undefined ? adminNote : item.adminNote,
+            }
+          : item
+      );
+      safeStorage.setItem('artistocean_ao_award_nominations', JSON.stringify(updated));
+      return updated;
+    });
+    showToast(`Nomination status updated to "${status}".`);
+  };
+
+  const deleteAwardNomination = (id: string) => {
+    setAwardNominations((prev) => {
+      const updated = prev.filter((item) => item.id !== id);
+      safeStorage.setItem('artistocean_ao_award_nominations', JSON.stringify(updated));
+      return updated;
+    });
+    showToast('Award nomination removed.');
+  };
+
+  // AO News Rooms Articles (Published from Admin Panel -> Breaking News Marquee & AO News Rooms Page)
+  const [selectedNewsArticleId, setSelectedNewsArticleId] = useState<string | null>(null);
+  const [newsArticles, setNewsArticles] = useState<NewsRoomArticle[]>(() => {
+    const saved = safeStorage.getItem('artistocean_news_articles');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    return INITIAL_NEWS_ROOM_ARTICLES;
+  });
+
+  useEffect(() => {
+    safeStorage.setItem('artistocean_news_articles', JSON.stringify(newsArticles));
+  }, [newsArticles]);
+
+  const openNewsRoom = (articleId?: string | null) => {
+    setSelectedNewsArticleId(articleId ?? null);
+    setCurrentView('newsroom');
+  };
+
+  const publishNewsArticle = (data: {
+    headline: string;
+    summary?: string;
+    body: string;
+    imageUrl?: string;
+    category: NewsRoomCategory;
+    author?: string;
+    publishedAt?: string;
+    showInMarquee?: boolean;
+    isBreaking?: boolean;
+  }): NewsRoomArticle | null => {
+    const trimmedHeadline = data.headline.trim();
+    const trimmedBody = data.body.trim();
+    if (!trimmedHeadline || !trimmedBody) return null;
+
+    const autoSummary =
+      (data.summary || '').trim() ||
+      trimmedBody.replace(/\s+/g, ' ').slice(0, 180).trim();
+
+    const parsedDate = data.publishedAt
+      ? new Date(data.publishedAt).toISOString()
+      : new Date().toISOString();
+
+    const newArticle: NewsRoomArticle = {
+      id: `ao-news-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      headline: trimmedHeadline,
+      summary: autoSummary,
+      body: trimmedBody,
+      imageUrl: (data.imageUrl || '').trim(),
+      category: data.category || 'Official Announcement',
+      author: (data.author || '').trim() || 'Artist Ocean Editorial Desk',
+      publishedAt: parsedDate,
+      showInMarquee: data.showInMarquee !== false,
+      isBreaking: Boolean(data.isBreaking),
+    };
+
+    setNewsArticles((prev) => {
+      const updated = [newArticle, ...prev];
+      safeStorage.setItem('artistocean_news_articles', JSON.stringify(updated));
+      return updated;
+    });
+
+    showToast(
+      newArticle.showInMarquee
+        ? 'Article published to AO News Rooms & Breaking News Marquee!'
+        : 'Article published to AO News Rooms!'
+    );
+    return newArticle;
+  };
+
+  const updateNewsArticle = (
+    id: string,
+    updates: Partial<Omit<NewsRoomArticle, 'id'>>
+  ) => {
+    setNewsArticles((prev) => {
+      const updated = prev.map((a) => (a.id === id ? { ...a, ...updates } : a));
+      safeStorage.setItem('artistocean_news_articles', JSON.stringify(updated));
+      return updated;
+    });
+    showToast('News article updated.');
+  };
+
+  const deleteNewsArticle = (id: string) => {
+    setNewsArticles((prev) => {
+      const updated = prev.filter((a) => a.id !== id);
+      safeStorage.setItem('artistocean_news_articles', JSON.stringify(updated));
+      return updated;
+    });
+    if (selectedNewsArticleId === id) {
+      setSelectedNewsArticleId(null);
+    }
+    showToast('News article deleted.');
+  };
+
+  // Amar Ramesh Awards Past Events & Kids Events Calendar (Managed from Admin Console)
+  const [awardPastEvents, setAwardPastEvents] = useState<AwardPastEvent[]>(() => {
+    const saved = safeStorage.getItem('artistocean_award_past_events');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    return INITIAL_AWARDS_PAST_EVENTS;
+  });
+
+  useEffect(() => {
+    safeStorage.setItem('artistocean_award_past_events', JSON.stringify(awardPastEvents));
+  }, [awardPastEvents]);
+
+  const publishAwardPastEvent = (
+    data: Omit<AwardPastEvent, 'id' | 'createdAt'>
+  ): AwardPastEvent | null => {
+    const trimmedTitle = data.title.trim();
+    const trimmedYear = data.year.trim();
+    if (!trimmedTitle || !trimmedYear) return null;
+
+    const newEdition: AwardPastEvent = {
+      ...data,
+      id: `edition-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      year: trimmedYear,
+      editionLabel: data.editionLabel.trim() || `${trimmedYear} Edition`,
+      title: trimmedTitle,
+      date: data.date.trim() || trimmedYear,
+      venue: data.venue.trim() || 'Artist Ocean Auditorium',
+      city: data.city.trim() || 'Bengaluru, Karnataka',
+      chiefGuest: data.chiefGuest.trim() || 'Amar Ramesh Awards Jury Panel',
+      honoureesCount: data.honoureesCount.trim() || 'Laureates Honoured',
+      summary: data.summary.trim(),
+      highlights: data.highlights.filter((h) => h.trim().length > 0),
+      schedule: data.schedule.filter((s) => s.time.trim() || s.session.trim()),
+      notableLaureates: data.notableLaureates.filter((l) => l.name.trim()),
+      gallery: (data.gallery || []).map((photo: AwardPastEventPhoto, idx: number) => ({
+        ...photo,
+        id: photo.id || `photo-${Date.now().toString(36)}-${idx}`,
+      })),
+      createdAt: new Date().toISOString(),
+    };
+
+    setAwardPastEvents((prev) => {
+      const updated = [newEdition, ...prev];
+      safeStorage.setItem('artistocean_award_past_events', JSON.stringify(updated));
+      return updated;
+    });
+    showToast(`Past Awards edition "${newEdition.title}" published to AO Awards.`);
+    return newEdition;
+  };
+
+  const updateAwardPastEvent = (
+    id: string,
+    updates: Partial<Omit<AwardPastEvent, 'id'>>
+  ) => {
+    setAwardPastEvents((prev) => {
+      const updated = prev.map((ev) => (ev.id === id ? { ...ev, ...updates } : ev));
+      safeStorage.setItem('artistocean_award_past_events', JSON.stringify(updated));
+      return updated;
+    });
+    showToast('Past Awards edition updated.');
+  };
+
+  const deleteAwardPastEvent = (id: string) => {
+    setAwardPastEvents((prev) => {
+      const updated = prev.filter((ev) => ev.id !== id);
+      safeStorage.setItem('artistocean_award_past_events', JSON.stringify(updated));
+      return updated;
+    });
+    showToast('Past Awards edition deleted.');
+  };
+
+  const [awardKidsEvents, setAwardKidsEvents] = useState<AwardKidsEvent[]>(() => {
+    const saved = safeStorage.getItem('artistocean_award_kids_events');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    return INITIAL_AWARDS_KIDS_EVENTS;
+  });
+
+  useEffect(() => {
+    safeStorage.setItem('artistocean_award_kids_events', JSON.stringify(awardKidsEvents));
+  }, [awardKidsEvents]);
+
+  const publishAwardKidsEvent = (
+    data: Omit<AwardKidsEvent, 'id' | 'createdAt'>
+  ): AwardKidsEvent | null => {
+    const trimmedTitle = data.title.trim();
+    if (!trimmedTitle) return null;
+
+    const bucketToLabel: Record<AwardKidsAgeBucket, AwardKidsAgeGroup> = {
+      '5-8': 'Ages 5–8',
+      '9-12': 'Ages 9–12',
+      '13-15': 'Ages 13–15',
+      all: 'All Ages (5–15)',
+    };
+
+    const newKidsEvent: AwardKidsEvent = {
+      id: `kids-ev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      title: trimmedTitle,
+      ageBucket: data.ageBucket || 'all',
+      ageGroup: data.ageGroup || bucketToLabel[data.ageBucket || 'all'],
+      discipline: data.discipline.trim() || 'Fine Arts & Creative Expression',
+      date: data.date.trim() || 'Upcoming 2027',
+      time: data.time.trim() || '10:00 AM – 01:00 PM',
+      venue: data.venue.trim() || 'Artist Ocean Cultural Courtyard',
+      materialsNote: data.materialsNote.trim() || 'Materials & Junior Certificate included',
+      summary: data.summary.trim(),
+      createdAt: new Date().toISOString(),
+    };
+
+    setAwardKidsEvents((prev) => {
+      const updated = [newKidsEvent, ...prev];
+      safeStorage.setItem('artistocean_award_kids_events', JSON.stringify(updated));
+      return updated;
+    });
+    showToast(`Kids event "${newKidsEvent.title}" added to Upcoming Kids Events Calendar.`);
+    return newKidsEvent;
+  };
+
+  const updateAwardKidsEvent = (
+    id: string,
+    updates: Partial<Omit<AwardKidsEvent, 'id'>>
+  ) => {
+    setAwardKidsEvents((prev) => {
+      const updated = prev.map((ev) => (ev.id === id ? { ...ev, ...updates } : ev));
+      safeStorage.setItem('artistocean_award_kids_events', JSON.stringify(updated));
+      return updated;
+    });
+    showToast('Kids calendar event updated.');
+  };
+
+  const deleteAwardKidsEvent = (id: string) => {
+    setAwardKidsEvents((prev) => {
+      const updated = prev.filter((ev) => ev.id !== id);
+      safeStorage.setItem('artistocean_award_kids_events', JSON.stringify(updated));
+      return updated;
+    });
+    showToast('Kids calendar event removed.');
+  };
+
+  const [awardPanelContacts, setAwardPanelContacts] = useState<AwardPanelContact[]>(() => {
+    const saved = safeStorage.getItem('artistocean_award_panel_contacts');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    safeStorage.setItem('artistocean_award_panel_contacts', JSON.stringify(awardPanelContacts));
+  }, [awardPanelContacts]);
+
+  const submitAwardPanelContact = (data: {
+    name: string;
+    mobileNumber: string;
+    subject: string;
+    content: string;
+  }): AwardPanelContact | null => {
+    const name = data.name.trim();
+    const mobileNumber = data.mobileNumber.trim();
+    const subject = data.subject.trim();
+    const content = data.content.trim();
+    if (!name || !mobileNumber || !subject || !content) return null;
+
+    const newContact: AwardPanelContact = {
+      id: `panel-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      mobileNumber,
+      subject,
+      content,
+      submittedByProfileId: activeProfile?.id,
+      submittedByAoId: activeProfile?.aoId,
+      status: 'new',
+      submittedAt: new Date().toISOString(),
+    };
+
+    setAwardPanelContacts((prev) => {
+      const updated = [newContact, ...prev];
+      safeStorage.setItem('artistocean_award_panel_contacts', JSON.stringify(updated));
+      return updated;
+    });
+    showToast('Your message has been sent to the Amar Ramesh Awards Panel.');
+    return newContact;
+  };
+
+  const updateAwardPanelContactStatus = (id: string, status: AwardPanelContactStatus) => {
+    setAwardPanelContacts((prev) => {
+      const updated = prev.map((item) => (item.id === id ? { ...item, status } : item));
+      safeStorage.setItem('artistocean_award_panel_contacts', JSON.stringify(updated));
+      return updated;
+    });
+    showToast(`Contact enquiry marked as ${status}.`);
+  };
+
+  const deleteAwardPanelContact = (id: string) => {
+    setAwardPanelContacts((prev) => {
+      const updated = prev.filter((item) => item.id !== id);
+      safeStorage.setItem('artistocean_award_panel_contacts', JSON.stringify(updated));
+      return updated;
+    });
+    showToast('Contact enquiry deleted.');
+  };
 
   const publishUserAlert = (data: {
     recipientProfileId: string;
@@ -3106,6 +3815,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setChatMessages([]);
     setDeletedProfiles([]);
     setUserAlerts([]);
+    setPlatformFeedback([]);
+    setAwardNominations([]);
     setMartItems([]);
     setMartCart([]);
     setMartOrders([]);
@@ -3153,6 +3864,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         navigateToProfileTab,
         returnToPreviousPage,
         previousPageBeforeAuth,
+        goBack,
         currentUser,
         activeProfile,
         switchUserPersona,
@@ -3254,6 +3966,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteUserAlert,
         restoreUserAlert,
         permanentlyDeleteUserAlert,
+        platformFeedback,
+        submitPlatformFeedback,
+        updatePlatformFeedbackStatus,
+        deletePlatformFeedback,
+        awardNominations,
+        submitAwardNomination,
+        updateAwardNominationStatus,
+        deleteAwardNomination,
+        newsArticles,
+        selectedNewsArticleId,
+        setSelectedNewsArticleId,
+        openNewsRoom,
+        publishNewsArticle,
+        updateNewsArticle,
+        deleteNewsArticle,
+        awardPastEvents,
+        publishAwardPastEvent,
+        updateAwardPastEvent,
+        deleteAwardPastEvent,
+        awardKidsEvents,
+        publishAwardKidsEvent,
+        updateAwardKidsEvent,
+        deleteAwardKidsEvent,
+        awardPanelContacts,
+        submitAwardPanelContact,
+        updateAwardPanelContactStatus,
+        deleteAwardPanelContact,
         martItems,
         martCart,
         martOrders,

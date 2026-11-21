@@ -29,8 +29,9 @@ import {
   Globe,
   Bell,
   Store,
+  ArrowLeft,
 } from 'lucide-react';
-import { ArtistOceanLogo } from './ArtistOceanLogo';
+import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
 import { getUserPersona } from '../utils/userPersona';
 import { ProfileSecondaryTab } from '../context/AppContext';
 
@@ -43,6 +44,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   const {
     currentView,
     setCurrentView,
+    goBack,
     activeProfile,
     currentUser,
     switchUserPersona,
@@ -403,6 +405,39 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
               Navigation
             </span>
 
+            {currentView === 'awards' || currentView === 'opportunities' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleNavigate(null, goBack)}
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-950 hover:bg-slate-50 border border-slate-200 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <ArrowLeft className="h-4 w-4 text-slate-600" />
+                    <span>Back</span>
+                  </div>
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('landing')}
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-800 hover:text-slate-950 hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src={ARTIST_OCEAN_LOGO_ICON_PATH}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-4 w-4 object-contain shrink-0"
+                    />
+                    <span>AO Home</span>
+                  </div>
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                </button>
+              </>
+            ) : (
+            <>
             <button
               type="button"
               onClick={() => handleNavigate('landing')}
@@ -723,6 +758,8 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                 </div>
                 <ChevronRight className="h-3.5 w-3.5 text-amber-500" />
               </button>
+            )}
+            </>
             )}
           </div>
 
