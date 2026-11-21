@@ -350,27 +350,27 @@ const OfficialCertificatePlate: React.FC<{
         </svg>
 
         {/* Foreground Flex-Column Flow scaled proportionally to plate width via cqw */}
-        <div className="relative z-10 flex h-full w-full flex-col justify-between pt-[5%] pb-[31.5%]">
+        <div className="relative z-10 flex h-full w-full flex-col justify-between pt-[4.2%] pb-[28.5%]">
           {/* Top Header Block */}
           <div className="shrink-0 flex flex-col items-center text-center px-[7%]">
             <img
               src={officialArLogoImg}
               alt="AR Amar Ramesh Awards Emblem"
-              className="h-[9.5cqw] w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.2)]"
+              className="h-[12.2cqw] w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.25)]"
             />
 
-            <h2 className="mt-[1.8cqw] font-extrabold uppercase tracking-[0.06em] text-[length:3.5cqw] leading-none text-[#FFFFFF] onboarding-white-text">
+            <h2 className="mt-[1.5cqw] font-extrabold uppercase tracking-[0.06em] text-[length:3.5cqw] leading-none text-[#FFFFFF] onboarding-white-text">
               AMAR RAMESH AWARDS
             </h2>
 
             {/* Crisp Horizontal White Hairline Rule */}
-            <div className="w-[62%] h-px bg-[#FFFFFF]/85 my-[2.2cqw]" aria-hidden="true" />
+            <div className="w-[62%] h-px bg-[#FFFFFF]/85 my-[1.8cqw]" aria-hidden="true" />
 
             <p className="fredericka-the-great-regular font-fredericka font-normal tracking-wide text-[length:5.4cqw] leading-[1.15] text-[#FFFFFF] onboarding-white-text">
               Certificate of Achievement
             </p>
 
-            <p className="mt-[0.9cqw] font-normal text-[length:2.8cqw] leading-[1.2] text-[#FFFFFF] onboarding-white-text">
+            <p className="mt-[0.7cqw] font-normal text-[length:2.9cqw] leading-[1.2] text-[#FFFFFF] onboarding-white-text">
               In the Field of{' '}
               <strong className="font-extrabold uppercase tracking-wide text-[#FFFFFF] onboarding-white-text">
                 {fieldLabel}
@@ -378,23 +378,27 @@ const OfficialCertificatePlate: React.FC<{
             </p>
           </div>
 
-          {/* Middle Certification Block with Vertical White Left Accent Line */}
-          <div className="my-auto pl-[22.5%] pr-[8.5%] py-[1.8cqw]">
-            <div className="border-l border-[#FFFFFF]/85 pl-[3.2cqw] py-[0.5cqw] text-left space-y-[2.2cqw]">
+          {/* Middle Certification Block with Left Graphic Motif & Vertical White Accent Line */}
+          <div className="my-auto flex items-center pl-[5%] pr-[6.5%] py-[1.2cqw]">
+            <div className="w-[17.5%] shrink-0 flex items-center justify-center pr-[2cqw]">
+              <TrebleBrushQuillMotif className="h-[37cqw] w-auto max-w-full opacity-95 drop-shadow-[0_2px_8px_rgba(40,4,10,0.3)]" />
+            </div>
+
+            <div className="flex-1 min-w-0 border-l border-[#FFFFFF]/90 pl-[3cqw] py-[0.5cqw] text-left space-y-[1.7cqw]">
               <div>
-                <p className="font-normal text-[length:2.35cqw] leading-[1.3] text-[#FFFFFF]/95 onboarding-white-text">
+                <p className="font-medium text-[length:2.85cqw] leading-[1.35] text-[#FFFFFF] onboarding-white-text drop-shadow-[0_1px_2px_rgba(60,0,10,0.45)]">
                   This is to Certify that,
                 </p>
-                <p className="fredericka-the-great-regular font-fredericka font-normal text-[#FFFFFF] onboarding-white-text tracking-wide break-words mt-[0.6cqw] text-[length:4.8cqw] leading-[1.15]">
+                <p className="fredericka-the-great-regular font-fredericka font-normal text-[#FFFFFF] onboarding-white-text tracking-wide break-words mt-[0.5cqw] text-[length:5.2cqw] leading-[1.14] drop-shadow-[0_1px_3px_rgba(60,0,10,0.4)]">
                   {displayRecipient}
                 </p>
               </div>
 
-              <div className="pt-[0.8cqw] space-y-[1.8cqw]">
-                <p className="font-normal text-[length:2.25cqw] leading-[1.42] text-[#FFFFFF]/95 onboarding-white-text">
+              <div className="pt-[0.4cqw] space-y-[1.35cqw]">
+                <p className="font-medium text-[length:2.8cqw] leading-[1.46] tracking-[0.01em] text-[#FFFFFF] onboarding-white-text drop-shadow-[0_1px_2px_rgba(60,0,10,0.45)]">
                   {citation}
                 </p>
-                <p className="font-normal text-[length:2.25cqw] leading-[1.42] text-[#FFFFFF]/95 onboarding-white-text">
+                <p className="font-medium text-[length:2.8cqw] leading-[1.46] tracking-[0.01em] text-[#FFFFFF] onboarding-white-text drop-shadow-[0_1px_2px_rgba(60,0,10,0.45)]">
                   Conferred under the ArtistOcean Cultural Honour Roll for excellence, perseverance, and creative leadership in {fieldLower}.
                 </p>
               </div>
@@ -402,17 +406,17 @@ const OfficialCertificatePlate: React.FC<{
           </div>
 
           {/* Bottom Co-Branding Lockup */}
-          <div className="shrink-0 flex items-center justify-center mt-[2cqw] gap-[3cqw] px-[6%]">
+          <div className="shrink-0 flex items-center justify-center mt-[1.4cqw] gap-[3.6cqw] px-[5%]">
             <img
               src={officialAoEmblemImg}
               alt="ArtistOcean"
-              className="h-[6.8cqw] w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+              className="h-[9.8cqw] w-auto object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
             />
-            <span className="w-px h-[5.4cqw] bg-[#FFFFFF]/80 shrink-0" aria-hidden="true" />
+            <span className="w-px h-[7.6cqw] bg-[#FFFFFF]/85 shrink-0" aria-hidden="true" />
             <img
               src={officialAoMartWhiteImg}
               alt="AO Mart by ArtistOcean"
-              className="h-[5.2cqw] w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+              className="h-[7.8cqw] w-auto object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
             />
           </div>
         </div>
@@ -839,9 +843,9 @@ export const AOAwardsPage: React.FC = () => {
       {/* ================================================================= */}
       <section className="relative overflow-hidden bg-gradient-to-b from-[#8E142B] via-[#660D20] to-[#3A0612]">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-7 sm:pt-9 pb-4 sm:pb-6 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
             {/* Main Ceremonial Editorial Block */}
-            <div className="lg:col-span-9 space-y-4">
+            <div className="lg:col-span-8 space-y-4">
               <div className="flex items-center gap-3.5">
                 <AmarRameshEmblem className="h-10 sm:h-12 w-auto" />
                 <div className="h-6 w-px bg-[#F7DCE2]/30 hidden sm:block" aria-hidden="true" />
@@ -902,13 +906,21 @@ export const AOAwardsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Subtle Architectural Emblem Flourish on Desktop (No Certificate) */}
-            <div className="hidden lg:flex lg:col-span-3 justify-end items-center pr-4">
-              <div className="relative flex flex-col items-center">
-                <TrebleBrushQuillMotif className="h-40 w-auto opacity-25" />
-                <span className="mt-2 text-[10px] font-bold uppercase tracking-[0.24em] text-[#F7DCE2]/65">
-                  Music · Fine Arts · Pen
-                </span>
+            {/* Official ArtistOcean Peacock Feather Award Trophy Showcase */}
+            <div className="lg:col-span-4 flex justify-center lg:justify-end items-center">
+              <div className="relative w-[205px] sm:w-[235px] lg:w-[255px]">
+                {/* Warm golden ceremonial backlight glow */}
+                <div
+                  className="pointer-events-none absolute -inset-3 rounded-3xl bg-gradient-to-b from-[#FDE68A]/25 via-[#D4AF37]/12 to-transparent blur-2xl"
+                  aria-hidden="true"
+                />
+                <div className="relative overflow-hidden rounded-2xl border border-[#FDE68A]/40 bg-[#120D1F] shadow-[0_22px_50px_rgba(18,2,8,0.65)] ring-1 ring-[#FFFFFF]/10">
+                  <img
+                    src="/assets/aistudio/Peacock_Feather_Artist_Ocean_Award_1__ef56489c.png"
+                    alt="Official ArtistOcean Peacock Feather Award Trophy"
+                    className="w-full h-auto block object-contain"
+                  />
+                </div>
               </div>
             </div>
           </div>

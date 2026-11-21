@@ -47,7 +47,7 @@ export const NotificationTickerBar: React.FC = () => {
   const [isPaused, setIsPaused] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [activeCycleIndex, setActiveCycleIndex] = useState(0);
-  const [tickerSpeed, setTickerSpeed] = useState<'0.5x' | '1x' | '1.5x' | '2x'>('2x');
+  const [tickerSpeed, setTickerSpeed] = useState<'0.5x' | '1x'>('1x');
 
   // Formatted date strictly matching the reference format: "Sunday, 27 September 2026"
   const formattedDate = useMemo(() => {
@@ -198,7 +198,7 @@ export const NotificationTickerBar: React.FC = () => {
               style={{
                 animationDuration: `${(
                   Math.max(24, prioritizedNotifications.length * 10) /
-                  (tickerSpeed === '0.5x' ? 0.5 : tickerSpeed === '1x' ? 1 : tickerSpeed === '1.5x' ? 1.5 : 2)
+                  (tickerSpeed === '0.5x' ? 0.5 : 1)
                 ).toFixed(1)}s`,
                 animationPlayState: isPaused ? 'paused' : 'running',
               }}
@@ -295,17 +295,15 @@ export const NotificationTickerBar: React.FC = () => {
               {isPaused ? <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <Pause className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
             </button>
 
-            {/* Speed Toggle: Cycles 0.5x -> 1x -> 1.5x -> 2x (Default 2x) */}
+            {/* Speed Toggle: Toggles between 0.5x and 1x (Default 1x) */}
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                const order: Array<'0.5x' | '1x' | '1.5x' | '2x'> = ['0.5x', '1x', '1.5x', '2x'];
-                const next = order[(order.indexOf(tickerSpeed) + 1) % order.length];
-                setTickerSpeed(next);
+                setTickerSpeed((prev) => (prev === '1x' ? '0.5x' : '1x'));
               }}
               className="px-2 py-0.5 text-[10px] font-mono font-bold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 rounded transition-colors hidden sm:inline-flex items-center gap-1 shadow-2xs cursor-pointer"
-              title={`Current scroll speed: ${tickerSpeed.toUpperCase()}. Click to cycle 0.5x – 2x`}
+              title={`Current scroll speed: ${tickerSpeed}. Click to toggle between 0.5x and 1x`}
             >
               <span>Speed:</span>
               <span className="text-cyan-700 font-extrabold uppercase">{tickerSpeed}</span>
