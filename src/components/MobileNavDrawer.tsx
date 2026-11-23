@@ -205,7 +205,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
       ? [
           {
             id: 'biography' as ProfileSecondaryTab,
-            label: 'Biography',
+            label: 'Auto Biography',
             icon: FileText,
             count: undefined,
             badge: undefined,
@@ -468,29 +468,6 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                 <span>AO Wall (Public & Circles Feed)</span>
               </div>
               <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleNavigate('mart')}
-              className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-slate-700 hover:text-slate-950 hover:bg-slate-50"
-              aria-label="AO Mart"
-            >
-              <div className="flex items-center">
-                <img
-                  src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
-                  alt="AO Mart"
-                  className="h-6 w-auto object-contain block"
-                />
-              </div>
-              <div className="flex items-center gap-1.5">
-                {martCartCount > 0 && (
-                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white tabular-nums">
-                    {martCartCount > 99 ? '99+' : martCartCount}
-                  </span>
-                )}
-                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-              </div>
             </button>
 
             {showAcademia && (
@@ -759,6 +736,32 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                 <ChevronRight className="h-3.5 w-3.5 text-amber-500" />
               </button>
             )}
+
+            {/* Independent AO Mart Storefront Item (Last item after My Circles) */}
+            <div className="pt-2 mt-2 border-t border-slate-200/80">
+              <button
+                type="button"
+                onClick={() => handleNavigate('mart')}
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-white hover:border-slate-300 text-xs font-semibold transition-all cursor-pointer text-slate-700 hover:text-slate-950 shadow-2xs"
+                aria-label="AO Mart"
+              >
+                <div className="flex items-center">
+                  <img
+                    src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
+                    alt="AO Mart"
+                    className="h-6 w-auto object-contain block"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {martCartCount > 0 && (
+                    <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white tabular-nums">
+                      {martCartCount > 99 ? '99+' : martCartCount}
+                    </span>
+                  )}
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                </div>
+              </button>
+            </div>
             </>
             )}
           </div>

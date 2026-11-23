@@ -110,7 +110,7 @@ const AppContent: React.FC = () => {
       : isAwardsView
       ? 'Amar Ramesh Awards — AO Awards | Artistocean'
       : isOpportunitiesView
-      ? 'AO Job Opportunities — Open Calls, Residencies & Grants | Artistocean'
+      ? 'Artist Jobs — Open Calls, Residencies & Grants | Artistocean'
       : isWhyAoView
       ? 'Why Artist Ocean? — All-in-One Creative Ecosystem | Artistocean'
       : isNewsRoomView
@@ -119,6 +119,14 @@ const AppContent: React.FC = () => {
       ? 'Admin Console — Platform Operations | Artistocean'
       : 'Artistocean — Your Creative Identity. All in one ocean.';
   }, [canvasColor, isLightMode, persona, isMartView, isAwardsView, isOpportunitiesView, isWhyAoView, isNewsRoomView, isAdminView]);
+
+  const hideTopNavbar =
+    isMartView ||
+    isAwardsView ||
+    isOpportunitiesView ||
+    isWhyAoView ||
+    isNewsRoomView ||
+    isAlertsView;
 
   return (
     <div
@@ -129,8 +137,8 @@ const AppContent: React.FC = () => {
       }`}
       style={{ backgroundColor: canvasColor }}
     >
-      {/* Top Bar Navigation (Hidden in standalone AO Mart Brand Shopping App) */}
-      {!isMartView && <Navbar />}
+      {/* Top Bar Navigation (Hidden on AO Mart, AO Awards, Artist Jobs, Why Artist Ocean, News Rooms, and Account Alerts) */}
+      {!hideTopNavbar && <Navbar />}
 
       {/* Main View Router */}
       <main className="flex-1 w-full" style={{ backgroundColor: canvasColor }}>
@@ -153,7 +161,7 @@ const AppContent: React.FC = () => {
       {!isMartView && <Footer />}
 
       {/* Mobile Top Navigation Menu Drawer (Rendered at root outside header stacking context) */}
-      {!isMartView && (
+      {!hideTopNavbar && (
         <MobileNavDrawer
           isOpen={isMobileMenuOpen}
           onClose={() => setIsMobileMenuOpen(false)}

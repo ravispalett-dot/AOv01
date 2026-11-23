@@ -7,10 +7,10 @@ import { CreatorTier, ProfileType, UserType, VerificationStatus } from '../../ty
  * - After Admin approval: Verified
  */
 export const VERIFICATION_IN_PROGRESS_SEAL_SVG =
-  '/assets/aistudio/_ser-verification-in-progress_baa39ffe.svg';
+  '/assets/aistudio/verified-finla-inprogress_2a3134be.svg';
 
 export const VERIFIED_USER_SEAL_SVG =
-  '/assets/aistudio/_ser-verified_d6036565.svg';
+  '/assets/aistudio/verified-finla_4a84da6e.svg';
 
 export const VERIFIED_USER_SEAL_SRC = VERIFIED_USER_SEAL_SVG;
 

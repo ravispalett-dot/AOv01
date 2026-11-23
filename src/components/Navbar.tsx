@@ -160,25 +160,6 @@ export const Navbar: React.FC = () => {
               {t('nav_wall')}
             </button>
 
-            <button
-              type="button"
-              onClick={() => setCurrentView('mart')}
-              className="group transition-opacity flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:opacity-80"
-              title="Enter AO Mart Shopping Storefront"
-              aria-label="AO Mart"
-            >
-              <img
-                src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
-                alt="AO Mart"
-                className="h-6 sm:h-7 w-auto object-contain block"
-              />
-              {martCartCount > 0 && (
-                <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-slate-900 px-1 text-[10px] font-bold text-white tabular-nums">
-                  {martCartCount > 99 ? '99+' : martCartCount}
-                </span>
-              )}
-            </button>
-
             {showAcademia && (
               <button
                 onClick={() => setCurrentView('academia')}
@@ -309,6 +290,27 @@ export const Navbar: React.FC = () => {
                 )}
               </>
             )}
+
+            {/* Independent AO Mart Storefront Item (Last item after My Circles) */}
+            <span className="h-5 w-px bg-slate-200/90 shrink-0" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => setCurrentView('mart')}
+              className="group inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-slate-50/80 hover:bg-white hover:border-slate-300 px-2.5 py-1 shadow-2xs transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
+              title="Enter AO Mart Shopping Storefront"
+              aria-label="AO Mart"
+            >
+              <img
+                src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
+                alt="AO Mart"
+                className="h-5 sm:h-6 w-auto object-contain block transition-opacity group-hover:opacity-90"
+              />
+              {martCartCount > 0 && (
+                <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-slate-900 px-1 text-[10px] font-bold text-white tabular-nums">
+                  {martCartCount > 99 ? '99+' : martCartCount}
+                </span>
+              )}
+            </button>
           </nav>
           )}
         </div>

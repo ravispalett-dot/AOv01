@@ -13,7 +13,7 @@ import {
 } from './seals/MembershipSeal';
 import { ProfilePhotoCropModal } from './ProfilePhotoCropModal';
 import { getUserPersona } from '../utils/userPersona';
-import { MySocialTab, SocialIconsStrip, PlatformBrandIcon, getPlatformConfig } from './MySocialTab';
+import { MySocialTab, SocialIconsStrip } from './MySocialTab';
 import { DigitalVisitingCardTool } from './DigitalVisitingCardTool';
 import { getArtistOceanId } from '../utils/artistOceanId';
 import { MusicAlbumShowcase } from './MusicAlbumShowcase';
@@ -33,6 +33,7 @@ import { OtherShowcase } from './OtherShowcase';
 import { MyAwardsTab, getDefaultAwardsForCreator } from './MyAwardsTab';
 import { PublicProfileView } from './PublicProfileView';
 import { ArtistMartManager } from './ArtistMartManager';
+import { ART_DISCIPLINES } from './OnboardingModal';
 import { compressImageFile } from '../utils/imageUtils';
 
 // Curated 1:1 artist & explorer avatar presets for quick portrait changes
@@ -206,6 +207,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     upgradeToPrime,
     downgradeToBasic,
     updateCreatorProfile,
+    switchCreatorDiscipline,
     deleteBand,
     deleteUserProfile,
     verifications,
@@ -223,6 +225,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const [deleteProfileReason, setDeleteProfileReason] = useState('');
   const [explorerPrimeTrigger, setExplorerPrimeTrigger] = useState<'whatsapp' | 'phone'>('whatsapp');
   const [explorerCopiedPhone, setExplorerCopiedPhone] = useState(false);
+
+  // Switch Art Discipline Modal state (Art Student & Professional Artist)
+  const [disciplineSwitchModalOpen, setDisciplineSwitchModalOpen] = useState(false);
+  const [selectedNewDiscipline, setSelectedNewDiscipline] = useState<CreativeCategory>(
+    creator.primaryCategory || 'Music'
+  );
 
   // High-Resolution Seal & Verified Badge Inspector Modal (Exclusively JPEG)
   const [sealInspectorModal, setSealInspectorModal] = useState<'basic' | 'prime' | 'verified-user' | null>(null);
@@ -783,22 +791,23 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     }
   }, [isOwnProfile, isExplorer, isArtist, isArtProfessionalOrStudent, activeSecondaryTab, currentUser]);
 
-  // Biography Tab dedicated editable state
+  const defaultAutoBiographySample = isStudent
+    ? 'Visual Arts apprentice and BFA scholar at Karnataka Chitrakala Parishath, Bangalore. Focused on botanical printmaking, traditional tempera layering on handmade bark paper, and natural pigment extraction from regional flora. Actively collaborating in academic workshops, peer critique circles, and open studio collectives across Karnataka.'
+    : isArtist
+    ? 'Professional composer, acoustic multi-instrumentalist, and sonic archivist with over 8 years of dedicated practice in Bengaluru, India. Blends vintage acoustic sitar, tanpura, and rustic Kannada folk traditions with modular ambient soundscapes. Works extensively with regional theatre productions, indie film scoring, and national collaborative artist circles.'
+    : 'Dedicated cultural patron, gallery collector, and acoustic enthusiast exploring contemporary Indian visual arts, acoustic folk traditions, and regional theatre craft across India.';
+
+  // Auto Biography Tab dedicated editable state (source of truth for Top Card sample)
   const [isEditingBiography, setIsEditingBiography] = useState(false);
   const [bioEditContent, setBioEditContent] = useState(
-    creator.bio ||
-      (isStudent
-        ? 'Visual Arts apprentice and BFA scholar at Karnataka Chitrakala Parishath, Bangalore. Focused on botanical printmaking, traditional tempera layering on handmade bark paper, and natural pigment extraction from regional flora. Actively collaborating in academic workshops, peer critique circles, and open studio collectives across Karnataka.'
-        : isArtist
-        ? 'Professional composer, acoustic multi-instrumentalist, and sonic archivist with over 8 years of dedicated practice in Bengaluru, India. Blends vintage acoustic sitar, tanpura, and rustic Kannada folk traditions with modular ambient soundscapes. Works extensively with regional theatre productions, indie film scoring, and national collaborative artist circles.'
-        : 'Dedicated cultural patron, gallery collector, and acoustic enthusiast exploring contemporary Indian visual arts, acoustic folk traditions, and regional theatre craft across India.')
+    liveCreator.bio || creator.bio || defaultAutoBiographySample
   );
   const [bioEditTitle, setBioEditTitle] = useState(
     isStudent
-      ? 'Artist Apprentice & Fine Arts Scholar Biography'
+      ? 'Artist Apprentice & Fine Arts Scholar Auto Biography'
       : isArtist
-      ? 'Professional Master Practitioner Biography'
-      : 'Cultural Patron & Art Explorer Biography'
+      ? 'Professional Master Practitioner Auto Biography'
+      : 'Cultural Patron & Art Explorer Auto Biography'
   );
   const [bioEditPhilosophy, setBioEditPhilosophy] = useState(
     isStudent
@@ -808,22 +817,59 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       : 'Celebrating indigenous creativity and fostering sustainable patronage for grassroots artists across regional guilds.'
   );
 
+  useEffect(() => {
+    setBioEditContent(liveCreator.bio || creator.bio || defaultAutoBiographySample);
+  }, [creator.id, liveCreator.bio, creator.bio, defaultAutoBiographySample]);
+
+  const autoBiographyFullText = (
+    bioEditContent ||
+    liveCreator.bio ||
+    creator.bio ||
+    defaultAutoBiographySample
+  ).trim();
+
+  const autoBiographySampleText = (() => {
+    const maxChars = 132;
+    if (autoBiographyFullText.length <= maxChars) return autoBiographyFullText;
+    const sliced = autoBiographyFullText.slice(0, maxChars);
+    const lastSpace = sliced.lastIndexOf(' ');
+    return `${(lastSpace > 65 ? sliced.slice(0, lastSpace) : sliced).replace(/[,;:\s]+$/, '')}…`;
+  })();
+
+  const handleOpenAutoBiography = () => {
+    setIsFollowingPageOpen(false);
+    setActiveSecondaryTab('biography');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenDisciplineSwitchModal = () => {
+    setSelectedNewDiscipline(liveCreator.primaryCategory || creator.primaryCategory || 'Music');
+    setDisciplineSwitchModalOpen(true);
+  };
+
+  const handleConfirmDisciplineSwitch = () => {
+    const currentDiscipline = liveCreator.primaryCategory || creator.primaryCategory || 'Music';
+    if (!selectedNewDiscipline || selectedNewDiscipline === currentDiscipline) {
+      showToast('Please select a different Art Discipline to switch.');
+      return;
+    }
+    switchCreatorDiscipline(liveCreator.id, selectedNewDiscipline);
+    setShowcaseCategoryFilter('all');
+    setIsEditingCard1(false);
+    setDisciplineSwitchModalOpen(false);
+  };
+
   const handleSaveBiography = () => {
     updateCreatorProfile(creator.id, {
       bio: bioEditContent,
     });
     setIsEditingBiography(false);
-    showToast('✨ Biography updated successfully!');
+    showToast('✨ Auto Biography updated successfully!');
   };
 
   const handleResetBiographyToSample = () => {
-    const sample = isStudent
-      ? 'Visual Arts apprentice and BFA scholar at Karnataka Chitrakala Parishath, Bangalore. Focused on botanical printmaking, traditional tempera layering on handmade bark paper, and natural pigment extraction from regional flora. Actively collaborating in academic workshops, peer critique circles, and open studio collectives across Karnataka.'
-      : isArtist
-      ? 'Professional composer, acoustic multi-instrumentalist, and sonic archivist with over 8 years of dedicated practice in Bengaluru, India. Blends vintage acoustic sitar, tanpura, and rustic Kannada folk traditions with modular ambient soundscapes. Works extensively with regional theatre productions, indie film scoring, and national collaborative artist circles.'
-      : 'Dedicated cultural patron, gallery collector, and acoustic enthusiast exploring contemporary Indian visual arts, acoustic folk traditions, and regional theatre craft across India.';
-    setBioEditContent(sample);
-    showToast('Sample bio format loaded. Click Save Biography to apply.');
+    setBioEditContent(defaultAutoBiographySample);
+    showToast('Sample Auto Biography format loaded. Click Save Auto Biography to apply.');
   };
 
   // My Artists Tab State
@@ -1412,6 +1458,25 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             />
           </div>
 
+          {isArtProfessionalOrStudent && (
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Primary Art Discipline</label>
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
+                <span className="font-semibold text-slate-900 truncate">
+                  {liveCreator.primaryCategory || creator.primaryCategory || 'Music'}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleOpenDisciplineSwitchModal}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-[11px] font-bold text-[#0E7490] transition-colors cursor-pointer shrink-0"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  <span>Switch Discipline</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {editFormData.userType === 'Professional Artist' && (
             <div>
               <label className="font-bold text-slate-700 block mb-1">Years of Practice</label>
@@ -1705,7 +1770,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   : activeSecondaryTab === 'profile'
                   ? 'My Credentials'
                   : activeSecondaryTab === 'biography'
-                  ? 'Biography'
+                  ? 'Auto Biography'
                   : activeSecondaryTab === 'awards'
                   ? 'My Awards'
                   : activeSecondaryTab === 'following'
@@ -1894,7 +1959,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     ? [
                         {
                           id: 'biography' as const,
-                          label: 'Biography',
+                          label: 'Auto Biography',
                           subtitle: 'Artistic Journey & Statement',
                           icon: FileText,
                         },
@@ -2171,75 +2236,93 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             <div id="my-details-page-section" className="space-y-4 animate-in fade-in duration-300">
 
 
-              {/* 1. EXECUTIVE IDENTITY HERO BANNER (Structured strictly per reference design) */}
-              <div className="relative overflow-hidden rounded-[26px] border border-slate-200/80 bg-white shadow-xs p-5 sm:p-6">
-                {/* Main 3-Column Layout: Left (Avatar + AO ID), Center (Name + 6 Cards + Location), Right (Edit/Share + Public Profile + Band Card) */}
-                <div className="flex flex-col lg:flex-row items-center lg:items-start gap-5 lg:gap-7">
-                  
-                  {/* Left Column: Square Framed Profile Image & Full-Width AO ID Bar */}
-                  <div className="w-[215px] sm:w-[225px] shrink-0 flex flex-col items-center">
-                    <div className="relative w-full aspect-square rounded-[20px] p-[3px] bg-gradient-to-b from-[#6B1D4F] via-[#B51956] to-[#D91B4C] shadow-xs group/avatar">
-                      <div className="w-full h-full rounded-[17px] bg-white p-[3px] overflow-hidden relative">
-                        <img
-                          src={liveCreator.avatar || creator.avatar}
-                          alt={liveCreator.name || creator.name}
-                          className="w-full h-full rounded-[14px] object-cover aspect-square bg-slate-100"
-                        />
-                        {canEditCard1 && (
-                          <button
-                            type="button"
-                            onClick={handleStartEditCard1}
-                            className="absolute inset-0 rounded-[14px] bg-slate-950/45 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-xs font-bold cursor-pointer z-20"
-                            title="Update profile picture"
-                          >
-                            <Camera className="h-5 w-5 mb-1" />
-                            <span>Change Photo</span>
-                          </button>
-                        )}
+              {/* 1. EXECUTIVE IDENTITY HERO BANNER — COMPACT ALIGNED MAIN CARD */}
+              <div className="relative overflow-hidden rounded-[22px] border border-slate-200/85 bg-white shadow-xs px-4 py-3.5 sm:px-5 sm:py-4">
+                {/* Full-Width Top Header Row: Stylized Artist Name (Extreme Left) + Edit Profile & Share Buttons (Extreme Right) */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 mb-2.5">
+                  <h1 className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 min-w-0 leading-none">
+                    <span className="fredericka-the-great-regular font-fredericka text-2xl sm:text-3xl xl:text-[34px] font-normal text-[#0E7490] tracking-wide">
+                      {liveCreator.artistName || creator.artistName || liveCreator.name || creator.name}
+                    </span>
+                    {registeredUserType && (
+                      <>
+                        <span className="font-sans text-lg sm:text-xl font-light text-slate-300 select-none" aria-hidden="true">
+                          |
+                        </span>
+                        <span className="font-sans text-sm sm:text-base xl:text-[17px] font-semibold text-[#B45309] tracking-normal">
+                          {registeredUserType}
+                        </span>
+                      </>
+                    )}
+                    {(liveCreator.primaryCategory || creator.primaryCategory) && (
+                      <>
+                        <span className="font-sans text-lg sm:text-xl font-light text-slate-300 select-none" aria-hidden="true">
+                          |
+                        </span>
+                        <span className="font-sans text-sm sm:text-base xl:text-[17px] font-medium text-slate-700 tracking-normal">
+                          {liveCreator.primaryCategory || creator.primaryCategory}
+                        </span>
+                      </>
+                    )}
+                  </h1>
 
-                        {/* Individual Seals (Type 1 Verification Seal + Type 2 Basic/Prime Seal) inside bottom of avatar */}
-                        {isIndividualSealProfile && (
-                          <div className="absolute bottom-1 right-1 flex items-center gap-1 z-10">
-                            {/* Type 1: Verification Seal (Verification in Progress -> Verified) */}
-                            <div
-                              className="drop-shadow-md cursor-pointer transition-transform hover:scale-105 active:scale-95 relative"
-                              onClick={() => setSealInspectorModal('verified-user')}
-                              title={
-                                isVerifiedAccount
-                                  ? 'Official Verified Seal · Verified by Admin'
-                                  : 'Verification in Progress · Default Individual Signup Seal'
-                              }
-                            >
-                              <img
-                                src={getSealUrl(verificationSealToUse)}
-                                alt={isVerifiedAccount ? 'Verified Seal' : 'Verification in Progress Seal'}
-                                className="h-12 w-12 object-contain rounded-full bg-white p-0.5 shadow-md select-none"
-                              />
-                            </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {canEditCard1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isEditingCard1) {
+                            setIsEditingCard1(false);
+                          } else {
+                            handleStartEditCard1();
+                          }
+                        }}
+                        className={`px-4 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer select-none active:scale-95 whitespace-nowrap ${
+                          isEditingCard1
+                            ? 'bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100'
+                            : 'bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 shadow-2xs'
+                        }`}
+                        title={isEditingCard1 ? 'Close profile editor' : 'Edit profile information & photo'}
+                      >
+                        {isEditingCard1 ? 'Close Editor' : 'Edit Profile'}
+                      </button>
+                    )}
 
-                            {/* Type 2: Profile Tier Seal (Basic -> Prime) */}
-                            <div
-                              className="drop-shadow-md cursor-pointer transition-transform hover:scale-105 active:scale-95 relative"
-                              onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                              title={isPrime ? `${registeredUserType} Prime Seal Active` : `${registeredUserType} Basic Seal Active`}
-                            >
-                              <img
-                                src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
-                                alt=""
-                                className="h-12 w-12 object-contain rounded-full bg-white p-0.5 shadow-md select-none"
-                              />
-                              {isPrime && (
-                                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[9px] font-black shadow-xs ring-1 ring-white">
-                                  ★
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                    <button
+                      type="button"
+                      onClick={copyProfileLink}
+                      className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 shadow-2xs transition-all cursor-pointer select-none active:scale-95 whitespace-nowrap"
+                      title="Share profile link"
+                    >
+                      Share
+                    </button>
+                  </div>
+                </div>
+
+                {/* Main Content Row: Left (1:1 Portrait + AO ID Bar aligned to Seals Panel height) | Right (3 Aligned Cards) */}
+                <div className="flex flex-col lg:flex-row items-stretch gap-3.5">
+                  {/* Left Column: Compact 1:1 Square Portrait Image & Full-Width AO ID Bar */}
+                  <div className="w-full max-w-[200px] lg:w-[184px] xl:w-[192px] shrink-0 flex flex-col gap-2 mx-auto lg:mx-0">
+                    <div className="relative w-full aspect-square rounded-[16px] overflow-hidden bg-slate-100 shadow-xs group/avatar shrink-0">
+                      <img
+                        src={liveCreator.avatar || creator.avatar}
+                        alt={liveCreator.name || creator.name}
+                        className="w-full h-full object-cover aspect-square block"
+                      />
+                      {canEditCard1 && (
+                        <button
+                          type="button"
+                          onClick={handleStartEditCard1}
+                          className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-xs font-bold cursor-pointer z-20"
+                          title="Update profile picture"
+                        >
+                          <Camera className="h-5 w-5 mb-1" />
+                          <span>Change Photo</span>
+                        </button>
+                      )}
                     </div>
 
-                    {/* AO ID Box directly underneath Avatar matching exact width */}
+                    {/* AO ID Bar directly underneath Portrait matching exact width */}
                     <div
                       role="button"
                       tabIndex={0}
@@ -2257,77 +2340,372 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           }
                         }
                       }}
-                      className="mt-2.5 w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#0B1727] hover:bg-[#122238] text-white shadow-xs select-none cursor-pointer transition-all active:scale-98 group/aoid"
+                      className="w-full flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-[#0B1E38] hover:bg-[#11284A] text-white shadow-xs select-none cursor-pointer transition-all active:scale-98 group/aoid"
                       title="Unique 8-Character Artist Ocean ID (Click to copy)"
                     >
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <Check className="h-3.5 w-3.5 text-[#38BDF8] shrink-0 stroke-[2.5]" />
-                        <span className="text-[11px] font-bold text-[#CBD5E1] tracking-wide truncate">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <Check className="h-3 w-3 text-[#38BDF8] shrink-0 stroke-[2.5]" />
+                        <span className="text-[10px] font-bold text-[#7DD3FC] tracking-wide truncate">
                           AO ID: {artistOceanId}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[10px] font-medium text-[#94A3B8]">
-                          Verified
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span className="text-[9.5px] font-medium text-[#CBD5E1]">
+                          {isVerifiedAccount ? 'Verified' : 'Pending'}
                         </span>
-                        <Copy className="h-3.5 w-3.5 text-[#38BDF8] group-hover/aoid:text-white transition-colors shrink-0" />
+                        <Copy className="h-3 w-3 text-[#38BDF8] group-hover/aoid:text-white transition-colors shrink-0" />
                       </div>
                     </div>
                   </div>
 
-                  {/* Center Column: Name, 6 Compact Cards, Location & Member Since */}
-                  <div className="w-full lg:w-[320px] xl:w-[340px] shrink-0 flex flex-col">
-                    <h1 className="fredericka-the-great-regular font-fredericka text-2xl sm:text-[30px] font-normal text-[#007498] tracking-wide leading-tight mb-2.5 text-center lg:text-left">
-                      {creator.artistName || creator.name}
-                    </h1>
+                  {/* 3-Panel Row: (1) Role & Dual Seals | (2) Biography & Location | (3) Public Profile, Music Band & AO Mart */}
+                  <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1.42fr)_minmax(0,0.9fr)_minmax(210px,0.88fr)] gap-3 items-stretch">
+                      {/* Panel 1: Role, Art Discipline & Two Large Official Seals */}
+                      <div className="rounded-2xl border border-slate-400/75 bg-white px-3 py-2.5 flex flex-col justify-between">
+                        <div>
+                          <div className="text-lg sm:text-[19px] font-medium text-[#B45309] leading-tight">
+                            {registeredUserType}
+                          </div>
+                          <div className="mt-0.5 flex items-center justify-between gap-1.5 flex-wrap">
+                            <div className="text-xs font-medium text-slate-800">
+                              Art Discipline:{' '}
+                              <span className="font-normal text-slate-700">
+                                {liveCreator.primaryCategory || creator.primaryCategory || 'Music'}
+                              </span>
+                            </div>
+                            {canEditCard1 && isArtProfessionalOrStudent && (
+                              <button
+                                type="button"
+                                onClick={handleOpenDisciplineSwitchModal}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-[10.5px] font-semibold text-[#0E7490] transition-colors cursor-pointer shrink-0"
+                                title="Switch Art Discipline"
+                              >
+                                <RefreshCw className="h-2.5 w-2.5" />
+                                <span>Switch</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
 
-                    {/* Grid of 6 Cards sized and styled strictly per reference image */}
-                    <div className="grid grid-cols-2 gap-2.5">
-                      {/* Card 1: Art Discipline */}
-                      <div className="h-[46px] px-3 py-1.5 rounded-xl bg-[#007498] text-white flex flex-col items-center justify-center text-center">
-                        <span className="text-[9px] font-medium uppercase tracking-wider text-cyan-100/90 leading-none">
-                          ART DISCIPLINE
-                        </span>
-                        <span className="text-sm sm:text-[15px] font-bold text-white leading-tight mt-0.5 truncate max-w-full">
-                          {liveCreator.primaryCategory || creator.primaryCategory || 'Music'}
-                        </span>
+                        {isIndividualSealProfile ? (
+                          <div className="grid grid-cols-2 gap-2 mt-1.5 items-end">
+                            {/* Left Seal: AO Verified / Verification in Progress */}
+                            <button
+                              type="button"
+                              onClick={() => setSealInspectorModal('verified-user')}
+                              className="group w-full flex flex-col items-center text-center cursor-pointer focus:outline-none"
+                              title={
+                                isVerifiedAccount
+                                  ? 'Official AO Verified Seal · Click to inspect'
+                                  : 'Verification in Progress · Click to inspect'
+                              }
+                            >
+                              <img
+                                src={getSealUrl(verificationSealToUse)}
+                                alt={isVerifiedAccount ? 'AO Verified Seal' : 'Verification in Progress Seal'}
+                                className="w-full max-w-[132px] sm:max-w-[140px] xl:max-w-[146px] aspect-square object-contain transition-transform duration-200 group-hover:scale-105 select-none"
+                              />
+                              <span className="mt-1 text-[11px] font-medium text-slate-900 leading-tight">
+                                {isVerifiedAccount ? 'AO Verified Seal' : 'Verification in Progress'}
+                              </span>
+                            </button>
+
+                            {/* Right Seal: Basic Profile / Prime Profile */}
+                            <button
+                              type="button"
+                              onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                              className="group w-full flex flex-col items-center text-center cursor-pointer focus:outline-none"
+                              title={
+                                isPrime
+                                  ? `${registeredUserType} Prime Profile Seal · Click to inspect`
+                                  : `${registeredUserType} Basic Profile Seal · Click to inspect or upgrade`
+                              }
+                            >
+                              <div className="relative w-full max-w-[132px] sm:max-w-[140px] xl:max-w-[146px] aspect-square flex items-center justify-center">
+                                <img
+                                  src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                                  alt={isPrime ? 'Prime Profile Seal' : 'Basic Profile Seal'}
+                                  className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105 select-none"
+                                />
+                                {isPrime && (
+                                  <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[10px] font-black shadow-xs ring-2 ring-white">
+                                    ★
+                                  </span>
+                                )}
+                              </div>
+                              <span
+                                className={`mt-1 text-[11px] leading-tight transition-colors ${
+                                  isPrime
+                                    ? 'font-medium text-slate-900'
+                                    : 'inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-300 px-2 py-0.5 font-bold text-amber-800 group-hover:bg-amber-100 group-hover:border-amber-400'
+                                }`}
+                              >
+                                {isPrime ? (
+                                  'Prime Profile'
+                                ) : (
+                                  <>
+                                    <Crown className="h-3 w-3 text-amber-600 shrink-0" />
+                                    <span>Upgrade to Prime</span>
+                                  </>
+                                )}
+                              </span>
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="mt-3 pt-2 border-t border-slate-100 text-xs text-slate-500">
+                            Registered as <strong className="text-slate-800">{registeredProfileType}</strong> on Artistocean.
+                          </div>
+                        )}
                       </div>
 
-                      {/* Card 2: User Type (e.g. Professional Artist) */}
-                      <div className="h-[46px] px-3 py-1.5 rounded-xl bg-[#F5D3AE] text-[#9A4B17] flex items-center justify-center text-center">
-                        <span className="text-xs sm:text-[13px] font-semibold text-[#9A4B17] leading-tight truncate max-w-full">
-                          {registeredUserType}
-                        </span>
+                      {/* Panel 2: Compact Auto Biography Excerpt (linked to Auto Biography Page), Location & Member Since */}
+                      <div className="rounded-2xl border border-slate-400/75 bg-white px-3.5 py-2.5 flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <h2 className="text-[13px] sm:text-sm font-bold text-[#047857] leading-snug">
+                              Auto Biography:
+                            </h2>
+                          </div>
+                          <p
+                            onClick={handleOpenAutoBiography}
+                            className="mt-1 text-xs text-slate-500 leading-snug line-clamp-3 cursor-pointer hover:text-slate-700 transition-colors"
+                            title="Open full Auto Biography page"
+                          >
+                            &ldquo;{autoBiographySampleText}&rdquo;
+                          </p>
+                          <button
+                            type="button"
+                            onClick={handleOpenAutoBiography}
+                            className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold italic text-[#0284C7] hover:text-[#0369A1] hover:underline cursor-pointer"
+                            title="Continue reading full Auto Biography"
+                          >
+                            <span>-Read More</span>
+                          </button>
+                        </div>
+
+                        <div className="mt-2 pt-1.5 border-t border-slate-100 space-y-1 text-[11px] text-slate-500">
+                          <div className="flex items-start gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-[#D97706] shrink-0 mt-0.5" />
+                            <span className="leading-snug line-clamp-1">
+                              {[
+                                liveCreator.locality || creator.locality,
+                                liveCreator.district || creator.district,
+                                liveCreator.state || creator.state,
+                              ]
+                                .filter(Boolean)
+                                .join(', ') || 'Bengaluru Urban, Karnataka'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Calendar className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                            <span>Member since {creator.joinedAt || '2026-11-14'}</span>
+                          </div>
+                        </div>
                       </div>
 
-                      {/* Card 3: Audience / Followers */}
-                      <div className="h-[62px] px-3 py-2 rounded-xl bg-[#DAE5ED] text-slate-900 flex flex-col items-center justify-center text-center">
-                        <span className="text-base sm:text-[17px] font-bold text-slate-900 leading-tight tabular-nums">
+                      {/* Panel 3: Compact Stacked Action Cards (Public Profile -> Music Band -> AO Mart) */}
+                      <div className="md:col-span-2 xl:col-span-1 flex flex-col justify-between gap-2">
+                        {/* 1. Public Profile Card */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsFollowingPageOpen(false);
+                            setActiveSecondaryTab('public-profile');
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="w-full group text-left rounded-xl px-2.5 py-2 border border-[#BCE2EE] bg-[#F2FAFC] hover:bg-[#E6F6FA] text-slate-900 transition-all cursor-pointer"
+                          title="Open complete non-editable system-generated Public Profile"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#007498] shrink-0 shadow-2xs">
+                                <Globe className="h-3.5 w-3.5" />
+                              </div>
+                              <div className="min-w-0">
+                                <span className="font-display font-bold text-[11.5px] text-slate-900 block leading-tight truncate">
+                                  Public Profile
+                                </span>
+                                <span className="text-[9.5px] block leading-tight truncate text-slate-500">
+                                  Complete System View
+                                </span>
+                              </div>
+                            </div>
+                            <span className="text-[8.5px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0 bg-[#007FA3] text-white onboarding-white-text">
+                              PUBLIC
+                            </span>
+                          </div>
+                          <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
+                            <span className="flex items-center gap-1 truncate">
+                              <Check className="h-3 w-3 text-emerald-600 shrink-0" />
+                              <span className="truncate">Non-editable · All pages unified</span>
+                            </span>
+                            <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5 text-[#007498]" />
+                          </div>
+                        </button>
+
+                        {/* 2. Music Band Card (Active Band or Create Band CTA) */}
+                        {isArtist && hasCreatedBand && createdBand && (
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={handleGoToMusicBand}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') handleGoToMusicBand();
+                            }}
+                            className="w-full group text-left rounded-xl px-2.5 py-2 border border-[#152D4F] bg-[#0B1E38] hover:bg-[#112A4E] text-white onboarding-white-text transition-all cursor-pointer"
+                            title={`Open Music Band Page for ${createdBand.name || 'Ensemble'}`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#007498] shrink-0 overflow-hidden">
+                                  {createdBand.bandDetails?.bandLogo ? (
+                                    <img
+                                      src={createdBand.bandDetails.bandLogo}
+                                      alt={createdBand.name}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    <Globe className="h-3.5 w-3.5" />
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="font-display font-bold text-[11.5px] text-white onboarding-white-text truncate leading-tight">
+                                    {createdBand.name || 'Music Band'}
+                                  </p>
+                                  <p className="text-[9.5px] text-[#B8D0F2] truncate leading-tight">
+                                    Complete System View
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="text-[8.5px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0 bg-[#D8F3FA] text-[#0B3B52]">
+                                PUBLIC
+                              </span>
+                            </div>
+                            <div className="mt-1.5 flex items-center justify-between gap-1.5 text-[10px]">
+                              <span className="flex items-center gap-1 font-medium text-[#7DD3FC] truncate">
+                                <Check className="h-3 w-3 text-[#34D399] shrink-0" />
+                                <span className="truncate">Official Band Pass Active</span>
+                              </span>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setDeleteBandModalOpen(true);
+                                  }}
+                                  className="p-0.5 rounded-md bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 transition-colors cursor-pointer"
+                                  title="Delete Music Band / Ensemble"
+                                  aria-label="Delete Music Band"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                                <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5 text-[#7DD3FC]" />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {canCreateBand && !hasCreatedBand && isOwnProfile && (
+                          <button
+                            type="button"
+                            onClick={handleOpenCreateBandModal}
+                            className="w-full group text-left rounded-xl px-2.5 py-2 border border-[#152D4F] bg-[#0B1E38] hover:bg-[#112A4E] text-white onboarding-white-text transition-all cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#007498] shrink-0">
+                                  <Music className="h-3.5 w-3.5" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="font-display font-bold text-[11.5px] text-white onboarding-white-text truncate leading-tight">
+                                    Create Music Band
+                                  </p>
+                                  <p className="text-[9.5px] text-[#B8D0F2] truncate leading-tight">
+                                    Launch official band pass
+                                  </p>
+                                </div>
+                              </div>
+                              <ArrowRight className="h-3 w-3 shrink-0 text-[#7DD3FC] group-hover:translate-x-0.5 transition-transform" />
+                            </div>
+                          </button>
+                        )}
+
+                        {/* 3. AO Mart Store Card */}
+                        {isArtist && (isOwnProfile || myLiveMartItemsCount > 0) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isOwnProfile) {
+                                setIsFollowingPageOpen(false);
+                                setActiveSecondaryTab('ao-mart');
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              } else {
+                                setCurrentView('mart');
+                              }
+                            }}
+                            className="w-full group flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/80 px-2.5 py-2 text-left transition-all cursor-pointer"
+                            title={
+                              isOwnProfile
+                                ? myLiveMartItemsCount > 0
+                                  ? `Manage your ${myLiveMartItemsCount} live AO Mart ${myLiveMartItemsCount === 1 ? 'item' : 'items'}`
+                                  : 'Open My AO Mart tab to add your first artwork'
+                                : `Explore ${myLiveMartItemsCount} live ${myLiveMartItemsCount === 1 ? 'item' : 'items'} on AO Mart`
+                            }
+                          >
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <img
+                                  src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
+                                  alt="AO Mart"
+                                  className="h-4 w-auto object-contain block shrink-0"
+                                />
+                                <span
+                                  className={`text-[10.5px] font-bold tabular-nums ${
+                                    myLiveMartItemsCount > 0 ? 'text-emerald-700' : 'text-[#B45309]'
+                                  }`}
+                                >
+                                  {myLiveMartItemsCount > 0
+                                    ? `${myLiveMartItemsCount} ${myLiveMartItemsCount === 1 ? 'Item' : 'Items'} Live`
+                                    : 'No Items Live'}
+                                </span>
+                              </div>
+                              <p className="text-[10px] text-slate-500 leading-tight line-clamp-1">
+                                {isOwnProfile
+                                  ? myLiveMartItemsCount > 0
+                                    ? 'Manage live artworks & studio orders'
+                                    : myMartListingsCount === 0
+                                    ? 'Add your first artwork to sell on AO Mart'
+                                    : 'Activate a listing or add artwork'
+                                  : 'Curated marketplace for original artworks'}
+                              </p>
+                            </div>
+                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 group-hover:bg-white text-slate-800 shrink-0 transition-transform group-hover:scale-105">
+                              {isOwnProfile && myLiveMartItemsCount === 0 ? (
+                                <Plus className="h-3 w-3" />
+                              ) : (
+                                <ArrowUpRight className="h-3 w-3" />
+                              )}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                  </div>
+                </div>
+
+                {/* Bottom Utility & Social Strip: Followers/Following Boxes | WhatsApp | Social Icons + My Social | Delete */}
+                <div className="mt-3 pt-3 border-t border-slate-200/85 flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                    {/* Audience / Followers & Following Artists Stat Boxes */}
+                    <div className="flex items-center gap-2">
+                      <div className="rounded-xl border border-slate-200/90 bg-white px-3 py-1 text-center min-w-[104px]">
+                        <span className="block text-sm font-bold text-slate-900 leading-tight tabular-nums">
                           {followersCount.toLocaleString()}
                         </span>
-                        <span className="text-[11px] text-slate-500 font-normal mt-0.5 leading-tight">
+                        <span className="block text-[10px] text-slate-500 whitespace-nowrap">
                           Audience / Followers
                         </span>
                       </div>
 
-                      {/* Card 4: Regional Circles */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveSecondaryTab('circles');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        className="h-[62px] px-3 py-2 rounded-xl bg-[#DCDCDC] hover:bg-[#D0D0D0] text-slate-900 transition-colors cursor-pointer flex flex-col items-center justify-center text-center group"
-                      >
-                        <span className="text-base sm:text-[17px] font-bold text-slate-900 leading-tight tabular-nums group-hover:underline">
-                          {explorerCircles.length}
-                        </span>
-                        <span className="text-[11px] text-slate-500 font-normal mt-0.5 leading-tight">
-                          Regional Circles
-                        </span>
-                      </button>
-
-                      {/* Card 5: Following Artists */}
                       <button
                         type="button"
                         onClick={() => {
@@ -2335,367 +2713,66 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           setActiveSecondaryTab('following');
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className="h-[62px] px-3 py-2 rounded-xl bg-[#DCDCDC] hover:bg-[#D0D0D0] text-slate-900 transition-colors cursor-pointer flex flex-col items-center justify-center text-center group"
+                        className="rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 px-3 py-1 text-center min-w-[104px] transition-colors cursor-pointer group"
                       >
-                        <span className="text-base sm:text-[17px] font-bold text-slate-900 leading-tight tabular-nums group-hover:underline">
+                        <span className="block text-sm font-bold text-slate-900 leading-tight tabular-nums group-hover:underline">
                           {followingCount.toLocaleString()}
                         </span>
-                        <span className="text-[11px] text-slate-500 font-normal mt-0.5 leading-tight">
+                        <span className="block text-[10px] text-slate-500 whitespace-nowrap">
                           Following Artists
                         </span>
                       </button>
-
-                      {/* Card 6: Membership Tier */}
-                      <div className="h-[62px] px-3 py-2 rounded-xl bg-[#DAE5ED] text-slate-900 flex flex-col items-center justify-center text-center">
-                        <span className="text-sm sm:text-[15px] font-bold text-slate-900 leading-tight truncate max-w-full">
-                          {isPrime ? 'Prime Plan' : 'Basic Plan'}
-                        </span>
-                        <span className="text-[11px] text-slate-500 font-normal mt-0.5 leading-tight">
-                          Membership Tier
-                        </span>
-                      </div>
                     </div>
 
-                    {/* Location & Member Since stacked centered below the 6 cards */}
-                    <div className="pt-2.5 flex flex-col items-center justify-center gap-1 text-xs text-slate-500">
-                      <div className="flex items-center justify-center gap-1.5 text-slate-500">
-                        <MapPin className="h-3.5 w-3.5 text-[#D97706] shrink-0" />
-                        <span>
-                          {[creator.locality, creator.district, creator.state].filter(Boolean).join(', ') || 'Bengaluru Urban, Karnataka'}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-center gap-1.5 text-slate-500">
-                        <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                        <span>Member since {creator.joinedAt || '2026-11-14'}</span>
-                      </div>
-                    </div>
-                  </div>
+                    {/* Vertical Divider */}
+                    <div className="hidden sm:block h-7 w-px bg-slate-200" />
 
-                  {/* Right Column: Top Action Buttons (Edit Profile / Share), Public Profile Card, Music Band Card */}
-                  <div className="w-full flex-1 min-w-0 flex flex-col space-y-3">
-                    {/* Edit Profile & Share Buttons aligned right */}
-                    <div className="flex items-center justify-end gap-2.5">
-                      {canEditCard1 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isEditingCard1) {
-                              setIsEditingCard1(false);
-                            } else {
-                              handleStartEditCard1();
-                            }
-                          }}
-                          className={`px-5 py-1.5 rounded-xl text-xs sm:text-[13px] font-semibold transition-all cursor-pointer select-none active:scale-95 ${
-                            isEditingCard1
-                              ? 'bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100'
-                              : 'bg-white hover:bg-slate-50 text-slate-900 border border-slate-200'
-                          }`}
-                          title={isEditingCard1 ? 'Close profile editor' : 'Edit profile information & photo'}
-                        >
-                          {isEditingCard1 ? 'Close Editor' : 'Edit Profile'}
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={copyProfileLink}
-                        className="px-5 py-1.5 rounded-xl text-xs sm:text-[13px] font-semibold bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 transition-all cursor-pointer select-none active:scale-95"
-                        title="Share profile link"
-                      >
-                        Share
-                      </button>
-                    </div>
-
-                    {/* Public Profile Card */}
+                    {/* WhatsApp Contact Button */}
                     <button
                       type="button"
-                      onClick={() => {
-                        setIsFollowingPageOpen(false);
-                        setActiveSecondaryTab('public-profile');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="w-full group text-left rounded-2xl p-3.5 border border-[#BCE8F4] bg-[#F2FCFF] hover:bg-[#E6F8FD] text-slate-900 transition-all cursor-pointer"
-                      title="Open complete non-editable system-generated Public Profile"
+                      onClick={handleWhatsAppClick}
+                      className="inline-flex items-center justify-center px-4 py-1.5 rounded-xl text-xs font-semibold bg-[#E7F7EE] hover:bg-[#D5F2E1] text-[#0E8A4A] transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                      title={canDirectContactWhatsApp ? `WhatsApp: +91 ${explorerMobile}` : 'WhatsApp Contact'}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#007498] shrink-0 shadow-2xs">
-                            <Globe className="h-4 w-4" />
-                          </div>
-                          <div className="min-w-0">
-                            <span className="font-display font-bold text-xs sm:text-[13px] text-slate-900 block leading-tight truncate">
-                              Public Profile
-                            </span>
-                            <span className="text-[10px] sm:text-[11px] block leading-tight truncate text-slate-500 mt-0.5">
-                              Complete System View
-                            </span>
-                          </div>
-                        </div>
-                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shrink-0 bg-[#D8F3FA] text-[#007498]">
-                          PUBLIC
-                        </span>
-                      </div>
-                      <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
-                        <span className="flex items-center gap-1.5 truncate">
-                          <Check className="h-3 w-3 text-emerald-600 shrink-0" />
-                          <span>Non-editable · All pages unified</span>
-                        </span>
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 text-[#007498]" />
-                      </div>
+                      <span>WhatsApp</span>
                     </button>
 
-                    {/* AO Mart Store Card (Matches Footer AO Mart Card · Shows Live Items or Prompt to Add) */}
-                    {isArtist && (isOwnProfile || myLiveMartItemsCount > 0) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (isOwnProfile) {
-                            setIsFollowingPageOpen(false);
-                            setActiveSecondaryTab('ao-mart');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          } else {
-                            setCurrentView('mart');
-                          }
-                        }}
-                        className="w-full group flex items-center justify-between gap-3.5 rounded-2xl border border-slate-200 bg-slate-50/80 hover:border-slate-400 hover:bg-slate-100/80 p-3.5 text-left transition-all cursor-pointer"
-                        title={
-                          isOwnProfile
-                            ? myLiveMartItemsCount > 0
-                              ? `Manage your ${myLiveMartItemsCount} live AO Mart ${myLiveMartItemsCount === 1 ? 'item' : 'items'}`
-                              : 'Open My AO Mart tab to add your first artwork'
-                            : `Explore ${myLiveMartItemsCount} live ${myLiveMartItemsCount === 1 ? 'item' : 'items'} on AO Mart`
-                        }
-                      >
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex items-center gap-2.5 flex-wrap">
-                            <img
-                              src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
-                              alt="AO Mart"
-                              className="h-6 sm:h-7 w-auto object-contain block shrink-0"
-                            />
-                            <span
-                              className={`text-xs font-bold tabular-nums ${
-                                myLiveMartItemsCount > 0 ? 'text-emerald-700' : 'text-amber-700'
-                              }`}
-                            >
-                              {myLiveMartItemsCount > 0
-                                ? `${myLiveMartItemsCount} ${myLiveMartItemsCount === 1 ? 'Item' : 'Items'} Live`
-                                : 'No Items Live'}
-                            </span>
-                            {isOwnProfile && myMartListingsCount > myLiveMartItemsCount && (
-                              <span className="text-[11px] text-slate-400 tabular-nums">
-                                · {myMartListingsCount} total
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[11px] sm:text-xs text-slate-600 leading-snug">
-                            {isOwnProfile
-                              ? myLiveMartItemsCount > 0
-                                ? 'Manage your live artworks & studio orders in My AO Mart'
-                                : myMartListingsCount === 0
-                                ? 'Nothing listed yet — add your first artwork to start selling on AO Mart'
-                                : 'Activate a listing or add a new artwork in My AO Mart'
-                              : 'Official curated marketplace for original artworks & studio editions'}
-                          </p>
-                        </div>
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-900 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                          {isOwnProfile && myLiveMartItemsCount === 0 ? (
-                            <Plus className="h-4 w-4" />
-                          ) : (
-                            <ArrowUpRight className="h-4 w-4" />
-                          )}
-                        </span>
-                      </button>
-                    )}
-
-                    {/* Music Band Card */}
-                    {isArtist && hasCreatedBand && createdBand && (
-                      <div className="relative group/band">
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={handleGoToMusicBand}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') handleGoToMusicBand();
-                          }}
-                          className="w-full group text-left rounded-2xl p-3.5 border border-slate-800 bg-[#0B1727] hover:bg-[#112238] text-white transition-all cursor-pointer"
-                          title={`Open Music Band Page for ${createdBand.name || 'Ensemble'}`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <img
-                                src={createdBand.bandDetails?.bandLogo || createdBand.avatar || liveCreator.avatar}
-                                alt={createdBand.name}
-                                className="h-9 w-9 rounded-lg object-cover shrink-0 bg-slate-800 aspect-square"
-                              />
-                              <div className="min-w-0">
-                                <p className="font-display font-bold text-xs sm:text-[13px] text-white truncate leading-tight">
-                                  {createdBand.name || 'Music Band Page'}
-                                </p>
-                                <p className="text-[10px] sm:text-[11px] font-medium text-[#38BDF8] truncate leading-tight mt-0.5">
-                                  {createdBand.bandDetails?.bandType || 'Orchestra'} · {createdBand.bandDetails?.primaryGenre || 'Rock / Alternative'}
-                                </p>
-                                <p className="text-[10px] text-slate-400 truncate leading-tight mt-0.5">
-                                  {createdBand.locality || liveCreator.locality || 'hng'}, {createdBand.state || liveCreator.state || 'Karnataka'}
-                                </p>
-                              </div>
-                            </div>
-                            <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#113835] text-[#34D399] shrink-0">
-                              Active
-                            </span>
-                          </div>
-                          <div className="mt-2.5 flex items-center justify-between text-[11px]">
-                            <span className="flex items-center gap-1.5 font-medium text-[#38BDF8]">
-                              <Check className="h-3 w-3 text-[#34D399] shrink-0" />
-                              <span>Official Band Pass Active</span>
-                            </span>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setDeleteBandModalOpen(true);
-                                }}
-                                className="px-2 py-0.5 rounded-md bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-500/30 transition-colors cursor-pointer flex items-center gap-1 text-[10px] font-semibold"
-                                title="Delete Music Band / Ensemble"
-                              >
-                                <Trash2 className="h-2.5 w-2.5" />
-                                <span>Delete</span>
-                              </button>
-                              <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 text-[#38BDF8]" />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Create Music Band CTA if Music Professional Artist hasn't created a band yet */}
-                    {canCreateBand && !hasCreatedBand && isOwnProfile && (
-                      <button
-                        type="button"
-                        onClick={handleOpenCreateBandModal}
-                        className="w-full group text-left rounded-2xl p-4 border border-[#007498]/40 bg-[#00204A] hover:bg-[#002B5C] text-white transition-all cursor-pointer shadow-md"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shrink-0 shadow-sm">
-                              <Music className="h-5 w-5" />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-display font-extrabold text-xs sm:text-sm text-white tracking-wide truncate leading-tight">
-                                Create Music Band / Ensemble
-                              </p>
-                              <p className="text-[11px] font-medium text-cyan-200 truncate leading-tight mt-1">
-                                Launch official band page &amp; pass
-                              </p>
-                            </div>
-                          </div>
-                          <ArrowRight className="h-4 w-4 shrink-0 text-cyan-300 group-hover:translate-x-1 transition-transform" />
-                        </div>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Bottom Footer Strip: WhatsApp & Phone on left, Vertical Divider, Social Media Icons, and Delete icon at bottom-right corner */}
-                <div className="mt-4 pt-3.5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-                  <div className="flex flex-wrap items-center justify-start gap-2.5 sm:gap-3">
-                  {/* WhatsApp */}
-                  <button
-                    type="button"
-                    onClick={handleWhatsAppClick}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-semibold bg-[#E7F7EE] hover:bg-[#D5F2E1] text-[#0E8A4A] transition-all active:scale-95 cursor-pointer"
-                    title={canDirectContactWhatsApp ? `WhatsApp: +91 ${explorerMobile}` : 'WhatsApp Contact'}
-                  >
-                    <span>WhatsApp</span>
-                  </button>
-
-                  {/* Phone */}
-                  <button
-                    type="button"
-                    onClick={handlePhoneClick}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-900 transition-all active:scale-95 cursor-pointer"
-                    title="Phone number"
-                  >
-                    <span>
-                      {canViewFullPhone
-                        ? `+91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)}`
-                        : '+91 ••••• •••' + explorerMobile.slice(-2)}
-                    </span>
-                    {explorerCopiedPhone && <Check className="h-3 w-3 text-emerald-600" />}
-                  </button>
-
-                  {/* Vertical Divider */}
-                  <div className="hidden sm:block h-7 w-px bg-slate-200 mx-1.5" />
-
-                  {/* Social Media Icons Strip brought to the left side of the footer area */}
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {creatorSocials.length > 0 ? (
+                    {/* Social Media Icons Strip (strictly reflects channels added via My Social) */}
+                    {(creatorSocials.length > 0 || isOwnProfile) && (
                       <>
-                        <SocialIconsStrip
-                          creatorSocials={creatorSocials}
-                          onNavigateToSocialTab={() => {
-                            setActiveSecondaryTab('social');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          }}
-                        />
-                        {isOwnProfile && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveSecondaryTab('social');
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
-                            }}
-                            className="flex h-8 w-8 items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-500 hover:border-cyan-500 hover:text-cyan-700 hover:bg-cyan-50/50 transition-all cursor-pointer"
-                            title="Add or manage social media icons in My Social tab"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </>
-                    ) : (
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {(['instagram', 'youtube', 'spotify', 'facebook', 'linkedin', 'x'] as const).map((plat) => {
-                          const cfg = getPlatformConfig(plat);
-                          return (
+                        {/* Vertical Divider */}
+                        <div className="hidden sm:block h-7 w-px bg-slate-200" />
+
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {creatorSocials.length > 0 && (
+                            <SocialIconsStrip
+                              creatorSocials={creatorSocials}
+                              onNavigateToSocialTab={() => {
+                                setActiveSecondaryTab('social');
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                            />
+                          )}
+                          {isOwnProfile && (
                             <button
-                              key={plat}
                               type="button"
                               onClick={() => {
                                 setActiveSecondaryTab('social');
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                               }}
-                              className="group flex h-8 w-8 items-center justify-center rounded-xl border shadow-2xs hover:shadow-xs transition-all hover:scale-105 active:scale-95 cursor-pointer"
-                              style={{
-                                borderColor: cfg.brandBorder,
-                                backgroundColor: cfg.brandBg,
-                              }}
-                              title={`Connect ${cfg.name} in My Social tab`}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-dashed border-slate-300 text-xs font-semibold text-slate-600 hover:border-cyan-500 hover:text-cyan-700 hover:bg-cyan-50/50 transition-all cursor-pointer whitespace-nowrap"
+                              title="Choose and manage social media channels in My Social"
                             >
-                              <PlatformBrandIcon
-                                platform={plat}
-                                className="h-4 w-4 transition-transform group-hover:scale-110"
-                                style={{ color: cfg.brandColor }}
-                              />
+                              <Plus className="h-3.5 w-3.5" />
+                              <span>My Social</span>
                             </button>
-                          );
-                        })}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveSecondaryTab('social');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          }}
-                          className="ml-1 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-dashed border-slate-300 text-[11px] font-semibold text-slate-600 hover:border-cyan-500 hover:text-cyan-700 hover:bg-cyan-50/50 transition-all cursor-pointer"
-                        >
-                          <Plus className="h-3 w-3" />
-                          <span>My Social</span>
-                        </button>
-                      </div>
+                          )}
+                        </div>
+                      </>
                     )}
                   </div>
-                  </div>
 
+                  {/* Far-Right Delete Profile Circular Button */}
                   {canEditCard1 && (
                     <button
                       type="button"
@@ -2704,15 +2781,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         setActiveSecondaryTab('delete-profile');
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      className="ml-auto flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 transition-colors cursor-pointer shrink-0"
+                      className="ml-auto flex h-8 w-8 items-center justify-center rounded-full bg-rose-50 hover:bg-rose-600 text-rose-500 hover:text-white border border-rose-200 transition-colors cursor-pointer shrink-0"
                       title="Delete My Profile"
                       aria-label="Delete My Profile"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
-
               </div>
 
               {/* Delete Music Band Confirmation Modal */}
@@ -7191,8 +7267,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             </div>
           )}
 
-          {/* TAB 8: BIOGRAPHY PAGE (Art Student & Professional Artist & Other Users, retained; hidden for Art Explorer) */}
-          {activeSecondaryTab === 'biography' && !isExplorer && (
+          {/* TAB 8: AUTO BIOGRAPHY PAGE */}
+          {activeSecondaryTab === 'biography' && (
             <div id="biography-section" className="space-y-8 animate-in fade-in duration-300">
               <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 lg:p-9 shadow-xs space-y-8">
                 {/* Header Banner */}
@@ -7210,7 +7286,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <h2 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight">
-                          Artist Biography & Profile Portfolio
+                          Auto Biography &amp; Profile Portfolio
                         </h2>
                         <span
                           className="text-xs font-bold px-2.5 py-0.5 rounded-full border shadow-2xs"
@@ -7224,7 +7300,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                        Comprehensive artistic journey, creative philosophy, disciplines, and professional credentials
+                        Full artistic journey &amp; creative narrative — opening excerpt automatically syncs to your Top Profile Card
                       </p>
                     </div>
                   </div>
@@ -7242,7 +7318,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         }}
                       >
                         <Edit3 className="h-3.5 w-3.5" />
-                        <span>Edit Biography</span>
+                        <span>Edit Auto Biography</span>
                       </button>
                     )}
                     {canEditCard1 && isEditingBiography && (
@@ -7350,7 +7426,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <div className="flex items-center gap-2">
                         <Edit3 className="h-4 w-4 text-indigo-700" />
                         <h4 className="font-display font-bold text-sm text-indigo-950 uppercase tracking-wide">
-                          Edit Biography & Creative Philosophy
+                          Edit Auto Biography &amp; Creative Philosophy
                         </h4>
                       </div>
                       <span className="text-[11px] font-mono text-indigo-700 font-semibold bg-white px-2.5 py-1 rounded-lg border border-indigo-200">
@@ -7361,7 +7437,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <div className="space-y-4 text-xs">
                       <div>
                         <label className="font-bold text-slate-700 block mb-1">
-                          Biography Title / Subheading
+                          Auto Biography Title / Subheading
                         </label>
                         <input
                           type="text"
@@ -7373,7 +7449,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                       <div>
                         <label className="font-bold text-slate-700 block mb-1">
-                          Full Biography Statement (Sample Format Provided)
+                          Full Auto Biography Statement (Opening Excerpt Syncs to Top Card)
                         </label>
                         <textarea
                           rows={6}
@@ -7414,14 +7490,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/20 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
                       >
                         <Save className="h-3.5 w-3.5" />
-                        <span>Save Biography</span>
+                        <span>Save Auto Biography</span>
                       </button>
                     </div>
                   </div>
                 ) : (
-                  /* READ-ONLY BIOGRAPHY DISPLAY WITH SAMPLE FORMAT */
+                  /* READ-ONLY AUTO BIOGRAPHY DISPLAY */
                   <div className="space-y-6">
-                    {/* Primary Bio Article Card */}
+                    {/* Primary Auto Biography Article Card */}
                     <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 space-y-4 shadow-xs">
                       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100">
@@ -7430,7 +7506,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </div>
 
                       <div className="prose prose-slate max-w-none text-xs sm:text-sm text-slate-700 leading-relaxed space-y-3 font-normal">
-                        <p>{bioEditContent}</p>
+                        <p>{autoBiographyFullText}</p>
                       </div>
 
                       <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
@@ -8333,241 +8409,614 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       )}
 
       {/* ============================================================== */}
-      {/* 4. HIGH-RESOLUTION JPEG SEAL & VERIFIED BADGE INSPECTOR MODAL  */}
+      {/* 3B. SWITCH ART DISCIPLINE MODAL (Art Student & Pro Artist)     */}
       {/* ============================================================== */}
-      {sealInspectorModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSealInspectorModal(null);
-          }}
-        >
-          <div className="relative w-full max-w-2xl rounded-3xl border border-slate-300 bg-white p-6 sm:p-7 shadow-2xl text-slate-900 my-6 space-y-5 animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="flex items-start justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-3">
+      {disciplineSwitchModalOpen && isArtProfessionalOrStudent && (() => {
+        const currentDiscipline = liveCreator.primaryCategory || creator.primaryCategory || 'Music';
+        const isSameDiscipline = selectedNewDiscipline === currentDiscipline;
+        const selectedDisciplineMeta = ART_DISCIPLINES.find((d) => d.category === selectedNewDiscipline);
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setDisciplineSwitchModalOpen(false);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ao-switch-discipline-title"
+              className="relative w-full max-w-lg rounded-3xl border border-slate-200/90 bg-white shadow-2xl text-slate-900 overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150"
+            >
+              {/* Header */}
+              <div className="bg-[#0B1E38] px-5 sm:px-6 py-4 flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/20 border border-sky-400/40 text-[#7DD3FC]">
+                    <RefreshCw className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7DD3FC]">
+                      {registeredUserType} · Profile Discipline
+                    </div>
+                    <h3
+                      id="ao-switch-discipline-title"
+                      className="font-display font-bold text-base sm:text-lg text-[#FFFFFF] onboarding-white-text leading-snug"
+                    >
+                      Switch Art Discipline
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDisciplineSwitchModalOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-[#E2E8F0] hover:text-[#FFFFFF] transition-colors cursor-pointer shrink-0"
+                  aria-label="Close discipline switch dialog"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="p-5 sm:p-6 space-y-4 overflow-y-auto">
+                {/* Current vs New Discipline Dropdown */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 flex items-center justify-between gap-3 text-xs">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      Current Discipline
+                    </span>
+                    <span className="font-bold text-slate-900 text-sm">{currentDiscipline}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      Account Role
+                    </span>
+                    <span className="font-semibold text-[#B45309]">{registeredUserType}</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ao-new-discipline-select"
+                    className="block text-xs font-bold text-slate-800 mb-1.5"
+                  >
+                    Select New Art Discipline <span className="text-red-600">*</span>
+                  </label>
+                  <select
+                    id="ao-new-discipline-select"
+                    value={selectedNewDiscipline}
+                    onChange={(e) => setSelectedNewDiscipline(e.target.value as CreativeCategory)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/25 focus:border-[#0E7490] cursor-pointer"
+                  >
+                    {ART_DISCIPLINES.map((disc) => (
+                      <option key={disc.category} value={disc.category}>
+                        {disc.name} — {disc.subtitle}
+                        {disc.category === currentDiscipline ? ' (Current)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedDisciplineMeta && !isSameDiscipline && (
+                    <p className="mt-1.5 text-[11px] text-slate-600">
+                      New profile structure:{' '}
+                      <strong className="text-slate-900">
+                        {registeredUserType} · {selectedDisciplineMeta.name} (Individual)
+                      </strong>
+                    </p>
+                  )}
+                </div>
+
+                {/* Red Alert Warning Banner */}
                 <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-md ${
-                    sealInspectorModal === 'verified-user'
-                      ? 'bg-emerald-600 text-white'
-                      : sealInspectorModal === 'prime'
-                      ? 'bg-amber-500 text-slate-950'
-                      : 'bg-slate-800 text-white'
+                  role="alert"
+                  className="rounded-2xl border-2 border-red-300 bg-red-50 p-4 space-y-2 text-red-950"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-600 text-[#FFFFFF] onboarding-white-text shadow-xs mt-0.5">
+                      <AlertTriangle className="h-4 w-4" />
+                    </div>
+                    <div className="space-y-1">
+                      <h4 className="text-xs sm:text-sm font-extrabold text-red-800 leading-snug">
+                        Warning: Existing Details Will Be Restructured &amp; May Be Erased
+                      </h4>
+                      <p className="text-xs text-red-900/90 leading-relaxed">
+                        Switching your discipline will restructure this account to create a new{' '}
+                        <strong>{selectedNewDiscipline}</strong> discipline profile. Existing
+                        discipline-specific showcase works, creations, services, and awards may be
+                        erased to match the newly selected discipline.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-red-200/90 text-[11px] text-red-900/85">
+                    <strong className="text-red-950">Basic details retained:</strong> Your Name,
+                    Artist Name, Portrait Photo, Mobile/Email, Location, AO ID, Social Channels,
+                    Verification Status, and Membership Tier remain intact.
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer Actions: Cancel & Confirm */}
+              <div className="px-5 sm:px-6 py-3.5 bg-slate-50/90 border-t border-slate-200/90 flex items-center justify-end gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setDisciplineSwitchModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isSameDiscipline}
+                  onClick={handleConfirmDisciplineSwitch}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold shadow-xs transition-all ${
+                    isSameDiscipline
+                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      : 'bg-red-600 hover:bg-red-700 text-[#FFFFFF] onboarding-white-text cursor-pointer active:scale-95'
                   }`}
                 >
-                  {sealInspectorModal === 'verified-user' ? (
-                    <ShieldCheck className="h-6 w-6" />
-                  ) : sealInspectorModal === 'prime' ? (
-                    <Crown className="h-6 w-6" />
-                  ) : (
-                    <Sparkles className="h-6 w-6" />
-                  )}
-                </div>
-                <div>
-                  <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900">
-                    {sealInspectorModal === 'verified-user' &&
-                      (isVerifiedAccount
-                        ? 'Official Artist Ocean Verified Seal'
-                        : 'Verification in Progress Seal (Official Vector SVG)')}
-                    {sealInspectorModal === 'basic' && `${registeredUserType} Basic Seal`}
-                    {sealInspectorModal === 'prime' && `${registeredUserType} Prime Seal`}
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    {sealInspectorModal === 'verified-user' && !isVerifiedAccount
-                      ? 'Default Individual verification seal assigned upon registration until verified by Admin'
-                      : 'Official Artist Ocean Individual credential seal'}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSealInspectorModal(null)}
-                className="rounded-xl p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Switcher Tabs to view all 3 Individual Seals */}
-            <div className="flex flex-wrap items-center gap-2 p-1 bg-slate-100 rounded-2xl border border-slate-200">
-              <button
-                type="button"
-                onClick={() => setSealInspectorModal('verified-user')}
-                className={`flex-1 min-w-[140px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  sealInspectorModal === 'verified-user'
-                    ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
-                }`}
-              >
-                <img src={getSealUrl(verificationSealToUse)} alt="" className="h-4 w-4 rounded-full object-contain" />
-                <span>{isVerifiedAccount ? 'Verified Seal' : 'Verification in Progress'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSealInspectorModal('basic')}
-                className={`flex-1 min-w-[120px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  sealInspectorModal === 'basic'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
-                }`}
-              >
-                <img src={getSealUrl(basicSealToUse)} alt="" className="h-4 w-4 rounded-full object-contain" />
-                <span>{registeredUserType} Basic</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSealInspectorModal('prime')}
-                className={`flex-1 min-w-[120px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  sealInspectorModal === 'prime'
-                    ? 'bg-amber-500 text-slate-950 shadow-xs'
-                    : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
-                }`}
-              >
-                <img src={getSealUrl(primeSealToUse)} alt="" className="h-4 w-4 rounded-full object-contain" />
-                <span>{registeredUserType} Prime</span>
-              </button>
-            </div>
-
-            {/* Main High-Resolution Image Preview Container */}
-            <div className="flex flex-col items-center justify-center p-4 sm:p-6 rounded-2xl bg-slate-50 border border-slate-200">
-              <div className="relative max-w-[280px] sm:max-w-[340px] aspect-square rounded-2xl overflow-hidden shadow-xl border border-slate-300 bg-white p-2">
-                <img
-                  src={getSealUrl(
-                    sealInspectorModal === 'verified-user'
-                      ? verificationSealToUse
-                      : sealInspectorModal === 'prime'
-                      ? primeSealToUse
-                      : basicSealToUse
-                  )}
-                  alt={
-                    sealInspectorModal === 'verified-user'
-                      ? isVerifiedAccount
-                        ? 'Artist Ocean Verified Seal'
-                        : 'Artist Ocean Verification in Progress Seal'
-                      : sealInspectorModal === 'prime'
-                      ? `${registeredUserType} Prime Seal`
-                      : `${registeredUserType} Basic Seal`
-                  }
-                  className="h-full w-full object-contain transition-all"
-                  loading="eager"
-                  decoding="async"
-                  onError={(e) => {
-                    const fallback =
-                      sealInspectorModal === 'verified-user'
-                        ? isVerifiedAccount
-                          ? VERIFIED_USER_SEAL_SVG
-                          : VERIFICATION_IN_PROGRESS_SEAL_SVG
-                        : sealInspectorModal === 'prime'
-                        ? primeSealToUse
-                        : basicSealToUse;
-                    (e.target as HTMLImageElement).src = fallback;
-                  }}
-                />
-              </div>
-
-              {/* Asset Technical Metadata Bar */}
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-mono">
-                <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold">
-                  {(sealInspectorModal === 'verified-user'
-                    ? verificationSealToUse
-                    : sealInspectorModal === 'prime'
-                    ? primeSealToUse
-                    : basicSealToUse
-                  ).endsWith('.svg')
-                    ? 'Format: image/svg+xml'
-                    : 'Format: Official Seal Asset'}
-                </span>
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold">
-                  {sealInspectorModal === 'verified-user'
-                    ? isVerifiedAccount
-                      ? 'Official Verified User Seal (SVG)'
-                      : 'Verification in Progress (Default SVG)'
-                    : sealInspectorModal === 'prime'
-                    ? 'Official Prime Seal'
-                    : 'Official Basic Seal'}
-                </span>
-              </div>
-            </div>
-
-            {/* Asset Purpose Description */}
-            <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-1.5 text-xs text-slate-700">
-              <div className="font-bold text-slate-900 uppercase tracking-wide text-[11px]">
-                {sealInspectorModal === 'verified-user' &&
-                  (isVerifiedAccount
-                    ? 'Verified Individual Status on Artist Ocean:'
-                    : 'Verification in Progress Status on Artist Ocean:')}
-                {sealInspectorModal === 'basic' && `${registeredUserType} Basic Seal Tier Details:`}
-                {sealInspectorModal === 'prime' && `${registeredUserType} Prime Tier Privileges:`}
-              </div>
-              <p className="leading-relaxed">
-                {sealInspectorModal === 'verified-user' &&
-                  (isVerifiedAccount
-                    ? 'This official Verified User Seal confirms that an Admin has verified the Individual profile identity and credentials.'
-                    : 'This Verification in Progress seal is assigned by default to all Individual users (Art Explorer, Art Student, Professional Artist) upon signup. Once verified by an Admin, it is replaced by the official Verified User seal.')}
-                {sealInspectorModal === 'basic' &&
-                  `The ${registeredUserType} Basic Seal is assigned by default upon registration. On payment upgrade, the profile seal upgrades to Prime.`}
-                {sealInspectorModal === 'prime' &&
-                  `The ${registeredUserType} Prime Seal unlocks unmasked phone numbers, direct WhatsApp messaging with artists, priority ranking in city discovery feeds, and zero commission on transactions.`}
-              </p>
-            </div>
-
-            {/* Modal Actions */}
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100">
-              {sealInspectorModal === 'basic' && !isPrime && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSealInspectorModal(null);
-                    setPaymentSuccess(false);
-                    setExplorerPaymentModalOpen(true);
-                  }}
-                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs shadow-md shadow-amber-300/40 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
-                >
-                  <Crown className="h-4 w-4 fill-slate-950" />
-                  <span>Pay ₹499 & Upgrade to Prime Seal</span>
-                </button>
-              )}
-
-              <div className="flex items-center gap-2 ml-auto">
-                <a
-                  href={
-                    sealInspectorModal === 'verified-user'
-                      ? verificationSealToUse
-                      : sealInspectorModal === 'prime'
-                      ? primeSealToUse
-                      : basicSealToUse
-                  }
-                  download={
-                    sealInspectorModal === 'verified-user'
-                      ? isVerifiedAccount
-                        ? 'user-verified.svg'
-                        : 'user-verification-in-progress.svg'
-                      : sealInspectorModal === 'prime'
-                      ? `${registeredUserType.replace(/\s+/g, '-')}-Prime-Seal.${primeSealToUse.endsWith('.svg') ? 'svg' : 'jpg'}`
-                      : `${registeredUserType.replace(/\s+/g, '-')}-Basic-Seal.${basicSealToUse.endsWith('.svg') ? 'svg' : 'jpg'}`
-                  }
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
-                  title="Download asset"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>Download Seal Asset</span>
-                </a>
-
-                <button
-                  type="button"
-                  onClick={() => setSealInspectorModal(null)}
-                  className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  Close Inspector
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>Confirm Switch</span>
                 </button>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
+
+      {/* ============================================================== */}
+      {/* 4. STANDARDIZED OFFICIAL SEAL & VERIFICATION CREDENTIAL MODAL  */}
+      {/* ============================================================== */}
+      {sealInspectorModal && (() => {
+        const isVerificationTab = sealInspectorModal === 'verified-user';
+        const isBasicTab = sealInspectorModal === 'basic';
+        const isPrimeTab = sealInspectorModal === 'prime';
+        const activeSealSrc = isVerificationTab
+          ? verificationSealToUse
+          : isPrimeTab
+          ? primeSealToUse
+          : basicSealToUse;
+        const activeSealTitle = isVerificationTab
+          ? isVerifiedAccount
+            ? 'AO Verified Seal'
+            : 'Verification in Progress'
+          : isPrimeTab
+          ? `${registeredUserType} — Prime Seal`
+          : `${registeredUserType} — Basic Seal`;
+        const activeSealAlt = isVerificationTab
+          ? isVerifiedAccount
+            ? 'Artist Ocean Verified Seal'
+            : 'Artist Ocean Verification in Progress Seal'
+          : isPrimeTab
+          ? `${registeredUserType} Prime Seal`
+          : `${registeredUserType} Basic Seal`;
+        const activeDownloadFilename = isVerificationTab
+          ? isVerifiedAccount
+            ? 'artistocean-verified-seal.svg'
+            : 'artistocean-verification-in-progress-seal.svg'
+          : isPrimeTab
+          ? `${registeredUserType.replace(/\s+/g, '-').toLowerCase()}-prime-seal.${primeSealToUse.endsWith('.svg') ? 'svg' : 'jpg'}`
+          : `${registeredUserType.replace(/\s+/g, '-').toLowerCase()}-basic-seal.${basicSealToUse.endsWith('.svg') ? 'svg' : 'jpg'}`;
+        const holderDisplayName =
+          liveCreator.artistName || creator.artistName || liveCreator.name || creator.name;
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSealInspectorModal(null);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ao-seal-modal-title"
+              className="relative w-full max-w-[680px] rounded-3xl border border-slate-200/90 bg-white shadow-2xl text-slate-900 overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150"
+            >
+              {/* Standardized Deep Navy Institutional Header */}
+              <div className="bg-[#0B1E38] px-5 sm:px-6 py-4 flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                      isVerificationTab
+                        ? isVerifiedAccount
+                          ? 'bg-emerald-500/20 border-emerald-400/40 text-[#34D399]'
+                          : 'bg-amber-500/20 border-amber-400/40 text-[#FBBF24]'
+                        : isPrimeTab
+                        ? 'bg-amber-500/20 border-amber-400/40 text-[#FBBF24]'
+                        : 'bg-sky-500/20 border-sky-400/40 text-[#7DD3FC]'
+                    }`}
+                  >
+                    {isVerificationTab ? (
+                      isVerifiedAccount ? (
+                        <ShieldCheck className="h-5 w-5" />
+                      ) : (
+                        <Clock className="h-5 w-5" />
+                      )
+                    ) : isPrimeTab ? (
+                      <Crown className="h-5 w-5" />
+                    ) : (
+                      <Award className="h-5 w-5" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7DD3FC]">
+                      Artist Ocean · Official Credential
+                    </div>
+                    <h3
+                      id="ao-seal-modal-title"
+                      className="font-display font-bold text-base sm:text-lg text-[#FFFFFF] onboarding-white-text leading-snug truncate"
+                    >
+                      {activeSealTitle}
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (navigator.clipboard) {
+                        navigator.clipboard.writeText(artistOceanId);
+                        showToast(`📋 Copied Artist Ocean ID: ${artistOceanId}`);
+                      }
+                    }}
+                    className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#132C50] hover:bg-[#1B3A66] border border-[#254A7C] text-[11px] font-semibold text-[#BAE6FD] transition-colors cursor-pointer"
+                    title="Copy Artist Ocean ID"
+                  >
+                    <span>AO ID: {artistOceanId}</span>
+                    <Copy className="h-3 w-3 text-[#7DD3FC]" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSealInspectorModal(null)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-[#E2E8F0] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+                    aria-label="Close modal"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Standardized Underline Tab Navigation */}
+              <div className="border-b border-slate-200 bg-slate-50/80 px-5 sm:px-6 flex items-center gap-1 sm:gap-2 overflow-x-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSealInspectorModal('verified-user')}
+                  className={`relative py-3 px-3 text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                    isVerificationTab
+                      ? 'text-[#0B1E38]'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full shrink-0 ${
+                      isVerifiedAccount ? 'bg-emerald-500' : 'bg-amber-500'
+                    }`}
+                  />
+                  <span>{isVerifiedAccount ? 'AO Verified' : 'Verification Status'}</span>
+                  {isVerificationTab && (
+                    <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0B1E38] rounded-full" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSealInspectorModal('basic')}
+                  className={`relative py-3 px-3 text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                    isBasicTab
+                      ? 'text-[#0B1E38]'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <span>Basic Seal</span>
+                  {!isPrime && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700">
+                      Current
+                    </span>
+                  )}
+                  {isBasicTab && (
+                    <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0B1E38] rounded-full" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSealInspectorModal('prime')}
+                  className={`relative py-3 px-3 text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                    isPrimeTab
+                      ? 'text-[#0B1E38]'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <Crown className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                  <span>Prime Seal</span>
+                  {isPrime && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                      Active
+                    </span>
+                  )}
+                  {isPrimeTab && (
+                    <span className="absolute inset-x-0 bottom-0 h-0.5 bg-amber-500 rounded-full" />
+                  )}
+                </button>
+              </div>
+
+              {/* Standardized Two-Column Body */}
+              <div className="p-5 sm:p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-[216px_1fr] gap-5 sm:gap-6 items-start">
+                {/* Left Column: Ceremonial Seal Showcase Pedestal */}
+                <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-b from-slate-50 via-white to-slate-50/70 p-4 flex flex-col items-center text-center">
+                  <div className="w-40 h-40 sm:w-[172px] sm:h-[172px] flex items-center justify-center p-1">
+                    <img
+                      src={getSealUrl(activeSealSrc)}
+                      alt={activeSealAlt}
+                      className="h-full w-full object-contain drop-shadow-xs select-none"
+                      loading="eager"
+                      decoding="async"
+                      onError={(e) => {
+                        const fallback = isVerificationTab
+                          ? isVerifiedAccount
+                            ? VERIFIED_USER_SEAL_SVG
+                            : VERIFICATION_IN_PROGRESS_SEAL_SVG
+                          : isPrimeTab
+                          ? primeSealToUse
+                          : basicSealToUse;
+                        (e.target as HTMLImageElement).src = fallback;
+                      }}
+                    />
+                  </div>
+
+                  {/* Standardized Status Indicator */}
+                  <div
+                    className={`mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${
+                      isVerificationTab
+                        ? isVerifiedAccount
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-amber-50 border-amber-200 text-amber-800'
+                        : isPrimeTab
+                        ? isPrime
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-amber-50 border-amber-200 text-amber-800'
+                        : 'bg-slate-100 border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        isVerificationTab
+                          ? isVerifiedAccount
+                            ? 'bg-emerald-600'
+                            : 'bg-amber-500'
+                          : isPrimeTab
+                          ? isPrime
+                            ? 'bg-emerald-600'
+                            : 'bg-amber-500'
+                          : 'bg-slate-500'
+                      }`}
+                    />
+                    <span>
+                      {isVerificationTab
+                        ? isVerifiedAccount
+                          ? 'Verified Member'
+                          : 'Under Admin Review'
+                        : isPrimeTab
+                        ? isPrime
+                          ? 'Active Prime Tier'
+                          : 'Available Upgrade'
+                        : !isPrime
+                        ? 'Current Tier'
+                        : 'Standard Tier'}
+                    </span>
+                  </div>
+
+                  {/* Holder Metadata Strip */}
+                  <div className="mt-3.5 pt-3 border-t border-slate-200/80 w-full text-left space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-slate-400 font-medium">Holder</span>
+                      <span className="font-semibold text-slate-800 truncate">{holderDisplayName}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-slate-400 font-medium">Role</span>
+                      <span className="font-medium text-slate-700 truncate">{registeredUserType}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Column: Credential Description & Standardized 3-Step Checklist */}
+                <div className="space-y-4 min-w-0">
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">
+                      {isVerificationTab
+                        ? isVerifiedAccount
+                          ? 'Verified Artist Ocean Member'
+                          : 'Identity Verification in Progress'
+                        : isPrimeTab
+                        ? `${registeredUserType} Prime Distinction`
+                        : `${registeredUserType} Basic Membership`}
+                    </h4>
+                    <p className="mt-1.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+                      {isVerificationTab
+                        ? isVerifiedAccount
+                          ? 'Your identity and portfolio credentials have been reviewed and approved by the Artist Ocean team. This official seal appears across your public profile, directory listings, and AO Mart.'
+                          : 'Assigned automatically upon registration while the Artist Ocean team reviews your profile and credentials. Once approved, this seal is seamlessly replaced by the green AO Verified Seal.'
+                        : isPrimeTab
+                        ? 'The Prime Seal recognizes elevated members with direct patron messaging, unmasked contact details, priority discovery placement, and zero-commission studio benefits.'
+                        : `Assigned by default to every ${registeredUserType} upon registration. It validates your active Artist Ocean membership and can be upgraded to Prime at any time.`}
+                    </p>
+                  </div>
+
+                  {/* Standardized 3-Point Progress / Benefits List */}
+                  <div className="rounded-2xl border border-slate-200/90 bg-slate-50/60 p-3.5 space-y-2.5">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                      {isVerificationTab
+                        ? isVerifiedAccount
+                          ? 'Verification Summary'
+                          : 'Verification Progress'
+                        : isPrimeTab
+                        ? 'Prime Privileges'
+                        : 'Included with Basic'}
+                    </div>
+
+                    {isVerificationTab && !isVerifiedAccount && (
+                      <div className="space-y-2.5 text-xs">
+                        <div className="flex items-start gap-2.5">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <div>
+                            <div className="font-semibold text-slate-900">Account Registered</div>
+                            <div className="text-[11px] text-slate-500">
+                              Profile created and linked to AO ID {artistOceanId}.
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <Clock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                          <div>
+                            <div className="font-semibold text-slate-900">Admin Identity &amp; Portfolio Review</div>
+                            <div className="text-[11px] text-slate-500">
+                              In queue for verification by the Artist Ocean team.
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-slate-300" />
+                          <div>
+                            <div className="font-medium text-slate-500">AO Verified Seal Issued</div>
+                            <div className="text-[11px] text-slate-400">
+                              Automatically replaces this seal upon approval.
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {isVerificationTab && isVerifiedAccount && (
+                      <div className="space-y-2 text-xs">
+                        <div className="flex items-start gap-2.5">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <span className="text-slate-700 leading-snug">
+                            <strong className="text-slate-900">Identity Confirmed:</strong> Approved by Artist Ocean Administration.
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <span className="text-slate-700 leading-snug">
+                            <strong className="text-slate-900">Public Trust Badge:</strong> Displayed on your Profile, AO Wall &amp; AO Mart.
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <span className="text-slate-700 leading-snug">
+                            <strong className="text-slate-900">Permanent Record:</strong> Bound to your unique AO ID ({artistOceanId}).
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {isBasicTab && (
+                      <div className="space-y-2 text-xs">
+                        <div className="flex items-start gap-2.5">
+                          <CheckCircle2 className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
+                          <span className="text-slate-700 leading-snug">
+                            <strong className="text-slate-900">Verified Member Identity:</strong> Official {registeredUserType} Basic credential.
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <CheckCircle2 className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
+                          <span className="text-slate-700 leading-snug">
+                            <strong className="text-slate-900">Portfolio &amp; Circles Access:</strong> Showcase creations and engage with regional circles.
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <CheckCircle2 className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
+                          <span className="text-slate-700 leading-snug">
+                            <strong className="text-slate-900">Upgrade Anytime:</strong> Unlock direct WhatsApp contact &amp; Prime Seal for ₹499/yr.
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {isPrimeTab && (
+                      <div className="space-y-2 text-xs">
+                        <div className="flex items-start gap-2.5">
+                          <CheckCircle2 className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                          <span className="text-slate-700 leading-snug">
+                            <strong className="text-slate-900">Direct Patron Contact:</strong> Unmasked phone &amp; one-tap WhatsApp inquiries.
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <CheckCircle2 className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                          <span className="text-slate-700 leading-snug">
+                            <strong className="text-slate-900">Priority Discovery:</strong> Elevated visibility in city &amp; national artist feeds.
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <CheckCircle2 className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                          <span className="text-slate-700 leading-snug">
+                            <strong className="text-slate-900">Zero-Commission Studio:</strong> Direct connections &amp; official Prime distinction.
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Standardized Action Footer */}
+              <div className="px-5 sm:px-6 py-3.5 bg-slate-50/90 border-t border-slate-200/90 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+                <div className="flex items-center gap-2">
+                  {isVerificationTab && !isVerifiedAccount && isOwnProfile && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSealInspectorModal(null);
+                        setActiveSecondaryTab('profile');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B1E38] hover:bg-[#132C50] text-[#FFFFFF] onboarding-white-text text-xs font-semibold shadow-xs transition-all cursor-pointer active:scale-95"
+                    >
+                      <span>Review My Credentials</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
+                  {(isBasicTab || isPrimeTab) && !isPrime && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSealInspectorModal(null);
+                        setPaymentSuccess(false);
+                        setExplorerPaymentModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95"
+                    >
+                      <Crown className="h-3.5 w-3.5 fill-slate-950" />
+                      <span>Upgrade to Prime · ₹499</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 ml-auto">
+                  <a
+                    href={activeSealSrc}
+                    download={activeDownloadFilename}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-semibold text-xs transition-colors cursor-pointer"
+                    title="Download official seal"
+                  >
+                    <Download className="h-3.5 w-3.5 text-slate-600" />
+                    <span>Download Seal</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() => setSealInspectorModal(null)}
+                    className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FFFFFF] onboarding-white-text text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       {/* ========================================================================= */}
       {/* EVENT DETAILS MODAL                                                      */}
       {/* ========================================================================= */}

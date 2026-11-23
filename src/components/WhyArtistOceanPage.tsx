@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
+import { StandaloneHeroHeader } from './StandaloneHeroHeader';
 import { FeedbackType, PlatformFeedback } from '../types';
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Award,
@@ -666,25 +666,15 @@ export const WhyArtistOceanPage: React.FC = () => {
           />
         </svg>
 
-        <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-8 sm:pt-10 pb-16 sm:pb-24">
-          {/* Top Back Navigation Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-8 mb-8 border-b border-[#FFFFFF]/15">
-            <button
-              type="button"
-              onClick={goBack}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D8E7FF] hover:text-[#FFFFFF] transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 text-[#D8E7FF]" />
-              <span>Back to previous view</span>
-            </button>
-            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#93C5FD]">
-              All-in-One Creative Ecosystem
-            </span>
-          </div>
+        <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-16 sm:pb-24">
+          {/* Integrated Hero Header: Logo, Back to Home, Login / Sign Up */}
+          <StandaloneHeroHeader theme="ocean" />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <ArtistOceanLogo isDark={true} size="md" showText={true} />
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#93C5FD]">
+                All-in-One Creative Ecosystem
+              </p>
 
               <h1 className="fredericka-the-great-regular hero-banner-title font-fredericka text-3xl sm:text-5xl lg:text-[54px] tracking-wide text-[#FFFFFF] onboarding-white-text leading-[1.1]">
                 Why Choose AO (Artist Ocean)?

@@ -22,6 +22,7 @@ import {
   LogIn,
   AlertTriangle,
 } from 'lucide-react';
+import { StandaloneHeroHeader } from './StandaloneHeroHeader';
 
 type AlertFilterTab = 'all' | 'unread' | 'read' | 'deleted';
 type AlertSortMode = 'newest' | 'oldest' | 'priority' | 'unread-first' | 'category';
@@ -186,35 +187,54 @@ export const AlertsPage: React.FC = () => {
 
   if (!currentUser) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
-        <div className="max-w-md w-full rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-600">
-            <Bell className="h-7 w-7" />
+      <div className="min-h-screen w-full bg-[#FAF9F6]">
+        <section className="border-b border-stone-200 bg-white">
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-8 sm:pb-10">
+            <StandaloneHeroHeader theme="light" />
+            <div className="max-w-2xl space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-800">
+                Personal Notifications &amp; Advisories
+              </p>
+              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
+                Account Alerts
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Private account updates, verification milestones, and official notices published by Artistocean Admin.
+              </p>
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <h1 className="font-display text-xl font-extrabold text-slate-900">
-              Sign in to View Your Account Alerts
-            </h1>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Account alerts published by Artistocean Admin are private to each member account. Sign in to check your unread, read, and archived notifications.
-            </p>
-          </div>
-          <div className="flex items-center justify-center gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={() => setActiveModal('login')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-4 py-2.5 text-xs font-bold shadow-xs transition-colors cursor-pointer"
-            >
-              <LogIn className="h-4 w-4" />
-              <span>Sign In</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentView('landing')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
-            >
-              <span>Return Home</span>
-            </button>
+        </section>
+
+        <div className="min-h-[55vh] flex items-center justify-center px-4 py-12">
+          <div className="max-w-md w-full rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm space-y-4">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-600">
+              <Bell className="h-7 w-7" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-display text-xl font-extrabold text-slate-900">
+                Sign in to View Your Account Alerts
+              </h2>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Account alerts published by Artistocean Admin are private to each member account. Sign in to check your unread, read, and archived notifications.
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setActiveModal('login')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-4 py-2.5 text-xs font-bold shadow-xs transition-colors cursor-pointer"
+              >
+                <LogIn className="h-4 w-4" />
+                <span>Sign In</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentView('landing')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <span>Return Home</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -222,10 +242,11 @@ export const AlertsPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen w-full py-8 px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
-      <div className="max-w-5xl mx-auto space-y-6">
-        {/* Top Header Card */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs">
+    <div className="min-h-screen w-full">
+      {/* Standalone Hero Banner matching AO Awards / Artist Jobs */}
+      <section className="border-b border-stone-200 bg-white">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-8 sm:pb-10">
+          <StandaloneHeroHeader theme="light" />
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-3.5">
               <div
@@ -241,14 +262,14 @@ export const AlertsPage: React.FC = () => {
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                  <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
                     Account Alerts
                   </h1>
-                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-slate-50 text-slate-700 border-slate-200">
-                    {activeProfile?.artistName || currentUser.name}
+                  <span className="text-xs font-semibold text-slate-500">
+                    · {activeProfile?.artistName || currentUser.name}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
                   Personal account updates, verification notices, and official advisories published for your account by Artistocean Admin.
                 </p>
               </div>
@@ -267,9 +288,13 @@ export const AlertsPage: React.FC = () => {
               )}
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Summary KPI Strip */}
-          <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* Summary KPI Strip */}
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <button
               type="button"
               onClick={() => setActiveTab('all')}

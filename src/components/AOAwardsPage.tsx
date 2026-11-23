@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { getArtistOceanId, isProfessionalArtist } from '../utils/artistOceanId';
+import { StandaloneHeroHeader } from './StandaloneHeroHeader';
 
 import kidsPaintingImg from '../assets/images/awards_kids_painting_event_1795088061211.jpg';
 import kidsStageHonourImg from '../assets/images/awards_kids_stage_honour_1795088059511.jpg';
@@ -842,7 +843,8 @@ export const AOAwardsPage: React.FC = () => {
       {/* 1. CEREMONIAL CHERRY & DEEP WINE HERO (COMPACT, NO CERTIFICATE)   */}
       {/* ================================================================= */}
       <section className="relative overflow-hidden bg-gradient-to-b from-[#8E142B] via-[#660D20] to-[#3A0612]">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-7 sm:pt-9 pb-4 sm:pb-6 relative z-10">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-4 sm:pb-6 relative z-10">
+          <StandaloneHeroHeader theme="crimson" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
             {/* Main Ceremonial Editorial Block */}
             <div className="lg:col-span-8 space-y-4">

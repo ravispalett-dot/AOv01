@@ -126,14 +126,14 @@ const HeroInfographicNode: React.FC<{
       onMouseLeave={() => onHover(null)}
       onFocus={() => onHover(index)}
       onBlur={() => onHover(null)}
-      className={`group w-full rounded-xl border px-3 py-2.5 text-left transition-all duration-150 cursor-pointer flex items-center gap-2.5 backdrop-blur-sm ${
+      className={`group w-full rounded-xl border px-3.5 py-3 text-left transition-all duration-150 cursor-pointer flex items-center gap-3 backdrop-blur-sm ${
         active
           ? 'border-[#38BDF8] bg-[#103486]/95 shadow-[0_10px_28px_rgba(3,12,38,0.45)] -translate-y-0.5'
           : 'border-[#93C5FD]/22 bg-[#071A48]/75 hover:border-[#38BDF8]/70 hover:bg-[#0D2B72]/85'
       }`}
     >
       <span
-        className="inline-flex h-8 w-8 items-center justify-center rounded-lg shrink-0 border"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg shrink-0 border"
         style={{
           backgroundColor: `${node.accent}22`,
           borderColor: `${node.accent}55`,
@@ -143,13 +143,13 @@ const HeroInfographicNode: React.FC<{
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-1">
-          <span className="text-xs font-bold text-[#FFFFFF] onboarding-white-text truncate leading-tight">
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="text-xs xl:text-[13px] font-bold text-[#FFFFFF] onboarding-white-text truncate leading-tight">
             {node.solution}
           </span>
           <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]/80 group-hover:text-[#FFFFFF] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
         </div>
-        <p className="mt-0.5 text-[11px] text-[#BFDBFE]/90 truncate leading-tight">
+        <p className="mt-0.5 text-[11px] xl:text-xs text-[#BFDBFE]/90 truncate leading-tight">
           {node.need}
         </p>
       </div>
@@ -185,7 +185,7 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
   return (
     <section
       aria-labelledby="home-why-ao-heading"
-      className="relative overflow-hidden border-y border-[#1E40AF]/40 bg-gradient-to-br from-[#051233] via-[#0A2566] to-[#0D358A] text-[#FFFFFF]"
+      className="relative w-full overflow-hidden border-y border-[#1E40AF]/40 bg-gradient-to-br from-[#051233] via-[#0A2566] to-[#0D358A] text-[#FFFFFF]"
     >
       {/* Subtle Ocean Radial Glows & Architectural Arcs */}
       <div
@@ -199,16 +199,17 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
       <svg
         viewBox="0 0 1440 520"
         fill="none"
+        preserveAspectRatio="xMidYMid slice"
         xmlns="http://www.w3.org/2000/svg"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-20"
         aria-hidden="true"
       >
         <circle cx="1060" cy="260" r="340" stroke="#93C5FD" strokeWidth="1" strokeDasharray="6 10" />
         <circle cx="1060" cy="260" r="460" stroke="#93C5FD" strokeWidth="1" strokeOpacity="0.45" />
       </svg>
 
-      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 py-14 sm:py-16 lg:py-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-12 items-center">
+      <div className="relative z-10 w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 py-14 sm:py-16 lg:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-12 2xl:gap-14 items-center">
           {/* LEFT 5 COLS: Hero Banner Headline, Concise Why Choose AO Listings & CTAs */}
           <div className="lg:col-span-5 space-y-6">
             <div className="space-y-3">
@@ -217,29 +218,26 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
               </p>
               <h2
                 id="home-why-ao-heading"
-                className="fredericka-the-great-regular hero-banner-title font-fredericka text-4xl sm:text-5xl text-[#FFFFFF] onboarding-white-text leading-[1.08] tracking-wide"
+                className="fredericka-the-great-regular hero-banner-title font-fredericka text-4xl sm:text-5xl xl:text-[54px] text-[#FFFFFF] onboarding-white-text leading-[1.08] tracking-wide"
                 style={{ fontFamily: '"Fredericka the Great", serif' }}
               >
                 Why Artistocean?
               </h2>
-              <p className="text-sm sm:text-base text-[#D8E7FF] leading-relaxed">
+              <p className="text-sm sm:text-base text-[#D8E7FF] leading-relaxed max-w-2xl">
                 More than a platform — one connected home built to help artists showcase their craft, earn directly, and grow together.
               </p>
             </div>
 
-            {/* Clean Scannable Why Choose AO Listings */}
-            <ul className="space-y-2.5 pt-1">
+            {/* Clean Scannable Why Choose AO Listings (2-column spread on sm & xl+ for full-width balance) */}
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-x-6 gap-y-3.5 pt-1">
               {WHY_CHOOSE_AO_LIST.map((item) => (
                 <li key={item.title} className="flex items-start gap-2.5">
                   <CheckCircle2 className="h-4 w-4 text-[#38BDF8] shrink-0 mt-0.5" />
                   <p className="text-xs sm:text-sm text-[#D8E7FF] leading-snug">
-                    <strong className="font-bold text-[#FFFFFF] onboarding-white-text">
+                    <strong className="block font-bold text-[#FFFFFF] onboarding-white-text">
                       {item.title}
-                    </strong>{' '}
-                    <span className="text-[#93C5FD]/60" aria-hidden="true">
-                      —
-                    </span>{' '}
-                    <span>{item.detail}</span>
+                    </strong>
+                    <span className="text-[#BFDBFE]/95">{item.detail}</span>
                   </p>
                 </li>
               ))}
@@ -276,10 +274,10 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
             </div>
           </div>
 
-          {/* RIGHT 7 COLS: Interactive Artist Ocean Ecosystem Infographic */}
-          <div className="lg:col-span-7">
-            <div className="rounded-3xl border border-[#93C5FD]/20 bg-[#06163C]/60 backdrop-blur-md p-5 sm:p-6 xl:p-7 shadow-[0_24px_60px_rgba(3,10,30,0.45)]">
-              <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#93C5FD]/15">
+          {/* RIGHT 7 COLS: Full-Width Interactive Artist Ocean Ecosystem Infographic */}
+          <div className="lg:col-span-7 w-full">
+            <div className="w-full rounded-3xl border border-[#93C5FD]/20 bg-[#06163C]/60 backdrop-blur-md p-5 sm:p-6 xl:p-8 shadow-[0_24px_60px_rgba(3,10,30,0.45)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#93C5FD]/15">
                 <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7DD3FC]">
                   The Artist Ocean Ecosystem
                 </span>
@@ -291,7 +289,7 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
               {/* Desktop Hub-and-Spoke Infographic (md+) */}
               <div className="hidden md:block pt-5">
                 {/* Top Crown Node: AO Artist Profile */}
-                <div className="max-w-[260px] mx-auto">
+                <div className="w-full max-w-[300px] xl:max-w-[330px] mx-auto">
                   <HeroInfographicNode
                     node={topNode}
                     index={0}
@@ -336,9 +334,9 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
                 </div>
 
                 {/* Main 3-Column Symmetric Spokes */}
-                <div className="grid grid-cols-12 items-center gap-0">
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(150px,0.78fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_minmax(185px,0.72fr)_minmax(0,1fr)] items-center gap-0">
                   {/* Left 3 Pillars */}
-                  <div className="col-span-4 space-y-3.5 relative z-10">
+                  <div className="space-y-4 relative z-10">
                     {leftNodes.map((node, i) => {
                       const globalIdx = i + 1;
                       return (
@@ -355,9 +353,9 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
                   </div>
 
                   {/* Center Hub + Precision Bezier Connectors */}
-                  <div className="col-span-4 relative flex items-center justify-center min-h-[228px]">
+                  <div className="relative flex items-center justify-center min-h-[244px]">
                     <svg
-                      viewBox="0 0 260 228"
+                      viewBox="0 0 260 244"
                       fill="none"
                       preserveAspectRatio="none"
                       className="absolute inset-0 h-full w-full pointer-events-none"
@@ -365,8 +363,8 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
                     >
                       <circle
                         cx="130"
-                        cy="114"
-                        r="84"
+                        cy="122"
+                        r="86"
                         fill="none"
                         stroke="#93C5FD"
                         strokeOpacity="0.22"
@@ -376,57 +374,57 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
 
                       {/* Left 3 Curved Connectors */}
                       <path
-                        d="M130 114 C 78 114, 56 32, 0 32"
+                        d="M130 122 C 78 122, 56 34, 0 34"
                         stroke={strokeColor(1)}
                         strokeWidth={strokeWidth(1)}
                         strokeOpacity={strokeOpacity(1)}
                       />
-                      <circle cx="3.5" cy="32" r="3" fill={hoveredIdx === 1 ? '#38BDF8' : '#93C5FD'} />
+                      <circle cx="3.5" cy="34" r="3" fill={hoveredIdx === 1 ? '#38BDF8' : '#93C5FD'} />
 
                       <path
-                        d="M130 114 L 0 114"
+                        d="M130 122 L 0 122"
                         stroke={strokeColor(2)}
                         strokeWidth={strokeWidth(2)}
                         strokeOpacity={strokeOpacity(2)}
                       />
-                      <circle cx="3.5" cy="114" r="3" fill={hoveredIdx === 2 ? '#38BDF8' : '#93C5FD'} />
+                      <circle cx="3.5" cy="122" r="3" fill={hoveredIdx === 2 ? '#38BDF8' : '#93C5FD'} />
 
                       <path
-                        d="M130 114 C 78 114, 56 196, 0 196"
+                        d="M130 122 C 78 122, 56 210, 0 210"
                         stroke={strokeColor(3)}
                         strokeWidth={strokeWidth(3)}
                         strokeOpacity={strokeOpacity(3)}
                       />
-                      <circle cx="3.5" cy="196" r="3" fill={hoveredIdx === 3 ? '#38BDF8' : '#93C5FD'} />
+                      <circle cx="3.5" cy="210" r="3" fill={hoveredIdx === 3 ? '#38BDF8' : '#93C5FD'} />
 
                       {/* Right 3 Curved Connectors */}
                       <path
-                        d="M130 114 C 182 114, 204 32, 260 32"
+                        d="M130 122 C 182 122, 204 34, 260 34"
                         stroke={strokeColor(4)}
                         strokeWidth={strokeWidth(4)}
                         strokeOpacity={strokeOpacity(4)}
                       />
-                      <circle cx="256.5" cy="32" r="3" fill={hoveredIdx === 4 ? '#38BDF8' : '#93C5FD'} />
+                      <circle cx="256.5" cy="34" r="3" fill={hoveredIdx === 4 ? '#38BDF8' : '#93C5FD'} />
 
                       <path
-                        d="M130 114 L 260 114"
+                        d="M130 122 L 260 122"
                         stroke={strokeColor(5)}
                         strokeWidth={strokeWidth(5)}
                         strokeOpacity={strokeOpacity(5)}
                       />
-                      <circle cx="256.5" cy="114" r="3" fill={hoveredIdx === 5 ? '#38BDF8' : '#93C5FD'} />
+                      <circle cx="256.5" cy="122" r="3" fill={hoveredIdx === 5 ? '#38BDF8' : '#93C5FD'} />
 
                       <path
-                        d="M130 114 C 182 114, 204 196, 260 196"
+                        d="M130 122 C 182 122, 204 210, 260 210"
                         stroke={strokeColor(6)}
                         strokeWidth={strokeWidth(6)}
                         strokeOpacity={strokeOpacity(6)}
                       />
-                      <circle cx="256.5" cy="196" r="3" fill={hoveredIdx === 6 ? '#38BDF8' : '#93C5FD'} />
+                      <circle cx="256.5" cy="210" r="3" fill={hoveredIdx === 6 ? '#38BDF8' : '#93C5FD'} />
                     </svg>
 
                     {/* Central Artist Ocean Hub Orb */}
-                    <div className="relative z-10 flex h-32 w-32 xl:h-36 xl:w-36 flex-col items-center justify-center rounded-full border-2 border-[#7DD3FC]/60 bg-gradient-to-b from-[#113A94] via-[#0A2566] to-[#051233] text-center shadow-[0_0_40px_rgba(56,189,248,0.28)] px-3">
+                    <div className="relative z-10 flex h-34 w-34 xl:h-38 xl:w-38 flex-col items-center justify-center rounded-full border-2 border-[#7DD3FC]/60 bg-gradient-to-b from-[#113A94] via-[#0A2566] to-[#051233] text-center shadow-[0_0_40px_rgba(56,189,248,0.28)] px-3">
                       <img
                         src={ARTIST_OCEAN_LOGO_ICON_PATH}
                         alt="Artist Ocean Hub"
@@ -442,7 +440,7 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
                   </div>
 
                   {/* Right 3 Pillars */}
-                  <div className="col-span-4 space-y-3.5 relative z-10">
+                  <div className="space-y-4 relative z-10">
                     {rightNodes.map((node, i) => {
                       const globalIdx = i + 4;
                       return (

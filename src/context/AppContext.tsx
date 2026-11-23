@@ -249,6 +249,7 @@ interface AppContextType {
   upgradeToPrime: (profileId: string) => void;
   downgradeToBasic: (profileId: string) => void;
   updateCreatorProfile: (profileId: string, updates: Partial<CreatorProfile>) => void;
+  switchCreatorDiscipline: (profileId: string, newDiscipline: CreativeCategory) => void;
   deleteBand: (bandId: string) => void;
   deletedProfiles: DeletedProfileRecord[];
   deleteUserProfile: (profileId: string, reason?: string) => void;
@@ -2652,6 +2653,77 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Profile information updated successfully!');
   };
 
+  const switchCreatorDiscipline = (profileId: string, newDiscipline: CreativeCategory) => {
+    const styleByDiscipline: Record<CreativeCategory, string> = {
+      Music: 'Contemporary & Classical Music',
+      'Visual Art': 'Fine Art & Mixed Media',
+      Photography: 'Editorial & Documentary Photography',
+      Writing: 'Contemporary Literature & Poetry',
+      Dance: 'Classical & Contemporary Choreography',
+      Film: 'Independent Cinema & Direction',
+      'Makup Artist': 'Editorial, Bridal & Stage Artistry',
+      Cheff: 'Artisanal Gastronomy & Culinary Craft',
+      'Digital/IT': 'Creative Technology & Digital Media',
+      'Content Creator': 'Digital Storytelling & Media Production',
+      Theatre: 'Stagecraft & Dramatic Performance',
+      Craft: 'Heritage Handicraft & Studio Artisanship',
+      Design: 'Visual, Spatial & Product Design',
+      Other: 'Multidisciplinary Creative Practice',
+    };
+
+    const nextStyle = styleByDiscipline[newDiscipline] || 'Contemporary Practice';
+
+    setCreators((prev) => {
+      const updated = prev.map((c) => {
+        if (c.id !== profileId) return c;
+        const locationLabel = [c.district || c.locality, c.state, c.country]
+          .filter(Boolean)
+          .join(', ') || 'India';
+        const roleLabel = c.userType === 'Art Student' ? 'Art Student' : 'Professional Artist';
+        const restructuredBio =
+          c.userType === 'Art Student'
+            ? `${roleLabel} specializing in ${newDiscipline} (${nextStyle}) based in ${locationLabel}. Building an authentic ${newDiscipline} portfolio and collaborating across regional creative circles on Artist Ocean.`
+            : `${roleLabel} practicing ${newDiscipline} (${nextStyle}) based in ${locationLabel}. Showcasing original ${newDiscipline} works and connecting with patrons and creative circles on Artist Ocean.`;
+
+        return {
+          ...c,
+          primaryCategory: newDiscipline,
+          categories: [newDiscipline],
+          artStyle: nextStyle,
+          profileType: 'Individual' as ProfileType,
+          bio: restructuredBio,
+          professionalServices: '',
+          artProfessionalServices: '',
+          awards: [],
+          bandDetails: undefined,
+          collectiveDetails: undefined,
+          schoolDetails: undefined,
+          organizationDetails: undefined,
+          publicFigureDetails: undefined,
+          createdBandId: newDiscipline === 'Music' ? c.createdBandId : undefined,
+          stats: {
+            ...c.stats,
+            creationsCount: 0,
+          },
+        };
+      });
+      safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
+      return updated;
+    });
+
+    setCreations((prev) => {
+      const remaining = prev.filter((item) => item.creatorId !== profileId);
+      safeStorage.setItem('artistocean_creations', JSON.stringify(remaining));
+      return remaining;
+    });
+
+    if (currentUser?.profileId === profileId || activeProfile?.id === profileId) {
+      setCurrentUser((prev) => (prev ? { ...prev, profileType: 'Individual' } : prev));
+    }
+
+    showToast(`Switched discipline to ${newDiscipline}. Basic details retained and profile restructured.`);
+  };
+
   const deleteBand = (bandId: string) => {
     setCreators((prev) => {
       const updated = prev
@@ -3601,6 +3673,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const switchUserPersona = (type: 'new' | 'admin' | 'guest') => {
     if (type === 'admin') {
+      const wasOnLoggedOutScreen = !currentUser && currentView === 'landing';
       setCurrentUser({
         id: 'user-admin',
         name: 'Artistocean Staff Admin',
@@ -3609,12 +3682,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         profileId: creators[0]?.id || '',
       });
       setIsAdmin(true);
-      setCurrentView('admin');
+      if (wasOnLoggedOutScreen) {
+        setSelectedCircleId(null);
+        setCurrentView('circles');
+      }
       showToast('Switched to Administrator Mode');
     } else if (type === 'guest') {
       setCurrentUser(null);
       setIsAdmin(false);
       setSelectedCreatorId('');
+      setSelectedCircleId(null);
       setCurrentView('landing');
       setActiveModal(null);
       setFollowedCreatorIds([]);
@@ -3629,6 +3706,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const loginAsCreator = (creatorId: string) => {
     const target = creators.find((c) => c.id === creatorId);
     if (!target) return;
+    const wasOnLoggedOutScreen = !currentUser && currentView === 'landing';
     const userAcc: UserAccount = {
       id: target.userId,
       name: target.name,
@@ -3638,9 +3716,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       profileType: target.profileType,
     };
     setCurrentUser(userAcc);
-    setSelectedCreatorId(target.id);
+    if (currentView !== 'profile' || !selectedCreatorId) {
+      setSelectedCreatorId(target.id);
+    }
     setIsAdmin(false);
-    setCurrentView('profile');
+    if (wasOnLoggedOutScreen) {
+      setSelectedCircleId(null);
+      setCurrentView('circles');
+    }
     showToast(`Logged in as ${target.artistName || target.name}`);
   };
 
@@ -3922,6 +4005,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         upgradeToPrime,
         downgradeToBasic,
         updateCreatorProfile,
+        switchCreatorDiscipline,
         deleteBand,
         deletedProfiles,
         deleteUserProfile,

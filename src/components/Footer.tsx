@@ -1,11 +1,8 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import {
+  ArrowUp,
   ArrowUpRight,
-  Award,
-  Briefcase,
-  Compass,
-  Newspaper,
   RefreshCw,
   ShieldAlert,
   Trash2,
@@ -20,358 +17,276 @@ export const Footer: React.FC = () => {
     setIsAdmin,
     resetToDefaults,
     deleteAllUserData,
-    isArtExplorer,
-    currentUser,
     showToast,
   } = useApp();
 
-  const isLightMode =
-    !currentUser ||
-    isArtExplorer ||
-    currentView === 'landing' ||
-    currentView === 'home' ||
-    currentView === 'profile' ||
-    currentView === 'discover' ||
-    currentView === 'circles' ||
-    currentView === 'circle-detail' ||
-    currentView === 'academia' ||
-    currentView === 'alerts' ||
-    currentView === 'awards' ||
-    currentView === 'opportunities' ||
-    currentView === 'why-ao' ||
-    currentView === 'newsroom' ||
-    currentView === 'admin';
+  const isAwardsTheme = currentView === 'awards';
 
-  const headingClass = isLightMode
-    ? 'text-[11px] font-bold uppercase tracking-[0.18em] text-slate-900'
-    : 'text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-100';
+  const navigateAndScrollTop = (view: Parameters<typeof setCurrentView>[0]) => {
+    setCurrentView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-  const linkClass = (active = false) =>
-    `inline-flex items-center gap-1.5 text-sm transition-colors cursor-pointer ${
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Explicit hex colors prevent `.logged-out-light` overrides and guarantee WCAG AA/AAA contrast
+  const surfaceClass = isAwardsTheme
+    ? 'bg-gradient-to-b from-[#340510] via-[#26040C] to-[#190208] border-[#F7DCE2]/15'
+    : 'bg-gradient-to-b from-[#071A48] via-[#051232] to-[#030A1F] border-[#FFFFFF]/12';
+
+  const topAccentLineClass = isAwardsTheme
+    ? 'from-transparent via-[#FDE68A]/55 to-transparent'
+    : 'from-transparent via-[#38BDF8]/60 to-transparent';
+
+  const dividerClass = isAwardsTheme ? 'border-[#F7DCE2]/15' : 'border-[#FFFFFF]/14';
+  const kickerClass = isAwardsTheme
+    ? 'text-[10px] font-bold uppercase tracking-[0.2em] text-[#FDE68A]'
+    : 'text-[10px] font-bold uppercase tracking-[0.2em] text-[#7DD3FC]';
+  const mutedTextClass = isAwardsTheme ? 'text-[#E8C5CE]' : 'text-[#B8D0F2]';
+  const subtleTextClass = isAwardsTheme ? 'text-[#C99AA6]' : 'text-[#8AA8D6]';
+
+  const scrollBtnClass = isAwardsTheme
+    ? 'border border-[#F7DCE2]/30 bg-[#FFFFFF]/[0.07] hover:bg-[#FFFFFF]/[0.16] text-[#FFFFFF] onboarding-white-text'
+    : 'border border-[#FFFFFF]/22 bg-[#FFFFFF]/[0.07] hover:bg-[#FFFFFF]/[0.16] text-[#FFFFFF] onboarding-white-text';
+
+  const navLinkClass = (active = false) =>
+    `group inline-flex items-center gap-1 text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
       active
-        ? isLightMode
-          ? 'font-bold text-slate-950'
-          : 'font-bold text-white'
-        : isLightMode
-        ? 'text-slate-600 hover:text-slate-950'
-        : 'text-neutral-400 hover:text-white'
+        ? 'font-bold text-[#FFFFFF] onboarding-white-text'
+        : isAwardsTheme
+        ? 'text-[#F2D5DC] hover:text-[#FFFFFF]'
+        : 'text-[#C9DDF8] hover:text-[#FFFFFF]'
     }`;
 
   return (
-    <footer
-      className={`border-t transition-colors duration-300 ${
-        isLightMode
-          ? 'border-slate-200 bg-white text-slate-600'
-          : 'border-neutral-850 text-neutral-400'
-      }`}
-      style={{ backgroundColor: isLightMode ? '#ffffff' : 'var(--canvas-bg, #0b0c0e)' }}
-    >
-      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 py-14 sm:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
-          {/* Column 1: Artist Ocean Identity & AO Mart Brand Cross-Link (5 cols) */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="space-y-3">
+    <footer className={`relative overflow-hidden border-t transition-colors duration-300 ${surfaceClass}`}>
+      {/* Subtle Top Luminous Hairline */}
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r ${topAccentLineClass}`}
+        aria-hidden="true"
+      />
+
+      {/* Quiet Architectural Ocean Horizon Wave */}
+      <svg
+        viewBox="0 0 1440 160"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full opacity-[0.06]"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 100 Q360 45 720 95 T1440 70 L1440 160 L0 160 Z"
+          fill={isAwardsTheme ? '#FDE68A' : '#38BDF8'}
+        />
+      </svg>
+
+      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-7 pb-5 sm:pt-8 sm:pb-6">
+        {/* ================================================================= */}
+        {/* COMPACT 3-COLUMN DIRECTORY (LOGO, AO MART, PROGRAMS & CONTROLS)   */}
+        {/* ================================================================= */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-7 lg:gap-8 items-start">
+          {/* Column 1: Artist Ocean Logo & Compact AO Mart Card (5 cols) */}
+          <div className="md:col-span-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-4">
               <button
                 type="button"
-                onClick={() => setCurrentView('landing')}
-                className="inline-flex items-center text-left cursor-pointer focus:outline-none"
+                onClick={() => navigateAndScrollTop('landing')}
+                className="inline-flex items-center text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-lg transition-transform hover:scale-[1.01]"
                 aria-label="Artistocean Home"
               >
-                <ArtistOceanLogo isDark={!isLightMode} size="md" showText={true} />
+                <ArtistOceanLogo isDark={true} size="md" showText={true} />
               </button>
-              <p
-                className={`text-sm leading-relaxed max-w-sm ${
-                  isLightMode ? 'text-slate-600' : 'text-neutral-400'
-                }`}
-              >
-                Your Creative Identity. All in one ocean. A unified ecosystem for independent artists, performing ensembles, academies, and patrons worldwide.
-              </p>
-            </div>
 
-            {/* Official AO Mart Logo & Cross-Link Module */}
-            <div className="pt-2">
+              {/* Mobile Scroll-Up Button */}
               <button
                 type="button"
-                onClick={() => setCurrentView('mart')}
-                className={`group w-full max-w-sm flex items-center justify-between gap-4 rounded-xl border px-4 py-3.5 text-left transition-all cursor-pointer ${
-                  isLightMode
-                    ? 'border-slate-200 bg-slate-50/80 hover:border-slate-400 hover:bg-slate-100/80'
-                    : 'border-neutral-800 bg-neutral-900/60 hover:border-neutral-600 hover:bg-neutral-900'
-                }`}
-                title="Visit AO Mart — Official Curated Marketplace by Artistocean"
-                aria-label="Visit AO Mart Marketplace"
+                onClick={scrollToTop}
+                className={`md:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors cursor-pointer shrink-0 ${scrollBtnClass}`}
+                title="Back to top"
+                aria-label="Scroll back to top"
               >
-                <div className="space-y-1.5 min-w-0">
-                  <img
-                    src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
-                    alt="AO Mart"
-                    className={`h-7 sm:h-8 w-auto object-contain block ${
-                      !isLightMode ? 'brightness-0 invert opacity-95' : ''
-                    }`}
-                  />
-                  <p
-                    className={`text-xs leading-snug ${
-                      isLightMode ? 'text-slate-500' : 'text-neutral-400'
-                    }`}
-                  >
-                    Official curated marketplace for original artworks &amp; studio editions
-                  </p>
-                </div>
-                <span
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
-                    isLightMode
-                      ? 'border-slate-200 bg-white text-slate-900'
-                      : 'border-neutral-700 bg-neutral-800 text-white'
-                  }`}
-                >
-                  <ArrowUpRight className="h-4 w-4" />
-                </span>
+                <ArrowUp className="h-4 w-4" />
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => navigateAndScrollTop('mart')}
+              className={`group w-full max-w-md flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-left transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
+                isAwardsTheme
+                  ? 'border-[#F7DCE2]/18 bg-[#FFFFFF]/[0.05] hover:bg-[#FFFFFF]/[0.09] hover:border-[#FDE68A]/45'
+                  : 'border-[#FFFFFF]/14 bg-[#FFFFFF]/[0.05] hover:bg-[#FFFFFF]/[0.09] hover:border-[#38BDF8]/45'
+              }`}
+              title="Visit AO Mart — Curated Art Marketplace"
+              aria-label="Visit AO Mart Marketplace"
+            >
+              <div className="space-y-1 min-w-0">
+                <img
+                  src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
+                  alt="AO Mart"
+                  className="h-6 sm:h-7 w-auto object-contain block brightness-0 invert opacity-95"
+                />
+                <p className={`text-xs truncate ${mutedTextClass}`}>
+                  Original artworks &amp; editions direct from artists.
+                </p>
+              </div>
+              <span
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
+                  isAwardsTheme
+                    ? 'border-[#F7DCE2]/25 bg-[#FFFFFF]/10 text-[#FFFFFF]'
+                    : 'border-[#FFFFFF]/20 bg-[#FFFFFF]/10 text-[#FFFFFF]'
+                }`}
+              >
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
+            </button>
           </div>
 
-          {/* Column 2: Explore Artistocean (2 cols) */}
-          <div className="lg:col-span-2 space-y-4">
-            <h4 className={headingClass}>Explore AO</h4>
-            <ul className="space-y-2.5">
+          {/* Column 2: Programs & Ecosystem — Compact 2-Column Grid (4 cols) */}
+          <div className="md:col-span-4 space-y-3">
+            <h3 className={kickerClass}>Programs &amp; Ecosystem</h3>
+            <ul className="grid grid-cols-2 gap-x-5 gap-y-2.5">
               <li>
                 <button
                   type="button"
-                  onClick={() => setCurrentView('landing')}
-                  className={linkClass(currentView === 'landing')}
+                  onClick={() => navigateAndScrollTop('awards')}
+                  className={navLinkClass(currentView === 'awards')}
                 >
-                  Home
+                  <span className="group-hover:underline underline-offset-4 decoration-[#FFFFFF]/40">
+                    AO Awards
+                  </span>
                 </button>
               </li>
               <li>
                 <button
                   type="button"
-                  onClick={() => setCurrentView('home')}
-                  className={linkClass(currentView === 'home')}
+                  onClick={() => navigateAndScrollTop('opportunities')}
+                  className={navLinkClass(currentView === 'opportunities')}
                 >
-                  AO Wall
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('discover')}
-                  className={linkClass(currentView === 'discover')}
-                >
-                  Explore Artists
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('circles')}
-                  className={linkClass(currentView === 'circles' || currentView === 'circle-detail')}
-                >
-                  My Circles
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('academia')}
-                  className={linkClass(currentView === 'academia')}
-                >
-                  Art Schools
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 3: Programs & Commerce (3 cols) */}
-          <div className="lg:col-span-3 space-y-4">
-            <h4 className={headingClass}>Programs &amp; Commerce</h4>
-            <ul className="space-y-2.5">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('awards')}
-                  className={linkClass(currentView === 'awards')}
-                >
-                  <Award
-                    className={`h-3.5 w-3.5 shrink-0 ${
-                      isLightMode ? 'text-amber-600' : 'text-amber-400'
-                    }`}
-                  />
-                  <span>AO Awards</span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('opportunities')}
-                  className={linkClass(currentView === 'opportunities')}
-                >
-                  <Briefcase
-                    className={`h-3.5 w-3.5 shrink-0 ${
-                      isLightMode ? 'text-cyan-700' : 'text-cyan-400'
-                    }`}
-                  />
-                  <span>AO Job Opportunities</span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openNewsRoom()}
-                  className={linkClass(currentView === 'newsroom')}
-                >
-                  <Newspaper
-                    className={`h-3.5 w-3.5 shrink-0 ${
-                      isLightMode ? 'text-rose-600' : 'text-rose-400'
-                    }`}
-                  />
-                  <span>News Rooms</span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('why-ao')}
-                  className={linkClass(currentView === 'why-ao')}
-                >
-                  <Compass
-                    className={`h-3.5 w-3.5 shrink-0 ${
-                      isLightMode ? 'text-[#0A2566]' : 'text-sky-400'
-                    }`}
-                  />
-                  <span>Why Artist Ocean?</span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('mart')}
-                  className={linkClass(false)}
-                >
-                  <span>AO Mart Storefront</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 opacity-70" />
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('alerts')}
-                  className={linkClass(currentView === 'alerts')}
-                >
-                  Account Alerts
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 4: Platform & Controls (2 cols) */}
-          <div className="lg:col-span-2 space-y-4">
-            <h4 className={headingClass}>Platform</h4>
-            <ul className="space-y-2.5">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsAdmin(true);
-                    setCurrentView('admin');
-                  }}
-                  className={`inline-flex items-center gap-1.5 text-sm transition-colors cursor-pointer ${
-                    isLightMode
-                      ? 'text-amber-700 hover:text-amber-900 font-medium'
-                      : 'text-amber-400 hover:text-amber-300 font-medium'
-                  }`}
-                >
-                  <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-                  <span>Admin Console</span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={resetToDefaults}
-                  className={`inline-flex items-center gap-1.5 text-sm transition-colors cursor-pointer ${
-                    isLightMode
-                      ? 'text-slate-500 hover:text-slate-900'
-                      : 'text-neutral-400 hover:text-neutral-200'
-                  }`}
-                  title="Reset state to initial sample data"
-                >
-                  <RefreshCw className="h-3.5 w-3.5 shrink-0" />
-                  <span>Reset Data</span>
+                  <span className="group-hover:underline underline-offset-4 decoration-[#FFFFFF]/40">
+                    Artist Jobs
+                  </span>
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => {
-                    deleteAllUserData();
-                    showToast('All user data deleted. Clean baseline ready.');
+                    openNewsRoom();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`inline-flex items-center gap-1.5 text-sm transition-colors cursor-pointer ${
-                    isLightMode
-                      ? 'text-rose-600 hover:text-rose-800'
-                      : 'text-rose-400 hover:text-rose-300'
-                  }`}
-                  title="Delete all user data and clear all client storage"
+                  className={navLinkClass(currentView === 'newsroom')}
                 >
-                  <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                  <span>Delete All User Data</span>
+                  <span className="group-hover:underline underline-offset-4 decoration-[#FFFFFF]/40">
+                    News Rooms
+                  </span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndScrollTop('why-ao')}
+                  className={navLinkClass(currentView === 'why-ao')}
+                >
+                  <span className="group-hover:underline underline-offset-4 decoration-[#FFFFFF]/40">
+                    Why Artist Ocean?
+                  </span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndScrollTop('mart')}
+                  className={navLinkClass(false)}
+                >
+                  <span className="group-hover:underline underline-offset-4 decoration-[#FFFFFF]/40">
+                    AO Mart
+                  </span>
+                  <ArrowUpRight className="h-3 w-3 opacity-70" />
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndScrollTop('alerts')}
+                  className={navLinkClass(currentView === 'alerts')}
+                >
+                  <span className="group-hover:underline underline-offset-4 decoration-[#FFFFFF]/40">
+                    Account Alerts
+                  </span>
                 </button>
               </li>
             </ul>
+          </div>
+
+          {/* Column 3: Platform Controls + Scroll-Up Button (3 cols) */}
+          <div className="md:col-span-3 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className={kickerClass}>Platform Controls</h3>
+              <button
+                type="button"
+                onClick={scrollToTop}
+                className={`hidden md:inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors cursor-pointer shrink-0 ${scrollBtnClass}`}
+                title="Back to top"
+                aria-label="Scroll back to top"
+              >
+                <ArrowUp className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsAdmin(true);
+                navigateAndScrollTop('admin');
+              }}
+              className={`group w-full flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                isAwardsTheme
+                  ? 'border-[#FDE68A]/30 bg-[#FDE68A]/[0.08] hover:bg-[#FDE68A]/[0.15]'
+                  : 'border-[#F59E0B]/30 bg-[#F59E0B]/[0.09] hover:bg-[#F59E0B]/[0.16]'
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <ShieldAlert className="h-4 w-4 text-[#FDE68A] shrink-0" />
+                <span className="text-xs sm:text-[13px] font-bold text-[#FFFFFF] onboarding-white-text truncate">
+                  Admin Console
+                </span>
+              </div>
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#FDE68A] shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </button>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
+              <button
+                type="button"
+                onClick={resetToDefaults}
+                className={`inline-flex items-center gap-1.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${mutedTextClass} hover:text-[#FFFFFF]`}
+                title="Reset state to initial sample data"
+              >
+                <RefreshCw className="h-3 w-3 shrink-0 opacity-80" />
+                <span>Reset Data</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteAllUserData();
+                  showToast('All user data deleted. Clean baseline ready.');
+                }}
+                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#FDA4AF] hover:text-[#FFE4E6] transition-colors cursor-pointer whitespace-nowrap"
+                title="Delete all user data and clear all client storage"
+              >
+                <Trash2 className="h-3 w-3 shrink-0" />
+                <span>Delete User Data</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Bottom Copyright & Ecosystem Strip */}
-        <div
-          className={`mt-12 pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs ${
-            isLightMode
-              ? 'border-slate-200 text-slate-500'
-              : 'border-neutral-850 text-neutral-500'
-          }`}
-        >
-          <p>© 2026 Artistocean. Dedicated to independent creators across every discipline.</p>
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => setCurrentView('awards')}
-              className={isLightMode ? 'hover:text-slate-900 transition-colors cursor-pointer' : 'hover:text-white transition-colors cursor-pointer'}
-            >
-              AO Awards
-            </button>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => setCurrentView('opportunities')}
-              className={isLightMode ? 'hover:text-slate-900 transition-colors cursor-pointer' : 'hover:text-white transition-colors cursor-pointer'}
-            >
-              AO Job Opportunities
-            </button>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => openNewsRoom()}
-              className={isLightMode ? 'hover:text-slate-900 transition-colors cursor-pointer' : 'hover:text-white transition-colors cursor-pointer'}
-            >
-              News Rooms
-            </button>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => setCurrentView('why-ao')}
-              className={isLightMode ? 'hover:text-slate-900 transition-colors cursor-pointer' : 'hover:text-white transition-colors cursor-pointer'}
-            >
-              Why Artist Ocean?
-            </button>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => setCurrentView('mart')}
-              className={isLightMode ? 'hover:text-slate-900 transition-colors cursor-pointer' : 'hover:text-white transition-colors cursor-pointer'}
-            >
-              AO Mart
-            </button>
-          </div>
+        {/* Copyright Text Positioned Above the Bottom Separator */}
+        <div className={`mt-6 pb-3 border-b ${dividerClass}`}>
+          <p className={`text-xs text-center sm:text-left ${subtleTextClass}`}>
+            © 2026 Artistocean. Dedicated to independent creators across every discipline.
+          </p>
         </div>
       </div>
     </footer>

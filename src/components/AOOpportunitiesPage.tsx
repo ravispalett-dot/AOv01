@@ -1,18 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Bookmark,
   Briefcase,
   Calendar,
+  Check,
   CheckCircle2,
+  Copy,
   MapPin,
+  PhoneCall,
   Plus,
   Search,
+  User,
   X,
 } from 'lucide-react';
+import { StandaloneHeroHeader } from './StandaloneHeroHeader';
 
 interface OpportunityItem {
   id: string;
@@ -23,6 +27,8 @@ interface OpportunityItem {
   location: string;
   compensation: string;
   deadline: string;
+  contactPerson?: string;
+  mobileNumber?: string;
   description: string;
   requirements: string;
 }
@@ -37,6 +43,8 @@ const INITIAL_OPPORTUNITIES: OpportunityItem[] = [
     location: 'Kochi, Kerala (On-site · 8 Weeks)',
     compensation: '₹90,000 Stipend + Kiln Studio + Accommodation',
     deadline: '12 December 2026',
+    contactPerson: 'Meera Menon · Residency Coordinator',
+    mobileNumber: '+91 98470 41280',
     description:
       'Eight-week fully supported studio residency inviting two visual artists or ceramicists to produce a new site-responsive exhibition.',
     requirements: 'Portfolio of 8–12 recent works and a 300-word project outline.',
@@ -50,6 +58,8 @@ const INITIAL_OPPORTUNITIES: OpportunityItem[] = [
     location: 'Hyderabad, Telangana',
     compensation: '₹1,20,000 Performance Fee + Travel & Production',
     deadline: '18 December 2026',
+    contactPerson: 'Arjun Reddy · Programming Desk',
+    mobileNumber: '+91 98490 66315',
     description:
       'Curated main-stage slots for independent bands, classical ensembles, and contemporary acoustic collectives during the 3-day winter festival.',
     requirements: 'Two live performance recordings and technical rider.',
@@ -63,6 +73,8 @@ const INITIAL_OPPORTUNITIES: OpportunityItem[] = [
     location: 'Bengaluru, Karnataka',
     compensation: '₹4,50,000 All-Inclusive Commission Budget',
     deadline: '28 December 2026',
+    contactPerson: 'Kavitha Rao · Lead Curator',
+    mobileNumber: '+91 98801 77420',
     description:
       'Seeking a visual artist or multidisciplinary studio to design and execute a permanent 28-foot weather-resilient terracotta and pigment installation.',
     requirements: 'Prior public-space work samples and preliminary material concept.',
@@ -76,6 +88,8 @@ const INITIAL_OPPORTUNITIES: OpportunityItem[] = [
     location: 'Santiniketan, West Bengal (Spring Term)',
     compensation: '₹75,000 / Month Honorarium + Campus Studio',
     deadline: '06 January 2027',
+    contactPerson: 'Subhash Sen · Academic Chair',
+    mobileNumber: '+91 98300 52910',
     description:
       'Lead weekly intaglio, woodcut, and artist-book critiques for undergraduate fellows while maintaining an independent studio practice.',
     requirements: '5+ years studio practice and teaching or workshop facilitation experience.',
@@ -89,6 +103,8 @@ const INITIAL_OPPORTUNITIES: OpportunityItem[] = [
     location: 'Remote / Pan-India',
     compensation: '₹1,50,000 Non-Recoupable Production Grant',
     deadline: '15 January 2027',
+    contactPerson: 'Rohan Kulkarni · Grants Office',
+    mobileNumber: '+91 99002 34819',
     description:
       'Funding short documentary films and long-form photographic essays chronicling endangered regional art forms and living craft lineages.',
     requirements: 'Treatment deck, 2-minute sample reel or 10-image sequence, and budget summary.',
@@ -102,6 +118,8 @@ const INITIAL_OPPORTUNITIES: OpportunityItem[] = [
     location: 'Mumbai & Online AO Mart Showcase',
     compensation: 'Zero Listing Fee · 85% Artist Commission Split',
     deadline: '25 January 2027',
+    contactPerson: 'Neha Deshmukh · Gallery Liaison',
+    mobileNumber: '+91 98204 81560',
     description:
       'Physical gallery preview in Kala Ghoda paired with a featured collector release on AO Mart for selected verified Professional Artists.',
     requirements: '3 to 5 available original works with dimensions and provenance notes.',
@@ -161,7 +179,7 @@ export const AOOpportunitiesPage: React.FC = () => {
   const [applicantEmail, setApplicantEmail] = useState('');
   const [applicantNote, setApplicantNote] = useState('');
 
-  // Post opportunity modal state
+  // Post opportunity modal state (Open to public — anyone can post)
   const [isPostOpen, setIsPostOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newOrg, setNewOrg] = useState('');
@@ -170,7 +188,10 @@ export const AOOpportunitiesPage: React.FC = () => {
   const [newLocation, setNewLocation] = useState('');
   const [newComp, setNewComp] = useState('');
   const [newDeadline, setNewDeadline] = useState('');
+  const [newContactPerson, setNewContactPerson] = useState('');
+  const [newMobile, setNewMobile] = useState('');
   const [newDesc, setNewDesc] = useState('');
+  const [copiedPhoneId, setCopiedPhoneId] = useState<string | null>(null);
 
   const allOpportunities = useMemo(
     () => [...customOpportunities, ...INITIAL_OPPORTUNITIES],
@@ -187,10 +208,23 @@ export const AOOpportunitiesPage: React.FC = () => {
         opp.organization.toLowerCase().includes(q) ||
         opp.discipline.toLowerCase().includes(q) ||
         opp.location.toLowerCase().includes(q) ||
+        (opp.contactPerson || '').toLowerCase().includes(q) ||
+        (opp.mobileNumber || '').toLowerCase().includes(q) ||
         opp.description.toLowerCase().includes(q)
       );
     });
   }, [allOpportunities, selectedType, searchQuery]);
+
+  const handleCopyMobile = (id: string, phone: string) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(phone).catch(() => {});
+    }
+    setCopiedPhoneId(id);
+    showToast(`Copied contact number ${phone}`);
+    window.setTimeout(() => {
+      setCopiedPhoneId((prev) => (prev === id ? null : prev));
+    }, 2000);
+  };
 
   const toggleSave = (id: string) => {
     const next = savedIds.includes(id)
@@ -238,8 +272,13 @@ export const AOOpportunitiesPage: React.FC = () => {
 
   const handlePostSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newOrg.trim() || !newDesc.trim()) {
-      showToast('Please complete the title, organization, and description.');
+    if (!newTitle.trim() || !newOrg.trim() || !newMobile.trim() || !newDesc.trim()) {
+      showToast('Please complete the title, organization, mobile number, and description.');
+      return;
+    }
+
+    if (newMobile.trim().replace(/\D/g, '').length < 7) {
+      showToast('Please enter a valid mobile number so artists can reach you.');
       return;
     }
 
@@ -252,8 +291,10 @@ export const AOOpportunitiesPage: React.FC = () => {
       location: newLocation.trim() || 'Remote / Global',
       compensation: newComp.trim() || 'Honorarium / Stipend',
       deadline: newDeadline.trim() || 'Rolling Admissions',
+      contactPerson: newContactPerson.trim() || undefined,
+      mobileNumber: newMobile.trim(),
       description: newDesc.trim(),
-      requirements: 'Submit your Artistocean profile link and brief work statement.',
+      requirements: 'Submit your Artistocean profile link or contact directly via mobile.',
     };
 
     const next = [created, ...customOpportunities];
@@ -269,27 +310,19 @@ export const AOOpportunitiesPage: React.FC = () => {
     setNewLocation('');
     setNewComp('');
     setNewDeadline('');
+    setNewContactPerson('');
+    setNewMobile('');
     setNewDesc('');
     setIsPostOpen(false);
-    showToast(`Published "${created.title}" to AO Job Opportunities.`);
+    showToast(`Published "${created.title}" to Artist Jobs.`);
   };
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-slate-900">
       {/* Editorial Hero */}
       <section className="border-b border-stone-200 bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-10 sm:pt-12 pb-14 sm:pb-20">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-8 mb-8 border-b border-stone-200">
-            <button
-              type="button"
-              onClick={goBack}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-950 transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to previous view</span>
-            </button>
-            <span className="text-xs text-slate-500">Artistocean Curated Board · 2026</span>
-          </div>
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-14 sm:pb-20">
+          <StandaloneHeroHeader theme="light" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
             <div className="lg:col-span-8 space-y-5">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-800">
@@ -297,19 +330,21 @@ export const AOOpportunitiesPage: React.FC = () => {
                 <span>Open Calls · Residencies · Commissions</span>
               </div>
               <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-950 leading-[1.1] max-w-3xl">
-                AO Job Opportunities
+                Artist Jobs
               </h1>
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-                Curated paid commissions, funded studio residencies, festival slots, art school fellowships, and exhibition open calls vetted for independent creators on Artistocean.
+                Public board for paid commissions, studio residencies, festival slots, art school roles, and creative gigs. Open to the public — anyone can post an opportunity directly.
               </p>
               <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-500">
                 <span className="font-semibold text-slate-800 tabular-nums">
-                  {allOpportunities.length} Active Calls
+                  {allOpportunities.length} Active Listings
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">{savedIds.length} Saved</span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">{appliedIds.length} Applied</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-emerald-700">Open Public Posting Enabled</span>
               </div>
             </div>
 
@@ -320,7 +355,7 @@ export const AOOpportunitiesPage: React.FC = () => {
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 hover:bg-slate-800 px-6 py-3 text-sm font-bold text-[#FAF9F6] onboarding-white-text transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Plus className="h-4 w-4 text-[#FAF9F6]" />
-                <span>Post an Opportunity</span>
+                <span>Post Opportunities</span>
               </button>
               <button
                 type="button"
@@ -434,6 +469,73 @@ export const AOOpportunitiesPage: React.FC = () => {
                       <span className="font-semibold text-slate-700">Submission:</span>{' '}
                       {opp.requirements}
                     </p>
+
+                    {/* Prominent Contact Person & Direct Mobile Number Strip */}
+                    {opp.mobileNumber && (
+                      <div className="mt-3 rounded-xl border border-[#0A2566]/18 bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-[#FFFFFF] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs max-w-2xl">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#0A2566] text-[#FFFFFF] shrink-0 shadow-xs">
+                            <PhoneCall className="h-4.5 w-4.5 text-[#FFFFFF]" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                              <span className="font-bold uppercase tracking-[0.14em] text-[#0A2566]/75">
+                                Contact Person
+                              </span>
+                              {opp.contactPerson && (
+                                <>
+                                  <span className="text-slate-300" aria-hidden="true">
+                                    ·
+                                  </span>
+                                  <span className="inline-flex items-center gap-1 font-semibold text-slate-800 truncate">
+                                    <User className="h-3 w-3 text-[#0A2566]/70 shrink-0" />
+                                    <span className="truncate">{opp.contactPerson}</span>
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                            <a
+                              href={`tel:${opp.mobileNumber}`}
+                              className="mt-0.5 block font-mono text-base sm:text-lg font-extrabold tracking-wide text-[#0A2566] hover:text-cyan-700 transition-colors tabular-nums"
+                            >
+                              {opp.mobileNumber}
+                            </a>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <a
+                            href={`tel:${opp.mobileNumber}`}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0A2566] hover:bg-[#071A48] px-3.5 py-2 text-xs font-bold text-[#FFFFFF] onboarding-white-text transition-colors whitespace-nowrap"
+                          >
+                            <PhoneCall className="h-3.5 w-3.5 text-[#FFFFFF]" />
+                            <span>Call Now</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyMobile(opp.id, opp.mobileNumber!)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                              copiedPhoneId === opp.id
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-700'
+                            }`}
+                            title="Copy mobile number"
+                          >
+                            {copiedPhoneId === opp.id ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5 text-slate-500" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex sm:flex-row lg:flex-col items-center lg:items-end justify-between lg:justify-start gap-2.5 shrink-0">
@@ -602,9 +704,9 @@ export const AOOpportunitiesPage: React.FC = () => {
           >
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-stone-100">
               <div>
-                <h3 className="text-lg font-bold text-slate-950">Post an AO Opportunity</h3>
+                <h3 className="text-lg font-bold text-slate-950">Post to Artist Jobs</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Publish an open call, residency, grant, commission, or teaching role for artists.
+                  Open to the public — anyone can post a job, commission, residency, or open call. Your mobile number will be shown on the listing.
                 </p>
               </div>
               <button
@@ -718,9 +820,48 @@ export const AOOpportunitiesPage: React.FC = () => {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label
+                    htmlFor="artist-jobs-contact-person"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Contact Person Name
+                  </label>
+                  <input
+                    id="artist-jobs-contact-person"
+                    type="text"
+                    value={newContactPerson}
+                    onChange={(e) => setNewContactPerson(e.target.value)}
+                    placeholder="e.g., Priya Nair · Coordinator"
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="artist-jobs-mobile"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Contact Mobile Number <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id="artist-jobs-mobile"
+                    type="tel"
+                    value={newMobile}
+                    onChange={(e) => setNewMobile(e.target.value)}
+                    placeholder="e.g., +91 98765 43210"
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                    required
+                  />
+                </div>
+              </div>
+              <p className="-mt-2 text-[11px] text-slate-500">
+                Highlighted on the Artist Jobs listing with one-tap Call &amp; Copy buttons so artists can reach you directly.
+              </p>
+
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Description
+                  Description <span className="text-rose-600">*</span>
                 </label>
                 <textarea
                   rows={3}

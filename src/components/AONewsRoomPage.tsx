@@ -12,6 +12,7 @@ import {
   ShieldAlert,
   User,
 } from 'lucide-react';
+import { StandaloneHeroHeader } from './StandaloneHeroHeader';
 
 const NEWS_CATEGORIES: Array<'All' | NewsRoomCategory> = [
   'All',
@@ -88,7 +89,6 @@ export const AONewsRoomPage: React.FC = () => {
     newsArticles,
     selectedNewsArticleId,
     setSelectedNewsArticleId,
-    goBack,
     isAdmin,
     setCurrentView,
     showToast,
@@ -187,6 +187,13 @@ export const AONewsRoomPage: React.FC = () => {
 
     return (
       <div className="min-h-screen bg-[#FAF9F6] text-slate-900">
+        {/* Masthead Header matching AO News Rooms Hero */}
+        <div className="bg-gradient-to-br from-[#071A48] via-[#0A2566] to-[#051130]">
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6">
+            <StandaloneHeroHeader theme="ocean" compact />
+          </div>
+        </div>
+
         {/* Top Utility Strip */}
         <div className="border-b border-stone-200 bg-white">
           <div className="mx-auto max-w-[1140px] px-4 sm:px-6 lg:px-10 py-4 flex flex-wrap items-center justify-between gap-3">
@@ -391,40 +398,21 @@ export const AONewsRoomPage: React.FC = () => {
     <div className="min-h-screen bg-[#FAF9F6] text-slate-900">
       {/* Masthead Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#071A48] via-[#0A2566] to-[#051130]">
-        <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-8 pb-12 sm:pb-16">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-6 mb-7 border-b border-[#FFFFFF]/15">
-            <button
-              type="button"
-              onClick={goBack}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D8E7FF] hover:text-[#FFFFFF] transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 text-[#D8E7FF]" />
-              <span>Back to previous view</span>
-            </button>
-
-            <div className="flex items-center gap-4">
-              <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#93C5FD] tabular-nums">
-                {orderedArticles.length}{' '}
-                {orderedArticles.length === 1 ? 'Published Dispatch' : 'Published Dispatches'}
-              </span>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('admin')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#FFFFFF]/25 bg-[#FFFFFF]/10 hover:bg-[#FFFFFF]/20 px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] onboarding-white-text transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <ShieldAlert className="h-3.5 w-3.5 text-[#FDE68A]" />
-                  <span>Publish in Admin Panel</span>
-                </button>
-              )}
-            </div>
-          </div>
+        <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-12 sm:pb-16">
+          <StandaloneHeroHeader theme="ocean" />
 
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-3xl space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#7DD3FC]">
-                <Newspaper className="h-4 w-4 text-[#7DD3FC]" />
-                <span>Official Press &amp; Announcements</span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-bold uppercase tracking-[0.18em] text-[#7DD3FC]">
+                <span className="inline-flex items-center gap-2">
+                  <Newspaper className="h-4 w-4 text-[#7DD3FC]" />
+                  <span>Official Press &amp; Announcements</span>
+                </span>
+                <span aria-hidden="true" className="text-[#93C5FD]/50">·</span>
+                <span className="text-[#93C5FD] tabular-nums">
+                  {orderedArticles.length}{' '}
+                  {orderedArticles.length === 1 ? 'Published Dispatch' : 'Published Dispatches'}
+                </span>
               </div>
               <h1 className="fredericka-the-great-regular hero-banner-title font-fredericka text-4xl sm:text-5xl lg:text-[56px] text-[#FFFFFF] onboarding-white-text tracking-wide leading-[1.08]">
                 AO News Rooms
@@ -432,6 +420,18 @@ export const AONewsRoomPage: React.FC = () => {
               <p className="text-base sm:text-lg text-[#D8E7FF] leading-relaxed max-w-2xl">
                 Official news, cultural announcements, awards calendars, marketplace milestones, and community updates published directly by Artist Ocean.
               </p>
+              {isAdmin && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView('admin')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#FFFFFF]/25 bg-[#FFFFFF]/10 hover:bg-[#FFFFFF]/20 px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] onboarding-white-text transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <ShieldAlert className="h-3.5 w-3.5 text-[#FDE68A]" />
+                    <span>Publish in Admin Panel</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Search Input */}

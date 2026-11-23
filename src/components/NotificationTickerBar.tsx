@@ -6,8 +6,6 @@ import {
   Bell,
   BellRing,
   Megaphone,
-  ChevronLeft,
-  ChevronRight,
   Pause,
   Play,
   Newspaper,
@@ -46,7 +44,6 @@ export const NotificationTickerBar: React.FC = () => {
 
   const [isPaused, setIsPaused] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [activeCycleIndex, setActiveCycleIndex] = useState(0);
   const [tickerSpeed, setTickerSpeed] = useState<'0.5x' | '1x'>('1x');
 
   // Formatted date strictly matching the reference format: "Sunday, 27 September 2026"
@@ -94,21 +91,6 @@ export const NotificationTickerBar: React.FC = () => {
 
     return [...newsItems, ...sortedPushes];
   }, [newsArticles, pushNotifications]);
-
-  // Cycle through notifications index for quick previous/next buttons
-  const handlePrev = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setActiveCycleIndex((prev) =>
-      prev === 0 ? Math.max(0, prioritizedNotifications.length - 1) : prev - 1
-    );
-  };
-
-  const handleNext = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setActiveCycleIndex((prev) =>
-      prev >= prioritizedNotifications.length - 1 ? 0 : prev + 1
-    );
-  };
 
   const handleNotificationClick = (notif?: MarqueeItem) => {
     if (!notif) {
@@ -279,7 +261,7 @@ export const NotificationTickerBar: React.FC = () => {
             <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none" />
           </div>
 
-          {/* 4. Right Controls: Pause/Play, Next/Prev, All Notifications Drawer Button */}
+          {/* 4. Right Controls: Pause/Play, Speed, All Notifications Drawer Button */}
           <div className="flex items-center px-2 sm:px-3 gap-1 bg-slate-50 border-l border-slate-200 shrink-0">
             {/* Pause / Play Toggle */}
             <button
@@ -307,28 +289,6 @@ export const NotificationTickerBar: React.FC = () => {
             >
               <span>Speed:</span>
               <span className="text-cyan-700 font-extrabold uppercase">{tickerSpeed}</span>
-            </button>
-
-            {/* Previous Notification Button */}
-            <button
-              type="button"
-              onClick={handlePrev}
-              className="p-1 sm:p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 rounded-md transition-colors hidden sm:inline-flex"
-              title="Previous notification"
-              aria-label="Previous notification"
-            >
-              <ChevronLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-            </button>
-
-            {/* Next Notification Button */}
-            <button
-              type="button"
-              onClick={handleNext}
-              className="p-1 sm:p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 rounded-md transition-colors hidden sm:inline-flex"
-              title="Next notification"
-              aria-label="Next notification"
-            >
-              <ChevronRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             </button>
 
             {/* All Push Notifications Tray Button (Megaphone Icon) */}
