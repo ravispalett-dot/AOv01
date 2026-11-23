@@ -186,7 +186,8 @@ export const AONewsRoomPage: React.FC = () => {
       .slice(0, 3);
 
     return (
-      <div className="min-h-screen bg-[#FAF9F6] text-slate-900">
+      <div className="min-h-screen bg-[#F8F6F1] text-slate-900">
+        <div className="ao-card-ribbon" />
         {/* Masthead Header matching AO News Rooms Hero */}
         <div className="bg-gradient-to-br from-[#071A48] via-[#0A2566] to-[#051130]">
           <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6">
@@ -395,7 +396,8 @@ export const AONewsRoomPage: React.FC = () => {
   const remainingArticles = leadArticle ? filteredArticles.slice(1) : filteredArticles;
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-slate-900">
+    <div className="min-h-screen bg-[#F8F6F1] text-slate-900">
+      <div className="ao-card-ribbon" />
       {/* Masthead Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#071A48] via-[#0A2566] to-[#051130]">
         <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-12 sm:pb-16">
@@ -504,7 +506,8 @@ export const AONewsRoomPage: React.FC = () => {
           <>
             {/* Lead Latest Story (Asymmetric 12-Column Editorial Feature) */}
             {leadArticle && (
-              <article className="group rounded-3xl border border-stone-200 bg-white overflow-hidden shadow-xs hover:border-[#0A2566]/45 transition-colors">
+              <article className="group ao-main-card hover:border-[#0B556A]/45 transition-all">
+                <div className="ao-card-ribbon" />
                 <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
                   <div
                     className="lg:col-span-6 cursor-pointer overflow-hidden"
@@ -589,7 +592,9 @@ export const AONewsRoomPage: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="divide-y divide-stone-200 border-b border-stone-200 bg-white rounded-3xl border overflow-hidden">
+                <div className="ao-main-card">
+                  <div className="ao-card-ribbon" />
+                  <div className="divide-y divide-stone-200/80">
                   {remainingArticles.map((article) => (
                     <article
                       key={article.id}
@@ -646,7 +651,7 @@ export const AONewsRoomPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenArticle(article.id)}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0A2566]/25 bg-[#F4F8FE] hover:bg-[#0A2566] px-4 py-2 text-xs font-bold text-[#0A2566] hover:text-[#FFFFFF] transition-colors cursor-pointer whitespace-nowrap"
+                              className="ao-btn-stone px-4 py-2 text-xs whitespace-nowrap"
                             >
                               <span>Read More</span>
                               <ArrowRight className="h-3.5 w-3.5" />
@@ -656,6 +661,7 @@ export const AONewsRoomPage: React.FC = () => {
                       </div>
                     </article>
                   ))}
+                  </div>
                 </div>
               </div>
             )}

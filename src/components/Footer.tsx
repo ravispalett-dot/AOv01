@@ -62,9 +62,13 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className={`relative overflow-hidden border-t transition-colors duration-300 ${surfaceClass}`}>
-      {/* Subtle Top Luminous Hairline */}
+      {/* Signature Atelier Top Accent Ribbon */}
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r ${topAccentLineClass}`}
+        className={`pointer-events-none absolute inset-x-0 top-0 ${
+          isAwardsTheme
+            ? `h-px bg-gradient-to-r ${topAccentLineClass}`
+            : 'h-[3px] bg-gradient-to-r from-[#0B1E38] via-[#0E7490] to-[#B45309]'
+        }`}
         aria-hidden="true"
       />
 

@@ -72,7 +72,9 @@ export const Navbar: React.FC = () => {
   const isFocusedProgramPage = currentView === 'awards' || currentView === 'opportunities';
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200/90 bg-white/95 backdrop-blur-md text-slate-800 shadow-2xs transition-colors duration-200">
+    <header className="sticky top-0 z-40 w-full border-b border-stone-200/90 bg-[#FDFCFA]/95 backdrop-blur-md text-slate-800 shadow-[0_6px_24px_-16px_rgba(11,30,56,0.16)] transition-colors duration-200">
+      {/* Signature Atelier Top Accent Ribbon */}
+      <div className="h-[2.5px] w-full bg-gradient-to-r from-[#0B1E38] via-[#0E7490] to-[#B45309]" aria-hidden="true" />
       {/* Header Above Notification Text Running Menu (Prioritizing Recent Push Notifications) */}
       <NotificationTickerBar />
 
@@ -109,7 +111,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={goBack}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] text-slate-800 px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-[0_1px_2px_rgba(11,30,56,0.04)]"
                 title="Go back to previous page"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
@@ -118,7 +120,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCurrentView('landing')}
-                className="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-700 hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm font-semibold text-slate-700 hover:text-[#0B556A] hover:bg-[#F7F4EE] transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 title="Return to Artist Ocean Home"
               >
                 <img
@@ -134,12 +136,12 @@ export const Navbar: React.FC = () => {
           <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium shrink-0">
             <button
               onClick={() => setCurrentView('landing')}
-              className={`transition-colors flex items-center gap-1.5 ${
+              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 currentView === 'landing'
-                  ? 'font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'font-bold text-[#0B556A]'
+                  : 'text-slate-600 hover:text-[#0B1E38]'
               }`}
-              style={currentView === 'landing' ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
+              style={currentView === 'landing' ? { color: '#0B556A', fontWeight: 700 } : undefined}
               title="Reach Main Screen"
             >
               <Home className="h-4 w-4" />
@@ -150,10 +152,10 @@ export const Navbar: React.FC = () => {
               onClick={() => setCurrentView('home')}
               className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 currentView === 'home'
-                  ? 'font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'font-bold text-[#0B556A]'
+                  : 'text-slate-600 hover:text-[#0B1E38]'
               }`}
-              style={currentView === 'home' ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
+              style={currentView === 'home' ? { color: '#0B556A', fontWeight: 700 } : undefined}
               title="View AO Wall"
             >
               <LayoutGrid className="h-4 w-4" />
@@ -163,12 +165,12 @@ export const Navbar: React.FC = () => {
             {showAcademia && (
               <button
                 onClick={() => setCurrentView('academia')}
-                className={`transition-colors flex items-center gap-1.5 ${
+                className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   currentView === 'academia'
-                    ? 'font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'font-bold text-[#0B556A]'
+                    : 'text-slate-600 hover:text-[#0B1E38]'
                 }`}
-                style={currentView === 'academia' ? { color: '#0284c7', fontWeight: 700 } : undefined}
+                style={currentView === 'academia' ? { color: '#0B556A', fontWeight: 700 } : undefined}
                 title="ArtistOcean Art Schools · Educational Institutions & Art Academies"
               >
                 <School className="h-4 w-4" />
@@ -192,14 +194,14 @@ export const Navbar: React.FC = () => {
                   setCurrentView('profile');
                 }
               }}
-              className={`transition-colors flex items-center gap-1.5 ${
+              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 isLoggedOut
-                  ? 'text-slate-500 hover:text-slate-800 cursor-pointer'
+                  ? 'text-slate-500 hover:text-[#0B1E38] cursor-pointer'
                   : currentView === 'profile' && !isAdmin
-                  ? 'font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'font-bold text-[#0B556A]'
+                  : 'text-slate-600 hover:text-[#0B1E38]'
               }`}
-              style={currentView === 'profile' && !isLoggedOut && !isAdmin ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
+              style={currentView === 'profile' && !isLoggedOut && !isAdmin ? { color: '#0B556A', fontWeight: 700 } : undefined}
               title={
                 isLoggedOut
                   ? 'Please log in or sign up to view profile'
@@ -208,11 +210,6 @@ export const Navbar: React.FC = () => {
             >
               <User className="h-4 w-4" />
               <span>{t('nav_profile')}</span>
-              {isLoggedOut && (
-                <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 border border-slate-200">
-                  Login
-                </span>
-              )}
             </button>
 
             {/* Music Band Page Main Menu Item (when band is created or user has a band) */}
@@ -224,27 +221,27 @@ export const Navbar: React.FC = () => {
                     navigateToProfile(bandId);
                   }
                 }}
-                className={`transition-colors flex items-center gap-1.5 ${
+                className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   currentView === 'profile' && selectedCreatorId === (getMusicBandId() || createdBandId)
-                    ? 'font-bold text-cyan-700'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'font-bold text-[#0B556A]'
+                    : 'text-slate-600 hover:text-[#0B1E38]'
                 }`}
-                style={currentView === 'profile' && selectedCreatorId === (getMusicBandId() || createdBandId) ? { color: '#0e7490', fontWeight: 700 } : undefined}
+                style={currentView === 'profile' && selectedCreatorId === (getMusicBandId() || createdBandId) ? { color: '#0B556A', fontWeight: 700 } : undefined}
                 title="View Music Band Page"
               >
-                <Music className="h-4 w-4 text-cyan-600" />
+                <Music className="h-4 w-4 text-[#0E7490]" />
                 <span>Music Band Page</span>
               </button>
             )}
 
             <button
               onClick={() => setCurrentView('discover')}
-              className={`transition-colors flex items-center gap-1.5 ${
+              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 currentView === 'discover'
-                  ? 'font-semibold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'font-bold text-[#0B556A]'
+                  : 'text-slate-600 hover:text-[#0B1E38]'
               }`}
-              style={currentView === 'discover' && !isLoggedOut ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
+              style={currentView === 'discover' ? { color: '#0B556A', fontWeight: 700 } : undefined}
               title="Explore Artists"
             >
               <Compass className="h-4 w-4" />
@@ -259,12 +256,12 @@ export const Navbar: React.FC = () => {
                       setSelectedCircleId(null);
                       setCurrentView('circles');
                     }}
-                    className={`transition-colors flex items-center gap-1.5 ${
+                    className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                       currentView === 'circles' || currentView === 'circle-detail'
-                        ? 'font-semibold'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'font-bold text-[#0B556A]'
+                        : 'text-slate-600 hover:text-[#0B1E38]'
                     }`}
-                    style={(currentView === 'circles' || currentView === 'circle-detail') ? { color: activePersona.mainColor, fontWeight: 700 } : undefined}
+                    style={(currentView === 'circles' || currentView === 'circle-detail') ? { color: '#0B556A', fontWeight: 700 } : undefined}
                     title="My Circles"
                   >
                     <Users className="h-4 w-4" />
@@ -278,10 +275,10 @@ export const Navbar: React.FC = () => {
                       setIsAdmin(true);
                       setCurrentView('admin');
                     }}
-                    className={`transition-colors flex items-center gap-1.5 ${
+                    className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                       currentView === 'admin'
-                        ? 'text-amber-600 font-semibold'
-                        : 'text-slate-600 hover:text-amber-700'
+                        ? 'text-[#A14B0C] font-bold'
+                        : 'text-slate-600 hover:text-[#A14B0C]'
                     }`}
                   >
                     <ShieldAlert className="h-4 w-4" />
@@ -292,11 +289,11 @@ export const Navbar: React.FC = () => {
             )}
 
             {/* Independent AO Mart Storefront Item (Last item after My Circles) */}
-            <span className="h-5 w-px bg-slate-200/90 shrink-0" aria-hidden="true" />
+            <span className="h-5 w-px bg-stone-200/90 shrink-0" aria-hidden="true" />
             <button
               type="button"
               onClick={() => setCurrentView('mart')}
-              className="group inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-slate-50/80 hover:bg-white hover:border-slate-300 px-2.5 py-1 shadow-2xs transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
+              className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-[#FAF8F4] hover:bg-white hover:border-stone-300 px-2.5 py-1 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
               title="Enter AO Mart Shopping Storefront"
               aria-label="AO Mart"
             >
@@ -306,7 +303,7 @@ export const Navbar: React.FC = () => {
                 className="h-5 sm:h-6 w-auto object-contain block transition-opacity group-hover:opacity-90"
               />
               {martCartCount > 0 && (
-                <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-slate-900 px-1 text-[10px] font-bold text-white tabular-nums">
+                <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-[#0B1E38] px-1 text-[10px] font-bold text-[#FFFFFF] onboarding-white-text tabular-nums">
                   {martCartCount > 99 ? '99+' : martCartCount}
                 </span>
               )}
@@ -323,39 +320,34 @@ export const Navbar: React.FC = () => {
             <div className="hidden md:flex items-center gap-2 shrink-0">
               <button
                 onClick={() => setActiveModal('login')}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 shadow-xs px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] hover:border-stone-300 text-slate-800 shadow-[0_1px_2px_rgba(11,30,56,0.04)] px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
               >
-                <LogIn className="h-3.5 w-3.5 text-slate-600" />
+                <LogIn className="h-3.5 w-3.5 text-[#0E7490]" />
                 <span>{t('nav_login')}</span>
               </button>
 
               <button
                 onClick={() => setActiveModal('onboarding')}
-                className="btn-white-text shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer hover:brightness-105 whitespace-nowrap"
-                style={{
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  boxShadow: '0 1px 3px rgba(2, 132, 199, 0.3)',
-                }}
+                className="ao-btn-navy shrink-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
               >
-                <UserCheck className="h-3.5 w-3.5 stroke-[2.5]" style={{ color: '#ffffff' }} />
-                <span className="font-bold" style={{ color: '#ffffff' }}>{t('nav_signup')}</span>
+                <UserCheck className="h-3.5 w-3.5 stroke-[2.25]" />
+                <span className="font-bold">{t('nav_signup')}</span>
               </button>
             </div>
           ) : (
             /* Logged In State: Desktop Logout & Persona switcher (hidden on mobile — accessible inside sandwich menu) */
             <div className="hidden md:flex items-center gap-2">
-              {/* Logout Button in lighter theme (Desktop) */}
+              {/* Logout Button in warm porcelain theme (Desktop) */}
               <button
                 onClick={() => {
                   switchUserPersona('guest');
                   setCurrentView('landing');
                   showToast('Logged out to guest view');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 text-slate-800 shadow-xs px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-slate-800 shadow-[0_1px_2px_rgba(11,30,56,0.04)] px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
                 title="Log out to guest view"
               >
-                <LogOut className="h-3.5 w-3.5 text-rose-500" />
+                <LogOut className="h-3.5 w-3.5 text-rose-600" />
                 <span>{t('nav_logout')}</span>
               </button>
 
@@ -363,40 +355,37 @@ export const Navbar: React.FC = () => {
               <div className="relative">
                 <button
                   onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
-                  className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 p-1.5 pr-2.5 text-xs font-medium text-slate-800 transition-colors shadow-2xs cursor-pointer"
+                  className="flex items-center gap-2 rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] hover:border-stone-300 p-1 pr-2.5 text-xs font-semibold text-slate-800 transition-colors shadow-[0_1px_2px_rgba(11,30,56,0.04)] cursor-pointer"
                   title={`Active Persona: ${activePersona.title} (Click to switch)`}
                 >
                   {activeProfile ? (
                     <img
                       src={activeProfile.avatar}
                       alt={activeProfile.name}
-                      className="h-6 w-6 rounded-md object-cover border-2 shadow-2xs"
-                      style={{ borderColor: activePersona.mainColor }}
+                      className="h-6 w-6 rounded-lg object-cover border border-stone-300 shadow-2xs"
                     />
                   ) : (
                     <User className="h-4 w-4 text-slate-600" />
                   )}
-                  <span className="hidden sm:inline max-w-[95px] truncate text-left font-medium">
+                  <span className="hidden sm:inline max-w-[95px] truncate text-left font-semibold">
                     {isAdmin
                       ? 'Admin Mode'
                       : activeProfile
                       ? activeProfile.artistName
                       : 'Persona'}
                   </span>
-                  <span
-                    className="h-2 w-2 rounded-full shrink-0 shadow-2xs"
-                    style={{ backgroundColor: activePersona.mainColor }}
-                  />
-                  <ChevronDown className="h-3 w-3 text-slate-400" />
+                  <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
                 </button>
 
                 {isPersonaMenuOpen && (
                   <div
-                    className="absolute right-0 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 text-slate-900"
+                    className="ao-modal-card absolute right-0 mt-2 w-68 z-50 animate-in fade-in zoom-in-95 duration-150 text-slate-900"
                     onClick={() => setIsPersonaMenuOpen(false)}
                   >
-                    <div className="px-2.5 py-2 border-b border-slate-100">
-                      <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                    <div className="ao-card-ribbon" aria-hidden="true" />
+                    <div className="p-2">
+                    <div className="px-2.5 py-2 border-b border-stone-200/80">
+                      <p className="text-[11px] font-semibold text-[#A14B0C] tracking-wide">
                         Account &amp; Profile Switcher
                       </p>
                       <p className="text-xs text-slate-600 mt-0.5">
@@ -497,6 +486,7 @@ export const Navbar: React.FC = () => {
                           </div>
                         </button>
                       </div>
+                    </div>
                     </div>
                   </div>
                 )}

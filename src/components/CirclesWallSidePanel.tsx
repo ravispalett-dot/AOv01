@@ -106,57 +106,49 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
   return (
     <div className="space-y-4">
       {/* Primary Filter Box */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-5 text-slate-800 transition-all">
-        {/* Panel Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4" style={{ color: persona.mainColor }} />
-            <span className="font-display font-bold text-xs uppercase tracking-wider text-slate-800">
-              Circles AO Wall Filters
-            </span>
-            {hasActiveCircleFilters && (
-              <span
-                className="px-1.5 py-0.2 rounded-full text-[10px] font-mono text-white font-bold"
-                style={{ backgroundColor: persona.mainColor }}
-              >
-                Active
+      <div className="ao-main-card-compact text-slate-800 transition-all">
+        <div className="ao-card-ribbon" />
+        <div className="p-4 sm:p-5 space-y-5">
+          {/* Panel Header */}
+          <div className="flex items-center justify-between pb-3 border-b border-stone-200/80">
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 text-[#0B556A]" />
+              <span className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#0B1E38]">
+                Circles AO Wall Filters
               </span>
+              {hasActiveCircleFilters && (
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-[#0B1E38] text-white onboarding-white-text font-bold">
+                  Active
+                </span>
+              )}
+            </div>
+            {hasActiveCircleFilters && (
+              <button
+                type="button"
+                onClick={resetCircleFilters}
+                className="text-[11px] font-semibold text-[#0B556A] hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Reset</span>
+              </button>
             )}
           </div>
-          {hasActiveCircleFilters && (
-            <button
-              type="button"
-              onClick={resetCircleFilters}
-              className="text-[11px] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
-              style={{ color: persona.mainColor }}
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>Reset</span>
-            </button>
-          )}
-        </div>
 
-        {/* Sync with My Profile > My Circles Banner */}
-        <div
-          className="p-3.5 rounded-xl border space-y-1.5"
-          style={{
-            backgroundColor: persona.badgeBg,
-            borderColor: persona.badgeBorder,
-          }}
-        >
-          <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: persona.mainColor }}>
-            <Compass className="h-4 w-4" style={{ color: persona.mainColor }} />
-            <span>Selective Pre-Seeded Circles</span>
+          {/* Sync with My Profile > My Circles Banner */}
+          <div className="ao-sub-panel p-3.5 space-y-1.5">
+            <div className="flex items-center gap-1.5 font-bold text-xs text-[#0B556A]">
+              <Compass className="h-4 w-4 text-[#0B556A]" />
+              <span>Selective Pre-Seeded Circles</span>
+            </div>
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              Content is strictly filtered from the <strong className="text-[#0B1E38]">{myCircles.length} assigned circles</strong> in your Profile (<strong>My Profile &gt; My Circles</strong>).
+            </p>
+            <div className="pt-1 flex items-center justify-between text-[10px] text-slate-500 font-mono tabular-nums">
+              <span>Posts: <strong className="text-[#0B1E38]">{totalPostsCount}</strong></span>
+              <span>Creations: <strong className="text-[#0B1E38]">{totalCreationsCount}</strong></span>
+              <span>Total: <strong className="text-[#0B1E38]">{totalPostsCount + totalCreationsCount}</strong></span>
+            </div>
           </div>
-          <p className="text-[11px] text-slate-600 leading-relaxed">
-            Content is strictly filtered from the <strong className="text-slate-900">{myCircles.length} assigned circles</strong> in your Profile (<strong>My Profile &gt; My Circles</strong>).
-          </p>
-          <div className="pt-1 flex items-center justify-between text-[10px] text-slate-500 font-mono">
-            <span>Posts: <strong>{totalPostsCount}</strong></span>
-            <span>Creations: <strong>{totalCreationsCount}</strong></span>
-            <span>Total: <strong>{totalPostsCount + totalCreationsCount}</strong></span>
-          </div>
-        </div>
 
         {/* 1. Content Type Filter (Both Posts and Creations Filtered) */}
         <div className="space-y-2">
@@ -295,8 +287,8 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                   onClick={() => setSelectedCircleId(circle.id)}
                   className={`w-full flex items-center justify-between p-2 rounded-xl border text-left transition-all cursor-pointer group ${
                     isSelected
-                      ? 'border-slate-800 bg-slate-900 text-white shadow-xs'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-800'
+                      ? 'border-[#0B1E38] bg-[#0B1E38] text-white onboarding-white-text shadow-xs'
+                      : 'border-stone-200/90 bg-white hover:border-[#0B556A]/35 hover:bg-[#FAF8F4] text-slate-800'
                   }`}
                 >
                   <div className="min-w-0 pr-2">
@@ -353,8 +345,8 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                   onClick={() => setCirclesLevelFilter(lvl.id)}
                   className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                      ? 'bg-[#0B1E38] text-white onboarding-white-text border-[#0B1E38] shadow-xs'
+                      : 'bg-[#FAF8F4] hover:bg-stone-100 text-slate-700 border-stone-200/90'
                   }`}
                 >
                   <div className="text-xs font-bold">{lvl.label}</div>
@@ -413,6 +405,7 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* When logged out, render Creators Near You right in this side panel */}

@@ -191,38 +191,44 @@ export const CreateBandModal: React.FC = () => {
 
   if (!registrantArtist || registrantArtist.userType !== 'Professional Artist' || !isMusicArtist) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-        <div className="relative w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl p-6 text-center space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-600 border border-cyan-500/20">
-            <ShieldCheck className="h-7 w-7" />
-          </div>
-          <div className="space-y-2">
-            <h3 className="font-display font-bold text-base sm:text-lg text-slate-900">
-              Professional Artist Prerequisite
-            </h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              You are first signing up as a Professional Artist, then registering your Music Band / Ensemble. Art discipline is by default set to <strong>"Music"</strong>. If you wish to change art discipline, then the band creation will not be possible. If you are already our member as Professional Artist then login and create a Music Band Page.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveModal('login');
-              }}
-              className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-all cursor-pointer active:scale-95"
-            >
-              Login to Artist Profile
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveModal('onboarding');
-              }}
-              className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer active:scale-95"
-            >
-              Sign up as Professional Artist
-            </button>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#0B1E38]/60 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="ao-modal-card relative w-full max-w-md text-center">
+          <div className="ao-card-ribbon" />
+          <div className="p-6 sm:p-7 space-y-4">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FAF8F4] text-[#0B556A] border border-stone-200/90">
+              <ShieldCheck className="h-7 w-7" />
+            </div>
+            <div className="space-y-2">
+              <h3
+                className="fredericka-the-great-regular font-fredericka text-lg sm:text-xl text-[#0B556A]"
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
+              >
+                Professional Artist Prerequisite
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                You are first signing up as a Professional Artist, then registering your Music Band / Ensemble. Art discipline is by default set to <strong>&quot;Music&quot;</strong>. If you wish to change art discipline, then the band creation will not be possible. If you are already our member as Professional Artist then login and create a Music Band Page.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveModal('login');
+                }}
+                className="ao-btn-navy onboarding-white-text w-full py-2.5 text-xs cursor-pointer"
+              >
+                Login to Artist Profile
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveModal('onboarding');
+                }}
+                className="ao-btn-stone w-full py-2.5 text-xs cursor-pointer"
+              >
+                Sign up as Professional Artist
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -349,23 +355,24 @@ export const CreateBandModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl max-h-[92vh] flex flex-col rounded-3xl border border-slate-200/90 bg-white shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#0B1E38]/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="ao-modal-card relative w-full max-w-2xl max-h-[92vh] flex flex-col">
+        <div className="ao-card-ribbon shrink-0" />
         {/* Modal Header */}
-        <div className="relative px-5 sm:px-7 py-4.5 border-b border-slate-100 bg-gradient-to-r from-cyan-900 via-slate-900 to-slate-900 text-white shrink-0">
+        <div className="relative px-5 sm:px-7 py-4.5 border-b border-stone-200/80 bg-[#0B1E38] text-white onboarding-white-text shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-cyan-500/20 text-cyan-400 border border-cyan-400/30 shadow-inner">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-cyan-300 border border-white/15">
                 <Music className="h-5 w-5" />
               </span>
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="font-display font-extrabold text-base sm:text-lg text-white tracking-tight">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2
+                    className="fredericka-the-great-regular font-fredericka text-base sm:text-xl text-white tracking-wide"
+                    style={{ fontFamily: '"Fredericka the Great", serif' }}
+                  >
                     Create Music Band / Ensemble Page
                   </h2>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-400/20 text-cyan-300 border border-cyan-400/30">
-                    Music Band Page
-                  </span>
                 </div>
                 <p className="text-xs text-slate-300 mt-0.5">
                   Launch an official Band Landing Page, Command Dashboard, Lineup & Tech Rider with multi-language & custom styling
@@ -375,7 +382,7 @@ export const CreateBandModal: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveModal(null)}
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               title="Close"
             >
               <X className="h-5 w-5" />
@@ -921,11 +928,11 @@ export const CreateBandModal: React.FC = () => {
         </form>
 
         {/* Modal Footer */}
-        <div className="px-5 sm:px-7 py-4 border-t border-slate-100 bg-slate-50 flex flex-col-reverse sm:flex-row items-center justify-end gap-3 shrink-0">
+        <div className="px-5 sm:px-7 py-4 border-t border-stone-200/80 bg-[#FAF8F4] flex flex-col-reverse sm:flex-row items-center justify-end gap-3 shrink-0">
           <button
             type="button"
             onClick={() => setActiveModal(null)}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+            className="ao-btn-stone w-full sm:w-auto px-5 py-2.5 text-xs cursor-pointer"
           >
             Cancel
           </button>
@@ -933,9 +940,9 @@ export const CreateBandModal: React.FC = () => {
             type="button"
             disabled={isSubmitting}
             onClick={handleSubmit}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow-md shadow-cyan-600/25 transition-all cursor-pointer active:scale-95 disabled:opacity-60"
+            className="ao-btn-navy onboarding-white-text w-full sm:w-auto px-6 py-2.5 text-xs cursor-pointer disabled:opacity-60"
           >
-            <Music className="h-4 w-4" />
+            <Music className="h-4 w-4 text-cyan-300" />
             <span>{isSubmitting ? 'Creating Band...' : 'Create Music Band/Ensemble Page'}</span>
             <ArrowRight className="h-4 w-4" />
           </button>

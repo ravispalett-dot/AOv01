@@ -785,41 +785,34 @@ export const DiscoverView: React.FC = () => {
     <div
       className="min-h-screen py-6 transition-colors duration-300 text-slate-900"
       style={{
-        backgroundColor: currentUser ? persona.pageBg : (isLightMode ? '#f8fafc' : '#090b10'),
+        backgroundColor: currentUser ? persona.pageBg : (isLightMode ? '#F8F6F1' : '#090b10'),
       }}
     >
-      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-4">
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-5">
         {/* ================================================================= */}
         {/* COMPACT TOP HEADER: Clean Title & Quick View / Sort Controls      */}
         {/* ================================================================= */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-inherit">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-stone-200/80">
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span
-                className="h-2 w-2 rounded-full animate-pulse"
-                style={{ backgroundColor: persona.mainColor }}
-              />
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-0.5">
+              Verified Artist Directory
+            </p>
+            <div className="flex items-baseline gap-2.5 flex-wrap">
               <h1
                 className={`fredericka-the-great-regular hero-banner-title font-fredericka text-2xl sm:text-3xl tracking-wide ${
-                  isLightMode ? 'text-slate-900' : 'text-white'
+                  isLightMode ? 'text-[#0B556A]' : 'text-white'
                 }`}
                 style={{ fontFamily: '"Fredericka the Great", serif' }}
               >
                 Explore Artists
               </h1>
-              <span
-                className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border"
-                style={{
-                  backgroundColor: persona.badgeBg,
-                  color: persona.badgeText,
-                  borderColor: persona.badgeBorder,
-                }}
-              >
+              <span className="text-stone-300 font-light">|</span>
+              <span className="text-xs font-mono tabular-nums font-semibold text-slate-600">
                 {filteredCreators.length} of {professionalArtists.length} Professional Artists
               </span>
             </div>
-            <p className={`text-xs mt-0.5 ${isLightMode ? 'text-slate-500' : 'text-neutral-400'}`}>
-              Exclusive directory for verified Professional Artists across India by discipline & location
+            <p className={`text-xs mt-1 ${isLightMode ? 'text-slate-600' : 'text-neutral-400'}`}>
+              Exclusive directory for verified Professional Artists across India by discipline &amp; location
             </p>
           </div>
 
@@ -950,29 +943,28 @@ export const DiscoverView: React.FC = () => {
 
         {/* Mobile Filter Drawer (Expandable when on small screens) */}
         {isMobileFilterOpen && (
-          <div
-            className={`lg:hidden rounded-2xl border p-4 shadow-md ${
-              isLightMode ? 'bg-white border-slate-200' : 'bg-[#131722] border-[#222838]'
-            }`}
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-inherit mb-3">
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className={`h-4 w-4 ${isLightMode ? 'text-cyan-700' : 'text-cyan-400'}`} />
-                <span className="font-display font-bold text-sm">Onboarding Filters</span>
-                {activeFilterCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-cyan-600 text-white font-bold">
-                    {activeFilterCount}
-                  </span>
-                )}
+          <div className="lg:hidden ao-main-card-compact">
+            <div className="ao-card-ribbon" />
+            <div className="p-4">
+              <div className="flex items-center justify-between pb-3 border-b border-stone-200/80 mb-3">
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal className="h-4 w-4 text-[#0B556A]" />
+                  <span className="font-display font-bold text-sm text-[#0B1E38]">Directory Filters</span>
+                  {activeFilterCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums bg-[#0B1E38] text-white onboarding-white-text font-bold">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                </div>
+                <button
+                  onClick={() => setIsMobileFilterOpen(false)}
+                  className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                onClick={() => setIsMobileFilterOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              {filterPanelContent}
             </div>
-            {filterPanelContent}
           </div>
         )}
 
@@ -984,39 +976,34 @@ export const DiscoverView: React.FC = () => {
           {/* LEFT SIDE PANEL (3 cols): Onboarding-Grounded Filters            */}
           {/* --------------------------------------------------------------- */}
           <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto pr-1 scrollbar-thin space-y-4">
-            <div
-              className={`rounded-2xl border p-4 shadow-sm transition-all ${
-                isLightMode
-                  ? 'bg-white border-slate-200/90'
-                  : 'bg-[#131722] border-[#222838]'
-              }`}
-            >
-              <div className="flex items-center justify-between pb-2.5 border-b border-inherit mb-3">
-                <div className="flex items-center gap-1.5">
-                  <SlidersHorizontal className={`h-3.5 w-3.5 ${isLightMode ? 'text-cyan-700' : 'text-cyan-400'}`} />
-                  <span className={`font-display font-bold text-xs uppercase tracking-wider ${isLightMode ? 'text-slate-800' : 'text-white'}`}>
-                    Onboarding Filters
-                  </span>
-                  {activeFilterCount > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-cyan-600 text-white font-bold">
-                      {activeFilterCount}
+            <div className="ao-main-card-compact">
+              <div className="ao-card-ribbon" />
+              <div className="p-4 sm:p-5">
+                <div className="flex items-center justify-between pb-3 border-b border-stone-200/80 mb-3">
+                  <div className="flex items-center gap-1.5">
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-[#0B556A]" />
+                    <span className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#0B1E38]">
+                      Directory Filters
                     </span>
+                    {activeFilterCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums bg-[#0B1E38] text-white onboarding-white-text font-bold">
+                        {activeFilterCount}
+                      </span>
+                    )}
+                  </div>
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={resetAllFilters}
+                      className="text-[11px] font-semibold text-[#0B556A] hover:underline cursor-pointer"
+                    >
+                      Reset
+                    </button>
                   )}
                 </div>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={resetAllFilters}
-                    className={`text-[11px] font-semibold hover:underline ${
-                      isLightMode ? 'text-cyan-700' : 'text-cyan-400'
-                    }`}
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
 
-              {filterPanelContent}
+                {filterPanelContent}
+              </div>
             </div>
           </aside>
 
@@ -1142,74 +1129,67 @@ export const DiscoverView: React.FC = () => {
             {/* CREATOR DIRECTORY: GRID OR LIST VIEW */}
             {professionalArtists.length === 0 ? (
               /* Completely Clean / 0 Professional Artists State */
-              <div
-                className={`rounded-2xl border p-10 text-center space-y-3 shadow-xs ${
-                  isLightMode
-                    ? 'bg-white border-slate-200 text-slate-800'
-                    : 'bg-[#131722] border-[#222838] text-white'
-                }`}
-              >
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 border border-amber-500/20 shadow-xs">
-                  <Award className="h-7 w-7" />
-                </div>
-                <div className="max-w-md mx-auto space-y-1">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold border border-amber-200">
-                    Strict Directory Restriction Active
-                  </span>
-                  <h3 className={`font-display font-bold text-base mt-2 ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
-                    No Professional Artists in Directory
-                  </h3>
-                  <p className={`text-xs leading-relaxed ${isLightMode ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    The Explore Artists page exclusively showcases <strong>Professional Artists</strong>. Other user personas (Art Students and Art Explorers) are strictly restricted from this directory.
-                  </p>
-                </div>
-                <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setActiveModal('onboarding')}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors shadow-xs cursor-pointer flex items-center gap-1.5"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>Register as Professional Artist</span>
-                  </button>
+              <div className="ao-main-card">
+                <div className="ao-card-ribbon" />
+                <div className="p-10 text-center space-y-3">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FAF8F4] text-[#A14B0C] border border-stone-200/90">
+                    <Award className="h-6 w-6" />
+                  </div>
+                  <div className="max-w-md mx-auto space-y-1">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
+                      Strict Directory Restriction Active
+                    </p>
+                    <h3 className="font-display font-bold text-base text-[#0B1E38] mt-1">
+                      No Professional Artists in Directory
+                    </h3>
+                    <p className="text-xs leading-relaxed text-slate-600">
+                      The Explore Artists page exclusively showcases <strong>Professional Artists</strong>. Other user personas (Art Students and Art Explorers) are strictly restricted from this directory.
+                    </p>
+                  </div>
+                  <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('onboarding')}
+                      className="ao-btn-navy onboarding-white-text px-5 py-2.5 text-xs cursor-pointer"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                      <span>Register as Professional Artist</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : filteredCreators.length === 0 ? (
               /* Empty Search Results */
-              <div
-                className={`rounded-2xl border p-10 text-center space-y-3 shadow-xs ${
-                  isLightMode
-                    ? 'bg-white border-slate-200 text-slate-800'
-                    : 'bg-[#131722] border-[#222838] text-white'
-                }`}
-              >
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-600 border border-cyan-500/20">
-                  <Compass className="h-6 w-6" />
-                </div>
-                <div className="max-w-md mx-auto space-y-1">
-                  <h3 className={`font-display font-bold text-base ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
-                    No artists found matching these onboarding filters
-                  </h3>
-                  <p className={`text-xs leading-relaxed ${isLightMode ? 'text-slate-500' : 'text-neutral-400'}`}>
-                    Try broadening your search query, selecting "All Disciplines", or clearing state and district filters.
-                  </p>
-                </div>
-                <div className="pt-2 flex items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={resetAllFilters}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors shadow-xs"
-                  >
-                    Reset All Filters
-                  </button>
+              <div className="ao-main-card">
+                <div className="ao-card-ribbon" />
+                <div className="p-10 text-center space-y-3">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FAF8F4] text-[#0B556A] border border-stone-200/90">
+                    <Compass className="h-6 w-6" />
+                  </div>
+                  <div className="max-w-md mx-auto space-y-1">
+                    <h3 className="font-display font-bold text-base text-[#0B1E38]">
+                      No artists found matching these filters
+                    </h3>
+                    <p className="text-xs leading-relaxed text-slate-600">
+                      Try broadening your search query, selecting &quot;All Disciplines&quot;, or clearing state and district filters.
+                    </p>
+                  </div>
+                  <div className="pt-2 flex items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={resetAllFilters}
+                      className="ao-btn-navy onboarding-white-text px-5 py-2.5 text-xs cursor-pointer"
+                    >
+                      Reset All Filters
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : viewMode === 'grid' ? (
-              /* GRID VIEW (Compact cards, showing Onboarding Data Credentials) */
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              /* GRID VIEW (Standard Main Card Design CSS) */
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                 {filteredCreators.map((creator) => {
                   const following = currentUser ? isFollowing(creator.id) : false;
-                  const creatorPersona = getUserPersona(creator.userType);
 
                   return (
                     <article
@@ -1217,172 +1197,234 @@ export const DiscoverView: React.FC = () => {
                       role="button"
                       tabIndex={0}
                       onClick={() => handleCreatorClick(creator.id)}
-                      className={`rounded-2xl border p-3 flex flex-col justify-between transition-all group cursor-pointer ${
-                        isLightMode
-                          ? 'bg-white border-slate-200/90 shadow-xs hover:shadow-md text-slate-900'
-                          : 'bg-[#131722] border-[#222838] shadow-sm text-white'
-                      }`}
-                      style={{
-                        borderTop: `3px solid ${creatorPersona.mainColor}`,
-                      }}
+                      className="ao-main-card-compact flex flex-col justify-between transition-all hover:-translate-y-0.5 hover:border-stone-300 group cursor-pointer text-slate-900"
                     >
-                      <div className="space-y-2">
-                        {/* Author Header */}
-                        <div className="flex items-start justify-between gap-2.5">
-                          <div
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleCreatorClick(creator.id);
-                            }}
-                            className="flex items-center gap-3 cursor-pointer min-w-0 flex-1 group/author"
-                          >
-                            <div className="relative shrink-0">
+                      <div className="ao-card-ribbon" />
+
+                      <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between space-y-3.5">
+                        <div className="space-y-3">
+                          {/* Author Header */}
+                          <div className="flex items-start gap-3.5">
+                            <div
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCreatorClick(creator.id);
+                              }}
+                              className="relative shrink-0 p-1 rounded-2xl bg-white border border-stone-200/90 shadow-xs cursor-pointer group/author"
+                            >
                               <img
                                 src={creator.avatar}
                                 alt={creator.name}
-                                className={`h-28 w-28 sm:h-36 sm:w-36 rounded-3xl object-cover border-2 shadow-lg transition-transform duration-200 group-hover/author:scale-105 ${
-                                  isLightMode ? 'border-slate-200' : 'border-neutral-700'
-                                }`}
-                                style={{ borderColor: creatorPersona.cardBorder }}
+                                className="h-20 w-20 sm:h-24 sm:w-24 rounded-xl object-cover transition-transform duration-300 group-hover/author:scale-105"
                               />
                               {creator.tier === 'prime' && (
-                                <span className="absolute -bottom-1 -right-1 rounded-full bg-amber-500 px-1 py-0.2 text-[7px] font-extrabold text-black">
+                                <span
+                                  className="absolute -bottom-1 -right-1 rounded-full bg-[#B45309] px-1.5 py-0.5 text-[8px] font-bold text-white onboarding-white-text shadow-xs"
+                                  title="AO Prime Member"
+                                >
                                   ★
                                 </span>
                               )}
                             </div>
 
-                            <div className="min-w-0 flex-1">
+                            <div
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCreatorClick(creator.id);
+                              }}
+                              className="min-w-0 flex-1 cursor-pointer group/author"
+                            >
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <h3
-                                  className={`font-display font-bold text-sm truncate transition-colors ${
-                                    isLightMode
-                                      ? 'text-slate-900 group-hover/author:underline'
-                                      : 'text-white group-hover/author:underline'
-                                  }`}
-                                >
+                                <h3 className="font-display font-bold text-base text-[#0B1E38] truncate group-hover/author:text-[#0B556A] transition-colors">
                                   {creator.artistName}
                                 </h3>
                                 {creator.verificationStatus === 'verified' && (
-                                  <CheckCircle2 className="h-3 w-3 shrink-0" style={{ color: creatorPersona.mainColor }} />
+                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0B556A]" />
                                 )}
-                                 <span className="text-[10px] font-mono px-1.5 py-0.2 rounded font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                                   {getCreatorAoId(creator)}
-                                 </span>
                               </div>
 
-                              {/* Onboarding Credentials: Discipline + Role */}
-                              <div className="flex items-center gap-1.5 text-[11px] font-semibold mt-0.5 flex-wrap">
-                                <span style={{ color: creatorPersona.accentText }}>{creator.primaryCategory}</span>
-                                <span className="text-slate-300">·</span>
-                                <span
-                                  className="inline-flex items-center gap-1 px-2 py-0.2 rounded-md font-bold text-[10px] border shadow-2xs"
-                                  style={{
-                                    backgroundColor: creatorPersona.badgeBg,
-                                    color: creatorPersona.badgeText,
-                                    borderColor: creatorPersona.badgeBorder,
-                                  }}
-                                >
-                                  <span>{creatorPersona.icon}</span>
-                                  <span>{creatorPersona.title}</span>
-                                </span>
+                              <div className="text-[11px] font-semibold mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[#0B556A]">{creator.primaryCategory}</span>
+                                <span className="text-stone-300">|</span>
+                                <span className="text-[#A14B0C]">{creator.userType || 'Professional Artist'}</span>
                               </div>
 
-                              <div className={`text-[10px] mt-0.5 truncate ${isLightMode ? 'text-slate-500' : 'text-neutral-400'}`}>
-                                📍 {creator.locality || creator.cityVillage}, {creator.region || creator.state}
+                              <div className="text-[11px] text-slate-500 mt-1 truncate">
+                                {creator.locality || creator.cityVillage}, {creator.region || creator.state}
                               </div>
+
+                              <div className="text-[10px] font-mono tabular-nums text-slate-500 mt-1 flex items-center gap-1.5 flex-wrap">
+                                <span className="font-semibold text-slate-700">{getCreatorAoId(creator)}</span>
+                                {creator.profileType && (
+                                  <>
+                                    <span className="text-stone-300">·</span>
+                                    <span>{creator.profileType}</span>
+                                  </>
+                                )}
+                                {creator.experienceYears && (
+                                  <>
+                                    <span className="text-stone-300">·</span>
+                                    <span>{creator.experienceYears}y exp</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Bio */}
+                          <p className="text-xs line-clamp-2 leading-relaxed text-slate-600">
+                            {creator.bio}
+                          </p>
+
+                          {/* Art Style Sub-panel */}
+                          <div className="ao-sub-panel px-3 py-1.5 text-[11px] text-slate-600 truncate">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-1.5">
+                              Style
+                            </span>
+                            <span className="font-semibold text-[#0B1E38]">{creator.artStyle}</span>
+                          </div>
+                        </div>
+
+                        {/* Card Footer: Followers + Actions */}
+                        <div className="pt-3 border-t border-stone-200/80 flex items-center justify-between gap-2 text-xs">
+                          <span className="font-mono tabular-nums text-[11px] text-slate-500">
+                            <strong className="text-[#0B1E38]">{creator.stats.followersCount}</strong> followers
+                          </span>
+
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={(e) => handleCardChatClick(creator, e)}
+                              className="p-1.5 rounded-lg border border-stone-200/90 bg-[#FAF8F4] hover:bg-stone-100 text-[#0B556A] transition-colors cursor-pointer"
+                              title="Chat with Artist"
+                            >
+                              <MessageSquare className="h-3.5 w-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => handleCardWhatsAppClick(creator, e)}
+                              className="p-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer"
+                              title="WhatsApp Contact"
+                            >
+                              <WhatsAppIcon className="h-3.5 w-3.5 text-emerald-700" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleFollowAction(creator.id);
+                              }}
+                              className={
+                                following
+                                  ? 'ao-btn-stone px-2.5 py-1 text-[11px] cursor-pointer'
+                                  : 'ao-btn-navy onboarding-white-text px-2.5 py-1 text-[11px] cursor-pointer'
+                              }
+                            >
+                              {following ? 'Following' : '+ Follow'}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCreatorClick(creator.id);
+                              }}
+                              className="ao-btn-stone px-2.5 py-1 text-[11px] text-[#0B556A] cursor-pointer"
+                              title={`View ${creator.artistName || creator.name}'s complete Public Profile`}
+                            >
+                              Profile →
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              /* LIST VIEW (Standard Main Card Design CSS) */
+              <div className="ao-main-card">
+                <div className="ao-card-ribbon" />
+                <div className="divide-y divide-stone-200/80">
+                  {filteredCreators.map((creator) => {
+                    const following = currentUser ? isFollowing(creator.id) : false;
+                    return (
+                      <div
+                        key={creator.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleCreatorClick(creator.id)}
+                        className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAF8F4]/90 transition-colors cursor-pointer"
+                      >
+                        {/* Left: Avatar & Info */}
+                        <div
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCreatorClick(creator.id);
+                          }}
+                          className="flex items-center gap-3.5 cursor-pointer min-w-0 flex-1 group"
+                        >
+                          <div className="relative shrink-0 p-0.5 rounded-xl bg-white border border-stone-200/90">
+                            <img
+                              src={creator.avatar}
+                              alt={creator.name}
+                              className="h-12 w-12 rounded-lg object-cover group-hover:scale-105 transition-transform"
+                            />
+                            {creator.tier === 'prime' && (
+                              <span className="absolute -bottom-1 -right-1 rounded-full bg-[#B45309] px-1 text-[7px] font-bold text-white onboarding-white-text">
+                                ★
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3 className="font-display font-bold text-sm text-[#0B1E38] group-hover:text-[#0B556A] transition-colors">
+                                {creator.artistName}
+                              </h3>
+                              {creator.verificationStatus === 'verified' && (
+                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0B556A]" />
+                              )}
+                              <span className="text-stone-300">|</span>
+                              <span className="text-xs font-semibold text-[#0B556A]">
+                                {creator.primaryCategory}
+                              </span>
+                              <span className="text-stone-300">·</span>
+                              <span className="text-[11px] font-semibold text-[#A14B0C]">
+                                {creator.userType || 'Professional Artist'}
+                              </span>
+                              <span className="text-stone-300">·</span>
+                              <span className="text-[10px] font-mono tabular-nums text-slate-500">
+                                {getCreatorAoId(creator)}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 text-[11px] text-slate-600 mt-0.5 flex-wrap">
+                              <span>
+                                {creator.locality || creator.cityVillage}, {creator.region || creator.state}
+                              </span>
+                              <span className="text-stone-300">·</span>
+                              <span className="font-medium text-slate-700">{creator.artStyle}</span>
+                              <span className="text-stone-300">·</span>
+                              <span className="font-mono tabular-nums">{creator.stats.followersCount} followers</span>
                             </div>
                           </div>
                         </div>
 
-                        {/* Onboarding Entity Type & Gender Pills */}
-                        <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
-                          {creator.profileType && (
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
-                              {creator.profileType}
-                            </span>
-                          )}
-                          {creator.gender && (
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
-                              {creator.gender}
-                            </span>
-                          )}
-                          {creator.experienceYears && (
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono">
-                              {creator.experienceYears}y exp
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Bio */}
-                        <p
-                          className={`text-xs line-clamp-2 leading-relaxed ${
-                            isLightMode ? 'text-slate-600' : 'text-neutral-300'
-                          }`}
-                        >
-                          {creator.bio}
-                        </p>
-
-                        {/* Art Style Tag */}
-                        <div
-                          className={`text-[10px] font-mono px-2 py-0.5 rounded-md truncate ${
-                            isLightMode
-                              ? 'bg-slate-50 text-slate-700 border border-slate-200/80'
-                              : 'bg-[#0c0f16] text-neutral-300 border border-[#1d2332]'
-                          }`}
-                        >
-                          Style: <span className="font-semibold" style={{ color: creatorPersona.mainColor }}>{creator.artStyle}</span>
-                        </div>
-                      </div>
-
-                      {/* Card Footer: Followers + Actions */}
-                      <div className={`mt-3.5 pt-2.5 border-t flex items-center justify-between text-xs ${isLightMode ? 'border-slate-100' : 'border-[#1e2536]'}`}>
-                        <span className={`font-mono text-[11px] ${isLightMode ? 'text-slate-500' : 'text-neutral-400'}`}>
-                          <strong className={isLightMode ? 'text-slate-800' : 'text-white'}>
-                            {creator.stats.followersCount}
-                          </strong>{' '}
-                          followers
-                        </span>
-
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={(e) => handleCardChatClick(creator, e)}
-                            className="p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer"
-                            title="Chat with Artist"
-                          >
-                            <MessageSquare className="h-3.5 w-3.5 text-cyan-600" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={(e) => handleCardWhatsAppClick(creator, e)}
-                            className="p-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer"
-                            title="WhatsApp Contact"
-                          >
-                            <WhatsAppIcon className="h-3.5 w-3.5 text-emerald-600" />
-                          </button>
-
+                        {/* Right Actions */}
+                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               handleFollowAction(creator.id);
                             }}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition-all ${
+                            className={
                               following
-                                ? isLightMode
-                                  ? 'bg-slate-100 border-slate-300 text-slate-700'
-                                  : 'bg-neutral-800 border-neutral-700 text-neutral-300'
-                                : 'text-white shadow-2xs hover:opacity-95'
-                            }`}
-                            style={
-                              following
-                                ? undefined
-                                : {
-                                    backgroundColor: creatorPersona.mainColor,
-                                    borderColor: creatorPersona.mainColor,
-                                  }
+                                ? 'ao-btn-stone px-3 py-1.5 text-xs cursor-pointer'
+                                : 'ao-btn-navy onboarding-white-text px-3 py-1.5 text-xs cursor-pointer'
                             }
                           >
                             {following ? 'Following' : '+ Follow'}
@@ -1394,154 +1436,16 @@ export const DiscoverView: React.FC = () => {
                               e.stopPropagation();
                               handleCreatorClick(creator.id);
                             }}
-                            className={`rounded-lg px-2 py-1 text-[11px] font-bold border transition-colors cursor-pointer ${
-                              isLightMode
-                                ? 'border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-900 shadow-2xs'
-                                : 'border-sky-800 bg-sky-950/60 hover:bg-sky-900 text-sky-200'
-                            }`}
+                            className="ao-btn-stone px-3 py-1.5 text-xs text-[#0B556A] cursor-pointer"
                             title={`View ${creator.artistName || creator.name}'s complete Public Profile`}
                           >
-                            Profile →
+                            Public Profile →
                           </button>
                         </div>
                       </div>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : (
-              /* LIST VIEW */
-              <div
-                className={`rounded-2xl border divide-y overflow-hidden shadow-xs ${
-                  isLightMode
-                    ? 'bg-white border-slate-200 divide-slate-100 text-slate-900'
-                    : 'bg-[#131722] border-[#222838] divide-[#1e2536] text-white'
-                }`}
-              >
-                {filteredCreators.map((creator) => {
-                  const following = currentUser ? isFollowing(creator.id) : false;
-                  const creatorPersona = getUserPersona(creator.userType);
-                  return (
-                    <div
-                      key={creator.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => handleCreatorClick(creator.id)}
-                      className={`p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors cursor-pointer ${
-                        isLightMode ? 'hover:bg-slate-50/80' : 'hover:bg-[#181d2a]'
-                      }`}
-                    >
-                      {/* Left: Avatar & Info */}
-                      <div
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleCreatorClick(creator.id);
-                        }}
-                        className="flex items-center gap-3 cursor-pointer min-w-0 flex-1 group"
-                      >
-                        <div className="relative shrink-0">
-                          <img
-                            src={creator.avatar}
-                            alt={creator.name}
-                            className="h-11 w-11 rounded-xl object-cover border border-inherit shadow-xs group-hover:scale-105 transition-transform"
-                            style={{ borderColor: creatorPersona.cardBorder }}
-                          />
-                          {creator.tier === 'prime' && (
-                            <span className="absolute -bottom-1 -right-1 rounded-full bg-amber-500 px-1 py-0.2 text-[7px] font-extrabold text-black">
-                              ★
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <h3 className={`font-display font-bold text-sm group-hover:underline transition-colors ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
-                              {creator.artistName}
-                            </h3>
-                            {creator.verificationStatus === 'verified' && (
-                              <CheckCircle2 className="h-3 w-3 shrink-0" style={{ color: creatorPersona.mainColor }} />
-                            )}
-                            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                              {getCreatorAoId(creator)}
-                            </span>
-                            <span className="text-slate-400 text-xs">·</span>
-                            <span className="text-xs font-semibold" style={{ color: creatorPersona.accentText }}>
-                              {creator.primaryCategory}
-                            </span>
-                            <span
-                              className="inline-flex items-center gap-1 px-2 py-0.2 rounded-md font-bold text-[10px] border shadow-2xs"
-                              style={{
-                                backgroundColor: creatorPersona.badgeBg,
-                                color: creatorPersona.badgeText,
-                                borderColor: creatorPersona.badgeBorder,
-                              }}
-                            >
-                              <span>{creatorPersona.icon}</span>
-                              <span>{creatorPersona.title}</span>
-                            </span>
-                            {creator.profileType && (
-                              <span className="text-[9px] font-medium px-1.5 py-0.2 rounded-md bg-slate-100 text-slate-700">
-                                {creator.profileType}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5 flex-wrap">
-                            <span>📍 {creator.locality || creator.cityVillage}, {creator.region || creator.state}</span>
-                            <span>·</span>
-                            <span className="font-mono text-slate-600">{creator.artStyle}</span>
-                            <span>·</span>
-                            <span className="font-mono">{creator.stats.followersCount} followers</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Right Actions */}
-                      <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleFollowAction(creator.id);
-                          }}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-all ${
-                            following
-                              ? isLightMode
-                                ? 'bg-slate-100 border-slate-300 text-slate-700'
-                                : 'bg-neutral-800 border-neutral-700 text-neutral-300'
-                              : 'text-white shadow-2xs hover:opacity-95'
-                          }`}
-                          style={
-                            following
-                              ? undefined
-                              : {
-                                  backgroundColor: creatorPersona.mainColor,
-                                  borderColor: creatorPersona.mainColor,
-                                }
-                          }
-                        >
-                          {following ? 'Following' : '+ Follow'}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleCreatorClick(creator.id);
-                          }}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-                            isLightMode
-                              ? 'border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-900 shadow-2xs'
-                              : 'border-sky-800 bg-sky-950/60 hover:bg-sky-900 text-sky-200'
-                          }`}
-                          title={`View ${creator.artistName || creator.name}'s complete Public Profile`}
-                        >
-                          Public Profile →
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             )}
           </main>

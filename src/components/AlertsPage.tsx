@@ -187,15 +187,19 @@ export const AlertsPage: React.FC = () => {
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen w-full bg-[#FAF9F6]">
-        <section className="border-b border-stone-200 bg-white">
+      <div className="min-h-screen w-full bg-[#F8F6F1]">
+        <section className="border-b border-stone-200/90 bg-white">
+          <div className="ao-card-ribbon" />
           <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-8 sm:pb-10">
             <StandaloneHeroHeader theme="light" />
             <div className="max-w-2xl space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-800">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
                 Personal Notifications &amp; Advisories
               </p>
-              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
+              <h1
+                className="fredericka-the-great-regular font-fredericka text-3xl sm:text-4xl text-[#0B556A] tracking-wide"
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
+              >
                 Account Alerts
               </h1>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -206,15 +210,17 @@ export const AlertsPage: React.FC = () => {
         </section>
 
         <div className="min-h-[55vh] flex items-center justify-center px-4 py-12">
-          <div className="max-w-md w-full rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm space-y-4">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-600">
+          <div className="max-w-md w-full ao-main-card text-center">
+            <div className="ao-card-ribbon" />
+            <div className="p-8 space-y-4">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FAF8F4] border border-stone-200 text-[#0B556A]">
               <Bell className="h-7 w-7" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="font-display text-xl font-extrabold text-slate-900">
+              <h2 className="font-display text-xl font-bold text-[#0B1E38]">
                 Sign in to View Your Account Alerts
               </h2>
-              <p className="text-xs text-slate-500 leading-relaxed">
+              <p className="text-xs text-slate-600 leading-relaxed">
                 Account alerts published by Artistocean Admin are private to each member account. Sign in to check your unread, read, and archived notifications.
               </p>
             </div>
@@ -222,7 +228,7 @@ export const AlertsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveModal('login')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-4 py-2.5 text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                className="ao-btn-navy onboarding-white-text inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors cursor-pointer"
               >
                 <LogIn className="h-4 w-4" />
                 <span>Sign In</span>
@@ -230,10 +236,11 @@ export const AlertsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCurrentView('landing')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
+                className="ao-btn-stone inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <span>Return Home</span>
               </button>
+            </div>
             </div>
           </div>
         </div>
@@ -242,37 +249,40 @@ export const AlertsPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen w-full">
-      {/* Standalone Hero Banner matching AO Awards / Artist Jobs */}
-      <section className="border-b border-stone-200 bg-white">
+    <div className="min-h-screen w-full bg-[#F8F6F1]">
+      {/* Standalone Hero Banner matching Standard Main Card Aesthetic */}
+      <section className="border-b border-stone-200/90 bg-white">
+        <div className="ao-card-ribbon" />
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-8 sm:pb-10">
           <StandaloneHeroHeader theme="light" />
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start sm:items-center gap-3.5">
-              <div
-                className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
-                style={{ backgroundColor: activePersona.mainColor }}
-              >
-                <Bell className="h-6 w-6" />
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
+                Personal Notifications &amp; Advisories
+              </p>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1
+                  className="fredericka-the-great-regular font-fredericka text-3xl sm:text-4xl text-[#0B556A] tracking-wide"
+                  style={{ fontFamily: '"Fredericka the Great", serif' }}
+                >
+                  Account Alerts
+                </h1>
+                <span className="text-stone-300 font-light">|</span>
+                <span className="text-xs sm:text-sm font-semibold text-[#0B1E38]">
+                  {activeProfile?.artistName || currentUser.name}
+                </span>
                 {unreadAlertsCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-extrabold text-white ring-2 ring-white tabular-nums">
-                    {unreadAlertsCount > 99 ? '99+' : unreadAlertsCount}
-                  </span>
+                  <>
+                    <span className="text-stone-300 font-light">|</span>
+                    <span className="text-xs font-mono tabular-nums font-bold text-rose-700">
+                      {unreadAlertsCount > 99 ? '99+' : unreadAlertsCount} Unread
+                    </span>
+                  </>
                 )}
               </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                    Account Alerts
-                  </h1>
-                  <span className="text-xs font-semibold text-slate-500">
-                    · {activeProfile?.artistName || currentUser.name}
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  Personal account updates, verification notices, and official advisories published for your account by Artistocean Admin.
-                </p>
-              </div>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                Personal account updates, verification notices, and official advisories published for your account by Artistocean Admin.
+              </p>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -280,9 +290,9 @@ export const AlertsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={markAllAlertsAsRead}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer"
+                  className="ao-btn-stone inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer"
                 >
-                  <CheckCheck className="h-4 w-4" />
+                  <CheckCheck className="h-4 w-4 text-emerald-700" />
                   <span>Mark All as Read ({unreadAlertsCount})</span>
                 </button>
               )}
@@ -293,15 +303,16 @@ export const AlertsPage: React.FC = () => {
 
       <div className="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-6">
         {/* Summary KPI Strip */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="ao-main-card-compact">
+          <div className="ao-card-ribbon" />
+          <div className="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
             <button
               type="button"
               onClick={() => setActiveTab('all')}
               className={`rounded-xl border p-3 text-left transition-all cursor-pointer ${
                 activeTab === 'all'
-                  ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
-                  : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100/80 text-slate-800'
+                  ? 'border-[#0B1E38] bg-[#0B1E38] text-white onboarding-white-text shadow-xs'
+                  : 'border-stone-200/90 bg-[#FAF8F4] hover:bg-stone-100 text-slate-800'
               }`}
             >
               <span className={`text-[11px] font-semibold block ${activeTab === 'all' ? 'text-slate-300' : 'text-slate-500'}`}>
@@ -366,7 +377,7 @@ export const AlertsPage: React.FC = () => {
         </div>
 
         {/* Filter Tabs, Search & Sorter Toolbar */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs space-y-3">
+        <div className="ao-main-card-compact p-4 space-y-3">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             {/* Folder Tabs */}
             <div className="flex flex-wrap items-center gap-1.5">

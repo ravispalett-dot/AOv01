@@ -318,31 +318,35 @@ export const AOOpportunitiesPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-slate-900">
+    <div className="min-h-screen bg-[#F8F6F1] text-slate-900">
       {/* Editorial Hero */}
-      <section className="border-b border-stone-200 bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-14 sm:pb-20">
+      <section className="border-b border-stone-200/90 bg-white">
+        <div className="ao-card-ribbon" />
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-12 sm:pb-16">
           <StandaloneHeroHeader theme="light" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
-            <div className="lg:col-span-8 space-y-5">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-800">
+            <div className="lg:col-span-8 space-y-4">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
                 <Briefcase className="h-4 w-4" />
                 <span>Open Calls · Residencies · Commissions</span>
               </div>
-              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-950 leading-[1.1] max-w-3xl">
+              <h1
+                className="fredericka-the-great-regular font-fredericka text-4xl sm:text-5xl text-[#0B556A] tracking-wide leading-[1.1] max-w-3xl"
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
+              >
                 Artist Jobs
               </h1>
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
                 Public board for paid commissions, studio residencies, festival slots, art school roles, and creative gigs. Open to the public — anyone can post an opportunity directly.
               </p>
-              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-500">
-                <span className="font-semibold text-slate-800 tabular-nums">
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-500">
+                <span className="font-semibold text-[#0B1E38] font-mono tabular-nums">
                   {allOpportunities.length} Active Listings
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{savedIds.length} Saved</span>
+                <span className="font-mono tabular-nums">{savedIds.length} Saved</span>
                 <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{appliedIds.length} Applied</span>
+                <span className="font-mono tabular-nums">{appliedIds.length} Applied</span>
                 <span aria-hidden="true">·</span>
                 <span className="font-semibold text-emerald-700">Open Public Posting Enabled</span>
               </div>
@@ -352,15 +356,15 @@ export const AOOpportunitiesPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsPostOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 hover:bg-slate-800 px-6 py-3 text-sm font-bold text-[#FAF9F6] onboarding-white-text transition-colors cursor-pointer whitespace-nowrap"
+                className="ao-btn-navy onboarding-white-text inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition-all cursor-pointer whitespace-nowrap"
               >
-                <Plus className="h-4 w-4 text-[#FAF9F6]" />
+                <Plus className="h-4 w-4 text-white" />
                 <span>Post Opportunities</span>
               </button>
               <button
                 type="button"
                 onClick={() => setCurrentView('awards')}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 px-5 py-2.5 text-xs font-semibold text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                className="ao-btn-stone inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
               >
                 <span>Explore AO Awards</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -424,7 +428,9 @@ export const AOOpportunitiesPage: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="mt-8 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white overflow-hidden">
+          <div className="mt-8 ao-main-card">
+            <div className="ao-card-ribbon" />
+            <div className="divide-y divide-stone-200/80">
             {filteredOpportunities.map((opp) => {
               const isSaved = savedIds.includes(opp.id);
               const isApplied = appliedIds.includes(opp.id);
@@ -571,11 +577,14 @@ export const AOOpportunitiesPage: React.FC = () => {
                 </article>
               );
             })}
+            </div>
           </div>
         )}
 
         {/* Cross-link Strip to AO Mart */}
-        <div className="mt-12 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="mt-12 ao-main-card">
+          <div className="ao-card-ribbon" />
+          <div className="p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row sm:items-center gap-5">
             <img
               src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
@@ -584,7 +593,7 @@ export const AOOpportunitiesPage: React.FC = () => {
             />
             <div className="hidden sm:block h-8 w-px bg-stone-200" />
             <div>
-              <h3 className="text-base font-bold text-slate-950">
+              <h3 className="text-base font-bold text-[#0B1E38]">
                 Sell original works directly from your studio
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
@@ -595,11 +604,12 @@ export const AOOpportunitiesPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setCurrentView('mart')}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-900 bg-slate-950 hover:bg-slate-800 px-5 py-2.5 text-xs font-bold text-[#FAF9F6] onboarding-white-text transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="ao-btn-navy onboarding-white-text inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>Open AO Mart</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-[#FAF9F6]" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-white" />
           </button>
+          </div>
         </div>
       </section>
 

@@ -38,8 +38,8 @@ export const USER_PERSONA_CONFIGS: Record<UserType, UserPersonaConfig> = {
     mainColor: '#ee653f',
     hoverColor: '#d8532f',
     activeColor: '#bf4524',
-    pageBg: '#fef7f5', // Soft warm terracotta pearl canvas
-    pageBgSubtle: '#fff3ef',
+    pageBg: '#FAF6F1', // Soft archival terracotta-alabaster canvas
+    pageBgSubtle: '#F5EFE7',
     lightBg: 'rgba(238, 101, 63, 0.08)',
     border: 'rgba(238, 101, 63, 0.35)',
     cardBorder: '#fcd3c7',
@@ -49,7 +49,7 @@ export const USER_PERSONA_CONFIGS: Record<UserType, UserPersonaConfig> = {
     ring: 'rgba(238, 101, 63, 0.25)',
     glow: 'rgba(238, 101, 63, 0.16)',
     gradient: 'from-[#ee653f] to-[#f58362]',
-    headerBg: '#fff4f0',
+    headerBg: '#FAF6F1',
     accentText: '#c9441f',
     icon: '🎨',
     roleDescription: 'Art Enthusiast, Patron & Collector',
@@ -67,8 +67,8 @@ export const USER_PERSONA_CONFIGS: Record<UserType, UserPersonaConfig> = {
     mainColor: '#0171d3',
     hoverColor: '#005fae',
     activeColor: '#004f91',
-    pageBg: '#f4f8fd', // Soft clean azure pearl canvas
-    pageBgSubtle: '#eaf3fc',
+    pageBg: '#F5F7F9', // Soft archival coastal-linen canvas
+    pageBgSubtle: '#EDF2F7',
     lightBg: 'rgba(1, 113, 211, 0.08)',
     border: 'rgba(1, 113, 211, 0.35)',
     cardBorder: '#cce3f9',
@@ -78,7 +78,7 @@ export const USER_PERSONA_CONFIGS: Record<UserType, UserPersonaConfig> = {
     ring: 'rgba(1, 113, 211, 0.25)',
     glow: 'rgba(1, 113, 211, 0.16)',
     gradient: 'from-[#0171d3] to-[#3894e6]',
-    headerBg: '#edf5fc',
+    headerBg: '#F3F6FA',
     accentText: '#005fae',
     icon: '🎓',
     roleDescription: 'Fine Arts Student & Creative Apprentice',
@@ -96,8 +96,8 @@ export const USER_PERSONA_CONFIGS: Record<UserType, UserPersonaConfig> = {
     mainColor: '#e98d44',
     hoverColor: '#d17830',
     activeColor: '#b86321',
-    pageBg: '#fdf8f3', // Soft rich golden amber pearl canvas
-    pageBgSubtle: '#fef3e7',
+    pageBg: '#F8F6F1', // Archival warm porcelain canvas
+    pageBgSubtle: '#F3EFE6',
     lightBg: 'rgba(233, 141, 68, 0.08)',
     border: 'rgba(233, 141, 68, 0.35)',
     cardBorder: '#fbdcb9',

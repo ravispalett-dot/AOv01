@@ -5,12 +5,9 @@ import {
   Play,
   Pause,
   Heart,
-  Share2,
   ExternalLink,
-  Calendar,
-  Layers,
-  Sparkles,
-  Music,
+  ShieldCheck,
+  ArrowRight,
 } from 'lucide-react';
 
 export const CreationModal: React.FC = () => {
@@ -31,42 +28,45 @@ export const CreationModal: React.FC = () => {
   const isLiked = likedCreationIds.includes(selectedCreation.id);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-2xl rounded-2xl border border-neutral-800 bg-neutral-900 overflow-hidden shadow-2xl my-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1E38]/70 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150">
+      <div className="ao-modal-card relative w-full max-w-2xl my-6">
+        <div className="ao-card-ribbon" />
+
         {/* Close Button */}
         <button
           onClick={() => {
             setIsPlaying(false);
             setSelectedCreation(null);
           }}
-          className="absolute top-4 right-4 z-10 rounded-full bg-black/60 p-2 text-white hover:bg-black/90 transition-colors backdrop-blur-sm"
+          className="absolute top-4 right-4 z-10 rounded-full bg-[#0B1E38]/80 p-2 text-white onboarding-white-text hover:bg-[#0B1E38] transition-colors backdrop-blur-sm cursor-pointer"
+          aria-label="Close"
         >
           <X className="h-4 w-4" />
         </button>
 
         {/* Media Preview Box */}
-        <div className="relative aspect-video w-full bg-neutral-950 overflow-hidden">
+        <div className="relative aspect-video w-full bg-[#0B1E38] overflow-hidden">
           <img
             src={selectedCreation.mediaUrl}
             alt={selectedCreation.title}
             className="h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B1E38]/90 via-[#0B1E38]/15 to-transparent" />
 
           {/* Audio Player Overlay if category is Music */}
           {selectedCreation.category === 'Music' && (
-            <div className="absolute bottom-4 left-4 right-4 p-4 rounded-xl bg-black/75 backdrop-blur-md border border-white/10 flex items-center gap-4">
+            <div className="absolute bottom-4 left-4 right-4 p-4 rounded-2xl bg-[#0B1E38]/85 backdrop-blur-md border border-white/15 flex items-center gap-4 onboarding-white-text">
               <button
                 onClick={() => setIsPlaying(!isPlaying)}
-                className="h-12 w-12 rounded-full bg-cyan-500 text-black flex items-center justify-center hover:scale-105 transition-transform shrink-0"
+                className="h-12 w-12 rounded-full bg-white text-[#0B1E38] flex items-center justify-center hover:scale-105 transition-transform shrink-0 cursor-pointer"
               >
-                {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 fill-black ml-0.5" />}
+                {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 fill-[#0B1E38] ml-0.5" />}
               </button>
 
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between text-xs text-neutral-300 mb-1">
+                <div className="flex items-center justify-between text-xs text-slate-200 mb-1">
                   <span className="font-semibold text-white truncate">{selectedCreation.title} (Master Audio Demo)</span>
-                  <span className="font-mono text-cyan-400">{isPlaying ? '01:24 / 03:45' : '00:00 / 03:45'}</span>
+                  <span className="font-mono tabular-nums text-cyan-300">{isPlaying ? '01:24 / 03:45' : '00:00 / 03:45'}</span>
                 </div>
                 {/* Waveform simulation */}
                 <div className="flex items-center gap-1 h-5">
@@ -74,9 +74,7 @@ export const CreationModal: React.FC = () => {
                     <div
                       key={i}
                       className={`flex-1 rounded-full transition-all duration-200 ${
-                        isPlaying && i < 16
-                          ? 'bg-cyan-400'
-                          : 'bg-neutral-700'
+                        isPlaying && i < 16 ? 'bg-cyan-300' : 'bg-white/25'
                       }`}
                       style={{
                         height: isPlaying ? `${Math.sin(i * 0.4) * 50 + 50}%` : `${(i % 5) * 15 + 20}%`,
@@ -90,29 +88,35 @@ export const CreationModal: React.FC = () => {
         </div>
 
         {/* Content Details */}
-        <div className="p-6 space-y-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 text-xs text-neutral-400 mb-1">
+        <div className="p-6 sm:p-7 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center flex-wrap gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#A14B0C] mb-1">
                 <span>{selectedCreation.category}</span>
-                <span>·</span>
-                <span>{selectedCreation.style}</span>
-                <span>·</span>
-                <span>{selectedCreation.year}</span>
+                <span className="text-stone-300">·</span>
+                <span className="text-[#0B556A]">{selectedCreation.style}</span>
+                <span className="text-stone-300">·</span>
+                <span className="font-mono tabular-nums text-slate-500">{selectedCreation.year}</span>
               </div>
-              <h2 className="font-display font-bold text-white text-2xl">
+              <h2
+                className="fredericka-the-great-regular font-fredericka text-[#0B556A] text-2xl sm:text-3xl leading-tight"
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
+              >
                 {selectedCreation.title}
               </h2>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
               <button
                 onClick={() => toggleLikeCreation(selectedCreation.id)}
-                className={`p-2.5 rounded-xl border border-neutral-800 bg-neutral-950 transition-colors ${
-                  isLiked ? 'text-rose-400 border-rose-900/50' : 'text-neutral-400 hover:text-white'
+                className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
+                  isLiked
+                    ? 'text-rose-600 border-rose-200 bg-rose-50'
+                    : 'text-slate-500 border-stone-200/90 bg-[#FAF8F4] hover:text-[#0B1E38] hover:border-stone-300'
                 }`}
+                aria-label="Like creation"
               >
-                <Heart className={`h-4 w-4 ${isLiked ? 'fill-rose-400' : ''}`} />
+                <Heart className={`h-4 w-4 ${isLiked ? 'fill-rose-500' : ''}`} />
               </button>
 
               {selectedCreation.youtubeUrl && (
@@ -120,7 +124,7 @@ export const CreationModal: React.FC = () => {
                   href={selectedCreation.youtubeUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-500 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-bold text-white onboarding-white-text hover:bg-red-700 transition-colors"
                 >
                   <i className="fa-brands fa-youtube" />
                   <span>YouTube</span>
@@ -144,16 +148,16 @@ export const CreationModal: React.FC = () => {
                   href={selectedCreation.externalUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-black hover:bg-cyan-400 transition-colors"
+                  className="ao-btn-navy onboarding-white-text px-4 py-2 text-xs"
                 >
                   <span>Listen on Official Stream</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <ExternalLink className="h-3.5 w-3.5 text-cyan-300" />
                 </a>
               )}
             </div>
           </div>
 
-          <p className="text-sm text-neutral-300 leading-relaxed">
+          <p className="text-sm text-slate-700 leading-relaxed">
             {selectedCreation.description}
           </p>
 
@@ -164,28 +168,33 @@ export const CreationModal: React.FC = () => {
                 setSelectedCreation(null);
                 navigateToProfile(author.id);
               }}
-              className="cursor-pointer flex items-center justify-between p-3.5 rounded-xl border border-neutral-850 bg-neutral-950/70 hover:border-neutral-750 transition-colors"
+              className="ao-sub-panel cursor-pointer flex items-center justify-between p-4 hover:border-stone-300 transition-colors group"
             >
-              <div className="flex items-center gap-3">
-                <img
-                  src={author.avatar}
-                  alt={author.name}
-                  className="h-10 w-10 rounded-lg object-cover"
-                />
-                <div>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-0.5 rounded-xl bg-white border border-stone-200/90 shrink-0">
+                  <img
+                    src={author.avatar}
+                    alt={author.name}
+                    className="h-10 w-10 rounded-lg object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-white text-xs">{author.artistName}</span>
+                    <span className="font-bold text-[#0B1E38] text-xs truncate">{author.artistName}</span>
                     {author.verificationStatus === 'verified' && (
-                      <span className="text-cyan-400 text-xs">🔵</span>
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#0B556A] shrink-0" />
                     )}
                   </div>
-                  <span className="text-[11px] text-neutral-400">
+                  <span className="text-[11px] text-slate-600 block truncate">
                     {author.locality}, {author.region} · {author.primaryCategory}
                   </span>
                 </div>
               </div>
 
-              <span className="text-xs text-cyan-400 font-medium">View Artist Profile →</span>
+              <span className="inline-flex items-center gap-1 text-xs text-[#0B556A] font-semibold shrink-0 group-hover:translate-x-0.5 transition-transform">
+                <span>View Profile</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </span>
             </div>
           )}
         </div>

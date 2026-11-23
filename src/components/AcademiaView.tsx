@@ -155,31 +155,33 @@ export const AcademiaView: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 transition-colors">
+    <div className="min-h-screen bg-[#F8F6F1] text-slate-900 transition-colors">
       {/* ===================================================================== */}
       {/* 1. HERO SECTION                                                       */}
       {/* ===================================================================== */}
-      <section className="relative overflow-hidden pt-8 pb-14 sm:pt-12 sm:pb-20 border-b border-slate-200/90 bg-gradient-to-b from-sky-50/40 via-white to-white">
+      <section className="relative overflow-hidden pt-8 pb-14 sm:pt-12 sm:pb-20 border-b border-stone-200/90 bg-gradient-to-b from-[#FFFFFF] via-[#FDFCFA] to-[#F8F6F1]">
         {/* Ocean Waves Backdrop Container */}
-        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none opacity-20">
+        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none opacity-15">
           <OceanWavesCanvas forceLightMode={true} />
         </div>
-
-        {/* Ambient glow */}
-        <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[700px] h-[360px] rounded-full blur-[140px] pointer-events-none bg-sky-300/25" />
 
         <div className="relative z-10 w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 max-w-7xl mx-auto">
           {/* Institutional Trust Kicker */}
           <div className="flex justify-center mb-4">
-            <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold backdrop-blur-md shadow-xs border border-sky-300/80 bg-white/95 text-sky-900">
-              <School className="h-3.5 w-3.5 text-sky-600" />
-              <span>ArtistOcean Art Schools · For Creative Education</span>
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#0B556A]">
+              <School className="h-3.5 w-3.5 text-[#0B556A]" />
+              <span>ArtistOcean Art Schools</span>
+              <span className="text-stone-300">|</span>
+              <span className="text-[#A14B0C]">For Creative Education</span>
             </div>
           </div>
 
           {/* Main Hero Header */}
           <div className="text-center max-w-4xl mx-auto space-y-4">
-            <h1 className="font-display font-extrabold text-3xl sm:text-5xl lg:text-6xl text-slate-900 tracking-tight leading-[1.12] text-balance">
+            <h1
+              className="fredericka-the-great-regular font-fredericka text-3xl sm:text-5xl lg:text-6xl text-[#0B556A] tracking-tight leading-[1.12] text-balance"
+              style={{ fontFamily: '"Fredericka the Great", serif' }}
+            >
               Where Institutions Nurture Creative Talent.
             </h1>
 
@@ -192,18 +194,18 @@ export const AcademiaView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleRegisterInstitution}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-500 px-6 py-3.5 text-xs sm:text-sm font-bold text-white transition-all shadow-md shadow-sky-600/20 active:scale-95 cursor-pointer"
+                className="ao-btn-navy onboarding-white-text w-full sm:w-auto px-6 py-3.5 text-xs sm:text-sm cursor-pointer"
               >
-                <UserCheck className="h-4 w-4" />
+                <UserCheck className="h-4 w-4 text-cyan-300" />
                 <span>Register Your Institution</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleSignIn}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-6 py-3.5 text-xs sm:text-sm font-semibold text-slate-800 shadow-xs transition-all active:scale-95 cursor-pointer"
+                className="ao-btn-stone w-full sm:w-auto px-6 py-3.5 text-xs sm:text-sm cursor-pointer"
               >
-                <LogIn className="h-4 w-4 text-slate-600" />
+                <LogIn className="h-4 w-4 text-[#0B556A]" />
                 <span>Institution Sign In</span>
               </button>
             </div>
@@ -211,69 +213,68 @@ export const AcademiaView: React.FC = () => {
 
           {/* Wide Hero Image Featuring Students in Creative Settings */}
           <div className="mt-10 sm:mt-12 max-w-6xl mx-auto">
-            <div className="relative rounded-3xl overflow-hidden border border-slate-200/90 shadow-xl bg-slate-900 group">
-              {heroImageLoaded ? (
-                <img
-                  src="https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1800&q=80"
-                  alt="Students and artists engaged in creative painting and studio practice"
-                  className="w-full h-64 sm:h-80 md:h-96 lg:h-[420px] object-cover object-center transition-transform duration-700 group-hover:scale-102"
-                  onError={() => setHeroImageLoaded(false)}
-                />
-              ) : (
-                /* Fallback stylized CSS container with art motifs */
-                <div className="w-full h-64 sm:h-80 md:h-96 lg:h-[420px] bg-gradient-to-tr from-sky-900 via-slate-900 to-indigo-950 flex items-center justify-center p-6 text-white text-center">
-                  <div className="space-y-3 max-w-md">
-                    <Palette className="h-12 w-12 mx-auto text-sky-400" />
-                    <h3 className="text-xl font-bold font-display">Creative Atelier & Student Workshop</h3>
-                    <p className="text-xs text-slate-300">
-                      Nurturing artistic excellence across schools, colleges, and performing arts academies.
-                    </p>
+            <div className="ao-main-card group">
+              <div className="ao-card-ribbon" />
+              <div className="relative bg-[#0B1E38]">
+                {heroImageLoaded ? (
+                  <img
+                    src="https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1800&q=80"
+                    alt="Students and artists engaged in creative painting and studio practice"
+                    className="w-full h-64 sm:h-80 md:h-96 lg:h-[420px] object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+                    onError={() => setHeroImageLoaded(false)}
+                  />
+                ) : (
+                  <div className="w-full h-64 sm:h-80 md:h-96 lg:h-[420px] bg-gradient-to-tr from-[#0B1E38] via-[#102A4A] to-[#0B556A] flex items-center justify-center p-6 text-white text-center onboarding-white-text">
+                    <div className="space-y-3 max-w-md">
+                      <Palette className="h-12 w-12 mx-auto text-cyan-300" />
+                      <h3 className="text-xl font-bold font-display text-white">Creative Atelier & Student Workshop</h3>
+                      <p className="text-xs text-slate-300">
+                        Nurturing artistic excellence across schools, colleges, and performing arts academies.
+                      </p>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Measured contrast scrim for legibility */}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent pointer-events-none" />
+                {/* Measured contrast scrim for legibility */}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B1E38]/90 via-[#0B1E38]/25 to-transparent pointer-events-none" />
 
-              {/* Image Floating Captions & Highlights */}
-              <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-white">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="text-xs font-semibold tracking-wide text-slate-200 uppercase">
+                {/* Image Floating Captions & Highlights */}
+                <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-white onboarding-white-text">
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-bold tracking-[0.18em] text-amber-300 uppercase">
                       Studio Practice & Cultural Cohorts
+                    </div>
+                    <h3 className="font-display font-bold text-base sm:text-lg md:text-xl text-white">
+                      Fine Art Ateliers · Dance Guilds · Music Ensembles · Drama Laboratories
+                    </h3>
+                  </div>
+
+                  <div className="hidden sm:flex items-center gap-3 shrink-0">
+                    <span className="px-3.5 py-1.5 rounded-xl bg-[#0B1E38]/80 backdrop-blur-md border border-white/25 text-xs font-semibold text-white">
+                      Pan-India Academic Network
                     </span>
                   </div>
-                  <h3 className="font-display font-bold text-base sm:text-lg md:text-xl text-white">
-                    Fine Art Ateliers · Dance Guilds · Music Ensembles · Drama Laboratories
-                  </h3>
-                </div>
-
-                <div className="hidden sm:flex items-center gap-3 shrink-0">
-                  <span className="px-3 py-1.5 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 text-xs font-medium text-white shadow-xs">
-                    Pan-India Academic Network
-                  </span>
                 </div>
               </div>
             </div>
 
             {/* 4-Item Quick Trust Strip Below Hero */}
             <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
-              <div className="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-                <span className="font-mono font-bold text-lg text-slate-900 block">6+</span>
-                <span className="text-xs text-slate-500 font-medium">Institution Categories</span>
+              <div className="ao-sub-panel p-4">
+                <span className="font-mono tabular-nums font-bold text-lg text-[#0B1E38] block">6+</span>
+                <span className="text-xs text-slate-600 font-medium">Institution Categories</span>
               </div>
-              <div className="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-                <span className="font-mono font-bold text-lg text-slate-900 block">14</span>
-                <span className="text-xs text-slate-500 font-medium">Creative Disciplines</span>
+              <div className="ao-sub-panel p-4">
+                <span className="font-mono tabular-nums font-bold text-lg text-[#0B1E38] block">14</span>
+                <span className="text-xs text-slate-600 font-medium">Creative Disciplines</span>
               </div>
-              <div className="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-                <span className="font-mono font-bold text-lg text-slate-900 block">District & State</span>
-                <span className="text-xs text-slate-500 font-medium">Hyperlocal Cultural Circles</span>
+              <div className="ao-sub-panel p-4">
+                <span className="font-mono font-bold text-lg text-[#0B556A] block">District & State</span>
+                <span className="text-xs text-slate-600 font-medium">Hyperlocal Cultural Circles</span>
               </div>
-              <div className="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-                <span className="font-mono font-bold text-lg text-slate-900 block">Art Explorers</span>
-                <span className="text-xs text-slate-500 font-medium">Dedicated Student Profiles</span>
+              <div className="ao-sub-panel p-4">
+                <span className="font-mono font-bold text-lg text-[#A14B0C] block">Art Explorers</span>
+                <span className="text-xs text-slate-600 font-medium">Dedicated Student Profiles</span>
               </div>
             </div>
           </div>
@@ -283,14 +284,17 @@ export const AcademiaView: React.FC = () => {
       {/* ===================================================================== */}
       {/* 2. BENEFITS SECTION                                                   */}
       {/* ===================================================================== */}
-      <section className="py-14 sm:py-20 bg-slate-50/60 border-b border-slate-200/90">
+      <section className="py-14 sm:py-20 bg-[#F8F6F1] border-b border-stone-200/90">
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 max-w-7xl mx-auto">
           {/* Section Header */}
           <div className="text-center max-w-3xl mx-auto space-y-2 mb-10 sm:mb-14">
-            <span className="text-xs font-bold uppercase tracking-wider text-sky-700 block">
+            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] block">
               Platform Features & Infrastructure
             </span>
-            <h2 className="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 tracking-tight">
+            <h2
+              className="fredericka-the-great-regular font-fredericka text-2xl sm:text-4xl text-[#0B556A] tracking-tight"
+              style={{ fontFamily: '"Fredericka the Great", serif' }}
+            >
               Your Institution. Your Talent. One Platform.
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
@@ -303,21 +307,19 @@ export const AcademiaView: React.FC = () => {
             {BENEFITS.map((b) => {
               const Icon = b.icon;
               return (
-                <div
-                  key={b.title}
-                  className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow"
-                >
-                  <div className="space-y-4">
+                <div key={b.title} className="ao-main-card flex flex-col justify-between">
+                  <div className="ao-card-ribbon" />
+                  <div className="p-6 sm:p-8 space-y-4 flex-1">
                     {/* Header: Icon + Title */}
                     <div className="flex items-start gap-4">
-                      <div className={`p-3 rounded-2xl shrink-0 ${b.iconBg} shadow-xs`}>
-                        <Icon className="h-6 w-6" />
+                      <div className="p-3 rounded-2xl shrink-0 bg-[#0B1E38] text-white onboarding-white-text shadow-xs">
+                        <Icon className="h-5 w-5 text-cyan-300" />
                       </div>
                       <div className="min-w-0">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#A14B0C] block">
                           {b.subtitle}
                         </span>
-                        <h3 className="font-display font-bold text-lg sm:text-xl text-slate-900">
+                        <h3 className="font-display font-bold text-lg sm:text-xl text-[#0B1E38]">
                           {b.title}
                         </h3>
                       </div>
@@ -329,10 +331,10 @@ export const AcademiaView: React.FC = () => {
                     </p>
 
                     {/* Feature bullets */}
-                    <div className="pt-2 border-t border-slate-100 space-y-2">
+                    <div className="pt-3 border-t border-stone-200/80 space-y-2">
                       {b.points.map((pt, i) => (
                         <div key={i} className="flex items-center gap-2.5 text-xs text-slate-600">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#0B556A] shrink-0" />
                           <span>{pt}</span>
                         </div>
                       ))}
@@ -348,14 +350,17 @@ export const AcademiaView: React.FC = () => {
       {/* ===================================================================== */}
       {/* 3. WHO CAN JOIN SECTION                                               */}
       {/* ===================================================================== */}
-      <section className="py-14 sm:py-20 bg-white border-b border-slate-200/90">
+      <section className="py-14 sm:py-20 bg-gradient-to-b from-[#FDFCFA] to-[#F8F6F1] border-b border-stone-200/90">
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 max-w-7xl mx-auto">
           {/* Heading */}
           <div className="text-center max-w-3xl mx-auto space-y-2.5 mb-10 sm:mb-14">
-            <span className="text-xs font-bold uppercase tracking-wider text-sky-700 block">
+            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] block">
               Institutional Eligibility
             </span>
-            <h2 className="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 tracking-tight">
+            <h2
+              className="fredericka-the-great-regular font-fredericka text-2xl sm:text-4xl text-[#0B556A] tracking-tight"
+              style={{ fontFamily: '"Fredericka the Great", serif' }}
+            >
               Who Can Join Art Schools?
             </h2>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto">
@@ -370,49 +375,45 @@ export const AcademiaView: React.FC = () => {
               return (
                 <div
                   key={cat.title}
-                  className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs hover:shadow-sm hover:border-sky-300 transition-all flex flex-col justify-between"
+                  className="ao-main-card-compact flex flex-col justify-between transition-all hover:-translate-y-0.5"
                 >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="p-2.5 rounded-xl bg-sky-50 text-sky-700 border border-sky-100">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <span className="text-[10px] font-semibold text-slate-500 font-mono">
-                        {cat.tag}
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3 className="font-display font-bold text-base sm:text-lg text-slate-900">
-                        {cat.title}
-                      </h3>
-                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                        {cat.description}
-                      </p>
-                    </div>
-
-                    {/* Discipline chips */}
-                    <div className="pt-2 flex flex-wrap gap-1">
-                      {cat.disciplines.map((d) => (
-                        <span
-                          key={d}
-                          className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-medium"
-                        >
-                          {d}
+                  <div className="ao-card-ribbon opacity-80" />
+                  <div className="p-5 sm:p-6 flex flex-col justify-between flex-1">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="p-2.5 rounded-xl bg-[#FAF8F4] text-[#0B556A] border border-stone-200/90">
+                          <Icon className="h-5 w-5" />
+                        </div>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#A14B0C]">
+                          {cat.tag}
                         </span>
-                      ))}
-                    </div>
-                  </div>
+                      </div>
 
-                  <div className="pt-4 mt-3 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={handleRegisterInstitution}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 hover:text-sky-800 transition-colors cursor-pointer group"
-                    >
-                      <span>Register as {cat.title.split(' ')[0]}</span>
-                      <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
-                    </button>
+                      <div>
+                        <h3 className="font-display font-bold text-base sm:text-lg text-[#0B1E38]">
+                          {cat.title}
+                        </h3>
+                        <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                          {cat.description}
+                        </p>
+                      </div>
+
+                      {/* Discipline metadata (unboxed hairline typography) */}
+                      <div className="pt-2 text-[11px] font-medium text-slate-500">
+                        {cat.disciplines.join(' · ')}
+                      </div>
+                    </div>
+
+                    <div className="pt-4 mt-4 border-t border-stone-200/80">
+                      <button
+                        type="button"
+                        onClick={handleRegisterInstitution}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B556A] hover:text-[#0B1E38] transition-colors cursor-pointer group"
+                      >
+                        <span>Register as {cat.title.split(' ')[0]}</span>
+                        <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -424,46 +425,58 @@ export const AcademiaView: React.FC = () => {
       {/* ===================================================================== */}
       {/* 4. HOW IT WORKS WORKFLOW                                              */}
       {/* ===================================================================== */}
-      <section className="py-12 sm:py-16 bg-slate-50/70 border-b border-slate-200/90">
+      <section className="py-12 sm:py-16 bg-[#F8F6F1] border-b border-stone-200/90">
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 max-w-7xl mx-auto">
           <div className="text-center max-w-2xl mx-auto space-y-2 mb-8 sm:mb-12">
-            <span className="text-xs font-bold uppercase tracking-wider text-sky-700 block">
+            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] block">
               Simple 3-Step Onboarding
             </span>
-            <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight">
+            <h2
+              className="fredericka-the-great-regular font-fredericka text-2xl sm:text-3xl text-[#0B556A] tracking-tight"
+              style={{ fontFamily: '"Fredericka the Great", serif' }}
+            >
               How Your Institution Gets Started
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-              <span className="font-mono font-black text-2xl text-sky-600 block">01</span>
-              <h3 className="font-display font-bold text-base text-slate-900">
-                Register Institutional Profile
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Choose “Art School” or “Institution” in the onboarding flow, verify contact credentials, and establish your school profile.
-              </p>
+            <div className="ao-main-card-compact">
+              <div className="ao-card-ribbon" />
+              <div className="p-6 space-y-2.5">
+                <span className="font-mono tabular-nums font-bold text-2xl text-[#0B556A] block">01</span>
+                <h3 className="font-display font-bold text-base text-[#0B1E38]">
+                  Register Institutional Profile
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Choose “Art School” or “Institution” in the onboarding flow, verify contact credentials, and establish your school profile.
+                </p>
+              </div>
             </div>
 
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-              <span className="font-mono font-black text-2xl text-cyan-600 block">02</span>
-              <h3 className="font-display font-bold text-base text-slate-900">
-                Onboard Student Art Explorers
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Provide your students with accredited Art Explorer accounts linked to your institution's regional cultural circles.
-              </p>
+            <div className="ao-main-card-compact">
+              <div className="ao-card-ribbon" />
+              <div className="p-6 space-y-2.5">
+                <span className="font-mono tabular-nums font-bold text-2xl text-[#0E7490] block">02</span>
+                <h3 className="font-display font-bold text-base text-[#0B1E38]">
+                  Onboard Student Art Explorers
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Provide your students with accredited Art Explorer accounts linked to your institution&apos;s regional cultural circles.
+                </p>
+              </div>
             </div>
 
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5">
-              <span className="font-mono font-black text-2xl text-indigo-600 block">03</span>
-              <h3 className="font-display font-bold text-base text-slate-900">
-                Showcase & Connect
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Exhibit student artworks, acoustic recordings, and stage performances on the public AO Wall and regional guilds.
-              </p>
+            <div className="ao-main-card-compact">
+              <div className="ao-card-ribbon" />
+              <div className="p-6 space-y-2.5">
+                <span className="font-mono tabular-nums font-bold text-2xl text-[#A14B0C] block">03</span>
+                <h3 className="font-display font-bold text-base text-[#0B1E38]">
+                  Showcase & Connect
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Exhibit student artworks, acoustic recordings, and stage performances on the public AO Wall and regional guilds.
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -472,56 +485,61 @@ export const AcademiaView: React.FC = () => {
       {/* ===================================================================== */}
       {/* 5. FINAL CALL-TO-ACTION SECTION                                       */}
       {/* ===================================================================== */}
-      <section className="py-14 sm:py-20 bg-slate-900 text-white relative overflow-hidden">
-        {/* Ambient background glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] rounded-full blur-[140px] pointer-events-none bg-sky-500/20" />
+      <section className="py-14 sm:py-20 bg-[#F8F6F1]">
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 max-w-5xl mx-auto">
+          <div className="ao-folio-dark onboarding-white-text relative overflow-hidden">
+            <div className="ao-card-ribbon" />
+            <div className="p-8 sm:p-14 text-center space-y-6">
+              <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+                <School className="h-3.5 w-3.5" />
+                <span>Creative Community for Institutions</span>
+              </div>
 
-        <div className="relative z-10 w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 max-w-4xl mx-auto text-center space-y-6">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-300 text-xs font-semibold">
-            <School className="h-3.5 w-3.5" />
-            <span>Creative Community for Institutions</span>
-          </div>
+              <h2
+                className="fredericka-the-great-regular font-fredericka text-2xl sm:text-4xl md:text-5xl text-white tracking-tight leading-tight text-balance"
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
+              >
+                Bring Your Creative Community Together on ArtistOcean.
+              </h2>
 
-          <h2 className="font-display font-extrabold text-2xl sm:text-4xl md:text-5xl text-white tracking-tight leading-tight text-balance">
-            Bring Your Creative Community Together on ArtistOcean.
-          </h2>
+              <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed text-balance">
+                Empower your students with official digital creative identities, connect your programs with regional guilds, and celebrate artistic talent in one unified platform.
+              </p>
 
-          <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed text-balance">
-            Empower your students with official digital creative identities, connect your programs with regional guilds, and celebrate artistic talent in one unified platform.
-          </p>
+              <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleRegisterInstitution}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-white hover:bg-stone-100 px-7 py-3.5 text-xs sm:text-sm font-bold text-[#0B1E38] transition-all shadow-md active:scale-95 cursor-pointer"
+                >
+                  <UserCheck className="h-4 w-4 text-[#0B556A]" />
+                  <span>Register Your Institution</span>
+                </button>
 
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={handleRegisterInstitution}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 hover:bg-sky-400 px-7 py-3.5 text-xs sm:text-sm font-bold text-slate-950 transition-all shadow-lg shadow-sky-500/25 active:scale-95 cursor-pointer"
-            >
-              <UserCheck className="h-4 w-4" />
-              <span>Register Your Institution</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={handleSignIn}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 px-6 py-3.5 text-xs sm:text-sm font-semibold text-white transition-all active:scale-95 cursor-pointer"
+                >
+                  <LogIn className="h-4 w-4 text-cyan-300" />
+                  <span>Institution Sign In</span>
+                </button>
+              </div>
 
-            <button
-              type="button"
-              onClick={handleSignIn}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-800 px-6 py-3.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-all active:scale-95 cursor-pointer"
-            >
-              <LogIn className="h-4 w-4 text-slate-400" />
-              <span>Institution Sign In</span>
-            </button>
-          </div>
-
-          <div className="pt-6 border-t border-slate-800 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-400">
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Free Institutional Registration</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Accredited Art Explorer Student Passports</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              <span>0% Commission on Student Showcases</span>
+              <div className="pt-6 border-t border-white/15 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-300">
+                <div className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-cyan-300" />
+                  <span>Free Institutional Registration</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-cyan-300" />
+                  <span>Accredited Art Explorer Student Passports</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-cyan-300" />
+                  <span>0% Commission on Student Showcases</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

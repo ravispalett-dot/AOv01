@@ -61,7 +61,9 @@ import {
 
 const getSealUrl = (src: string) => {
   if (!src) return '';
-  if (src.endsWith('.svg')) return src;
+  if (src.endsWith('.svg')) {
+    return `${src}${src.includes('?') ? '&' : '?'}v=transparent_seal_20261123`;
+  }
   return `${src}${src.includes('?') ? '&' : '?'}v=immut_seal_20261009`;
 };
 
@@ -467,46 +469,42 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   return (
     <div
       id="public-profile-landing"
-      className="w-full min-h-screen bg-cyan-50/40 text-slate-900 overflow-x-hidden animate-in fade-in duration-200"
+      className="w-full min-h-screen bg-[#F8F6F1] text-slate-900 overflow-x-hidden animate-in fade-in duration-200"
     >
       {/* ========================================================================= */}
-      {/* 1. CYAN HERO STAGE & MAIN IDENTITY CARD                                   */}
+      {/* 1. HERO STAGE & MAIN IDENTITY CARD                                        */}
       {/* ========================================================================= */}
       <section
         id="landing-section-hero"
-        className="relative w-full overflow-hidden bg-gradient-to-b from-cyan-100/90 via-cyan-50/80 to-white pt-6 pb-8 sm:pt-8 sm:pb-10 border-b border-cyan-200/80"
+        className="relative w-full overflow-hidden bg-gradient-to-b from-[#F4F0E8] via-[#F8F6F1] to-[#F8F6F1] pt-6 pb-8 sm:pt-8 sm:pb-10 border-b border-stone-200/80"
       >
-        {/* Subtle Ambient Cyan Glows */}
-        <div className="absolute -top-28 -left-20 w-96 h-96 rounded-full bg-cyan-300/30 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-28 right-10 w-96 h-96 rounded-full bg-teal-300/25 blur-3xl pointer-events-none" />
-
         <div className="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 space-y-5">
           {/* Top Utility Breadcrumb & Quick Actions Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-cyan-900 font-medium">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700 font-medium">
               {onReturnToDetails && isOwnProfile ? (
                 <button
                   type="button"
                   onClick={onReturnToDetails}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-cyan-50 text-cyan-900 border border-cyan-200 font-bold text-xs shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="ao-btn-stone inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5 text-cyan-600" />
+                  <ArrowLeft className="h-3.5 w-3.5 text-[#0B556A]" />
                   <span>Back to My Studio</span>
                 </button>
               ) : onReturnToExplore ? (
                 <button
                   type="button"
                   onClick={onReturnToExplore}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-cyan-50 text-cyan-900 border border-cyan-200 font-bold text-xs shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="ao-btn-stone inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5 text-cyan-600" />
+                  <ArrowLeft className="h-3.5 w-3.5 text-[#0B556A]" />
                   <span>Explore Artists</span>
                 </button>
               ) : null}
 
-              <span className="hidden sm:inline text-cyan-400" aria-hidden="true">·</span>
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-cyan-800 font-semibold">
-                <Globe className="h-3.5 w-3.5 text-cyan-600" />
+              <span className="hidden sm:inline text-stone-300" aria-hidden="true">|</span>
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-[#0B556A] font-semibold">
+                <Globe className="h-3.5 w-3.5 text-[#0B556A]" />
                 <span>Official Public Portfolio</span>
               </span>
             </div>
@@ -515,35 +513,34 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               <button
                 type="button"
                 onClick={handleCopyPublicLink}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-cyan-50 text-cyan-900 border border-cyan-200 text-xs font-bold shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="ao-btn-stone inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 title="Copy public profile link"
               >
-                {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5 text-cyan-600" />}
+                {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5 text-[#0B556A]" />}
                 <span>{copiedLink ? 'Link Copied' : 'Copy Link'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handlePrintProfile}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-cyan-50 text-cyan-900 border border-cyan-200 text-xs font-bold shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="ao-btn-stone hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 title="Print or export Public Profile as PDF"
               >
-                <Printer className="h-3.5 w-3.5 text-cyan-600" />
+                <Printer className="h-3.5 w-3.5 text-[#0B556A]" />
                 <span>Print Profile</span>
               </button>
             </div>
           </div>
 
           {/* ===================================================================== */}
-          {/* MAIN PUBLIC PROFILE CARD (Rich Cyan Background & Theme)               */}
+          {/* MAIN PUBLIC PROFILE CARD (Maritime Ocean Editorial Stage)             */}
           {/* ===================================================================== */}
-          <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-cyan-700 via-cyan-600 to-teal-700 text-white border border-cyan-400/50 shadow-2xl shadow-cyan-950/15">
-            {/* Subtle Ambient Wave Canvas & Cyan Radial Light */}
+          <div className="relative rounded-[24px] overflow-hidden bg-gradient-to-br from-[#0B1E38] via-[#0B3A54] to-[#0B556A] text-white onboarding-white-text border border-stone-200/30 shadow-2xl shadow-[#0B1E38]/15">
+            <div className="ao-card-ribbon relative z-20" />
+            {/* Subtle Ambient Wave Canvas */}
             <div className="absolute inset-0 opacity-20 pointer-events-none mix-blend-screen">
               <OceanWavesCanvas />
             </div>
-            <div className="absolute -top-32 right-1/4 w-96 h-96 rounded-full bg-cyan-300/25 blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-32 left-10 w-80 h-80 rounded-full bg-teal-300/20 blur-3xl pointer-events-none" />
 
             {/* Top Card Header Bar: Unboxed Identity Metadata & Permanent AO ID */}
             <div className="relative z-10 px-6 sm:px-8 lg:px-10 py-4 bg-cyan-900/35 border-b border-cyan-400/30 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 text-xs">

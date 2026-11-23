@@ -250,21 +250,22 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
 
   return (
     <div
-      className="fixed inset-0 z-[90] md:hidden bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[90] md:hidden bg-[#0B1E38]/65 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="fixed inset-y-0 right-0 w-full max-w-xs sm:max-w-sm bg-white text-slate-900 shadow-2xl flex flex-col h-full max-h-screen overflow-hidden animate-in slide-in-from-right duration-250">
+      <div className="fixed inset-y-0 right-0 w-full max-w-xs sm:max-w-sm bg-[#FDFCFA] text-slate-900 shadow-2xl flex flex-col h-full max-h-screen overflow-hidden animate-in slide-in-from-right duration-250 border-l border-stone-200">
+        <div className="ao-card-ribbon shrink-0" />
         {/* Drawer Header (Strictly locked in Top Position, never scrolls out) */}
-        <div className="shrink-0 p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-white z-20 shadow-2xs">
+        <div className="shrink-0 p-4 sm:p-5 border-b border-stone-200/80 flex items-center justify-between bg-[#FDFCFA] z-20">
           <div className="flex items-center gap-2">
             <ArtistOceanLogo isDark={false} size="sm" showText={true} />
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer"
+            className="p-2 rounded-xl text-slate-400 hover:text-[#0B1E38] hover:bg-stone-100 transition-colors cursor-pointer"
             title="Close menu"
             aria-label="Close menu"
           >
@@ -276,23 +277,16 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
         <div className="p-4 sm:p-5 space-y-4 flex-1 overflow-y-auto overscroll-contain">
           {/* User Profile Card or Guest Prompt */}
           {currentUser && activeProfile ? (
-            <div
-              className="rounded-2xl border p-4 shadow-xs"
-              style={{
-                backgroundColor: activePersona.badgeBg,
-                borderColor: activePersona.cardBorder,
-                borderLeft: `4px solid ${activePersona.mainColor}`,
-              }}
-            >
-              <div className="flex items-center gap-3">
+            <div className="ao-main-card-compact">
+              <div className="ao-card-ribbon" />
+              <div className="p-4 flex items-center gap-3">
                 <img
                   src={activeProfile.avatar}
                   alt={activeProfile.name}
-                  className="h-12 w-12 rounded-2xl object-cover border-2 shadow-xs"
-                  style={{ borderColor: activePersona.mainColor }}
+                  className="h-12 w-12 rounded-2xl object-cover border-2 border-stone-200 shadow-xs"
                 />
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-display font-bold text-sm text-slate-900 truncate">
+                  <h3 className="font-display font-bold text-sm text-[#0B1E38] truncate">
                     {activeProfile.artistName || activeProfile.name}
                   </h3>
                   <div className="flex items-center gap-1.5 mt-0.5">

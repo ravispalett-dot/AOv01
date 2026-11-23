@@ -257,16 +257,19 @@ export const LoginModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1E38]/75 backdrop-blur-md animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) setActiveModal(null);
       }}
     >
-      <div className="relative w-full max-w-xl max-h-[92vh] flex flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl text-slate-900 overflow-hidden">
+      <div className="ao-modal-card w-full max-w-xl max-h-[92vh] flex flex-col text-slate-900">
+        {/* Signature Atelier Top Accent Ribbon */}
+        <div className="ao-card-ribbon" aria-hidden="true" />
+
         {/* Header */}
-        <div className="px-6 pt-5 pb-4 border-b border-slate-100 flex items-start justify-between bg-slate-50/60 shrink-0">
+        <div className="px-6 pt-5 pb-4 border-b border-stone-200/80 flex items-start justify-between bg-[#FAF8F4]/70 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-12 shrink-0 items-center justify-center rounded-2xl bg-white border border-slate-200 p-1.5 shadow-xs">
+            <div className="flex h-11 w-12 shrink-0 items-center justify-center rounded-2xl bg-white border border-stone-200/90 p-1.5 shadow-xs">
               <img
                 src="/assets/aistudio/AO-icons-02_49f9cfa6.svg"
                 alt="ArtistOcean Logo"
@@ -274,10 +277,10 @@ export const LoginModal: React.FC = () => {
               />
             </div>
             <div>
-              <h2 className="font-display text-lg font-bold tracking-tight text-slate-900">
+              <h2 className="fredericka-the-great-regular font-fredericka text-2xl font-normal tracking-[0.02em] text-[#0B556A] leading-tight">
                 {step === 'number' ? 'Sign In' : 'Verify Mobile OTP'}
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-600 mt-0.5">
                 {step === 'number'
                   ? 'Enter your mobile number to sign in'
                   : `Enter the 4-digit code sent to +91 ${formattedDisplayNumber}`}
@@ -288,7 +291,7 @@ export const LoginModal: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveModal(null)}
-            className="rounded-xl p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
+            className="rounded-xl p-2 text-slate-500 hover:text-[#0B1E38] hover:bg-white border border-transparent hover:border-stone-200 transition-colors cursor-pointer"
             title="Close"
           >
             <X className="h-4 w-4" />
@@ -301,17 +304,17 @@ export const LoginModal: React.FC = () => {
             /* ================= STEP 1: MOBILE NUMBER ENTRY ================= */
             <form onSubmit={handleSendOtp} className="space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1.5 flex items-center justify-between">
+                <label className="text-xs font-bold text-[#0B1E38] block mb-1.5 flex items-center justify-between">
                   <span>Mobile Number</span>
-                  <span className="text-[11px] font-mono text-slate-400">
+                  <span className="text-[11px] font-mono tabular-nums text-slate-500">
                     {cleanMobileDigits.length} / 10 digits
                   </span>
                 </label>
 
                 {/* Country Code + Mobile Input */}
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-slate-800 text-xs font-bold select-none shrink-0">
-                    <span>🇮🇳</span>
+                  <div className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-stone-300 bg-[#FAF8F4] text-slate-800 text-xs font-bold select-none shrink-0">
+                    <span>IN</span>
                     <span>+91</span>
                   </div>
 
@@ -327,7 +330,7 @@ export const LoginModal: React.FC = () => {
                       onChange={handleMobileInputChange}
                       placeholder="Enter 10-digit mobile number"
                       required
-                      className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 pl-9 pr-8 py-2.5 text-sm font-mono font-bold tracking-wider transition-all focus:outline-none focus:ring-2 focus:ring-slate-400/25 focus:border-slate-800"
+                      className="w-full rounded-xl border border-stone-300 bg-white text-slate-900 placeholder-slate-400 pl-9 pr-8 py-2.5 text-sm font-mono font-bold tracking-wider transition-all focus:outline-none focus:ring-2 focus:ring-[#0E7490]/15 focus:border-[#0E7490]"
                     />
                     {cleanMobileDigits.length > 0 && (
                       <button
@@ -342,7 +345,7 @@ export const LoginModal: React.FC = () => {
                 </div>
 
                 {cleanMobileDigits.length > 0 && cleanMobileDigits.length < 10 && (
-                  <p className="text-[11px] text-amber-600 mt-1.5 font-medium">
+                  <p className="text-[11px] text-[#A14B0C] mt-1.5 font-medium">
                     Please enter {10 - cleanMobileDigits.length} more digit
                     {10 - cleanMobileDigits.length === 1 ? '' : 's'} to continue.
                   </p>
@@ -353,7 +356,7 @@ export const LoginModal: React.FC = () => {
               <button
                 type="submit"
                 disabled={cleanMobileDigits.length !== 10}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:pointer-events-none px-4 py-3 text-xs font-bold text-white transition-all shadow-md active:scale-[0.98] cursor-pointer"
+                className="ao-btn-navy w-full inline-flex items-center justify-center gap-2 rounded-xl disabled:opacity-50 disabled:pointer-events-none px-4 py-3 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer"
               >
                 <span>Send OTP (Default OTP: 1234)</span>
                 <ArrowRight className="h-4 w-4" />

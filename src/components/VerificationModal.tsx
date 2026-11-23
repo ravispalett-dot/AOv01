@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { X, ShieldCheck, Check, Link2, Sparkles } from 'lucide-react';
+import { X, ShieldCheck, Check, Link2 } from 'lucide-react';
 
 const ELIGIBILITY_OPTIONS = [
   'Creative education (formal degree, guild apprentice, or conservatory)',
@@ -11,7 +11,7 @@ const ELIGIBILITY_OPTIONS = [
 ];
 
 export const VerificationModal: React.FC = () => {
-  const { activeModal, setActiveModal, applyForVerification, activeProfile } = useApp();
+  const { activeModal, setActiveModal, applyForVerification } = useApp();
 
   const [selectedReasons, setSelectedReasons] = useState<string[]>([
     'Stage/performance (live concerts, theatre seasons, recitals)',
@@ -38,111 +38,122 @@ export const VerificationModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-lg rounded-2xl border border-neutral-800 bg-neutral-900 p-6 sm:p-8 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-neutral-800 pb-4 mb-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-              <ShieldCheck className="h-5 w-5" />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1E38]/75 backdrop-blur-md overflow-y-auto"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setActiveModal(null);
+      }}
+    >
+      <div className="ao-modal-card w-full max-w-lg text-slate-900">
+        <div className="ao-card-ribbon" aria-hidden="true" />
+
+        <div className="p-6 sm:p-7">
+          <div className="flex items-start justify-between gap-3 border-b border-stone-200/80 pb-4 mb-5">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FAF8F4] text-[#0E7490] border border-stone-200/90 shrink-0">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="fredericka-the-great-regular font-fredericka text-2xl font-normal text-[#0B556A] leading-tight">
+                  Identity Verification
+                </h2>
+                <p className="text-xs text-slate-600 mt-1">
+                  Peer credibility and official authenticity seal on Artistocean
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="font-display font-bold text-white text-lg flex items-center gap-1.5">
-                Apply for Verified Artist Badge <span className="text-cyan-400 text-sm">🔵</span>
-              </h2>
-              <p className="text-xs text-neutral-400">
-                Peer credibility and official authenticity on Artistocean
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={() => setActiveModal(null)}
-            className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-800 hover:text-white transition-colors"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-xs font-semibold text-neutral-200 mb-2">
-              Why are you eligible for verification? (Select all that apply)
-            </label>
-            <div className="space-y-2">
-              {ELIGIBILITY_OPTIONS.map((opt) => {
-                const isSelected = selectedReasons.includes(opt);
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => toggleReason(opt)}
-                    className={`w-full flex items-start gap-2.5 p-3 rounded-xl border text-left text-xs transition-colors ${
-                      isSelected
-                        ? 'border-cyan-500 bg-cyan-500/10 text-cyan-200'
-                        : 'border-neutral-800 bg-neutral-950 text-neutral-300 hover:border-neutral-700'
-                    }`}
-                  >
-                    <div
-                      className={`h-4 w-4 rounded mt-0.5 flex items-center justify-center border shrink-0 ${
-                        isSelected
-                          ? 'border-cyan-400 bg-cyan-500 text-black'
-                          : 'border-neutral-700 bg-neutral-900'
-                      }`}
-                    >
-                      {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
-                    </div>
-                    <span>{opt}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-neutral-200 mb-1">
-              Professional Evidence & Portfolio Notes
-            </label>
-            <textarea
-              value={evidenceNotes}
-              onChange={(e) => setEvidenceNotes(e.target.value)}
-              rows={3}
-              placeholder="Cite your past concerts, institutional training, gallery exhibitions, discography, or notable reviews..."
-              className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-xs text-white placeholder-neutral-500 focus:border-cyan-500 focus:outline-none"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-neutral-200 mb-1">
-              Evidence Link (Optional)
-            </label>
-            <div className="relative">
-              <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
-              <input
-                type="url"
-                value={evidenceUrl}
-                onChange={(e) => setEvidenceUrl(e.target.value)}
-                placeholder="https://... (Press coverage, concert listing, or gallery catalog)"
-                className="w-full rounded-xl border border-neutral-800 bg-neutral-950 pl-10 pr-3.5 py-2 text-xs text-white placeholder-neutral-500 focus:border-cyan-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-neutral-800 flex items-center justify-between">
-            <span className="text-[11px] text-neutral-500">
-              Reviewed by Artistocean moderators in ~24h
-            </span>
 
             <button
-              type="submit"
-              disabled={selectedReasons.length === 0 || !evidenceNotes.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-5 py-2 text-xs font-semibold text-black transition-colors hover:bg-cyan-400 disabled:opacity-50"
+              type="button"
+              onClick={() => setActiveModal(null)}
+              className="rounded-xl p-1.5 text-slate-500 hover:bg-[#FAF8F4] hover:text-[#0B1E38] transition-colors cursor-pointer"
+              aria-label="Close verification modal"
             >
-              <Sparkles className="h-4 w-4" />
-              <span>Submit Application</span>
+              <X className="h-4 w-4" />
             </button>
           </div>
-        </form>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-[#0B1E38] mb-2">
+                Why are you eligible for verification? (Select all that apply)
+              </label>
+              <div className="space-y-2">
+                {ELIGIBILITY_OPTIONS.map((opt) => {
+                  const isSelected = selectedReasons.includes(opt);
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => toggleReason(opt)}
+                      className={`w-full flex items-start gap-2.5 p-3 rounded-xl border text-left text-xs transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'border-[#0E7490] bg-sky-50/60 text-[#0B1E38] font-medium'
+                          : 'border-stone-200/90 bg-[#FAF8F4]/80 text-slate-700 hover:border-stone-300'
+                      }`}
+                    >
+                      <div
+                        className={`h-4 w-4 rounded mt-0.5 flex items-center justify-center border shrink-0 ${
+                          isSelected
+                            ? 'border-[#0B1E38] bg-[#0B1E38] text-[#FFFFFF] onboarding-white-text'
+                            : 'border-stone-300 bg-white'
+                        }`}
+                      >
+                        {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                      </div>
+                      <span>{opt}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0B1E38] mb-1.5">
+                Professional Evidence &amp; Portfolio Notes
+              </label>
+              <textarea
+                value={evidenceNotes}
+                onChange={(e) => setEvidenceNotes(e.target.value)}
+                rows={3}
+                placeholder="Cite your past concerts, institutional training, gallery exhibitions, discography, or notable reviews..."
+                className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:border-[#0E7490] focus:outline-none focus:ring-2 focus:ring-[#0E7490]/15"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0B1E38] mb-1.5">
+                Evidence Link (Optional)
+              </label>
+              <div className="relative">
+                <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  type="url"
+                  value={evidenceUrl}
+                  onChange={(e) => setEvidenceUrl(e.target.value)}
+                  placeholder="https://... (Press coverage, concert listing, or gallery catalog)"
+                  className="w-full rounded-xl border border-stone-300 bg-white pl-10 pr-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:border-[#0E7490] focus:outline-none focus:ring-2 focus:ring-[#0E7490]/15"
+                />
+              </div>
+            </div>
+
+            <div className="pt-3.5 border-t border-stone-200/80 flex items-center justify-between gap-3">
+              <span className="text-[11px] text-slate-500">
+                Reviewed by Artistocean curators in ~24h
+              </span>
+
+              <button
+                type="submit"
+                disabled={selectedReasons.length === 0 || !evidenceNotes.trim()}
+                className="ao-btn-navy inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span>Submit Application</span>
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );

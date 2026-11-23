@@ -59,29 +59,29 @@ const AppContent: React.FC = () => {
     (currentUser ? 'Art Explorer' : null);
   const persona = getUserPersona(activeUserType);
 
-  let canvasColor = '#ffffff';
+  let canvasColor = '#F8F6F1';
   if (isAdminView) {
-    canvasColor = '#F8FAFC';
+    canvasColor = '#F8F6F1';
   } else if (isAwardsView) {
     canvasColor = '#26040C';
-  } else if (isMartView || isOpportunitiesView || isWhyAoView || isNewsRoomView) {
-    canvasColor = '#FAF9F6';
+  } else if (isMartView || isOpportunitiesView || isWhyAoView || isNewsRoomView || isAlertsView) {
+    canvasColor = '#F8F6F1';
   } else if (currentUser) {
     if (isHomeView) {
       canvasColor = persona.pageBg;
     } else if (isProfileView) {
       const profileUserType = viewingCreator?.userType || activeUserType;
       canvasColor = getUserPersona(profileUserType).pageBg;
-    } else if (isDiscoverView || isCirclesView || isAlertsView) {
+    } else if (isDiscoverView || isCirclesView) {
       canvasColor = persona.pageBg;
     } else {
-      canvasColor = '#ffffff';
+      canvasColor = '#F8F6F1';
     }
   } else if (isProfileView) {
     const profileUserType = viewingCreator?.userType || 'Professional Artist';
     canvasColor = getUserPersona(profileUserType).pageBg;
   } else {
-    canvasColor = isLightMode ? '#ffffff' : '#002063';
+    canvasColor = isLightMode ? '#F8F6F1' : '#0B1E38';
   }
 
   useEffect(() => {
@@ -132,7 +132,7 @@ const AppContent: React.FC = () => {
     <div
       className={`min-h-screen w-full flex flex-col font-sans transition-colors duration-300 ${
         isLightMode
-          ? 'text-slate-900 selection:bg-slate-200 selection:text-slate-900'
+          ? 'text-slate-900 selection:bg-stone-200 selection:text-slate-900'
           : 'text-neutral-100 selection:bg-cyan-500 selection:text-black'
       }`}
       style={{ backgroundColor: canvasColor }}
@@ -179,12 +179,12 @@ const AppContent: React.FC = () => {
       <LoginModal />
       <CreateBandModal />
 
-      {/* Toast Notification */}
+      {/* Toast Notification (Maritime Navy Folio Standard) */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-3 text-xs font-semibold text-white shadow-2xl animate-in slide-in-from-bottom-3 duration-200">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-cyan-400" />
-            <span>{toastMessage}</span>
+        <div className="fixed bottom-6 right-6 z-50 overflow-hidden rounded-2xl border border-[#0E7490]/40 bg-[#0B1E38] text-[#FFFFFF] onboarding-white-text shadow-[0_18px_40px_-14px_rgba(11,30,56,0.5)] animate-in slide-in-from-bottom-3 duration-200 max-w-sm">
+          <div className="h-[2.5px] w-full bg-gradient-to-r from-[#0E7490] via-[#38BDF8] to-[#F59E0B]" aria-hidden="true" />
+          <div className="px-4 py-3 text-xs font-semibold text-[#FFFFFF] onboarding-white-text">
+            {toastMessage}
           </div>
         </div>
       )}

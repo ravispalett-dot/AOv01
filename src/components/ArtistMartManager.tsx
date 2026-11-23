@@ -384,112 +384,120 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-            <img
-              src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
-              alt="AO Mart by Artistocean"
-              className="h-9 sm:h-10 w-auto object-contain block self-start sm:self-center shrink-0"
-            />
-            <div className="sm:border-l sm:border-slate-200 sm:pl-4">
-              <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900">
-                Artist Seller Studio
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                Publish original artworks, prints, and studio collectibles for sale on AO Mart.
+      {/* Header Banner — Standard Main Card */}
+      <div className="ao-main-card">
+        <div className="ao-card-ribbon" />
+        <div className="p-5 sm:p-7 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+              <img
+                src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
+                alt="AO Mart by Artistocean"
+                className="h-9 sm:h-10 w-auto object-contain block self-start sm:self-center shrink-0"
+              />
+              <div className="sm:border-l sm:border-stone-200 sm:pl-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#A14B0C]">
+                  My Profile · Marketplace Studio
+                </p>
+                <h2
+                  className="fredericka-the-great-regular font-fredericka text-xl sm:text-2xl text-[#0B556A] leading-tight mt-0.5"
+                  style={{ fontFamily: '"Fredericka the Great", serif' }}
+                >
+                  Artist Seller Studio
+                </h2>
+                <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                  Publish original artworks, prints, and studio collectibles for sale on AO Mart.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCurrentView('mart')}
+                className="ao-btn-stone px-3.5 py-2 text-xs"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Open AO Mart</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (showAddForm && !editingItemId) {
+                    setShowAddForm(false);
+                  } else {
+                    resetForm();
+                    setShowAddForm(true);
+                    setActiveSection('listings');
+                  }
+                }}
+                className="ao-btn-navy onboarding-white-text px-4 py-2 text-xs"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{showAddForm ? 'Close Listing Form' : 'Add Item to AO Mart'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Marketplace Fulfillment Agreement Notice */}
+          <div className="rounded-xl border border-amber-200/90 bg-amber-50/75 px-4 py-3 flex items-start gap-3 text-xs text-amber-950">
+            <Package className="h-4 w-4 text-[#A14B0C] shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="font-bold">Marketplace Fulfillment Policy — Direct Artist Packaging &amp; Delivery</p>
+              <p className="text-amber-900/90 leading-relaxed">
+                Artist Ocean operates strictly as a curated marketplace connecting collectors with Professional Artists. As the selling artist, you handle archival packaging, courier booking, tracking updates, and safe delivery directly to the buyer.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Seller KPIs & Sub-tabs */}
+          <div className="grid grid-cols-3 gap-3 pt-1">
+            <div className="ao-sub-panel p-3.5">
+              <span className="text-[11px] font-semibold text-slate-500 block">Listed Items</span>
+              <span className="font-mono text-lg font-extrabold text-[#0B1E38] tabular-nums">
+                {myListings.length}
+              </span>
+            </div>
+            <div className="ao-sub-panel p-3.5">
+              <span className="text-[11px] font-semibold text-slate-500 block">Orders Received</span>
+              <span className="font-mono text-lg font-extrabold text-[#0B1E38] tabular-nums">
+                {myIncomingOrderItems.length}
+              </span>
+            </div>
+            <div className="ao-sub-panel p-3.5">
+              <span className="text-[11px] font-semibold text-slate-500 block">Total Sales</span>
+              <span className="font-mono text-lg font-extrabold text-emerald-700 tabular-nums">
+                {formatINR(totalRevenue)}
+              </span>
+            </div>
+          </div>
+
+          {/* Section Switcher */}
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-stone-200/80">
             <button
               type="button"
-              onClick={() => setCurrentView('mart')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer"
+              onClick={() => setActiveSection('listings')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                activeSection === 'listings'
+                  ? 'bg-[#0B1E38] text-white onboarding-white-text'
+                  : 'bg-[#F8F6F1] border border-stone-200/90 text-slate-700 hover:bg-stone-100'
+              }`}
             >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span>Open AO Mart</span>
+              My Mart Listings ({myListings.length})
             </button>
-
             <button
               type="button"
-              onClick={() => {
-                if (showAddForm && !editingItemId) {
-                  setShowAddForm(false);
-                } else {
-                  resetForm();
-                  setShowAddForm(true);
-                  setActiveSection('listings');
-                }
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl text-white px-4 py-2 text-xs font-bold shadow-xs transition-all cursor-pointer"
-              style={{ backgroundColor: accentColor }}
+              onClick={() => setActiveSection('orders')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                activeSection === 'orders'
+                  ? 'bg-[#0B1E38] text-white onboarding-white-text'
+                  : 'bg-[#F8F6F1] border border-stone-200/90 text-slate-700 hover:bg-stone-100'
+              }`}
             >
-              <Plus className="h-4 w-4" />
-              <span>{showAddForm ? 'Close Listing Form' : 'Add Item to AO Mart'}</span>
+              Orders to Pack &amp; Ship ({myIncomingOrderItems.length})
             </button>
           </div>
-        </div>
-
-        {/* Marketplace Fulfillment Agreement Notice */}
-        <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 flex items-start gap-3 text-xs text-amber-950">
-          <Package className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <p className="font-bold">Marketplace Fulfillment Policy — Direct Artist Packaging &amp; Delivery</p>
-            <p className="text-amber-900/90 leading-relaxed">
-              Artist Ocean operates strictly as a curated marketplace connecting collectors with Professional Artists. As the selling artist, you handle archival packaging, courier booking, tracking updates, and safe delivery directly to the buyer.
-            </p>
-          </div>
-        </div>
-
-        {/* Seller KPIs & Sub-tabs */}
-        <div className="grid grid-cols-3 gap-3 pt-1">
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-            <span className="text-[11px] text-slate-500 block">Listed Items</span>
-            <span className="font-mono text-lg font-extrabold text-slate-900 tabular-nums">
-              {myListings.length}
-            </span>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-            <span className="text-[11px] text-slate-500 block">Orders Received</span>
-            <span className="font-mono text-lg font-extrabold text-slate-900 tabular-nums">
-              {myIncomingOrderItems.length}
-            </span>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-            <span className="text-[11px] text-slate-500 block">Total Sales</span>
-            <span className="font-mono text-lg font-extrabold text-emerald-700 tabular-nums">
-              {formatINR(totalRevenue)}
-            </span>
-          </div>
-        </div>
-
-        {/* Section Switcher */}
-        <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={() => setActiveSection('listings')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              activeSection === 'listings'
-                ? 'bg-slate-900 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            My Mart Listings ({myListings.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSection('orders')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              activeSection === 'orders'
-                ? 'bg-slate-900 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            Orders to Pack &amp; Ship ({myIncomingOrderItems.length})
-          </button>
         </div>
       </div>
 
@@ -497,7 +505,7 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
       {showAddForm && (
         <form
           onSubmit={handleSubmitListing}
-          className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5"
+          className="ao-main-card-compact p-5 sm:p-7 space-y-5"
         >
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>

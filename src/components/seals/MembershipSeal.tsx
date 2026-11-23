@@ -180,10 +180,11 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
         : PROFESSIONAL_ARTIST_BASIC_SEAL_SVG);
 
   const baseSrc = useFallbackSrc ? fallbackSrc : primarySrc;
-  const currentSrc =
-    baseSrc && !baseSrc.endsWith('.svg')
-      ? `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}v=immut_seal_20261009`
-      : baseSrc;
+  const currentSrc = baseSrc
+    ? baseSrc.endsWith('.svg')
+      ? `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}v=transparent_seal_20261123`
+      : `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}v=immut_seal_20261009`
+    : baseSrc;
 
   const defaultTitle = isVerificationSeal
     ? isVerifiedStatus
@@ -207,6 +208,7 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
         interactive ? 'cursor-pointer transition-transform hover:scale-105 active:scale-95' : ''
       } ${className}`}
       onClick={onClick}
+      onContextMenu={(e) => e.preventDefault()}
       title={title || defaultTitle}
       style={{ width: dimension, height: dimension }}
     >
@@ -231,7 +233,9 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
         }
         width={dimension}
         height={dimension}
-        className="w-full h-full object-contain drop-shadow-md transition-all duration-300 rounded-full"
+        draggable={false}
+        onContextMenu={(e) => e.preventDefault()}
+        className="w-full h-full object-contain bg-transparent drop-shadow-md transition-all duration-300 select-none pointer-events-none"
         loading="eager"
         decoding="async"
         onError={() => {

@@ -307,58 +307,43 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
 
   return (
     <div id="my-awards-section" className="space-y-8 animate-in fade-in duration-300">
-      <div
-        className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 lg:p-9 shadow-xs space-y-8"
-        style={{ borderTop: `4px solid ${persona.mainColor}` }}
-      >
+      <div className="ao-main-card">
+        <div className="ao-card-ribbon" />
+        <div className="p-6 sm:p-8 lg:p-9 space-y-8">
         {/* Header Banner */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
-          <div className="flex items-center gap-3.5">
-            <div
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-md"
-              style={{
-                backgroundColor: persona.mainColor,
-                boxShadow: `0 4px 14px ${persona.glow}`,
-              }}
-            >
-              <Award className="h-6 w-6" />
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-stone-200/80">
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
+              Honours &amp; Official Recognitions
+            </p>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2
+                className="fredericka-the-great-regular font-fredericka text-2xl sm:text-3xl text-[#0B556A] tracking-wide"
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
+              >
+                My Awards &amp; Honours
+              </h2>
+              <span className="text-stone-300 font-light">|</span>
+              <span className="text-xs sm:text-sm font-semibold text-[#0B1E38]">
+                {registeredUserType}
+              </span>
+              <span className="text-stone-300 font-light">|</span>
+              <span className="text-xs font-mono tabular-nums font-bold text-[#A14B0C]">
+                {awardsList.length} {awardsList.length === 1 ? 'Award' : 'Awards'}
+              </span>
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight">
-                  My Awards & Honours
-                </h2>
-                <span
-                  className="text-xs font-bold px-2.5 py-0.5 rounded-full border shadow-2xs"
-                  style={{
-                    backgroundColor: persona.badgeBg,
-                    color: persona.badgeText,
-                    borderColor: persona.badgeBorder,
-                  }}
-                >
-                  {registeredUserType}
-                </span>
-                <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                  {awardsList.length} {awardsList.length === 1 ? 'Award' : 'Awards'}
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                Official awards, citations, fellowships, and honours with Award Name, Awarded Year, Award Photos, Award Granted Year & Description
-              </p>
-            </div>
+            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
+              Official awards, citations, fellowships, and honours with Award Name, Awarded Year, Award Photos, Award Granted Year &amp; Description
+            </p>
           </div>
 
           {/* Add Award CTA */}
           {(canEdit || isOwnProfile) && (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={openAddModal}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-sm active:scale-95 hover:opacity-95"
-                style={{
-                  backgroundColor: persona.mainColor,
-                  boxShadow: `0 4px 12px ${persona.glow}`,
-                }}
+                className="ao-btn-navy onboarding-white-text inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer active:scale-95"
               >
                 <Plus className="h-4 w-4 stroke-[2.5]" />
                 <span>Add Award</span>
@@ -369,32 +354,29 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
 
         {/* Summary Credentials Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 flex items-center gap-3.5">
-            <div
-              className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0"
-              style={{ backgroundColor: persona.badgeBg, color: persona.badgeText }}
-            >
+          <div className="ao-sub-panel p-4 flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-white border border-stone-200 text-[#0B556A] flex items-center justify-center shrink-0">
               <Award className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 Total Recognitions
               </div>
-              <div className="font-display font-extrabold text-lg text-slate-900">
+              <div className="font-mono tabular-nums font-extrabold text-lg text-[#0B1E38]">
                 {awardsList.length} Verified {awardsList.length === 1 ? 'Honour' : 'Honours'}
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 flex items-center gap-3.5">
-            <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200/60 flex items-center justify-center shrink-0">
+          <div className="ao-sub-panel p-4 flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-white border border-stone-200 text-[#A14B0C] flex items-center justify-center shrink-0">
               <CalendarCheck className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 Latest Granted Year
               </div>
-              <div className="font-display font-extrabold text-lg text-slate-900">
+              <div className="font-mono tabular-nums font-extrabold text-lg text-[#0B1E38]">
                 {awardsList.length > 0
                   ? Math.max(
                       ...awardsList.map((a) => parseInt(a.awardGrantedYear, 10) || 2024)
@@ -404,15 +386,15 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 flex items-center gap-3.5">
-            <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center shrink-0">
+          <div className="ao-sub-panel p-4 flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-white border border-stone-200 text-emerald-700 flex items-center justify-center shrink-0">
               <Images className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 Award Ceremony Photos
               </div>
-              <div className="font-display font-extrabold text-lg text-slate-900">
+              <div className="font-mono tabular-nums font-extrabold text-lg text-[#0B1E38]">
                 {awardsList.reduce((acc, item) => acc + (item.awardPhotos?.length || 0), 0)} Archival Photos
               </div>
             </div>
@@ -459,8 +441,9 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
               return (
                 <article
                   key={award.id}
-                  className="group rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col"
+                  className="group ao-main-card-compact hover:border-[#0B556A]/35 hover:shadow-md transition-all flex flex-col"
                 >
+                  <div className="ao-card-ribbon" />
                   {/* Award Photos Showcase Header */}
                   <div className="relative h-60 sm:h-64 w-full bg-slate-900 overflow-hidden">
                     <img
@@ -634,6 +617,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
             })}
           </div>
         )}
+        </div>
       </div>
 
       {/* ========================================================================= */}
@@ -641,14 +625,16 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
       {/* ========================================================================= */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1E38]/65 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto"
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsModalOpen(false);
           }}
         >
-          <div className="relative w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-2xl my-8 max-h-[92vh] overflow-y-auto">
+          <div className="relative w-full max-w-2xl ao-modal-card my-8 max-h-[92vh] overflow-y-auto">
+            <div className="ao-card-ribbon" />
+            <div className="p-6 sm:p-8">
             {/* Modal Header */}
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-stone-200/80">
               <div className="flex items-center gap-3">
                 <div
                   className="h-11 w-11 rounded-2xl flex items-center justify-center text-white shadow-sm shrink-0"
@@ -866,14 +852,14 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-md active:scale-95"
-                  style={{ backgroundColor: persona.mainColor }}
+                  className="ao-btn-navy onboarding-white-text inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer active:scale-95"
                 >
                   <Check className="h-4 w-4 stroke-[2.5]" />
                   <span>{editingAwardId ? 'Save Award Changes' : 'Save Award to Profile'}</span>
                 </button>
               </div>
             </form>
+            </div>
           </div>
         </div>
       )}

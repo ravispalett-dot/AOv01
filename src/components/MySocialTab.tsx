@@ -620,36 +620,26 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
       {/* ================================================================= */}
       {/* 1. MASTER HEADER CARD                                             */}
       {/* ================================================================= */}
-      <div
-        className="rounded-3xl border bg-white p-5 sm:p-7 shadow-xs relative overflow-hidden transition-all"
-        style={{
-          borderTop: `4px solid ${persona.mainColor}`,
-          borderColor: persona.cardBorder,
-        }}
-      >
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="space-y-1 min-w-0">
+      <div className="ao-main-card transition-all">
+        <div className="ao-card-ribbon" />
+        <div className="p-5 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
+              Digital Presence &amp; Verified Creative Handles
+            </p>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <div
-                className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl text-white shadow-2xs shrink-0"
-                style={{ backgroundColor: persona.mainColor }}
+              <h2
+                className="fredericka-the-great-regular font-fredericka text-2xl sm:text-3xl text-[#0B556A] tracking-wide"
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
               >
-                <Share2 className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight">
-                  My Social Profiles & Channels
-                </h2>
-                <div className="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
-                  <span>Digital Presence & Verified Creative Handles</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-semibold text-slate-700">
-                    {creator.artistName || creator.name}
-                  </span>
-                </div>
-              </div>
+                My Social Profiles &amp; Channels
+              </h2>
+              <span className="text-stone-300 font-light">|</span>
+              <span className="text-xs sm:text-sm font-semibold text-[#0B1E38]">
+                {creator.artistName || creator.name}
+              </span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl pt-1 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
               Connect and showcase your verified social platforms, audio channels, portfolios, and creative handles. Fans, curators, and fellow artists can explore your public presence with a single click.
             </p>
           </div>
@@ -657,24 +647,20 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
           {/* Quick Counter Snippet & Primary Action */}
           <div className="flex items-center gap-3 shrink-0 self-stretch md:self-auto justify-between md:justify-end">
             <div
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl border bg-white shadow-2xs select-none"
-              style={{
-                background: `linear-gradient(135deg, #ffffff 65%, ${persona.lightBg})`,
-                borderColor: persona.border,
-              }}
+              className="ao-sub-panel inline-flex items-center gap-2.5 px-3.5 py-2 select-none"
               title={`${creatorSocials.length} connected platforms`}
             >
               <div
-                className="flex h-6 w-6 items-center justify-center rounded-lg text-white shadow-2xs shrink-0"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-white onboarding-white-text shadow-2xs shrink-0"
                 style={{ backgroundColor: persona.mainColor }}
               >
-                <Link2 className="h-3.5 w-3.5 stroke-[2.5]" />
+                <Link2 className="h-3.5 w-3.5 stroke-[2.2]" />
               </div>
               <div className="flex flex-col text-left leading-none">
-                <span className="font-mono font-black text-sm sm:text-base text-slate-900 tracking-tight">
+                <span className="font-mono tabular-nums font-black text-sm sm:text-base text-[#0B1E38] tracking-tight">
                   {creatorSocials.length}
                 </span>
-                <span className="text-[9px] font-extrabold text-slate-500 uppercase tracking-wider mt-0.5">
+                <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">
                   Connected
                 </span>
               </div>
@@ -684,11 +670,10 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
               <button
                 type="button"
                 onClick={() => handleSelectPlatformToConnect('instagram')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white shadow-xs hover:opacity-95 active:scale-95 transition-all cursor-pointer"
-                style={{ backgroundColor: persona.mainColor }}
+                className="ao-btn-navy onboarding-white-text inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold active:scale-95 transition-all cursor-pointer"
               >
                 <Plus className="h-4 w-4 stroke-[2.5]" />
-                <span>+ Connect Platform</span>
+                <span>Connect Platform</span>
               </button>
             )}
           </div>
@@ -698,19 +683,15 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
       {/* ================================================================= */}
       {/* 2. SECTION: CONNECTED SOCIAL PLATFORMS (SHOWCASE)                 */}
       {/* ================================================================= */}
-      <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-7 shadow-xs space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+      <div className="ao-main-card">
+        <div className="ao-card-ribbon" />
+        <div className="p-5 sm:p-7 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-stone-200/80">
           <div>
-            <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900 tracking-tight flex items-center gap-2">
+            <h3 className="font-display font-bold text-base sm:text-lg text-[#0B1E38] tracking-tight flex items-center gap-2 flex-wrap">
               <span>Connected Social Platforms</span>
-              <span
-                className="text-xs font-mono font-bold px-2 py-0.5 rounded-full border"
-                style={{
-                  backgroundColor: persona.badgeBg,
-                  color: persona.badgeText,
-                  borderColor: persona.badgeBorder,
-                }}
-              >
+              <span className="text-stone-300 font-light">|</span>
+              <span className="text-xs font-mono tabular-nums font-bold text-[#0B556A]">
                 {creatorSocials.length} active
               </span>
             </h3>
@@ -720,8 +701,8 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
           </div>
 
           {creatorSocials.length > 0 && (
-            <div className="flex items-center gap-2 text-xs text-slate-400">
-              <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+            <div className="flex items-center gap-1.5 text-xs text-slate-500">
+              <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" />
               <span>Publicly verified on Artistocean</span>
             </div>
           )}
@@ -755,11 +736,11 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
                           <PlatformBrandIcon platform={item.platform} className="h-6 w-6" />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="font-display font-extrabold text-sm sm:text-base text-slate-900 truncate">
+                          <h4 className="font-display font-bold text-sm sm:text-base text-[#0B1E38] truncate">
                             {config.name}
                           </h4>
-                          <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.2 rounded-full inline-flex items-center gap-1">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          <span className="text-[10px] font-semibold text-emerald-700 inline-flex items-center gap-1">
+                            <Check className="h-3 w-3" />
                             Connected
                           </span>
                         </div>
@@ -885,8 +866,7 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
               <button
                 type="button"
                 onClick={() => handleSelectPlatformToConnect('instagram')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white shadow-2xs hover:opacity-95 active:scale-95 transition-all cursor-pointer"
-                style={{ backgroundColor: persona.mainColor }}
+                className="ao-btn-navy onboarding-white-text inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold active:scale-95 transition-all cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Connect Your First Social Platform</span>
@@ -894,6 +874,7 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
             )}
           </div>
         )}
+        </div>
       </div>
 
       {/* ================================================================= */}
@@ -1062,12 +1043,14 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
       {/* YouTube, Spotify, and many other platforms)                       */}
       {/* ================================================================= */}
       {isOwnProfile && (
-        <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-7 shadow-xs space-y-5">
+        <div className="ao-main-card">
+          <div className="ao-card-ribbon" />
+          <div className="p-5 sm:p-7 space-y-5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-              <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900 tracking-tight flex items-center gap-2">
+              <h3 className="font-display font-bold text-base sm:text-lg text-[#0B1E38] tracking-tight flex items-center gap-2">
                 <span>Choose Social Platform to Connect</span>
-                <span className="text-xs font-normal text-slate-400">({filteredCatalog.length} available)</span>
+                <span className="text-xs font-mono tabular-nums font-normal text-slate-500">({filteredCatalog.length} available)</span>
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Select a platform below to open its URL connection field and link your profile
@@ -1169,22 +1152,20 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
               );
             })}
           </div>
+          </div>
         </div>
       )}
 
       {/* ================================================================= */}
       {/* 5. HELPFUL GUIDE & TIPS FOR ARTISTS & STUDENTS                    */}
       {/* ================================================================= */}
-      <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-r from-slate-50/90 via-white to-slate-50/70 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-600">
+      <div className="ao-sub-panel p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-600">
         <div className="flex items-center gap-3">
-          <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
-            style={{ backgroundColor: persona.mainColor }}
-          >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0B1E38] text-white onboarding-white-text shadow-2xs">
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
-            <strong className="text-slate-900 block font-display">
+            <strong className="text-[#0B1E38] block font-display">
               Social Links Help You Grow Community Reach
             </strong>
             <p className="text-slate-500 text-[11px] mt-0.5">
@@ -1192,8 +1173,8 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
             </p>
           </div>
         </div>
-        <div className="shrink-0 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-          <span>Safe & Verified</span>
+        <div className="shrink-0 flex items-center gap-1.5 text-[11px] font-semibold text-[#0B556A]">
+          <span>Safe &amp; Verified</span>
           <span aria-hidden="true">·</span>
           <span>External Redirection</span>
         </div>

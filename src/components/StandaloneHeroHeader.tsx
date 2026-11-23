@@ -53,21 +53,21 @@ export const StandaloneHeroHeader: React.FC<StandaloneHeroHeaderProps> = ({ them
       ? 'border border-[#F7DCE2]/30 bg-[#3A0612]/45 hover:bg-[#3A0612]/75 text-[#FFFFFF] onboarding-white-text'
       : theme === 'ocean'
       ? 'border border-[#FFFFFF]/25 bg-[#FFFFFF]/10 hover:bg-[#FFFFFF]/20 text-[#FFFFFF] onboarding-white-text'
-      : 'border border-stone-300 bg-white hover:bg-stone-100 text-slate-800';
+      : 'border border-stone-200/95 bg-white hover:bg-[#FAF8F4] hover:border-stone-300 text-slate-800 shadow-[0_1px_2px_rgba(11,30,56,0.04)]';
 
   const signupBtnClass =
     theme === 'crimson'
       ? 'bg-[#FFFFFF] hover:bg-[#FDF2F4] text-[#660D20] shadow-xs'
       : theme === 'ocean'
       ? 'bg-[#FFFFFF] hover:bg-[#EFF6FF] text-[#0A2566] shadow-xs'
-      : 'bg-[#0284c7] hover:bg-[#0369a1] text-[#FFFFFF] onboarding-white-text shadow-xs';
+      : 'bg-[#0B1E38] hover:bg-[#122D52] text-[#FFFFFF] onboarding-white-text shadow-xs';
 
   const logoutBtnClass =
     theme === 'crimson'
       ? 'border border-[#F7DCE2]/30 bg-[#3A0612]/45 hover:bg-[#520819] text-[#FDF2F4] onboarding-white-text'
       : theme === 'ocean'
       ? 'border border-[#FFFFFF]/25 bg-[#FFFFFF]/10 hover:bg-rose-500/25 hover:border-rose-300/50 text-[#FFFFFF] onboarding-white-text'
-      : 'border border-stone-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-slate-800';
+      : 'border border-stone-200/95 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-slate-800';
 
   return (
     <div
