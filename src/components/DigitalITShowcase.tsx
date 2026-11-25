@@ -548,15 +548,15 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
             <div className="grid grid-cols-3 gap-2.5 bg-slate-900/75 border border-white/10 rounded-2xl p-3">
               <div className="px-2.5 text-center">
                 <div className="text-lg font-extrabold text-white">{digitalCreations.length}</div>
-                <div className="text-[10px] uppercase tracking-wider text-slate-400">Projects</div>
+                <div className="text-xs uppercase tracking-wider text-slate-400">Projects</div>
               </div>
               <div className="px-2.5 text-center border-x border-white/10">
                 <div className="text-lg font-extrabold text-cyan-400">{totalImagesCount}</div>
-                <div className="text-[10px] uppercase tracking-wider text-slate-400">Renders</div>
+                <div className="text-xs uppercase tracking-wider text-slate-400">Renders</div>
               </div>
               <div className="px-2.5 text-center">
                 <div className="text-lg font-extrabold text-amber-400">{recognizedCount}</div>
-                <div className="text-[10px] uppercase tracking-wider text-slate-400">Recognized</div>
+                <div className="text-xs uppercase tracking-wider text-slate-400">Recognized</div>
               </div>
             </div>
 
@@ -706,7 +706,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                         {item.title}
                       </h3>
                       {recognition && (
-                        <div className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-semibold">
+                        <div className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-semibold">
                           <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                           <span className="line-clamp-1">{recognition}</span>
                         </div>
@@ -725,7 +725,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                     {/* 4-Field Specification Grid */}
                     <div className="grid grid-cols-2 gap-2.5 p-3 rounded-2xl bg-slate-950/70 border border-white/10 text-xs">
                       <div className="space-y-0.5">
-                        <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs uppercase tracking-wider text-slate-400 block">
                           Select Type
                         </span>
                         <span className="font-bold text-cyan-300 line-clamp-1" title={digitalType}>
@@ -733,13 +733,13 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                         </span>
                       </div>
                       <div className="space-y-0.5">
-                        <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs uppercase tracking-wider text-slate-400 block">
                           Year of Creation
                         </span>
                         <span className="font-bold text-white">{creationYear}</span>
                       </div>
                       <div className="space-y-0.5">
-                        <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs uppercase tracking-wider text-slate-400 block">
                           Uploaded Images
                         </span>
                         <span className="font-bold text-indigo-300">
@@ -747,7 +747,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                         </span>
                       </div>
                       <div className="space-y-0.5">
-                        <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs uppercase tracking-wider text-slate-400 block">
                           Recognition (if any)
                         </span>
                         <span
@@ -763,7 +763,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
 
                     {/* Description */}
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
                         <span className="inline-flex items-center gap-1">
                           <FileText className="w-3.5 h-3.5 text-cyan-400" />
                           Description
@@ -777,7 +777,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                     {/* Multi-Image Thumbnail Strip */}
                     {photos.length > 1 && (
                       <div className="space-y-1.5">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 block">
                           Project Gallery ({photos.length} Images)
                         </span>
                         <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -1001,7 +1001,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                   <label className="block text-xs font-bold uppercase tracking-wider text-cyan-300">
                     3. Upload Images (One or More Visuals) *
                   </label>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-xs text-slate-400">
                     {uploadedImages.length} {uploadedImages.length === 1 ? 'image' : 'images'} attached
                   </span>
                 </div>
@@ -1064,7 +1064,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                           <X className="w-3 h-3" />
                         </button>
                         {idx === 0 && (
-                          <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950 text-[9px] font-extrabold uppercase">
+                          <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950 text-xs font-extrabold uppercase">
                             Cover
                           </span>
                         )}
@@ -1109,7 +1109,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
 
               {/* Quick Recognition Presets */}
               <div className="space-y-1.5">
-                <span className="text-[11px] text-slate-400 block">
+                <span className="text-xs text-slate-400 block">
                   Quick Recognition tags (click to append):
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -1122,7 +1122,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                           prev ? (prev.includes(preset) ? prev : `${prev} · ${preset}`) : preset
                         )
                       }
-                      className="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-300 text-[11px] font-medium border border-amber-500/25 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-300 text-xs font-medium border border-amber-500/25 cursor-pointer"
                     >
                       + {preset}
                     </button>
@@ -1138,7 +1138,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                     <span className="text-xs font-bold text-white block">
                       Post in Regional &amp; Digital/IT Circles
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-xs text-slate-400">
                       Automatically share this Digital/IT showcase with community Circles
                     </span>
                   </div>

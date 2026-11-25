@@ -146,7 +146,7 @@ export const NotificationTickerBar: React.FC = () => {
       <div className="w-full bg-white border-b border-slate-200 text-slate-800 text-xs select-none relative z-50">
         <div className="flex h-9 sm:h-10 w-full items-stretch justify-between overflow-hidden">
           {/* 1. Left Section: Live Date (Reference: Sunday, 27 September 2026) */}
-          <div className="hidden md:flex items-center px-4 lg:px-6 bg-slate-50 border-r border-slate-200/90 text-slate-600 font-medium whitespace-nowrap shrink-0 text-[11px] lg:text-xs">
+          <div className="hidden md:flex items-center px-4 lg:px-6 bg-slate-50 border-r border-slate-200/90 text-slate-600 font-medium whitespace-nowrap shrink-0 text-xs lg:text-xs">
             <span className="tabular-nums tracking-tight">{formattedDate}</span>
           </div>
 
@@ -154,7 +154,7 @@ export const NotificationTickerBar: React.FC = () => {
           <button
             type="button"
             onClick={() => openNewsRoom()}
-            className="flex items-center px-2.5 sm:px-4 py-1 bg-[#ef4444] hover:bg-[#dc2626] text-[#ffffff] font-bold uppercase tracking-wider text-[10px] sm:text-xs shrink-0 shadow-2xs gap-1 sm:gap-1.5 transition-colors cursor-pointer"
+            className="flex items-center px-2.5 sm:px-4 py-1 bg-[#ef4444] hover:bg-[#dc2626] text-[#ffffff] font-bold uppercase tracking-wider text-xs sm:text-xs shrink-0 shadow-2xs gap-1 sm:gap-1.5 transition-colors cursor-pointer"
             title="Open AO News Rooms — All Official News & Announcements"
           >
             <span className="h-2 w-2 rounded-full bg-[#ffffff] animate-pulse shrink-0" />
@@ -201,7 +201,7 @@ export const NotificationTickerBar: React.FC = () => {
                   </span>
                   {notif.category && (
                     <span
-                      className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded shrink-0 ${
+                      className={`text-xs font-bold uppercase tracking-wider px-1.5 py-0.2 rounded shrink-0 ${
                         notif.isNewsRoom
                           ? 'text-[#0A2566] bg-[#EFF6FF] border border-[#BFDBFE]'
                           : 'text-rose-700 bg-rose-50 border border-rose-200'
@@ -213,7 +213,7 @@ export const NotificationTickerBar: React.FC = () => {
                   <span className="font-medium text-slate-800 text-[12px] sm:text-[13px] group-hover/item:underline decoration-cyan-500 underline-offset-2">
                     {notif.message}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono shrink-0 ml-0.5">
+                  <span className="text-xs text-slate-400 font-mono shrink-0 ml-0.5">
                     ({notif.timestamp})
                   </span>
                   <span className="text-slate-300 font-bold mx-2">|</span>
@@ -236,7 +236,7 @@ export const NotificationTickerBar: React.FC = () => {
                   </span>
                   {notif.category && (
                     <span
-                      className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded shrink-0 ${
+                      className={`text-xs font-bold uppercase tracking-wider px-1.5 py-0.2 rounded shrink-0 ${
                         notif.isNewsRoom
                           ? 'text-[#0A2566] bg-[#EFF6FF] border border-[#BFDBFE]'
                           : 'text-rose-700 bg-rose-50 border border-rose-200'
@@ -248,7 +248,7 @@ export const NotificationTickerBar: React.FC = () => {
                   <span className="font-medium text-slate-800 text-[12px] sm:text-[13px] group-hover/item:underline decoration-cyan-500 underline-offset-2">
                     {notif.message}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono shrink-0 ml-0.5">
+                  <span className="text-xs text-slate-400 font-mono shrink-0 ml-0.5">
                     ({notif.timestamp})
                   </span>
                   <span className="text-slate-300 font-bold mx-2">|</span>
@@ -284,7 +284,7 @@ export const NotificationTickerBar: React.FC = () => {
                 e.stopPropagation();
                 setTickerSpeed((prev) => (prev === '1x' ? '0.5x' : '1x'));
               }}
-              className="px-2 py-0.5 text-[10px] font-mono font-bold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 rounded transition-colors hidden sm:inline-flex items-center gap-1 shadow-2xs cursor-pointer"
+              className="px-2 py-0.5 text-xs font-mono font-bold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 rounded transition-colors hidden sm:inline-flex items-center gap-1 shadow-2xs cursor-pointer"
               title={`Current scroll speed: ${tickerSpeed}. Click to toggle between 0.5x and 1x`}
             >
               <span>Speed:</span>
@@ -298,12 +298,12 @@ export const NotificationTickerBar: React.FC = () => {
                 e.stopPropagation();
                 setIsDrawerOpen(!isDrawerOpen);
               }}
-              className="ml-0.5 px-2 py-1 flex items-center gap-1 text-[11px] font-semibold text-slate-700 hover:text-cyan-800 bg-white hover:bg-cyan-50 border border-slate-200 rounded-lg shadow-2xs transition-all cursor-pointer"
+              className="ml-0.5 px-2 py-1 flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-cyan-800 bg-white hover:bg-cyan-50 border border-slate-200 rounded-lg shadow-2xs transition-all cursor-pointer"
               title="View all prioritized push notifications"
             >
               <Megaphone className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
               <span className="hidden sm:inline">Pushes</span>
-              <span className="font-mono text-[10px] bg-cyan-100 text-cyan-800 font-bold px-1.5 py-0.2 rounded-full tabular-nums">
+              <span className="font-mono text-xs bg-cyan-100 text-cyan-800 font-bold px-1.5 py-0.2 rounded-full tabular-nums">
                 {prioritizedNotifications.length}
               </span>
             </button>
@@ -315,7 +315,7 @@ export const NotificationTickerBar: React.FC = () => {
                 e.stopPropagation();
                 setCurrentView('alerts');
               }}
-              className={`ml-0.5 px-2 py-1 flex items-center gap-1 text-[11px] font-semibold border rounded-lg shadow-2xs transition-all cursor-pointer ${
+              className={`ml-0.5 px-2 py-1 flex items-center gap-1 text-xs font-semibold border rounded-lg shadow-2xs transition-all cursor-pointer ${
                 currentView === 'alerts'
                   ? 'border-rose-300 bg-rose-50 text-rose-700 font-bold'
                   : unreadAlertsCount > 0
@@ -340,7 +340,7 @@ export const NotificationTickerBar: React.FC = () => {
               )}
               <span className="hidden sm:inline">Alerts</span>
               {unreadAlertsCount > 0 && (
-                <span className="font-mono text-[10px] bg-rose-600 text-[#FAF9F6] font-extrabold px-1.5 py-0.2 rounded-full tabular-nums">
+                <span className="font-mono text-xs bg-rose-600 text-[#FAF9F6] font-extrabold px-1.5 py-0.2 rounded-full tabular-nums">
                   {unreadAlertsCount > 99 ? '99+' : unreadAlertsCount}
                 </span>
               )}
@@ -368,7 +368,7 @@ export const NotificationTickerBar: React.FC = () => {
                   <h3 className="font-display font-bold text-sm text-slate-900">
                     Live Push Notifications
                   </h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Prioritizing most recent breaking announcements & activity
                   </p>
                 </div>
@@ -401,12 +401,12 @@ export const NotificationTickerBar: React.FC = () => {
                           {notif.title}
                         </span>
                         {notif.isPriority && (
-                          <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 border border-rose-200">
+                          <span className="text-xs font-extrabold uppercase px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 border border-rose-200">
                             Breaking
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-slate-400 font-mono shrink-0">
+                      <span className="text-xs text-slate-400 font-mono shrink-0">
                         {notif.timestamp}
                       </span>
                     </div>
@@ -414,7 +414,7 @@ export const NotificationTickerBar: React.FC = () => {
                       {notif.message}
                     </p>
                     {notif.category && (
-                      <span className="inline-block mt-1.5 text-[10px] font-medium text-cyan-800 bg-cyan-50 border border-cyan-100 px-2 py-0.5 rounded-md">
+                      <span className="inline-block mt-1.5 text-xs font-medium text-cyan-800 bg-cyan-50 border border-cyan-100 px-2 py-0.5 rounded-md">
                         {notif.category}
                       </span>
                     )}
@@ -444,7 +444,7 @@ export const NotificationTickerBar: React.FC = () => {
                   openNewsRoom();
                   setIsDrawerOpen(false);
                 }}
-                className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0A2566] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0A2566] hover:underline cursor-pointer"
               >
                 <Newspaper className="h-3.5 w-3.5 text-rose-600" />
                 <span>Open AO News Rooms</span>
@@ -452,7 +452,7 @@ export const NotificationTickerBar: React.FC = () => {
               <button
                 type="button"
                 onClick={clearAllPushNotifications}
-                className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
               >
                 Clear pushes
               </button>

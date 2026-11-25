@@ -60,7 +60,7 @@ export const PostComposerModal: React.FC = () => {
               </button>
             </div>
 
-            <div className="mt-5 pt-4 border-t border-stone-200/80 text-left space-y-2 text-[11px] text-slate-600">
+            <div className="mt-5 pt-4 border-t border-stone-200/80 text-left space-y-2 text-xs text-slate-600">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#0B556A] shrink-0" />
                 <span>Publish unlimited creative updates and works-in-progress</span>
@@ -114,7 +114,7 @@ export const PostComposerModal: React.FC = () => {
                 >
                   Post an Update
                 </h2>
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-600 mt-0.5">
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 mt-0.5">
                   <span>
                     Posting as <strong className="text-[#0B1E38]">{activeProfile?.artistName || 'Member'}</strong>
                   </span>
@@ -147,7 +147,7 @@ export const PostComposerModal: React.FC = () => {
             {/* Attach an existing creation from showcase */}
             {myCreations.length > 0 && (
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-1.5">
                   <Music className="h-3.5 w-3.5 text-[#0B556A]" />
                   <span>Feature a Creation from your Showcase (Optional)</span>
                 </label>
@@ -167,7 +167,7 @@ export const PostComposerModal: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-1.5">
                 <Image className="h-3.5 w-3.5 text-[#0B556A]" />
                 <span>Image / Media URL Attachment (Optional)</span>
               </label>

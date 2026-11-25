@@ -438,7 +438,7 @@ export const AOMartPage: React.FC = () => {
 
           {/* Subtle Editorial Marker (Max 1 crisp tag — zero badge clutter) */}
           {(isSoldOut || isNewTag || item.editionType === 'Original (1 of 1)') && (
-            <span className="pointer-events-none absolute top-3.5 left-3.5 bg-[#121211]/88 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#FAF9F6]">
+            <span className="pointer-events-none absolute top-3.5 left-3.5 bg-[#121211]/88 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#FAF9F6]">
               {isSoldOut
                 ? 'Sold Out'
                 : isNewTag
@@ -475,7 +475,7 @@ export const AOMartPage: React.FC = () => {
                   setBagStep('cart');
                   setIsBagOpen(true);
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 bg-[#121211]/95 hover:bg-[#121211] text-[#FAF9F6] py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] backdrop-blur-sm transition-colors cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 bg-[#121211]/95 hover:bg-[#121211] text-[#FAF9F6] py-2.5 text-xs font-semibold uppercase tracking-[0.16em] backdrop-blur-sm transition-colors cursor-pointer"
               >
                 <ShoppingBag className="h-3.5 w-3.5" />
                 <span>Quick Add to Bag</span>
@@ -486,14 +486,14 @@ export const AOMartPage: React.FC = () => {
 
         {/* Clean Uniform Metadata Block */}
         <div className="flex flex-1 flex-col p-5">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone-500">
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-stone-500">
             {item.category}
           </p>
 
           <button
             type="button"
             onClick={() => openProductDetail(item)}
-            className="mt-1.5 text-left font-['Cormorant_Garamond',Georgia,serif] text-[22px] font-semibold leading-snug text-stone-900 hover:text-[#9A5B32] transition-colors line-clamp-1 cursor-pointer"
+            className="mt-1.5 text-left fredericka-the-great-regular font-fredericka text-[22px] font-semibold leading-snug text-stone-900 hover:text-[#9A5B32] transition-colors line-clamp-1 cursor-pointer"
           >
             {item.title}
           </button>
@@ -549,7 +549,7 @@ export const AOMartPage: React.FC = () => {
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 text-[11px] text-stone-500">
+              <p className="mt-0.5 text-xs text-stone-500">
                 {item.shippingFee === 0
                   ? 'Complimentary Artist Shipping'
                   : `+ ${formatINR(item.shippingFee)} artist shipping`}
@@ -559,7 +559,7 @@ export const AOMartPage: React.FC = () => {
             <button
               type="button"
               onClick={() => openProductDetail(item)}
-              className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-800 hover:text-[#9A5B32] inline-flex items-center gap-1 cursor-pointer shrink-0 pb-0.5"
+              className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-800 hover:text-[#9A5B32] inline-flex items-center gap-1 cursor-pointer shrink-0 pb-0.5"
             >
               <span>Inspect</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -576,7 +576,7 @@ export const AOMartPage: React.FC = () => {
       {/* 1. SLIM LUXURY BRAND ANNOUNCEMENT STRIP (<= 36px)                 */}
       {/* ================================================================= */}
       <div className="bg-[#121211] text-stone-200 border-b border-stone-800">
-        <div className="mx-auto flex h-9 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10 text-[11px] tracking-[0.12em]">
+        <div className="mx-auto flex h-9 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10 text-xs tracking-[0.12em]">
           <p className="truncate uppercase text-stone-300">
             AO Mart Flagship · Original Works Packaged &amp; Shipped Directly by Verified Artists
           </p>
@@ -707,7 +707,7 @@ export const AOMartPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenSellerStudio}
-                className="hidden xl:inline-flex items-center gap-1.5 border border-stone-300 bg-white hover:border-stone-900 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-800 transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden xl:inline-flex items-center gap-1.5 border border-stone-300 bg-white hover:border-stone-900 px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-stone-800 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Store className="h-3.5 w-3.5 text-[#9A5B32]" />
                 <span>Seller Studio</span>
@@ -721,9 +721,9 @@ export const AOMartPage: React.FC = () => {
               title="Saved Collector Works"
             >
               <Heart className={`h-4 w-4 ${savedWishlistItems.length > 0 ? 'fill-[#9A5B32] text-[#9A5B32]' : 'text-stone-700'}`} />
-              <span className="hidden md:inline text-[11px] uppercase tracking-[0.12em]">Saved</span>
+              <span className="hidden md:inline text-xs uppercase tracking-[0.12em]">Saved</span>
               {savedWishlistItems.length > 0 && (
-                <span className="text-[11px] font-bold text-[#9A5B32] tabular-nums">
+                <span className="text-xs font-bold text-[#9A5B32] tabular-nums">
                   {savedWishlistItems.length}
                 </span>
               )}
@@ -736,9 +736,9 @@ export const AOMartPage: React.FC = () => {
               title="Track My Orders"
             >
               <Receipt className="h-4 w-4 text-stone-700" />
-              <span className="hidden md:inline text-[11px] uppercase tracking-[0.12em]">Orders</span>
+              <span className="hidden md:inline text-xs uppercase tracking-[0.12em]">Orders</span>
               {myBuyerOrders.length > 0 && (
-                <span className="text-[11px] font-bold text-stone-900 tabular-nums">
+                <span className="text-xs font-bold text-stone-900 tabular-nums">
                   ({myBuyerOrders.length})
                 </span>
               )}
@@ -750,11 +750,11 @@ export const AOMartPage: React.FC = () => {
                 setBagStep('cart');
                 setIsBagOpen(true);
               }}
-              className="inline-flex h-9 items-center gap-2 bg-[#121211] hover:bg-stone-800 px-3.5 sm:px-4 text-[#FAF9F6] text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex h-9 items-center gap-2 bg-[#121211] hover:bg-stone-800 px-3.5 sm:px-4 text-[#FAF9F6] text-xs font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer whitespace-nowrap"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               <span>Bag</span>
-              <span className="inline-flex min-w-4 items-center justify-center bg-[#FAF9F6] px-1.5 py-0.2 text-[10px] font-bold text-[#121211] tabular-nums">
+              <span className="inline-flex min-w-4 items-center justify-center bg-[#FAF9F6] px-1.5 py-0.2 text-xs font-bold text-[#121211] tabular-nums">
                 {martCartCount}
               </span>
             </button>
@@ -794,7 +794,7 @@ export const AOMartPage: React.FC = () => {
                   scrollToSection('mart-catalog');
                   setIsHeaderSearchOpen(false);
                 }}
-                className="bg-[#121211] text-[#FAF9F6] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] cursor-pointer shrink-0"
+                className="bg-[#121211] text-[#FAF9F6] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] cursor-pointer shrink-0"
               >
                 Search
               </button>
@@ -902,11 +902,11 @@ export const AOMartPage: React.FC = () => {
 
         <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 lg:py-24">
           <div className="max-w-2xl space-y-6">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#E6C3A5]">
+            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#E6C3A5]">
               AO Mart · Curated Digital Flagship
             </p>
 
-            <h1 className="font-['Cormorant_Garamond',Georgia,serif] text-5xl sm:text-6xl lg:text-[72px] font-medium leading-[1.03] tracking-[-0.01em] text-[#FAF9F6]">
+            <h1 className="fredericka-the-great-regular font-fredericka text-5xl sm:text-6xl lg:text-[72px] font-medium leading-[1.03] tracking-[-0.01em] text-[#FAF9F6]">
               Collect Original Art.
               <br />
               <span className="italic font-normal text-[#F0DFCE]">Directly From the Studio.</span>
@@ -947,10 +947,10 @@ export const AOMartPage: React.FC = () => {
       >
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-stone-200/90">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#9A5B32]">
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9A5B32]">
               Just Released
             </p>
-            <h2 className="mt-2 font-['Cormorant_Garamond',Georgia,serif] text-4xl sm:text-5xl font-medium tracking-tight text-stone-950">
+            <h2 className="mt-2 fredericka-the-great-regular font-fredericka text-4xl sm:text-5xl font-medium tracking-tight text-stone-950">
               New Arrivals
             </h2>
             <p className="mt-2 text-sm text-stone-600 max-w-xl">
@@ -970,7 +970,7 @@ export const AOMartPage: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setNewArrivalsTab(tab.id)}
-                className={`px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.15em] transition-colors cursor-pointer border ${
+                className={`px-4 py-2 text-xs font-semibold uppercase tracking-[0.15em] transition-colors cursor-pointer border ${
                   newArrivalsTab === tab.id
                     ? 'border-[#121211] bg-[#121211] text-[#FAF9F6]'
                     : 'border-stone-200 bg-white text-stone-600 hover:border-stone-400 hover:text-stone-950'
@@ -997,10 +997,10 @@ export const AOMartPage: React.FC = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-stone-950/50 via-transparent to-transparent" />
               <div className="absolute bottom-6 left-6 right-6 text-[#FAF9F6]">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#F0DFCE]">
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#F0DFCE]">
                   Curatorial Open Call
                 </p>
-                <p className="mt-1 font-['Cormorant_Garamond',Georgia,serif] text-2xl sm:text-3xl font-medium">
+                <p className="mt-1 fredericka-the-great-regular font-fredericka text-2xl sm:text-3xl font-medium">
                   The Inaugural Studio Drop Awaits Its First Masterpiece
                 </p>
               </div>
@@ -1008,10 +1008,10 @@ export const AOMartPage: React.FC = () => {
 
             <div className="lg:col-span-5 p-8 sm:p-10 lg:p-12 flex flex-col justify-between bg-white">
               <div className="space-y-4">
-                <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.22em] text-[#9A5B32]">
+                <span className="inline-block text-xs font-semibold uppercase tracking-[0.22em] text-[#9A5B32]">
                   Zero Simulated Listings · 100% Real Artists
                 </span>
-                <h3 className="font-['Cormorant_Garamond',Georgia,serif] text-3xl font-medium text-stone-950 leading-tight">
+                <h3 className="fredericka-the-great-regular font-fredericka text-3xl font-medium text-stone-950 leading-tight">
                   {activeCatalogItems.length === 0
                     ? 'New Arrivals Populate Live as Professional Artists Publish Works'
                     : 'No Works Match This New Arrivals Filter Yet'}
@@ -1067,10 +1067,10 @@ export const AOMartPage: React.FC = () => {
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#9A5B32]">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9A5B32]">
                 Curated Departments
               </p>
-              <h2 className="mt-2 font-['Cormorant_Garamond',Georgia,serif] text-4xl sm:text-5xl font-medium tracking-tight text-stone-950">
+              <h2 className="mt-2 fredericka-the-great-regular font-fredericka text-4xl sm:text-5xl font-medium tracking-tight text-stone-950">
                 Shop by Collection
               </h2>
             </div>
@@ -1109,7 +1109,7 @@ export const AOMartPage: React.FC = () => {
                   <div className="p-5 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-['Cormorant_Garamond',Georgia,serif] text-2xl font-semibold text-stone-950 group-hover:text-[#9A5B32] transition-colors">
+                        <h3 className="fredericka-the-great-regular font-fredericka text-2xl font-semibold text-stone-950 group-hover:text-[#9A5B32] transition-colors">
                           {col.title}
                         </h3>
                         <ArrowRight className="h-4 w-4 text-stone-400 transition-transform group-hover:translate-x-1 group-hover:text-[#9A5B32] shrink-0" />
@@ -1118,7 +1118,7 @@ export const AOMartPage: React.FC = () => {
                         {col.subtitle}
                       </p>
                     </div>
-                    <p className="mt-4 pt-3 border-t border-stone-100 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500 tabular-nums">
+                    <p className="mt-4 pt-3 border-t border-stone-100 text-xs font-semibold uppercase tracking-[0.16em] text-stone-500 tabular-nums">
                       {liveCount} {liveCount === 1 ? 'Work Available' : 'Works Available'}
                     </p>
                   </div>
@@ -1138,10 +1138,10 @@ export const AOMartPage: React.FC = () => {
       >
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#9A5B32]">
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9A5B32]">
               The Complete Archive
             </p>
-            <h2 className="mt-2 font-['Cormorant_Garamond',Georgia,serif] text-4xl sm:text-5xl font-medium tracking-tight text-stone-950">
+            <h2 className="mt-2 fredericka-the-great-regular font-fredericka text-4xl sm:text-5xl font-medium tracking-tight text-stone-950">
               Shop All Artworks
             </h2>
           </div>
@@ -1160,7 +1160,7 @@ export const AOMartPage: React.FC = () => {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] whitespace-nowrap transition-colors cursor-pointer ${
+                className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] whitespace-nowrap transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-[#121211] text-[#FAF9F6]'
                     : 'text-stone-600 hover:bg-stone-200/60 hover:text-stone-950'
@@ -1195,7 +1195,7 @@ export const AOMartPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500 mr-1">
+            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-stone-500 mr-1">
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span>Filter:</span>
             </div>
@@ -1274,7 +1274,7 @@ export const AOMartPage: React.FC = () => {
             <div className="mx-auto flex h-12 w-12 items-center justify-center border border-stone-200 bg-[#FAF9F6] text-stone-700">
               <Palette className="h-5 w-5" />
             </div>
-            <h3 className="mt-5 font-['Cormorant_Garamond',Georgia,serif] text-3xl font-medium text-stone-950">
+            <h3 className="mt-5 fredericka-the-great-regular font-fredericka text-3xl font-medium text-stone-950">
               {activeCatalogItems.length === 0
                 ? 'The AO Mart Showroom Is Ready for Artists'
                 : 'No Works Match Your Current Filters'}
@@ -1337,10 +1337,10 @@ export const AOMartPage: React.FC = () => {
           </div>
 
           <div className="lg:col-span-6 px-6 sm:px-10 lg:px-14 py-14 sm:py-16 lg:py-20 flex flex-col justify-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#D8A47F]">
+            <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#D8A47F]">
               The Marketplace Standard
             </p>
-            <h2 className="mt-3 font-['Cormorant_Garamond',Georgia,serif] text-4xl sm:text-5xl font-medium leading-[1.08] text-[#FAF9F6]">
+            <h2 className="mt-3 fredericka-the-great-regular font-fredericka text-4xl sm:text-5xl font-medium leading-[1.08] text-[#FAF9F6]">
               Packaged by the Hands
               <br />
               <span className="italic font-normal text-[#EBD6C5]">That Created the Work.</span>
@@ -1392,10 +1392,10 @@ export const AOMartPage: React.FC = () => {
         >
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-stone-200/90">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#9A5B32]">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9A5B32]">
                 Independent Makers
               </p>
-              <h2 className="mt-2 font-['Cormorant_Garamond',Georgia,serif] text-4xl sm:text-5xl font-medium tracking-tight text-stone-950">
+              <h2 className="mt-2 fredericka-the-great-regular font-fredericka text-4xl sm:text-5xl font-medium tracking-tight text-stone-950">
                 Featured Artist Studios
               </h2>
             </div>
@@ -1418,7 +1418,7 @@ export const AOMartPage: React.FC = () => {
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <h3 className="truncate font-['Cormorant_Garamond',Georgia,serif] text-xl font-semibold text-stone-950">
+                      <h3 className="truncate fredericka-the-great-regular font-fredericka text-xl font-semibold text-stone-950">
                         {artist.artistName || artist.name}
                       </h3>
                       {isIndividualProfileForSeal(artist.profileType, artist.userType) && (
@@ -1432,7 +1432,7 @@ export const AOMartPage: React.FC = () => {
                     <p className="truncate text-xs text-stone-500">
                       {artist.primaryCategory} · {artist.locality || artist.state || 'India'}
                     </p>
-                    <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9A5B32] tabular-nums">
+                    <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#9A5B32] tabular-nums">
                       {listingCount} {listingCount === 1 ? 'Work in Mart' : 'Works in Mart'}
                     </p>
                   </div>
@@ -1447,7 +1447,7 @@ export const AOMartPage: React.FC = () => {
                         setSelectedCategory('All');
                         scrollToSection('mart-catalog');
                       }}
-                      className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-900 hover:text-[#9A5B32] cursor-pointer"
+                      className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 hover:text-[#9A5B32] cursor-pointer"
                     >
                       Shop Works →
                     </button>
@@ -1455,7 +1455,7 @@ export const AOMartPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToPublicProfile(artist.id)}
-                    className="text-[11px] text-stone-500 hover:text-stone-900 cursor-pointer"
+                    className="text-xs text-stone-500 hover:text-stone-900 cursor-pointer"
                   >
                     Portfolio
                   </button>
@@ -1488,7 +1488,7 @@ export const AOMartPage: React.FC = () => {
 
             {/* Col 2: Departments */}
             <div className="lg:col-span-3 space-y-3">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FAF9F6]">
+              <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-[#FAF9F6]">
                 Departments
               </h4>
               <ul className="space-y-2 text-xs text-stone-400">
@@ -1520,7 +1520,7 @@ export const AOMartPage: React.FC = () => {
 
             {/* Col 3: Collector Care */}
             <div className="lg:col-span-2 space-y-3">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FAF9F6]">
+              <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-[#FAF9F6]">
                 Collector Care
               </h4>
               <ul className="space-y-2 text-xs text-stone-400">
@@ -1568,7 +1568,7 @@ export const AOMartPage: React.FC = () => {
 
             {/* Col 4: For Artists & Parent Platform */}
             <div className="lg:col-span-3 space-y-3">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FAF9F6]">
+              <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-[#FAF9F6]">
                 For Professional Artists
               </h4>
               <p className="text-xs text-stone-400 leading-relaxed">
@@ -1578,7 +1578,7 @@ export const AOMartPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleOpenSellerStudio}
-                  className="inline-flex items-center gap-1.5 border border-stone-600 hover:border-[#FAF9F6] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.15em] text-[#FAF9F6] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 border border-stone-600 hover:border-[#FAF9F6] px-4 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#FAF9F6] transition-colors cursor-pointer"
                 >
                   <Store className="h-3.5 w-3.5" />
                   <span>{isProfessionalArtist ? 'Open Seller Studio' : 'Apply as Artist Seller'}</span>
@@ -1600,7 +1600,7 @@ export const AOMartPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-12 pt-6 border-t border-stone-800/90 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-stone-500">
+          <div className="mt-12 pt-6 border-t border-stone-800/90 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} AO Mart by Artistocean. Direct-from-Studio Fine Art Marketplace.</p>
             <p>All packaging &amp; deliveries fulfilled independently by participating Professional Artists.</p>
           </div>
@@ -1666,19 +1666,19 @@ export const AOMartPage: React.FC = () => {
                 {/* Artwork Specifications Strip */}
                 <div className="mt-6 grid grid-cols-3 gap-4 border-t border-stone-300/70 pt-5 text-xs">
                   <div>
-                    <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-500">
+                    <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-stone-500">
                       Medium
                     </span>
                     <span className="mt-1 block font-semibold text-stone-900">{liveSelectedItem.medium}</span>
                   </div>
                   <div>
-                    <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-500">
+                    <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-stone-500">
                       Dimensions
                     </span>
                     <span className="mt-1 block font-semibold text-stone-900">{liveSelectedItem.dimensions}</span>
                   </div>
                   <div>
-                    <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-500">
+                    <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-stone-500">
                       Edition &amp; Year
                     </span>
                     <span className="mt-1 block font-semibold text-stone-900">
@@ -1691,11 +1691,11 @@ export const AOMartPage: React.FC = () => {
               {/* Right: Contiguous Purchase Module */}
               <div className="lg:col-span-5 bg-white p-6 sm:p-8 flex flex-col justify-between space-y-6">
                 <div className="space-y-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A5B32]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9A5B32]">
                     {liveSelectedItem.category}
                   </p>
 
-                  <h2 className="font-['Cormorant_Garamond',Georgia,serif] text-3xl sm:text-4xl font-semibold text-stone-950 leading-tight">
+                  <h2 className="fredericka-the-great-regular font-fredericka text-3xl sm:text-4xl font-semibold text-stone-950 leading-tight">
                     {liveSelectedItem.title}
                   </h2>
 
@@ -1713,7 +1713,7 @@ export const AOMartPage: React.FC = () => {
                         <p className="text-xs font-bold text-stone-900 truncate">
                           {liveSelectedItem.sellerName}
                         </p>
-                        <p className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+                        <p className="text-xs text-stone-500 flex items-center gap-1 truncate">
                           <MapPin className="h-3 w-3 shrink-0" />
                           <span>{liveSelectedItem.sellerLocation}</span>
                         </p>
@@ -1726,7 +1726,7 @@ export const AOMartPage: React.FC = () => {
                         setSelectedItem(null);
                         navigateToPublicProfile(targetId);
                       }}
-                      className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-700 hover:text-stone-950 underline cursor-pointer shrink-0"
+                      className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-700 hover:text-stone-950 underline cursor-pointer shrink-0"
                     >
                       Studio
                     </button>
@@ -1761,7 +1761,7 @@ export const AOMartPage: React.FC = () => {
 
                   {/* Artist Packaging & Delivery Breakdown */}
                   <div className="bg-[#FAF9F6] border border-stone-200 p-4 space-y-2 text-xs">
-                    <div className="flex items-center gap-1.5 font-bold uppercase tracking-[0.12em] text-stone-900 text-[10px]">
+                    <div className="flex items-center gap-1.5 font-bold uppercase tracking-[0.12em] text-stone-900 text-xs">
                       <Package className="h-3.5 w-3.5 text-[#9A5B32]" />
                       <span>Direct Artist Packaging &amp; Delivery</span>
                     </div>
@@ -1774,7 +1774,7 @@ export const AOMartPage: React.FC = () => {
                     {liveSelectedItem.fulfillmentNote && (
                       <p className="text-stone-500 italic">{liveSelectedItem.fulfillmentNote}</p>
                     )}
-                    <p className="pt-1.5 border-t border-stone-200 text-[11px] text-stone-500">
+                    <p className="pt-1.5 border-t border-stone-200 text-xs text-stone-500">
                       AO Mart is a marketplace; the artist handles packaging and courier delivery directly.
                     </p>
                   </div>
@@ -1856,7 +1856,7 @@ export const AOMartPage: React.FC = () => {
           <div className="flex h-full w-full max-w-md flex-col bg-[#FAF9F6] shadow-2xl border-l border-stone-200">
             <div className="flex items-center justify-between border-b border-stone-200 bg-white px-6 py-5">
               <div>
-                <h2 className="font-['Cormorant_Garamond',Georgia,serif] text-2xl font-semibold text-stone-950">
+                <h2 className="fredericka-the-great-regular font-fredericka text-2xl font-semibold text-stone-950">
                   Saved Works
                 </h2>
                 <p className="text-xs text-stone-500">
@@ -1877,7 +1877,7 @@ export const AOMartPage: React.FC = () => {
               {savedWishlistItems.length === 0 ? (
                 <div className="py-16 text-center space-y-3">
                   <Heart className="mx-auto h-8 w-8 text-stone-300" />
-                  <p className="font-['Cormorant_Garamond',Georgia,serif] text-2xl text-stone-800">
+                  <p className="fredericka-the-great-regular font-fredericka text-2xl text-stone-800">
                     Your Wishlist Is Empty
                   </p>
                   <p className="text-xs text-stone-500 max-w-xs mx-auto leading-relaxed">
@@ -1904,7 +1904,7 @@ export const AOMartPage: React.FC = () => {
                     </button>
                     <div className="min-w-0 flex-1 flex flex-col justify-between">
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-stone-500">
+                        <p className="text-xs uppercase tracking-[0.14em] text-stone-500">
                           {item.sellerName}
                         </p>
                         <button
@@ -1913,7 +1913,7 @@ export const AOMartPage: React.FC = () => {
                             setIsWishlistOpen(false);
                             openProductDetail(item);
                           }}
-                          className="text-left font-['Cormorant_Garamond',Georgia,serif] text-lg font-semibold text-stone-950 line-clamp-1 hover:text-[#9A5B32] cursor-pointer"
+                          className="text-left fredericka-the-great-regular font-fredericka text-lg font-semibold text-stone-950 line-clamp-1 hover:text-[#9A5B32] cursor-pointer"
                         >
                           {item.title}
                         </button>
@@ -1933,7 +1933,7 @@ export const AOMartPage: React.FC = () => {
                                 setBagStep('cart');
                                 setIsBagOpen(true);
                               }}
-                              className="bg-[#121211] text-[#FAF9F6] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] cursor-pointer"
+                              className="bg-[#121211] text-[#FAF9F6] px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer"
                             >
                               Add to Bag
                             </button>
@@ -1971,7 +1971,7 @@ export const AOMartPage: React.FC = () => {
             {/* Drawer Header */}
             <div className="flex items-center justify-between border-b border-stone-200 bg-white px-6 py-5">
               <div>
-                <h2 className="font-['Cormorant_Garamond',Georgia,serif] text-2xl font-semibold text-stone-950">
+                <h2 className="fredericka-the-great-regular font-fredericka text-2xl font-semibold text-stone-950">
                   {bagStep === 'cart'
                     ? 'Shopping Bag'
                     : bagStep === 'checkout'
@@ -2003,7 +2003,7 @@ export const AOMartPage: React.FC = () => {
                   {resolvedCartEntries.length === 0 ? (
                     <div className="py-20 text-center space-y-3">
                       <ShoppingBag className="mx-auto h-9 w-9 text-stone-300" />
-                      <p className="font-['Cormorant_Garamond',Georgia,serif] text-2xl text-stone-800">
+                      <p className="fredericka-the-great-regular font-fredericka text-2xl text-stone-800">
                         Your Shopping Bag Is Empty
                       </p>
                       <p className="text-xs text-stone-500 max-w-xs mx-auto leading-relaxed">
@@ -2015,7 +2015,7 @@ export const AOMartPage: React.FC = () => {
                           setIsBagOpen(false);
                           scrollToSection('mart-catalog');
                         }}
-                        className="mt-2 inline-flex items-center gap-2 bg-[#121211] text-[#FAF9F6] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] cursor-pointer"
+                        className="mt-2 inline-flex items-center gap-2 bg-[#121211] text-[#FAF9F6] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
                       >
                         <span>Explore Artworks</span>
                       </button>
@@ -2034,13 +2034,13 @@ export const AOMartPage: React.FC = () => {
                         <div className="min-w-0 flex-1 flex flex-col justify-between">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-500 truncate">
+                              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500 truncate">
                                 {item.sellerName}
                               </p>
-                              <h3 className="font-['Cormorant_Garamond',Georgia,serif] text-lg font-semibold text-stone-950 truncate">
+                              <h3 className="fredericka-the-great-regular font-fredericka text-lg font-semibold text-stone-950 truncate">
                                 {item.title}
                               </h3>
-                              <p className="text-[11px] text-stone-500">
+                              <p className="text-xs text-stone-500">
                                 {item.shippingFee === 0
                                   ? 'Complimentary artist shipping'
                                   : `+ ${formatINR(item.shippingFee)} shipping`}
@@ -2108,7 +2108,7 @@ export const AOMartPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-stone-500 leading-relaxed">
+                    <p className="text-xs text-stone-500 leading-relaxed">
                       AO Mart is a marketplace. Packaging and delivery are coordinated directly by each participating artist.
                     </p>
 
@@ -2136,7 +2136,7 @@ export const AOMartPage: React.FC = () => {
                   )}
 
                   <div className="space-y-3">
-                    <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-stone-700">
+                    <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-stone-700">
                       1. Delivery Details
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2200,7 +2200,7 @@ export const AOMartPage: React.FC = () => {
                   </div>
 
                   <div className="space-y-3">
-                    <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-stone-700">
+                    <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-stone-700">
                       2. Payment Method
                     </h3>
                     <div className="grid grid-cols-3 gap-2.5">
@@ -2269,10 +2269,10 @@ export const AOMartPage: React.FC = () => {
                   <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-700 text-white">
                     <Check className="h-5 w-5" />
                   </div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-800">
+                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">
                     Order Confirmed
                   </p>
-                  <h3 className="font-['Cormorant_Garamond',Georgia,serif] text-3xl font-semibold text-stone-950">
+                  <h3 className="fredericka-the-great-regular font-fredericka text-3xl font-semibold text-stone-950">
                     {confirmedOrder.orderNumber}
                   </h3>
                   <p className="text-xs text-stone-600">
@@ -2337,7 +2337,7 @@ export const AOMartPage: React.FC = () => {
           <div className="flex h-full w-full max-w-lg flex-col bg-[#FAF9F6] shadow-2xl border-l border-stone-200">
             <div className="flex items-center justify-between border-b border-stone-200 bg-white px-6 py-5">
               <div>
-                <h2 className="font-['Cormorant_Garamond',Georgia,serif] text-2xl font-semibold text-stone-950">
+                <h2 className="fredericka-the-great-regular font-fredericka text-2xl font-semibold text-stone-950">
                   My Orders
                 </h2>
                 <p className="text-xs text-stone-500">
@@ -2358,7 +2358,7 @@ export const AOMartPage: React.FC = () => {
               {myBuyerOrders.length === 0 ? (
                 <div className="py-16 text-center space-y-3">
                   <Receipt className="mx-auto h-9 w-9 text-stone-300" />
-                  <p className="font-['Cormorant_Garamond',Georgia,serif] text-2xl text-stone-800">
+                  <p className="fredericka-the-great-regular font-fredericka text-2xl text-stone-800">
                     No Orders Yet
                   </p>
                   <p className="text-xs text-stone-500 max-w-xs mx-auto leading-relaxed">
@@ -2373,7 +2373,7 @@ export const AOMartPage: React.FC = () => {
                         <p className="text-xs font-bold text-stone-950 tabular-nums">
                           {order.orderNumber}
                         </p>
-                        <p className="text-[11px] text-stone-500">
+                        <p className="text-xs text-stone-500">
                           {new Date(order.createdAt).toLocaleDateString('en-IN', {
                             day: 'numeric',
                             month: 'short',
@@ -2399,15 +2399,15 @@ export const AOMartPage: React.FC = () => {
                           )}
                           <div className="min-w-0 flex-1 text-xs">
                             <p className="font-semibold text-stone-900 truncate">{oi.title}</p>
-                            <p className="text-[11px] text-stone-500">
+                            <p className="text-xs text-stone-500">
                               Studio: {oi.sellerName} · Qty {oi.quantity}
                             </p>
-                            <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#9A5B32]">
+                            <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#9A5B32]">
                               <CheckCircle2 className="h-3 w-3 shrink-0" />
                               <span>{ORDER_STATUS_LABEL[oi.status] || oi.status}</span>
                             </p>
                             {oi.trackingNote && (
-                              <p className="mt-1 bg-[#FAF9F6] border border-stone-200 px-2.5 py-1.5 text-[11px] text-stone-700">
+                              <p className="mt-1 bg-[#FAF9F6] border border-stone-200 px-2.5 py-1.5 text-xs text-stone-700">
                                 <strong>Artist Note:</strong> {oi.trackingNote}
                               </p>
                             )}

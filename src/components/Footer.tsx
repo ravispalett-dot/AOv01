@@ -42,8 +42,8 @@ export const Footer: React.FC = () => {
 
   const dividerClass = isAwardsTheme ? 'border-[#F7DCE2]/15' : 'border-[#FFFFFF]/14';
   const kickerClass = isAwardsTheme
-    ? 'text-[10px] font-bold uppercase tracking-[0.2em] text-[#FDE68A]'
-    : 'text-[10px] font-bold uppercase tracking-[0.2em] text-[#7DD3FC]';
+    ? 'text-xs font-bold uppercase tracking-[0.2em] text-[#FDE68A]'
+    : 'text-xs font-bold uppercase tracking-[0.2em] text-[#7DD3FC]';
   const mutedTextClass = isAwardsTheme ? 'text-[#E8C5CE]' : 'text-[#B8D0F2]';
   const subtleTextClass = isAwardsTheme ? 'text-[#C99AA6]' : 'text-[#8AA8D6]';
 
@@ -264,7 +264,7 @@ export const Footer: React.FC = () => {
               <button
                 type="button"
                 onClick={resetToDefaults}
-                className={`inline-flex items-center gap-1.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${mutedTextClass} hover:text-[#FFFFFF]`}
+                className={`inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${mutedTextClass} hover:text-[#FFFFFF]`}
                 title="Reset state to initial sample data"
               >
                 <RefreshCw className="h-3 w-3 shrink-0 opacity-80" />
@@ -276,7 +276,7 @@ export const Footer: React.FC = () => {
                   deleteAllUserData();
                   showToast('All user data deleted. Clean baseline ready.');
                 }}
-                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#FDA4AF] hover:text-[#FFE4E6] transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FDA4AF] hover:text-[#FFE4E6] transition-colors cursor-pointer whitespace-nowrap"
                 title="Delete all user data and clear all client storage"
               >
                 <Trash2 className="h-3 w-3 shrink-0" />

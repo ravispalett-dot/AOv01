@@ -8,6 +8,7 @@ export type AdminSectionId =
   | 'newsroom'
   | 'ticker'
   | 'commerce'
+  | 'coupons'
   | 'alerts'
   | 'feedback'
   | 'moderation'

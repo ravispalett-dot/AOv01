@@ -396,7 +396,7 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
                 className="h-9 sm:h-10 w-auto object-contain block self-start sm:self-center shrink-0"
               />
               <div className="sm:border-l sm:border-stone-200 sm:pl-4">
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#A14B0C]">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A14B0C]">
                   My Profile · Marketplace Studio
                 </p>
                 <h2
@@ -454,19 +454,19 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
           {/* Seller KPIs & Sub-tabs */}
           <div className="grid grid-cols-3 gap-3 pt-1">
             <div className="ao-sub-panel p-3.5">
-              <span className="text-[11px] font-semibold text-slate-500 block">Listed Items</span>
+              <span className="text-xs font-semibold text-slate-500 block">Listed Items</span>
               <span className="font-mono text-lg font-extrabold text-[#0B1E38] tabular-nums">
                 {myListings.length}
               </span>
             </div>
             <div className="ao-sub-panel p-3.5">
-              <span className="text-[11px] font-semibold text-slate-500 block">Orders Received</span>
+              <span className="text-xs font-semibold text-slate-500 block">Orders Received</span>
               <span className="font-mono text-lg font-extrabold text-[#0B1E38] tabular-nums">
                 {myIncomingOrderItems.length}
               </span>
             </div>
             <div className="ao-sub-panel p-3.5">
-              <span className="text-[11px] font-semibold text-slate-500 block">Total Sales</span>
+              <span className="text-xs font-semibold text-slate-500 block">Total Sales</span>
               <span className="font-mono text-lg font-extrabold text-emerald-700 tabular-nums">
                 {formatINR(totalRevenue)}
               </span>
@@ -664,7 +664,7 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
                 <label className="font-semibold text-slate-700 block">
                   Artwork Photos (Up to 4 images · Fixed 4:3 Gallery Frame)
                 </label>
-                <span className="text-[11px] font-mono text-slate-500">
+                <span className="text-xs font-mono text-slate-500">
                   800 × 600 px · Pan, Zoom, Rotate &amp; Fit
                 </span>
               </div>
@@ -718,7 +718,7 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
                         className="absolute inset-0 h-full w-full object-cover block"
                       />
                       {idx === 0 && (
-                        <span className="absolute bottom-1.5 left-1.5 rounded bg-slate-900/85 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF9F6]">
+                        <span className="absolute bottom-1.5 left-1.5 rounded bg-slate-900/85 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#FAF9F6]">
                           Cover
                         </span>
                       )}
@@ -756,7 +756,7 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
                               return [picked, ...next];
                             })
                           }
-                          className="absolute bottom-1.5 left-1.5 rounded bg-white/90 hover:bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-900 shadow-xs cursor-pointer"
+                          className="absolute bottom-1.5 left-1.5 rounded bg-white/90 hover:bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-900 shadow-xs cursor-pointer"
                         >
                           Make Cover
                         </button>
@@ -914,18 +914,18 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
                       ) : (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-slate-400">
                           <Store className="h-5 w-5" />
-                          <span className="text-[9px] font-semibold uppercase tracking-wide">No Photo</span>
+                          <span className="text-xs font-semibold uppercase tracking-wide">No Photo</span>
                         </div>
                       )}
                       {cleanImages.length > 1 && (
-                        <span className="absolute bottom-1 right-1 rounded bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-mono font-bold text-[#FAF9F6] tabular-nums">
+                        <span className="absolute bottom-1 right-1 rounded bg-slate-900/80 px-1.5 py-0.5 text-xs font-mono font-bold text-[#FAF9F6] tabular-nums">
                           +{cleanImages.length - 1}
                         </span>
                       )}
                     </div>
 
                     <div className="flex-1 min-w-0 space-y-1">
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                      <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                         <span className="truncate">{item.category}</span>
                         <span
                           className={`font-semibold shrink-0 ${
@@ -943,11 +943,11 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
                       <h4 className="font-bold text-sm text-slate-900 truncate">{item.title}</h4>
                       <div className="font-mono text-sm font-extrabold text-slate-900 tabular-nums">
                         {formatINR(item.price)}
-                        <span className="font-sans text-[11px] font-normal text-slate-500 ml-2">
+                        <span className="font-sans text-xs font-normal text-slate-500 ml-2">
                           {item.shippingFee === 0 ? 'Free Shipping' : `+ ${formatINR(item.shippingFee)} shipping`}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 truncate">
+                      <p className="text-xs text-slate-500 truncate">
                         {item.packagingType} · {item.dispatchTime}
                       </p>
                     </div>
@@ -1039,7 +1039,7 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
                       <span className="font-mono font-extrabold text-slate-900 tabular-nums">
                         {formatINR(entry.item.price * entry.item.quantity + entry.item.shippingFee)}
                       </span>
-                      <span className="uppercase text-[10px] font-bold text-slate-500">
+                      <span className="uppercase text-xs font-bold text-slate-500">
                         ({entry.paymentMethod})
                       </span>
                     </div>
@@ -1047,7 +1047,7 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1">
-                      <span className="text-[11px] font-semibold text-slate-400 block">Ordered Artwork</span>
+                      <span className="text-xs font-semibold text-slate-400 block">Ordered Artwork</span>
                       <div className="font-bold text-sm text-slate-900">
                         {entry.item.title} × {entry.item.quantity}
                       </div>
@@ -1057,7 +1057,7 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
                     </div>
 
                     <div className="space-y-1">
-                      <span className="text-[11px] font-semibold text-slate-400 block">
+                      <span className="text-xs font-semibold text-slate-400 block">
                         Buyer Shipping Details
                       </span>
                       <div className="font-bold text-slate-900">{entry.buyerName}</div>

@@ -334,7 +334,7 @@ export const CirclesView: React.FC = () => {
                           </div>
                           <div className="min-w-0">
                             <div className="font-display font-bold text-[#0B1E38] text-xs truncate">{member.artistName}</div>
-                            <div className="text-[11px] text-slate-500 mt-0.5 truncate">{member.primaryCategory} · {member.locality}</div>
+                            <div className="text-xs text-slate-500 mt-0.5 truncate">{member.primaryCategory} · {member.locality}</div>
                           </div>
                         </div>
                         <span className="text-xs font-semibold text-[#0B556A] shrink-0 ml-2">View →</span>
@@ -353,7 +353,7 @@ export const CirclesView: React.FC = () => {
                     <Sparkles className="h-4 w-4 text-[#0B556A]" />
                     <span>Featured Circle Creations ({circleCreations.length > 0 ? circleCreations.length : Math.min(creations.length, 4)})</span>
                   </h3>
-                  <span className="text-[11px] font-semibold text-[#A14B0C]">Click to explore full work</span>
+                  <span className="text-xs font-semibold text-[#A14B0C]">Click to explore full work</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {(circleCreations.length > 0 ? circleCreations : creations.slice(0, 4)).map((cr) => {
@@ -373,7 +373,7 @@ export const CirclesView: React.FC = () => {
                               className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                             />
                             <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors" />
-                            <span className="absolute bottom-2 right-2 rounded-lg bg-[#0B1E38]/85 px-2 py-0.5 text-[10px] font-mono text-white onboarding-white-text backdrop-blur-sm">
+                            <span className="absolute bottom-2 right-2 rounded-lg bg-[#0B1E38]/85 px-2 py-0.5 text-xs font-mono text-white onboarding-white-text backdrop-blur-sm">
                               {cr.mediaType.toUpperCase()}
                             </span>
                           </div>
@@ -381,14 +381,14 @@ export const CirclesView: React.FC = () => {
                             <h4 className="font-bold text-[#0B1E38] text-sm group-hover:text-[#0B556A] transition-colors truncate">
                               {cr.title}
                             </h4>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#A14B0C] shrink-0">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#A14B0C] shrink-0">
                               {cr.style || cr.category}
                             </span>
                           </div>
                           <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed flex-1">
                             {cr.description}
                           </p>
-                          <div className="pt-2.5 flex items-center justify-between text-[11px] text-slate-500 border-t border-stone-200/80">
+                          <div className="pt-2.5 flex items-center justify-between text-xs text-slate-500 border-t border-stone-200/80">
                             <span>By {author?.artistName || 'Circle Artist'}</span>
                             <span className="group-hover:underline flex items-center gap-1 font-semibold text-[#0B556A]">
                               Explore Media <ArrowRight className="h-3 w-3" />
@@ -427,12 +427,12 @@ export const CirclesView: React.FC = () => {
                                 <span className="text-xs font-bold text-[#0B1E38] group-hover:text-[#0B556A] transition-colors">
                                   {author?.artistName || 'Circle Member'}
                                 </span>
-                                <span className="text-[10px] text-slate-500 ml-2">
+                                <span className="text-xs text-slate-500 ml-2">
                                   {author?.locality || 'India'}
                                 </span>
                               </div>
                             </div>
-                            <span className="text-[10px] font-mono tabular-nums text-slate-500">
+                            <span className="text-xs font-mono tabular-nums text-slate-500">
                               {post.createdAt ? new Date(post.createdAt).toLocaleDateString() : 'Active conversation'}
                             </span>
                           </div>
@@ -460,7 +460,7 @@ export const CirclesView: React.FC = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-stone-200/80">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-0.5">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-0.5">
               Regional &amp; Discipline Guilds
             </p>
             <h1
@@ -572,7 +572,7 @@ export const CirclesView: React.FC = () => {
                     </button>
 
                     {/* Discipline Badge on top right */}
-                    <span className="absolute top-3 right-3 rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0B1E38] backdrop-blur-md border border-stone-200/80 z-10">
+                    <span className="absolute top-3 right-3 rounded-lg bg-white/95 px-2.5 py-1 text-xs font-bold text-[#0B1E38] backdrop-blur-md border border-stone-200/80 z-10">
                       {circle.category}
                     </span>
 
@@ -582,7 +582,7 @@ export const CirclesView: React.FC = () => {
                         <Users className="h-3.5 w-3.5 text-cyan-300" />
                         <span className="font-mono tabular-nums">{circle.memberCount.toLocaleString()} creators</span>
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                      <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
                         {geo.level}
                       </span>
                     </div>
@@ -612,20 +612,20 @@ export const CirclesView: React.FC = () => {
                         }}
                         className="flex items-center gap-2 min-w-0 cursor-pointer group/artist"
                       >
-                        <div className="h-7 w-7 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 border border-stone-200 bg-[#FAF8F4] text-[#0B556A]">
+                        <div className="h-7 w-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 border border-stone-200 bg-[#FAF8F4] text-[#0B556A]">
                           {circle.creatorName.slice(0, 1)}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[11px] font-semibold text-[#0B1E38] truncate group-hover/artist:text-[#0B556A] transition-colors">
+                          <p className="text-xs font-semibold text-[#0B1E38] truncate group-hover/artist:text-[#0B556A] transition-colors">
                             {circle.creatorName}
                           </p>
-                          <p className="text-[10px] text-slate-500 truncate">
+                          <p className="text-xs text-slate-500 truncate">
                             Circle Host
                           </p>
                         </div>
                       </div>
 
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#A14B0C] shrink-0">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#A14B0C] shrink-0">
                         {circle.category}
                       </span>
                     </div>

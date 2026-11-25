@@ -48,7 +48,16 @@ import {
   AwardKidsAgeBucket,
   AwardPanelContact,
   AwardPanelContactStatus,
+  PrimeCoupon,
+  PrimeCouponScope,
+  PrimeCouponDiscountType,
+  PrimeCouponValidationResult,
+  DirectChatParticipant,
+  DirectChatMessage,
+  DirectConversation,
 } from '../types';
+
+export const PRIME_ANNUAL_PRICE = 499;
 import { INITIAL_NEWS_ROOM_ARTICLES } from '../data/initialNewsRoom';
 import {
   INITIAL_AWARDS_PAST_EVENTS,
@@ -56,6 +65,16 @@ import {
 } from '../data/initialAwardsEvents';
 import { getArtistOceanId } from '../utils/artistOceanId';
 import { sanitizeMartImages } from '../utils/imageUtils';
+import {
+  computeNextPrimeExpiryIso,
+  formatPrimeDisplayDate,
+  formatYmd,
+  getPrimeSubscriptionStatus,
+  getTodayStart,
+  normalizeCreatorPrimeExpiry,
+  parseLocalYmd,
+  sanitizeRenewalYears,
+} from '../utils/primeSubscription';
 import {
   INITIAL_CREATORS,
   INITIAL_CREATIONS,
@@ -246,8 +265,37 @@ interface AppContextType {
   createCircle: (data: { name: string; description: string; category: CreativeCategory; coverImage?: string }) => Circle;
   applyForVerification: (reasons: string[], evidenceNotes: string, evidenceUrl?: string) => void;
   reviewVerification: (id: string, status: VerificationStatus) => void;
-  upgradeToPrime: (profileId: string) => void;
+  upgradeToPrime: (
+    profileId: string,
+    appliedCoupon?: { id: string; code: string; discountAmount: number; finalPrice: number },
+    durationYears?: number
+  ) => void;
   downgradeToBasic: (profileId: string) => void;
+
+  // Prime Membership Coupons (Admin-controlled Event & Individual Discount Codes)
+  primeCoupons: PrimeCoupon[];
+  createPrimeCoupon: (data: {
+    code: string;
+    scope: PrimeCouponScope;
+    title: string;
+    description?: string;
+    discountType: PrimeCouponDiscountType;
+    discountValue: number;
+    targetProfileId?: string;
+    targetAoId?: string;
+    targetMemberName?: string;
+    maxUses?: number;
+    expiresAt?: string;
+    isActive?: boolean;
+  }) => PrimeCoupon | null;
+  updatePrimeCoupon: (id: string, updates: Partial<PrimeCoupon>) => void;
+  deletePrimeCoupon: (id: string) => void;
+  validatePrimeCoupon: (
+    rawCode: string,
+    profileId: string,
+    basePrice?: number
+  ) => PrimeCouponValidationResult;
+  redeemPrimeCoupon: (couponId: string, profileId: string) => void;
   updateCreatorProfile: (profileId: string, updates: Partial<CreatorProfile>) => void;
   switchCreatorDiscipline: (profileId: string, newDiscipline: CreativeCategory) => void;
   deleteBand: (bandId: string) => void;
@@ -309,7 +357,7 @@ interface AppContextType {
   resetToDefaults: () => void;
   deleteAllUserData: () => void;
 
-  // Real-Time & Gemini Multi-Turn Chat
+  // Real-Time User-to-User Direct Chat (Prime Feature, Server-Authoritative)
   isChatOpen: boolean;
   setIsChatOpen: (open: boolean) => void;
   activeConversationId: string;
@@ -319,6 +367,26 @@ interface AppContextType {
   openChatWithCreator: (creatorId: string) => void;
   openChatWithAdmin: () => void;
   sendChatMessage: (conversationId: string, text: string) => Promise<void>;
+
+  isViewerPrimeForChat: boolean;
+  directConversations: DirectConversation[];
+  directMessagesByConv: Record<string, DirectChatMessage[]>;
+  activeDirectRecipientId: string | null;
+  setActiveDirectRecipientId: (profileId: string | null) => void;
+  directChatOnlineIds: string[];
+  directChatUnreadTotal: number;
+  directChatLoading: boolean;
+  directChatSending: boolean;
+  directChatError: string | null;
+  primeChatPromptOpen: boolean;
+  primeChatPromptTargetName: string | null;
+  closePrimeChatPrompt: () => void;
+  openDirectChatInbox: () => void;
+  openDirectChatWithUser: (targetProfileId: string) => void;
+  selectDirectConversation: (otherProfileId: string) => Promise<void>;
+  sendDirectMessage: (recipientProfileId: string, text: string) => Promise<boolean>;
+  markDirectConversationRead: (conversationId: string) => Promise<void>;
+  refreshDirectConversations: () => Promise<void>;
 
   // Language & i18n
   currentLanguage: string;
@@ -571,19 +639,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return new Set();
   };
 
-  // Load from localStorage or empty clean-slate defaults
+  // Load from localStorage or empty clean-slate defaults (auto-downgrading expired Prime accounts to Basic)
   const [creators, setCreators] = useState<CreatorProfile[]>(() => {
     const deletedIds = getDeletedProfileIdSet();
     const saved = safeStorage.getItem('artistocean_creators');
+    let baseList: CreatorProfile[] = INITIAL_CREATORS.filter((c) => !deletedIds.has(c.id));
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return parsed.filter((c: CreatorProfile) => !deletedIds.has(c.id));
+          baseList = parsed.filter((c: CreatorProfile) => !deletedIds.has(c.id));
         }
       } catch (e) {}
     }
-    return INITIAL_CREATORS.filter((c) => !deletedIds.has(c.id));
+
+    let anyMutated = false;
+    const normalized = baseList.map((c) => {
+      const result = normalizeCreatorPrimeExpiry(c);
+      if (result.didExpire || result.didStampExpiry) {
+        anyMutated = true;
+      }
+      return result.creator;
+    });
+
+    if (anyMutated && saved) {
+      safeStorage.setItem('artistocean_creators', JSON.stringify(normalized));
+    }
+    return normalized;
   });
 
   const [creations, setCreations] = useState<Creation[]>(() => {
@@ -749,12 +831,73 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Chat State
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const [activeConversationId, setActiveConversationId] = useState('admin');
+  const [activeConversationId, setActiveConversationId] = useState('');
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => {
     const saved = safeStorage.getItem('artistocean_chat_messages');
     return saved ? JSON.parse(saved) : [];
   });
   const [isChatLoading, setIsChatLoading] = useState(false);
+
+  // Authoritative User-to-User Direct Chat State (Token held strictly in React memory)
+  const chatAuthTokenRef = useRef<string | null>(null);
+  const chatAuthProfileIdRef = useRef<string | null>(null);
+  const chatWsRef = useRef<WebSocket | null>(null);
+  const chatReconnectTimerRef = useRef<number | null>(null);
+  const [directConversations, setDirectConversations] = useState<DirectConversation[]>([]);
+  const [directMessagesByConv, setDirectMessagesByConv] = useState<Record<string, DirectChatMessage[]>>({});
+  const [activeDirectRecipientId, setActiveDirectRecipientId] = useState<string | null>(null);
+  const [directChatOnlineIds, setDirectChatOnlineIds] = useState<string[]>([]);
+  const [directChatLoading, setDirectChatLoading] = useState(false);
+  const [directChatSending, setDirectChatSending] = useState(false);
+  const [directChatError, setDirectChatError] = useState<string | null>(null);
+  const [primeChatPromptOpen, setPrimeChatPromptOpen] = useState(false);
+  const [primeChatPromptTargetName, setPrimeChatPromptTargetName] = useState<string | null>(null);
+
+  // Prime Membership Coupons (Common Event & Individual Member Discount Codes)
+  const [primeCoupons, setPrimeCoupons] = useState<PrimeCoupon[]>(() => {
+    try {
+      const saved = safeStorage.getItem('artistocean_prime_coupons');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore parse failure
+    }
+    const defaultCoupons: PrimeCoupon[] = [
+      {
+        id: 'coupon-ao-welcome-100',
+        code: 'AOWELCOME100',
+        scope: 'event',
+        title: 'Artist Ocean Welcome Offer',
+        description: 'Common community event discount — ₹100 flat off annual Prime upgrade.',
+        discountType: 'flat',
+        discountValue: 100,
+        usedCount: 0,
+        usedByProfileIds: [],
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        createdBy: 'Admin',
+      },
+      {
+        id: 'coupon-ao-fest-50',
+        code: 'AOFEST50',
+        scope: 'event',
+        title: 'Annual Arts Festival 50% Off',
+        description: 'Common festival event coupon — 50% off Prime Membership for all members.',
+        discountType: 'percent',
+        discountValue: 50,
+        maxUses: 100,
+        usedCount: 0,
+        usedByProfileIds: [],
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        createdBy: 'Admin',
+      },
+    ];
+    safeStorage.setItem('artistocean_prime_coupons', JSON.stringify(defaultCoupons));
+    return defaultCoupons;
+  });
 
   // Navigation state - starts on landing / clean state, supports /ao-mart, /art-schools, /alerts URLs
   const [currentView, setCurrentViewState] = useState<ViewType>(() => {
@@ -2594,22 +2737,280 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  const upgradeToPrime = (profileId: string) => {
+  const createPrimeCoupon: AppContextType['createPrimeCoupon'] = (data) => {
+    const normalizedCode = data.code.trim().toUpperCase().replace(/\s+/g, '');
+    if (!normalizedCode || normalizedCode.length < 3) {
+      showToast('Coupon code must be at least 3 characters.');
+      return null;
+    }
+    if (primeCoupons.some((c) => c.code.toUpperCase() === normalizedCode)) {
+      showToast(`Coupon code "${normalizedCode}" already exists.`);
+      return null;
+    }
+    const sanitizedDiscount =
+      data.discountType === 'percent'
+        ? Math.min(100, Math.max(1, Math.round(data.discountValue)))
+        : Math.min(PRIME_ANNUAL_PRICE, Math.max(1, Math.round(data.discountValue)));
+
+    const newCoupon: PrimeCoupon = {
+      id: `coupon-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      code: normalizedCode,
+      scope: data.scope,
+      title: data.title.trim() || (data.scope === 'event' ? 'Event Prime Discount' : 'Personal Prime Discount'),
+      description: data.description?.trim() || undefined,
+      discountType: data.discountType,
+      discountValue: sanitizedDiscount,
+      targetProfileId: data.scope === 'individual' ? data.targetProfileId : undefined,
+      targetAoId: data.scope === 'individual' ? data.targetAoId : undefined,
+      targetMemberName: data.scope === 'individual' ? data.targetMemberName : undefined,
+      maxUses:
+        data.maxUses && data.maxUses > 0
+          ? Math.round(data.maxUses)
+          : data.scope === 'individual'
+          ? 1
+          : undefined,
+      usedCount: 0,
+      usedByProfileIds: [],
+      expiresAt: data.expiresAt?.trim() || undefined,
+      isActive: data.isActive ?? true,
+      createdAt: new Date().toISOString(),
+      createdBy: 'Admin',
+    };
+
+    setPrimeCoupons((prev) => {
+      const next = [newCoupon, ...prev];
+      safeStorage.setItem('artistocean_prime_coupons', JSON.stringify(next));
+      return next;
+    });
+
+    showToast(
+      `Coupon "${normalizedCode}" created (${
+        newCoupon.discountType === 'percent'
+          ? `${newCoupon.discountValue}% off`
+          : `₹${newCoupon.discountValue} off`
+      }).`
+    );
+    return newCoupon;
+  };
+
+  const updatePrimeCoupon: AppContextType['updatePrimeCoupon'] = (id, updates) => {
+    setPrimeCoupons((prev) => {
+      const next = prev.map((c) => {
+        if (c.id !== id) return c;
+        const mergedType = updates.discountType ?? c.discountType;
+        const rawVal = updates.discountValue ?? c.discountValue;
+        const clampedVal =
+          mergedType === 'percent'
+            ? Math.min(100, Math.max(1, Math.round(rawVal)))
+            : Math.min(PRIME_ANNUAL_PRICE, Math.max(1, Math.round(rawVal)));
+        const normalizedCode = updates.code
+          ? updates.code.trim().toUpperCase().replace(/\s+/g, '')
+          : c.code;
+        return {
+          ...c,
+          ...updates,
+          code: normalizedCode || c.code,
+          discountType: mergedType,
+          discountValue: clampedVal,
+        };
+      });
+      safeStorage.setItem('artistocean_prime_coupons', JSON.stringify(next));
+      return next;
+    });
+    showToast('Prime coupon updated.');
+  };
+
+  const deletePrimeCoupon: AppContextType['deletePrimeCoupon'] = (id) => {
+    setPrimeCoupons((prev) => {
+      const next = prev.filter((c) => c.id !== id);
+      safeStorage.setItem('artistocean_prime_coupons', JSON.stringify(next));
+      return next;
+    });
+    showToast('Prime coupon deleted.');
+  };
+
+  const validatePrimeCoupon: AppContextType['validatePrimeCoupon'] = (
+    rawCode,
+    profileId,
+    basePrice = PRIME_ANNUAL_PRICE
+  ) => {
+    const normalized = rawCode.trim().toUpperCase().replace(/\s+/g, '');
+    if (!normalized) {
+      return {
+        valid: false,
+        message: 'Please enter a coupon code.',
+        basePrice,
+        discountAmount: 0,
+        finalPrice: basePrice,
+      };
+    }
+
+    const coupon = primeCoupons.find((c) => c.code.toUpperCase() === normalized);
+    if (!coupon) {
+      return {
+        valid: false,
+        message: `Coupon "${normalized}" was not found. Please check the code and try again.`,
+        basePrice,
+        discountAmount: 0,
+        finalPrice: basePrice,
+      };
+    }
+
+    if (!coupon.isActive) {
+      return {
+        valid: false,
+        message: `Coupon "${coupon.code}" is currently paused by Admin.`,
+        basePrice,
+        discountAmount: 0,
+        finalPrice: basePrice,
+      };
+    }
+
+    if (coupon.expiresAt) {
+      const expiryEnd = new Date(`${coupon.expiresAt}T23:59:59`);
+      if (!Number.isNaN(expiryEnd.getTime()) && expiryEnd.getTime() < Date.now()) {
+        return {
+          valid: false,
+          message: `Coupon "${coupon.code}" expired on ${coupon.expiresAt}.`,
+          basePrice,
+          discountAmount: 0,
+          finalPrice: basePrice,
+        };
+      }
+    }
+
+    if (coupon.scope === 'individual') {
+      const profileObj = creators.find((c) => c.id === profileId);
+      const memberAoId = profileObj ? getArtistOceanId(profileObj) : '';
+      const matchesMember =
+        (coupon.targetProfileId && coupon.targetProfileId === profileId) ||
+        (coupon.targetAoId && memberAoId && coupon.targetAoId.toUpperCase() === memberAoId.toUpperCase());
+
+      if (!matchesMember) {
+        return {
+          valid: false,
+          message: `Coupon "${coupon.code}" is an individual personal code assigned to another member.`,
+          basePrice,
+          discountAmount: 0,
+          finalPrice: basePrice,
+        };
+      }
+    }
+
+    if (coupon.maxUses && coupon.maxUses > 0 && coupon.usedCount >= coupon.maxUses) {
+      return {
+        valid: false,
+        message: `Coupon "${coupon.code}" has reached its maximum redemption limit.`,
+        basePrice,
+        discountAmount: 0,
+        finalPrice: basePrice,
+      };
+    }
+
+    if (profileId && coupon.usedByProfileIds.includes(profileId)) {
+      return {
+        valid: false,
+        message: `You have already redeemed coupon "${coupon.code}".`,
+        basePrice,
+        discountAmount: 0,
+        finalPrice: basePrice,
+      };
+    }
+
+    const rawDiscount =
+      coupon.discountType === 'percent'
+        ? Math.round((basePrice * coupon.discountValue) / 100)
+        : Math.round(coupon.discountValue);
+    const discountAmount = Math.min(basePrice, Math.max(0, rawDiscount));
+    const finalPrice = Math.max(0, basePrice - discountAmount);
+
+    return {
+      valid: true,
+      message:
+        finalPrice === 0
+          ? `${coupon.title} applied — 100% discount (Free Prime Upgrade)!`
+          : `${coupon.title} applied — You save ₹${discountAmount.toLocaleString('en-IN')}!`,
+      coupon,
+      basePrice,
+      discountAmount,
+      finalPrice,
+    };
+  };
+
+  const redeemPrimeCoupon: AppContextType['redeemPrimeCoupon'] = (couponId, profileId) => {
+    setPrimeCoupons((prev) => {
+      const next = prev.map((c) => {
+        if (c.id !== couponId) return c;
+        const alreadyUsed = profileId ? c.usedByProfileIds.includes(profileId) : false;
+        return {
+          ...c,
+          usedCount: c.usedCount + 1,
+          usedByProfileIds:
+            profileId && !alreadyUsed ? [...c.usedByProfileIds, profileId] : c.usedByProfileIds,
+        };
+      });
+      safeStorage.setItem('artistocean_prime_coupons', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const upgradeToPrime = (
+    profileId: string,
+    appliedCoupon?: { id: string; code: string; discountAmount: number; finalPrice: number },
+    durationYears: number = 1
+  ) => {
+    const safeYears = sanitizeRenewalYears(durationYears);
+    const effectiveCoupon = safeYears === 1 ? appliedCoupon : undefined;
     const target = creators.find((c) => c.id === profileId);
     const isExplorer = target?.userType === 'Art Explorer';
     if (isExplorer) {
       safeStorage.setItem('artistocean_explorer_prime_paid', 'true');
     }
+    if (effectiveCoupon?.id) {
+      redeemPrimeCoupon(effectiveCoupon.id, profileId);
+    }
+    const targetStatus = target ? getPrimeSubscriptionStatus(target) : null;
+    const isRenewal = Boolean(targetStatus?.isEffectivePrime || targetStatus?.isExpiredPrime);
+    const todayIso = formatYmd(getTodayStart());
+    const nextExpiryIso = computeNextPrimeExpiryIso(
+      target?.primeExpiresAt,
+      Boolean(targetStatus?.isEffectivePrime),
+      safeYears
+    );
+    const nextExpiryDate = parseLocalYmd(nextExpiryIso);
+    const formattedValidThrough = nextExpiryDate ? formatPrimeDisplayDate(nextExpiryDate) : nextExpiryIso;
+    const yearLabel = `${safeYears} ${safeYears === 1 ? 'year' : 'years'}`;
+
     setCreators((prev) => {
-      const updated = prev.map((c) => (c.id === profileId ? { ...c, tier: 'prime' as const } : c));
+      const updated = prev.map((c) =>
+        c.id === profileId
+          ? {
+              ...c,
+              tier: 'prime' as const,
+              primeActivatedAt: todayIso,
+              primeExpiresAt: nextExpiryIso,
+              primeExpiredAt: undefined,
+            }
+          : c
+      );
       safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
       return updated;
     });
-    showToast(
-      isExplorer
-        ? '🎉 Congratulations! Upgraded to Prime Art Explorer. Prime Seal is now active!'
-        : '🎉 Upgraded to Prime Plan! Prime Seal and all patron features unlocked.'
-    );
+    if (effectiveCoupon) {
+      showToast(
+        effectiveCoupon.finalPrice === 0
+          ? `🎉 Coupon ${effectiveCoupon.code} redeemed! Prime ${isRenewal ? 'renewed' : 'activated'} for ${yearLabel} (Valid through ${formattedValidThrough}).`
+          : `🎉 Coupon ${effectiveCoupon.code} applied (saved ₹${effectiveCoupon.discountAmount})! Prime ${isRenewal ? 'renewed' : 'activated'} through ${formattedValidThrough}.`
+      );
+    } else {
+      showToast(
+        isRenewal
+          ? `🎉 Prime Membership renewed for ${yearLabel}! Prime Seal is valid through ${formattedValidThrough}.`
+          : isExplorer
+          ? `🎉 Upgraded to Prime Art Explorer for ${yearLabel}! Prime Seal valid through ${formattedValidThrough}.`
+          : `🎉 Upgraded to Prime Plan for ${yearLabel}! Prime Seal valid through ${formattedValidThrough}.`
+      );
+    }
   };
 
   const downgradeToBasic = (profileId: string) => {
@@ -2619,7 +3020,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       safeStorage.removeItem('artistocean_explorer_prime_paid');
     }
     setCreators((prev) => {
-      const updated = prev.map((c) => (c.id === profileId ? { ...c, tier: 'basic' as const } : c));
+      const updated = prev.map((c) =>
+        c.id === profileId
+          ? {
+              ...c,
+              tier: 'basic' as const,
+              primeActivatedAt: undefined,
+              primeExpiresAt: undefined,
+              primeExpiredAt: undefined,
+            }
+          : c
+      );
       safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
       return updated;
     });
@@ -2629,6 +3040,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : 'Plan set to Basic. Basic Seal active.'
     );
   };
+
+  // Automatic 1-year Prime expiry monitor: reverts any expired Prime account back to Basic Seal
+  useEffect(() => {
+    const enforcePrimeExpiries = () => {
+      let expiredActiveProfileDate: string | null = null;
+      let expiredActiveIsExplorer = false;
+
+      setCreators((prev) => {
+        let changed = false;
+        const next = prev.map((c) => {
+          const result = normalizeCreatorPrimeExpiry(c);
+          if (result.didExpire || result.didStampExpiry) {
+            changed = true;
+          }
+          if (
+            result.didExpire &&
+            currentUser &&
+            (c.id === currentUser.profileId || c.userId === currentUser.id)
+          ) {
+            expiredActiveProfileDate = result.expiredOnIso || null;
+            expiredActiveIsExplorer = c.userType === 'Art Explorer';
+          }
+          return result.creator;
+        });
+
+        if (changed) {
+          safeStorage.setItem('artistocean_creators', JSON.stringify(next));
+          return next;
+        }
+        return prev;
+      });
+
+      if (expiredActiveProfileDate) {
+        if (expiredActiveIsExplorer) {
+          safeStorage.removeItem('artistocean_explorer_prime_paid');
+        }
+        const parsed = parseLocalYmd(expiredActiveProfileDate);
+        const label = parsed ? formatPrimeDisplayDate(parsed) : expiredActiveProfileDate;
+        showToast(
+          `Your 1-year Prime membership expired on ${label}. Your profile has been reverted to Basic Seal — renew anytime to restore Prime.`
+        );
+      }
+    };
+
+    enforcePrimeExpiries();
+    const intervalId = window.setInterval(enforcePrimeExpiries, 60 * 1000);
+    const onFocus = () => enforcePrimeExpiries();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [currentUser?.id, currentUser?.profileId]);
 
   const updateCreatorProfile = (profileId: string, updates: Partial<CreatorProfile>) => {
     setCreators((prev) => {
@@ -3751,123 +4215,541 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Circle removed');
   };
 
-  const openChatWithCreator = (creatorId: string) => {
-    setActiveConversationId(creatorId);
-    setIsChatOpen(true);
+  // =========================================================================
+  // REAL-TIME USER-TO-USER DIRECT CHAT (PRIME FEATURE, SERVER-AUTHORITATIVE)
+  // =========================================================================
+  const viewerProfileId = activeProfile?.id || currentUser?.profileId || '';
+  const isViewerPrimeForChat = Boolean(
+    currentUser &&
+      viewerProfileId &&
+      (getPrimeSubscriptionStatus(activeProfile).isEffectivePrime || isAdmin || currentUser.isAdmin)
+  );
+
+  const directChatUnreadTotal = directConversations.reduce(
+    (sum, conv) => sum + (conv.unreadCount || 0),
+    0
+  );
+
+  const buildCanonicalDmId = (profileA: string, profileB: string): string => {
+    const sorted = [profileA.trim(), profileB.trim()].sort();
+    return `dm_${encodeURIComponent(sorted[0])}::${encodeURIComponent(sorted[1])}`;
   };
 
-  const openChatWithAdmin = () => {
-    setActiveConversationId('admin');
-    setIsChatOpen(true);
+  const upsertDirectConversation = (
+    conv: DirectConversation,
+    viewerId: string,
+    overrideUnread?: number
+  ) => {
+    setDirectConversations((prev) => {
+      const existingIdx = prev.findIndex((c) => c.id === conv.id);
+      const existing = existingIdx >= 0 ? prev[existingIdx] : undefined;
+      const computedUnread =
+        typeof overrideUnread === 'number'
+          ? overrideUnread
+          : typeof conv.unreadCount === 'number'
+          ? conv.unreadCount
+          : existing?.unreadCount || 0;
+      const merged: DirectConversation = {
+        ...conv,
+        unreadCount: computedUnread,
+      };
+      const next =
+        existingIdx >= 0
+          ? prev.map((c, idx) => (idx === existingIdx ? merged : c))
+          : [merged, ...prev];
+      return next.sort(
+        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+      );
+    });
   };
 
-  const sendChatMessage = async (conversationId: string, text: string) => {
-    if (!text.trim()) return;
-
-    const userMsg: ChatMessage = {
-      id: `msg-${Date.now()}`,
-      conversationId,
-      senderId: currentUser?.id || 'guest',
-      senderName: activeProfile?.artistName || currentUser?.name || 'You',
-      senderAvatar:
-        activeProfile?.avatar ||
-        'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80',
-      text,
-      timestamp: new Date().toISOString(),
-      role: 'user',
-    };
-
-    const updatedMessages = [...chatMessages, userMsg];
-    setChatMessages(updatedMessages);
-    setIsChatLoading(true);
-
-    // Determine system instruction and target model
-    let systemInstruction = '';
-    const model = 'gemini-3.8-flash';
-
-    if (conversationId === 'admin') {
-      systemInstruction = `You are the Artistocean Platform Concierge and Official Admin Assistant. Your purpose is to help creators, musicians, artists, fine arts students, and art explorers navigate Artistocean. You guide creators on verification eligibility (how to get the blue verified badge 🔵), Prime membership benefits (₹499/year, unlimited showcases, circle creation, advanced analytics), Circle guidelines, showcase recommendations, and platform standards. Maintain an encouraging, respectful, and authoritative tone suitable for artists and patrons. Keep responses concise, clear, and actionable.`;
-    } else {
-      const creator = creators.find((c) => c.id === conversationId);
-      if (creator) {
-        const userType = creator.userType || 'Professional Artist';
-        let personaContext = '';
-        if (userType === 'Art Student') {
-          personaContext = `You are an energetic and inquisitive Fine Arts Student / Creative Apprentice at an academy (such as Chitrakala Parishath). You love discussing artistic experimentation, classical & folk techniques, coursework projects, printmaking, tempera, and learning from masters and peers.`;
-        } else if (userType === 'Art Explorer') {
-          personaContext = `You are a passionate Art Explorer, cultural patron, and dedicated heritage art collector. You love visiting exhibitions, discussing traditional & modern Indian arts, supporting indie artists, and discovering new creations.`;
-        } else {
-          personaContext = `You are an accomplished Professional Artist / Master Practitioner with ${creator.experienceYears || 8} years of creative mastery. You share deep, authentic insights into your craft, musical instruments, composition, canvas techniques, folklore roots, and upcoming performances or exhibitions.`;
-        }
-        systemInstruction = `You are ${creator.name} (known as ${creator.artistName || creator.name} on Artistocean), a ${userType} in the ${creator.primaryCategory} discipline located in ${creator.locality || 'Bengaluru'}, ${creator.region || 'Karnataka'}, ${creator.country || 'India'}. ${personaContext} Your artistic style is: "${creator.artStyle || 'Contemporary'}". Your bio is: "${creator.bio || 'Creating on Artistocean'}". You are in live direct chat on Artistocean. Respond in first person, warm, conversational, authentic to your background and user type. Keep responses engaging and concise (2-4 sentences).`;
+  const appendDirectMessageIdempotent = (message: DirectChatMessage) => {
+    setDirectMessagesByConv((prev) => {
+      const list = prev[message.conversationId] || [];
+      if (list.some((m) => m.id === message.id)) {
+        return prev;
       }
-    }
+      return {
+        ...prev,
+        [message.conversationId]: [...list, message],
+      };
+    });
+  };
 
-    // Filter conversation history for this conversation
-    const convHistory = updatedMessages
-      .filter((m) => m.conversationId === conversationId)
-      .map((m) => ({ role: m.role, text: m.text }));
+  const ensureChatSessionToken = async (): Promise<string | null> => {
+    if (!currentUser || !viewerProfileId) return null;
+    const profileObj = activeProfile || creators.find((c) => c.id === viewerProfileId);
+    const tier: 'basic' | 'prime' = getPrimeSubscriptionStatus(profileObj).isEffectivePrime
+      ? 'prime'
+      : 'basic';
 
     try {
-      const res = await fetch('/api/chat', {
+      const res = await fetch('/api/direct-chat/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: convHistory,
-          systemInstruction,
-          model,
+          profileId: viewerProfileId,
+          tier,
+          isAdmin: Boolean(isAdmin || currentUser.isAdmin),
+          name: profileObj?.name || currentUser.name,
+          artistName: profileObj?.artistName || profileObj?.name || currentUser.name,
+          avatar: profileObj?.avatar,
+          userType: profileObj?.userType || 'Member',
+        }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data?.token) {
+        chatAuthTokenRef.current = data.token;
+        chatAuthProfileIdRef.current = viewerProfileId;
+        return data.token as string;
+      }
+    } catch (err) {
+      console.error('Failed to establish direct chat session:', err);
+    }
+    return null;
+  };
+
+  const refreshDirectConversations = async () => {
+    if (!currentUser || !viewerProfileId || !isViewerPrimeForChat) {
+      setDirectConversations([]);
+      return;
+    }
+    const token =
+      chatAuthTokenRef.current && chatAuthProfileIdRef.current === viewerProfileId
+        ? chatAuthTokenRef.current
+        : await ensureChatSessionToken();
+    if (!token) return;
+
+    try {
+      const res = await fetch('/api/direct-chat/conversations', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 403) {
+        const errData = await res.json().catch(() => ({}));
+        if (errData?.code === 'PRIME_REQUIRED') {
+          setIsChatOpen(false);
+          setPrimeChatPromptOpen(true);
+        }
+        return;
+      }
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.conversations)) {
+        setDirectConversations(data.conversations);
+      }
+      if (Array.isArray(data.onlineProfileIds)) {
+        setDirectChatOnlineIds(data.onlineProfileIds);
+      }
+    } catch (err) {
+      console.error('Failed to fetch direct conversations:', err);
+    }
+  };
+
+  const markDirectConversationRead = async (conversationId: string) => {
+    if (!conversationId || !currentUser || !viewerProfileId || !isViewerPrimeForChat) return;
+    const token =
+      chatAuthTokenRef.current && chatAuthProfileIdRef.current === viewerProfileId
+        ? chatAuthTokenRef.current
+        : await ensureChatSessionToken();
+    if (!token) return;
+
+    // Optimistic unread clear
+    setDirectConversations((prev) =>
+      prev.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c))
+    );
+
+    try {
+      await fetch(`/api/direct-chat/conversations/${encodeURIComponent(conversationId)}/read`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      // Non-fatal
+    }
+  };
+
+  const selectDirectConversation = async (otherProfileId: string) => {
+    if (!otherProfileId || !currentUser || !viewerProfileId) return;
+    if (otherProfileId === viewerProfileId) {
+      showToast('Select another member to start a direct conversation.');
+      return;
+    }
+
+    if (!isViewerPrimeForChat) {
+      const targetUser = creators.find((c) => c.id === otherProfileId);
+      setIsChatOpen(false);
+      setPrimeChatPromptTargetName(targetUser?.artistName || targetUser?.name || null);
+      setPrimeChatPromptOpen(true);
+      return;
+    }
+
+    const canonicalId = buildCanonicalDmId(viewerProfileId, otherProfileId);
+    setActiveDirectRecipientId(otherProfileId);
+    setActiveConversationId(canonicalId);
+    setDirectChatError(null);
+    setDirectChatLoading(true);
+
+    try {
+      const token =
+        chatAuthTokenRef.current && chatAuthProfileIdRef.current === viewerProfileId
+          ? chatAuthTokenRef.current
+          : await ensureChatSessionToken();
+      if (!token) {
+        setDirectChatError('Unable to establish a secure chat session. Please retry.');
+        return;
+      }
+
+      const res = await fetch(
+        `/api/direct-chat/conversations/with/${encodeURIComponent(otherProfileId)}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      if (res.status === 403) {
+        const errData = await res.json().catch(() => ({}));
+        setIsChatOpen(false);
+        if (errData?.code === 'PRIME_REQUIRED') {
+          const targetUser = creators.find((c) => c.id === otherProfileId);
+          setPrimeChatPromptTargetName(targetUser?.artistName || targetUser?.name || null);
+          setPrimeChatPromptOpen(true);
+        } else {
+          showToast(errData?.error || 'You do not have access to this conversation.');
+        }
+        return;
+      }
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        setDirectChatError(errData?.error || 'Could not load conversation history.');
+        return;
+      }
+
+      const data = await res.json();
+      const convId = data.conversationId || canonicalId;
+      setActiveConversationId(convId);
+
+      if (data.exists && data.conversation) {
+        upsertDirectConversation(data.conversation, viewerProfileId);
+        setDirectMessagesByConv((prev) => ({
+          ...prev,
+          [convId]: Array.isArray(data.messages) ? data.messages : [],
+        }));
+        if ((data.conversation.unreadCount || 0) > 0) {
+          markDirectConversationRead(convId);
+        }
+      } else {
+        setDirectMessagesByConv((prev) => ({
+          ...prev,
+          [convId]: prev[convId] || [],
+        }));
+      }
+    } catch (err) {
+      console.error('Error loading direct conversation:', err);
+      setDirectChatError('Network error while opening conversation.');
+    } finally {
+      setDirectChatLoading(false);
+    }
+  };
+
+  // Sync authoritative server session & WebSocket whenever active user or Prime tier changes
+  useEffect(() => {
+    let cancelled = false;
+    let reconnectAttempt = 0;
+
+    const cleanupSocket = () => {
+      if (chatReconnectTimerRef.current !== null) {
+        window.clearTimeout(chatReconnectTimerRef.current);
+        chatReconnectTimerRef.current = null;
+      }
+      if (chatWsRef.current) {
+        try {
+          chatWsRef.current.onclose = null;
+          chatWsRef.current.close();
+        } catch {
+          // ignore
+        }
+        chatWsRef.current = null;
+      }
+    };
+
+    const connectRealtime = async () => {
+      cleanupSocket();
+
+      if (!currentUser || !viewerProfileId) {
+        chatAuthTokenRef.current = null;
+        chatAuthProfileIdRef.current = null;
+        setDirectConversations([]);
+        setDirectMessagesByConv({});
+        setDirectChatOnlineIds([]);
+        setActiveDirectRecipientId(null);
+        setIsChatOpen(false);
+        return;
+      }
+
+      const token = await ensureChatSessionToken();
+      if (cancelled || !token) return;
+
+      if (!isViewerPrimeForChat) {
+        setDirectConversations([]);
+        setDirectMessagesByConv({});
+        setDirectChatOnlineIds([]);
+        if (isChatOpen) {
+          setIsChatOpen(false);
+          setPrimeChatPromptOpen(true);
+        }
+        return;
+      }
+
+      // Sync existing conversations for this participant
+      await refreshDirectConversations();
+      if (cancelled) return;
+
+      const openWs = () => {
+        if (cancelled || !chatAuthTokenRef.current) return;
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${protocol}//${window.location.host}/ws/direct-chat`);
+        chatWsRef.current = ws;
+
+        ws.onopen = () => {
+          reconnectAttempt = 0;
+          ws.send(JSON.stringify({ type: 'auth', token: chatAuthTokenRef.current }));
+        };
+
+        ws.onmessage = (event) => {
+          let payload: any;
+          try {
+            payload = JSON.parse(event.data);
+          } catch {
+            return;
+          }
+
+          if (payload.type === 'auth:ok') {
+            if (Array.isArray(payload.onlineProfileIds)) {
+              setDirectChatOnlineIds(payload.onlineProfileIds);
+            }
+            // Refresh after reconnect to catch any missed messages
+            refreshDirectConversations();
+          } else if (payload.type === 'chat:presence') {
+            if (Array.isArray(payload.onlineProfileIds)) {
+              setDirectChatOnlineIds(payload.onlineProfileIds);
+            }
+          } else if (payload.type === 'chat:message' && payload.message && payload.conversation) {
+            const incomingMsg = payload.message as DirectChatMessage;
+            const incomingConv = payload.conversation as DirectConversation;
+            // Enforce participant isolation on client too
+            if (!incomingConv.participantIds.includes(viewerProfileId)) return;
+
+            appendDirectMessageIdempotent(incomingMsg);
+
+            const isFromSelf = incomingMsg.senderProfileId === viewerProfileId;
+            setDirectConversations((prev) => {
+              const existing = prev.find((c) => c.id === incomingConv.id);
+              const nextUnread = isFromSelf
+                ? existing?.unreadCount || 0
+                : (existing?.unreadCount || 0) + 1;
+              const merged: DirectConversation = {
+                ...incomingConv,
+                unreadCount: nextUnread,
+              };
+              const filtered = prev.filter((c) => c.id !== incomingConv.id);
+              return [merged, ...filtered].sort(
+                (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+              );
+            });
+          } else if (payload.type === 'chat:read' && payload.conversationId && payload.readerProfileId) {
+            const { conversationId, readerProfileId } = payload;
+            setDirectMessagesByConv((prev) => {
+              const existingMsgs = prev[conversationId];
+              if (!existingMsgs) return prev;
+              return {
+                ...prev,
+                [conversationId]: existingMsgs.map((m) =>
+                  m.readByProfileIds.includes(readerProfileId)
+                    ? m
+                    : { ...m, readByProfileIds: [...m.readByProfileIds, readerProfileId] }
+                ),
+              };
+            });
+            if (readerProfileId === viewerProfileId) {
+              setDirectConversations((prev) =>
+                prev.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c))
+              );
+            }
+          } else if (payload.type === 'error' && payload.code === 'PRIME_REQUIRED') {
+            setIsChatOpen(false);
+            setPrimeChatPromptOpen(true);
+          }
+        };
+
+        ws.onclose = (ev) => {
+          if (cancelled) return;
+          // Do not retry if server explicitly rejected due to Prime subscription or auth
+          if (ev.code === 4001 || ev.code === 4003) return;
+          const delay = Math.min(1500 * Math.pow(2, reconnectAttempt), 10000);
+          reconnectAttempt += 1;
+          chatReconnectTimerRef.current = window.setTimeout(openWs, delay);
+        };
+      };
+
+      openWs();
+    };
+
+    connectRealtime();
+
+    return () => {
+      cancelled = true;
+      cleanupSocket();
+    };
+  }, [viewerProfileId, activeProfile?.tier, isAdmin, currentUser?.id, currentUser?.isAdmin]);
+
+  const closePrimeChatPrompt = () => {
+    setPrimeChatPromptOpen(false);
+    setPrimeChatPromptTargetName(null);
+  };
+
+  const openDirectChatInbox = () => {
+    if (!currentUser || !viewerProfileId) {
+      setActiveModal('login');
+      showToast('Please sign in to access Direct Chat.');
+      return;
+    }
+    if (!isViewerPrimeForChat) {
+      setPrimeChatPromptTargetName(null);
+      setPrimeChatPromptOpen(true);
+      showToast('Prime Subscription Required: Upgrade to Prime to use Direct Chat.');
+      return;
+    }
+    setDirectChatError(null);
+    setIsChatOpen(true);
+    refreshDirectConversations();
+  };
+
+  const openDirectChatWithUser = (targetProfileId: string) => {
+    if (!currentUser || !viewerProfileId) {
+      setActiveModal('login');
+      showToast('Please sign in to chat directly with members.');
+      return;
+    }
+    if (!isViewerPrimeForChat) {
+      const targetUser = creators.find((c) => c.id === targetProfileId);
+      setPrimeChatPromptTargetName(targetUser?.artistName || targetUser?.name || null);
+      setPrimeChatPromptOpen(true);
+      showToast('Prime Subscription Required: Upgrade to Prime to initiate or participate in chats.');
+      return;
+    }
+    if (!targetProfileId || targetProfileId === viewerProfileId) {
+      openDirectChatInbox();
+      return;
+    }
+
+    setDirectChatError(null);
+    setIsChatOpen(true);
+    selectDirectConversation(targetProfileId);
+  };
+
+  const sendDirectMessage = async (recipientProfileId: string, text: string): Promise<boolean> => {
+    const cleanText = text.trim();
+    if (!cleanText || !currentUser || !viewerProfileId) return false;
+
+    if (!isViewerPrimeForChat) {
+      const targetUser = creators.find((c) => c.id === recipientProfileId);
+      setIsChatOpen(false);
+      setPrimeChatPromptTargetName(targetUser?.artistName || targetUser?.name || null);
+      setPrimeChatPromptOpen(true);
+      return false;
+    }
+
+    if (recipientProfileId === viewerProfileId) {
+      setDirectChatError('You cannot send a direct message to yourself.');
+      return false;
+    }
+
+    setDirectChatSending(true);
+    setDirectChatError(null);
+
+    try {
+      const token =
+        chatAuthTokenRef.current && chatAuthProfileIdRef.current === viewerProfileId
+          ? chatAuthTokenRef.current
+          : await ensureChatSessionToken();
+
+      if (!token) {
+        setDirectChatError('Could not authenticate your chat session. Please try again.');
+        return false;
+      }
+
+      const recipientObj = creators.find((c) => c.id === recipientProfileId);
+
+      const res = await fetch('/api/direct-chat/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          recipientProfileId,
+          text: cleanText,
+          recipientMeta: recipientObj
+            ? {
+                name: recipientObj.name,
+                artistName: recipientObj.artistName || recipientObj.name,
+                avatar: recipientObj.avatar,
+                userType: recipientObj.userType || 'Member',
+                tier: recipientObj.tier || 'basic',
+              }
+            : undefined,
         }),
       });
 
-      const data = await res.json();
-      const replyText =
-        data.reply ||
-        (conversationId === 'admin'
-          ? 'Thank you for reaching out to Artistocean Admin! We are reviewing your inquiry.'
-          : "Thank you for reaching out! Really appreciate you following my work on Artistocean. Let's keep creating!");
+      const data = await res.json().catch(() => ({}));
 
-      const botMsg: ChatMessage = {
-        id: `msg-${Date.now() + 1}`,
-        conversationId,
-        senderId: conversationId,
-        senderName:
-          conversationId === 'admin'
-            ? 'Artistocean Concierge & Admin'
-            : creators.find((c) => c.id === conversationId)?.artistName || 'Creator',
-        senderAvatar:
-          conversationId === 'admin'
-            ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'
-            : creators.find((c) => c.id === conversationId)?.avatar || '',
-        text: replyText,
-        timestamp: new Date().toISOString(),
-        role: 'assistant',
-      };
+      if (res.status === 403) {
+        if (data?.code === 'PRIME_REQUIRED') {
+          setIsChatOpen(false);
+          setPrimeChatPromptTargetName(recipientObj?.artistName || recipientObj?.name || null);
+          setPrimeChatPromptOpen(true);
+        } else {
+          setDirectChatError(data?.error || 'You do not have permission to send messages here.');
+        }
+        return false;
+      }
 
-      setChatMessages((prev) => [...prev, botMsg]);
+      if (!res.ok) {
+        setDirectChatError(data?.error || 'Failed to send message. Please try again.');
+        return false;
+      }
+
+      if (data.conversation && data.message) {
+        setActiveConversationId(data.conversation.id);
+        upsertDirectConversation(data.conversation, viewerProfileId, 0);
+        appendDirectMessageIdempotent(data.message);
+      }
+
+      return true;
     } catch (err) {
-      console.error('Failed to send message:', err);
-      const botMsg: ChatMessage = {
-        id: `msg-${Date.now() + 1}`,
-        conversationId,
-        senderId: conversationId,
-        senderName:
-          conversationId === 'admin'
-            ? 'Artistocean Concierge & Admin'
-            : creators.find((c) => c.id === conversationId)?.artistName || 'Creator',
-        senderAvatar:
-          conversationId === 'admin'
-            ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'
-            : creators.find((c) => c.id === conversationId)?.avatar || '',
-        text:
-          conversationId === 'admin'
-            ? 'Your inquiry has been received by Artistocean Admin. How else can we assist your creative journey today?'
-            : "Thanks for reaching out! Truly appreciate your connection and support on Artistocean. Let's make something inspiring!",
-        timestamp: new Date().toISOString(),
-        role: 'assistant',
-      };
-      setChatMessages((prev) => [...prev, botMsg]);
+      console.error('Error sending direct message:', err);
+      setDirectChatError('Network error while sending message.');
+      return false;
     } finally {
-      setIsChatLoading(false);
+      setDirectChatSending(false);
+    }
+  };
+
+  const openChatWithCreator = (creatorId: string) => {
+    openDirectChatWithUser(creatorId);
+  };
+
+  const openChatWithAdmin = () => {
+    openDirectChatInbox();
+  };
+
+  const sendChatMessage = async (conversationId: string, text: string) => {
+    if (activeDirectRecipientId) {
+      await sendDirectMessage(activeDirectRecipientId, text);
+    } else if (conversationId && conversationId !== 'admin') {
+      await sendDirectMessage(conversationId, text);
     }
   };
 
@@ -4004,6 +4886,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         reviewVerification,
         upgradeToPrime,
         downgradeToBasic,
+        primeCoupons,
+        createPrimeCoupon,
+        updatePrimeCoupon,
+        deletePrimeCoupon,
+        validatePrimeCoupon,
+        redeemPrimeCoupon,
         updateCreatorProfile,
         switchCreatorDiscipline,
         deleteBand,
@@ -4031,6 +4919,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         openChatWithCreator,
         openChatWithAdmin,
         sendChatMessage,
+        isViewerPrimeForChat,
+        directConversations,
+        directMessagesByConv,
+        activeDirectRecipientId,
+        setActiveDirectRecipientId,
+        directChatOnlineIds,
+        directChatUnreadTotal,
+        directChatLoading,
+        directChatSending,
+        directChatError,
+        primeChatPromptOpen,
+        primeChatPromptTargetName,
+        closePrimeChatPrompt,
+        openDirectChatInbox,
+        openDirectChatWithUser,
+        selectDirectConversation,
+        sendDirectMessage,
+        markDirectConversationRead,
+        refreshDirectConversations,
         wallSearchQuery,
         setWallSearchQuery,
         currentLanguage,

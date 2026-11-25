@@ -168,7 +168,7 @@ export const AcademiaView: React.FC = () => {
         <div className="relative z-10 w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 max-w-7xl mx-auto">
           {/* Institutional Trust Kicker */}
           <div className="flex justify-center mb-4">
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#0B556A]">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#0B556A]">
               <School className="h-3.5 w-3.5 text-[#0B556A]" />
               <span>ArtistOcean Art Schools</span>
               <span className="text-stone-300">|</span>
@@ -241,7 +241,7 @@ export const AcademiaView: React.FC = () => {
                 {/* Image Floating Captions & Highlights */}
                 <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-white onboarding-white-text">
                   <div className="space-y-1">
-                    <div className="text-[11px] font-bold tracking-[0.18em] text-amber-300 uppercase">
+                    <div className="text-xs font-bold tracking-[0.18em] text-amber-300 uppercase">
                       Studio Practice & Cultural Cohorts
                     </div>
                     <h3 className="font-display font-bold text-base sm:text-lg md:text-xl text-white">
@@ -288,7 +288,7 @@ export const AcademiaView: React.FC = () => {
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 max-w-7xl mx-auto">
           {/* Section Header */}
           <div className="text-center max-w-3xl mx-auto space-y-2 mb-10 sm:mb-14">
-            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] block">
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] block">
               Platform Features & Infrastructure
             </span>
             <h2
@@ -316,7 +316,7 @@ export const AcademiaView: React.FC = () => {
                         <Icon className="h-5 w-5 text-cyan-300" />
                       </div>
                       <div className="min-w-0">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#A14B0C] block">
+                        <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#A14B0C] block">
                           {b.subtitle}
                         </span>
                         <h3 className="font-display font-bold text-lg sm:text-xl text-[#0B1E38]">
@@ -354,7 +354,7 @@ export const AcademiaView: React.FC = () => {
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 max-w-7xl mx-auto">
           {/* Heading */}
           <div className="text-center max-w-3xl mx-auto space-y-2.5 mb-10 sm:mb-14">
-            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] block">
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] block">
               Institutional Eligibility
             </span>
             <h2
@@ -384,7 +384,7 @@ export const AcademiaView: React.FC = () => {
                         <div className="p-2.5 rounded-xl bg-[#FAF8F4] text-[#0B556A] border border-stone-200/90">
                           <Icon className="h-5 w-5" />
                         </div>
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#A14B0C]">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-[#A14B0C]">
                           {cat.tag}
                         </span>
                       </div>
@@ -399,7 +399,7 @@ export const AcademiaView: React.FC = () => {
                       </div>
 
                       {/* Discipline metadata (unboxed hairline typography) */}
-                      <div className="pt-2 text-[11px] font-medium text-slate-500">
+                      <div className="pt-2 text-xs font-medium text-slate-500">
                         {cat.disciplines.join(' · ')}
                       </div>
                     </div>
@@ -428,7 +428,7 @@ export const AcademiaView: React.FC = () => {
       <section className="py-12 sm:py-16 bg-[#F8F6F1] border-b border-stone-200/90">
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 max-w-7xl mx-auto">
           <div className="text-center max-w-2xl mx-auto space-y-2 mb-8 sm:mb-12">
-            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] block">
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] block">
               Simple 3-Step Onboarding
             </span>
             <h2
@@ -490,7 +490,7 @@ export const AcademiaView: React.FC = () => {
           <div className="ao-folio-dark onboarding-white-text relative overflow-hidden">
             <div className="ao-card-ribbon" />
             <div className="p-8 sm:p-14 text-center space-y-6">
-              <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-amber-300">
                 <School className="h-3.5 w-3.5" />
                 <span>Creative Community for Institutions</span>
               </div>

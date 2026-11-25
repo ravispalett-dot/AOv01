@@ -476,7 +476,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                           <button
                             type="button"
                             onClick={() => navigateToProfile(nom.nomineeProfileId!)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 cursor-pointer"
                           >
                             <ExternalLink className="h-3 w-3" />
                             <span>View Profile</span>
@@ -484,7 +484,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                           <button
                             type="button"
                             onClick={() => onSendAlertToUser(nom.nomineeProfileId!)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-[#0A2566] cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1 text-xs font-semibold text-[#0A2566] cursor-pointer"
                           >
                             <Bell className="h-3 w-3" />
                             <span>Notify Nominee</span>
@@ -712,7 +712,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                         From <strong className="text-slate-800">{item.name}</strong> ({item.role}) ·{' '}
                         <span className="font-mono">{item.email}</span>
                       </div>
-                      <div className="font-mono text-[11px] text-slate-400 tabular-nums">
+                      <div className="font-mono text-xs text-slate-400 tabular-nums">
                         {formatAdminDateTime(item.createdAt)}
                       </div>
                     </div>
@@ -894,7 +894,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                             <div className="text-xs font-bold text-slate-900 truncate">
                               {u.artistName || u.name}
                             </div>
-                            <div className="text-[11px] font-mono text-slate-500 truncate tabular-nums">
+                            <div className="text-xs font-mono text-slate-500 truncate tabular-nums">
                               {getArtistOceanId(u)}
                             </div>
                           </div>
@@ -1000,7 +1000,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                     setAlertTitle(tpl.title);
                     setAlertMessage(tpl.message);
                   }}
-                  className="rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                  className="rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 cursor-pointer"
                 >
                   + {tpl.label}
                 </button>
@@ -1097,7 +1097,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold text-slate-500">
+              <thead className="bg-slate-50/70 border-b border-slate-200 text-xs font-bold text-slate-500">
                 <tr>
                   <th className="px-4 py-2.5">Recipient</th>
                   <th className="px-3 py-2.5">Subject &amp; Message</th>
@@ -1123,7 +1123,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                         </td>
                         <td className="px-3 py-3 max-w-md">
                           <div className="font-semibold text-slate-900">{alert.title}</div>
-                          <div className="text-[11px] text-slate-500 line-clamp-1">
+                          <div className="text-xs text-slate-500 line-clamp-1">
                             {alert.message}
                           </div>
                         </td>
@@ -1149,7 +1149,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                             <span className="text-rose-700">Unread</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
+                        <td className="px-4 py-3 text-right font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap">
                           {formatAdminDateTime(alert.createdAt)}
                         </td>
                       </tr>
@@ -1271,7 +1271,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                           {author?.artistName || 'Unknown Creator'}
                         </span>
                         <span className="text-slate-400">·</span>
-                        <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                        <span className="font-mono text-xs text-slate-500 tabular-nums">
                           {formatAdminDate(post.createdAt)}
                         </span>
                       </div>
@@ -1324,7 +1324,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                     </div>
                     <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                       <div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-xs text-slate-500">
                           {cr.category} · {cr.year}
                         </div>
                         <h4 className="text-sm font-bold text-slate-900 mt-0.5 truncate">
@@ -1335,7 +1335,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                         </p>
                       </div>
                       <div className="flex items-center justify-between pt-2.5 border-t border-slate-100">
-                        <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                        <span className="text-xs font-mono text-slate-500 tabular-nums">
                           {cr.likesCount} likes
                         </span>
                         <button
@@ -1368,10 +1368,10 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                   className="rounded-xl border border-slate-200 bg-white p-5 flex items-start justify-between gap-4"
                 >
                   <div className="space-y-1 min-w-0">
-                    <div className="text-[11px] font-semibold text-[#0A2566]">{cl.category}</div>
+                    <div className="text-xs font-semibold text-[#0A2566]">{cl.category}</div>
                     <h4 className="text-sm font-bold text-slate-900">{cl.name}</h4>
                     <p className="text-xs text-slate-600 line-clamp-2">{cl.description}</p>
-                    <div className="text-[11px] text-slate-500 pt-1 tabular-nums">
+                    <div className="text-xs text-slate-500 pt-1 tabular-nums">
                       {cl.memberCount.toLocaleString()} members · Created by {cl.creatorName}
                     </div>
                   </div>
@@ -1557,7 +1557,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
             <h3 className="text-sm font-bold text-slate-900">
               Deleted Profiles Audit Log ({deletedProfiles.length})
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               Permanent audit record of removed profiles and purged artifact counts
             </p>
           </div>
@@ -1597,7 +1597,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold text-slate-500">
+              <thead className="bg-slate-50/70 border-b border-slate-200 text-xs font-bold text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Profile &amp; AO ID</th>
                   <th className="px-3 py-3">Role &amp; Email</th>
@@ -1611,7 +1611,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                   <tr key={d.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
                       <div className="font-bold text-slate-900">{d.artistName || d.name}</div>
-                      <div className="text-[11px] font-mono text-rose-700 tabular-nums">
+                      <div className="text-xs font-mono text-rose-700 tabular-nums">
                         {d.aoId}
                       </div>
                     </td>
@@ -1620,17 +1620,17 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                         {d.userType} · {d.primaryCategory}
                       </div>
                       {d.email && (
-                        <div className="text-[11px] font-mono text-slate-500">{d.email}</div>
+                        <div className="text-xs font-mono text-slate-500">{d.email}</div>
                       )}
                     </td>
-                    <td className="px-3 py-3 font-mono text-[11px] text-slate-600 tabular-nums">
+                    <td className="px-3 py-3 font-mono text-xs text-slate-600 tabular-nums">
                       {d.removedCounts.creations} works · {d.removedCounts.posts} posts ·{' '}
                       {d.removedCounts.socialLinks} links
                     </td>
                     <td className="px-3 py-3 text-slate-600 max-w-xs truncate">
                       {d.reason || 'Account deletion'}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-3 text-right font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap">
                       {formatAdminDateTime(d.deletedAt)} · {d.deletedBy === 'admin' ? 'Admin' : 'Self'}
                     </td>
                   </tr>

@@ -601,11 +601,11 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
             <div className="grid grid-cols-2 gap-2.5 bg-slate-900/75 border border-white/10 rounded-2xl p-3">
               <div className="px-3 text-center">
                 <div className="text-lg font-extrabold text-white">{theatreCreations.length}</div>
-                <div className="text-[10px] uppercase tracking-wider text-slate-400">Dramas</div>
+                <div className="text-xs uppercase tracking-wider text-slate-400">Dramas</div>
               </div>
               <div className="px-3 text-center border-l border-white/10">
                 <div className="text-lg font-extrabold text-amber-400">{totalStageImages}</div>
-                <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                <div className="text-xs uppercase tracking-wider text-slate-400">
                   Stage Stills
                 </div>
               </div>
@@ -777,7 +777,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                     {/* Specification Grid */}
                     <div className="grid grid-cols-2 gap-2.5 p-3.5 rounded-2xl bg-slate-950/75 border border-white/10 text-xs">
                       <div className="space-y-0.5">
-                        <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs uppercase tracking-wider text-slate-400 block">
                           Crew Type
                         </span>
                         <span className="font-bold text-amber-300 line-clamp-1" title={crewType}>
@@ -785,7 +785,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                         </span>
                       </div>
                       <div className="space-y-0.5">
-                        <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs uppercase tracking-wider text-slate-400 block">
                           Event Name
                         </span>
                         <span className="font-bold text-white line-clamp-1" title={eventName}>
@@ -793,7 +793,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                         </span>
                       </div>
                       <div className="space-y-0.5">
-                        <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs uppercase tracking-wider text-slate-400 block">
                           Drama Name
                         </span>
                         <span className="font-bold text-red-300 line-clamp-1" title={dramaName}>
@@ -801,14 +801,14 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                         </span>
                       </div>
                       <div className="space-y-0.5">
-                        <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs uppercase tracking-wider text-slate-400 block">
                           Held Month &amp; Year
                         </span>
                         <span className="font-bold text-white">{heldMonthYear}</span>
                       </div>
                       <div className="col-span-2 pt-1 border-t border-white/5 flex items-center justify-between gap-2">
                         <div className="space-y-0.5 min-w-0">
-                          <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
+                          <span className="text-xs uppercase tracking-wider text-slate-400 block">
                             Held Location
                           </span>
                           <span
@@ -819,7 +819,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                             <span className="truncate">{heldLocation}</span>
                           </span>
                         </div>
-                        <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-white/10 text-[11px] font-semibold text-amber-300 shrink-0">
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-white/10 text-xs font-semibold text-amber-300 shrink-0">
                           {photos.length} Drama {photos.length === 1 ? 'Image' : 'Images'}
                         </span>
                       </div>
@@ -827,7 +827,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
 
                     {/* Drama Discription */}
                     <div className="space-y-1">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
                         <FileText className="w-3.5 h-3.5 text-amber-400" />
                         Drama Discription
                       </span>
@@ -839,7 +839,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                     {/* Drama Images Thumbnail Strip */}
                     {photos.length > 1 && (
                       <div className="space-y-1.5">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 block">
                           Drama Images ({photos.length} Stage Stills)
                         </span>
                         <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -1072,7 +1072,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                   <label className="block text-xs font-bold uppercase tracking-wider text-amber-300">
                     4. Drama Images (One or More Stage Stills) *
                   </label>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-xs text-slate-400">
                     {uploadedDramaImages.length}{' '}
                     {uploadedDramaImages.length === 1 ? 'image' : 'images'} attached
                   </span>
@@ -1140,7 +1140,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                           <X className="w-3 h-3" />
                         </button>
                         {idx === 0 && (
-                          <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[9px] font-extrabold uppercase">
+                          <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-xs font-extrabold uppercase">
                             Cover
                           </span>
                         )}
@@ -1220,7 +1220,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                     <span className="text-xs font-bold text-white block">
                       Post in Regional &amp; Theatre Circles
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-xs text-slate-400">
                       Automatically share this Theatre showcase across your pre-seeded Circles
                     </span>
                   </div>

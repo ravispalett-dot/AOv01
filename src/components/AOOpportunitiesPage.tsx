@@ -326,7 +326,7 @@ export const AOOpportunitiesPage: React.FC = () => {
           <StandaloneHeroHeader theme="light" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
             <div className="lg:col-span-8 space-y-4">
-              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
                 <Briefcase className="h-4 w-4" />
                 <span>Open Calls · Residencies · Commissions</span>
               </div>
@@ -442,7 +442,7 @@ export const AOOpportunitiesPage: React.FC = () => {
                 >
                   <div className="flex-1 min-w-0 space-y-2.5">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
-                      <span className="font-bold text-cyan-800 uppercase tracking-wider text-[11px]">
+                      <span className="font-bold text-cyan-800 uppercase tracking-wider text-xs">
                         {opp.type}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -484,7 +484,7 @@ export const AOOpportunitiesPage: React.FC = () => {
                             <PhoneCall className="h-4.5 w-4.5 text-[#FFFFFF]" />
                           </span>
                           <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs">
                               <span className="font-bold uppercase tracking-[0.14em] text-[#0A2566]/75">
                                 Contact Person
                               </span>
@@ -625,7 +625,7 @@ export const AOOpportunitiesPage: React.FC = () => {
           >
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-stone-100">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                <p className="text-xs font-bold uppercase tracking-wider text-cyan-800">
                   {applyingOpp.type} · {applyingOpp.organization}
                 </p>
                 <h3 className="text-lg font-bold text-slate-950 mt-0.5">{applyingOpp.title}</h3>
@@ -865,7 +865,7 @@ export const AOOpportunitiesPage: React.FC = () => {
                   />
                 </div>
               </div>
-              <p className="-mt-2 text-[11px] text-slate-500">
+              <p className="-mt-2 text-xs text-slate-500">
                 Highlighted on the Artist Jobs listing with one-tap Call &amp; Copy buttons so artists can reach you directly.
               </p>
 

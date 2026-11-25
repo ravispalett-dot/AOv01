@@ -286,7 +286,7 @@ export const AONewsRoomPage: React.FC = () => {
                 key={idx}
                 className={
                   idx === 0
-                    ? 'first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:text-5xl first-letter:leading-none first-letter:font-serif first-letter:font-bold first-letter:text-[#0A2566]'
+                    ? 'first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:text-5xl first-letter:leading-none first-letter:font-sans first-letter:font-bold first-letter:text-[#0A2566]'
                     : ''
                 }
               >
@@ -353,7 +353,7 @@ export const AONewsRoomPage: React.FC = () => {
                         aspectClass="aspect-[16/10]"
                       />
                       <div className="p-5 space-y-2.5">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
                           <span className="font-bold text-[#0A2566]">{item.category}</span>
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">{formatPublishedDate(item.publishedAt)}</span>

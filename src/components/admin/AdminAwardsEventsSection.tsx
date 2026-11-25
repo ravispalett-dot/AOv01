@@ -387,7 +387,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
               <span>Contact Panel ({awardPanelContacts.length})</span>
               {newContactsCount > 0 && (
                 <span
-                  className={`ml-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
+                  className={`ml-0.5 px-1.5 py-0.5 rounded-md text-xs font-bold tabular-nums ${
                     activeSubTab === 'panel-contacts'
                       ? 'bg-[#FDE68A] text-[#3A0612]'
                       : 'bg-rose-600 text-white'
@@ -544,7 +544,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                     key={preset.id}
                     type="button"
                     onClick={() => handleAddPhotoFromUrlOrPreset(preset.src, preset.label)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 hover:border-[#7A1126]/50 hover:bg-rose-50/40 px-2.5 py-1 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 hover:border-[#7A1126]/50 hover:bg-rose-50/40 px-2.5 py-1 text-xs font-semibold text-slate-700 cursor-pointer"
                   >
                     <ImageIcon className="h-3 w-3 text-[#7A1126]" />
                     <span>{preset.label}</span>
@@ -566,7 +566,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="h-full w-full bg-[#4A0817] flex items-center justify-center text-[#F7DCE2] text-[10px] font-bold">
+                        <div className="h-full w-full bg-[#4A0817] flex items-center justify-center text-[#F7DCE2] text-xs font-bold">
                           Plate
                         </div>
                       )}
@@ -642,14 +642,14 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <div className="h-full w-full flex items-center justify-center text-[10px] font-bold text-[#F7DCE2]">
+                          <div className="h-full w-full flex items-center justify-center text-xs font-bold text-[#F7DCE2]">
                             {ev.year}
                           </div>
                         )}
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
                           <span className="font-mono font-bold text-[#7A1126] tabular-nums">
                             {ev.date || ev.year}
                           </span>
@@ -671,7 +671,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                           <button
                             type="button"
                             onClick={() => handleEditPastEvent(ev)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:border-[#0A2566] hover:text-[#0A2566] px-2.5 py-1 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:border-[#0A2566] hover:text-[#0A2566] px-2.5 py-1 text-xs font-semibold text-slate-700 cursor-pointer"
                           >
                             <Pencil className="h-3 w-3" />
                             <span>Edit</span>
@@ -686,14 +686,14 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                                   if (editingPastId === ev.id) resetPastForm();
                                   setConfirmDeletePastId(null);
                                 }}
-                                className="rounded-md bg-rose-600 hover:bg-rose-700 px-2.5 py-1 text-[11px] font-bold text-[#ffffff] cursor-pointer"
+                                className="rounded-md bg-rose-600 hover:bg-rose-700 px-2.5 py-1 text-xs font-bold text-[#ffffff] cursor-pointer"
                               >
                                 Confirm Delete
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeletePastId(null)}
-                                className="rounded-md border border-slate-200 px-2 py-1 text-[11px] text-slate-600 cursor-pointer"
+                                className="rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -702,7 +702,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                             <button
                               type="button"
                               onClick={() => setConfirmDeletePastId(ev.id)}
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:border-rose-300 hover:text-rose-700 px-2.5 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:border-rose-300 hover:text-rose-700 px-2.5 py-1 text-xs font-semibold text-slate-600 cursor-pointer"
                             >
                               <Trash2 className="h-3 w-3" />
                               <span>Delete</span>
@@ -913,7 +913,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                     key={f.id}
                     type="button"
                     onClick={() => setKidsFilterBucket(f.id)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap ${
                       kidsFilterBucket === f.id
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -940,7 +940,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
                           <span className="font-bold text-[#7A1126] uppercase tracking-wider">
                             {ev.ageGroup}
                           </span>
@@ -951,14 +951,14 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                           {ev.title}
                         </h3>
                       </div>
-                      <span className="text-[11px] font-mono font-semibold text-slate-500 shrink-0 tabular-nums">
+                      <span className="text-xs font-mono font-semibold text-slate-500 shrink-0 tabular-nums">
                         {ev.date}
                       </span>
                     </div>
 
                     <p className="text-xs text-slate-600 leading-relaxed">{ev.summary}</p>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3 w-3 text-slate-400" />
                         {ev.time}
@@ -977,7 +977,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                       <button
                         type="button"
                         onClick={() => handleEditKidsEvent(ev)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:border-[#0A2566] hover:text-[#0A2566] px-2.5 py-1 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:border-[#0A2566] hover:text-[#0A2566] px-2.5 py-1 text-xs font-semibold text-slate-700 cursor-pointer"
                       >
                         <Pencil className="h-3 w-3" />
                         <span>Edit</span>
@@ -992,14 +992,14 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                               if (editingKidsId === ev.id) resetKidsForm();
                               setConfirmDeleteKidsId(null);
                             }}
-                            className="rounded-md bg-rose-600 hover:bg-rose-700 px-2.5 py-1 text-[11px] font-bold text-[#ffffff] cursor-pointer"
+                            className="rounded-md bg-rose-600 hover:bg-rose-700 px-2.5 py-1 text-xs font-bold text-[#ffffff] cursor-pointer"
                           >
                             Confirm Delete
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteKidsId(null)}
-                            className="rounded-md border border-slate-200 px-2 py-1 text-[11px] text-slate-600 cursor-pointer"
+                            className="rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -1008,7 +1008,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteKidsId(ev.id)}
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:border-rose-300 hover:text-rose-700 px-2.5 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:border-rose-300 hover:text-rose-700 px-2.5 py-1 text-xs font-semibold text-slate-600 cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" />
                           <span>Delete</span>
@@ -1062,7 +1062,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span className="font-mono text-[11px] opacity-80 tabular-nums">
+                  <span className="font-mono text-xs opacity-80 tabular-nums">
                     ({tab.count})
                   </span>
                 </button>
@@ -1136,11 +1136,11 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <span
-                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${statusTone}`}
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${statusTone}`}
                             >
                               {item.status}
                             </span>
-                            <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                            <span className="font-mono text-xs text-slate-400 tabular-nums">
                               {item.id.toUpperCase()}
                             </span>
                             <span className="text-slate-300" aria-hidden="true">
@@ -1163,7 +1163,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                                 key={st}
                                 type="button"
                                 onClick={() => updateAwardPanelContactStatus(item.id, st)}
-                                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold capitalize cursor-pointer border transition-colors ${
+                                className={`rounded-md px-2.5 py-1 text-xs font-semibold capitalize cursor-pointer border transition-colors ${
                                   item.status === st
                                     ? 'bg-[#7A1126] text-[#ffffff] border-[#7A1126]'
                                     : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
@@ -1182,14 +1182,14 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                                   deleteAwardPanelContact(item.id);
                                   setConfirmDeleteContactId(null);
                                 }}
-                                className="rounded-md bg-rose-600 hover:bg-rose-700 px-2.5 py-1 text-[11px] font-bold text-[#ffffff] cursor-pointer"
+                                className="rounded-md bg-rose-600 hover:bg-rose-700 px-2.5 py-1 text-xs font-bold text-[#ffffff] cursor-pointer"
                               >
                                 Confirm
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteContactId(null)}
-                                className="rounded-md border border-slate-200 px-2 py-1 text-[11px] text-slate-600 cursor-pointer"
+                                className="rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -1198,7 +1198,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteContactId(item.id)}
-                              className="ml-1 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:border-rose-300 hover:text-rose-700 px-2 py-1 text-[11px] font-semibold text-slate-500 cursor-pointer"
+                              className="ml-1 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:border-rose-300 hover:text-rose-700 px-2 py-1 text-xs font-semibold text-slate-500 cursor-pointer"
                               aria-label="Delete enquiry"
                             >
                               <Trash2 className="h-3 w-3" />

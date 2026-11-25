@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useApp } from '../context/AppContext';
-import { CreatorProfile, Creation, Post, ArtEvent, Circle, CreativeCategory, UserType, ProfileType } from '../types';
+import { useApp, PRIME_ANNUAL_PRICE } from '../context/AppContext';
+import { CreatorProfile, Creation, Post, ArtEvent, Circle, CreativeCategory, UserType, ProfileType, PrimeCouponValidationResult } from '../types';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import {
   MembershipSeal,
@@ -16,6 +16,11 @@ import { getUserPersona } from '../utils/userPersona';
 import { MySocialTab, SocialIconsStrip } from './MySocialTab';
 import { DigitalVisitingCardTool } from './DigitalVisitingCardTool';
 import { getArtistOceanId } from '../utils/artistOceanId';
+import {
+  formatNextPrimeExpiryForYears,
+  getPrimeSubscriptionStatus,
+  MAX_PRIME_RENEWAL_YEARS,
+} from '../utils/primeSubscription';
 import { MusicAlbumShowcase } from './MusicAlbumShowcase';
 import { VisualArtShowcase } from './VisualArtShowcase';
 import { PhotographyShowcase } from './PhotographyShowcase';
@@ -76,6 +81,7 @@ import {
   Compass,
   Heart,
   MessageSquare,
+  MessageCircle,
   Share2,
   Calendar,
   MapPin,
@@ -216,6 +222,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     activeProfileTab,
     setActiveProfileTab,
     martItems,
+    primeCoupons,
+    validatePrimeCoupon,
+    isViewerPrimeForChat,
+    directChatUnreadTotal,
+    openDirectChatInbox,
+    openDirectChatWithUser,
   } = useApp();
 
   const isLoggedOut = !currentUser;
@@ -241,7 +253,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const liveCreator = creators.find((c) => c.id === creator.id) || creator;
   const artistOceanId = getArtistOceanId(liveCreator);
   const explorerMobile = liveCreator.mobileNumber?.replace(/\D/g, '').slice(-10) || '9845012345';
-  const isPrime = liveCreator.tier === 'prime';
+  const primeStatus = getPrimeSubscriptionStatus(liveCreator);
+  const isPrime = primeStatus.isEffectivePrime;
+  const isExpiredPrime = primeStatus.isExpiredPrime;
+  const isRenewingPrime = isPrime || isExpiredPrime;
   const isOwnProfile = activeProfile?.id === creator.id || currentUser?.profileId === creator.id || currentUser?.id === creator.userId;
   const isExplorer = (liveCreator.userType || creator.userType) === 'Art Explorer';
   const isStudent = (liveCreator.userType || creator.userType) === 'Art Student';
@@ -253,7 +268,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const myMartListingsCount = myMartListings.length;
   const myLiveMartItemsCount = myMartListings.filter((item) => item.isActive && item.stock > 0).length;
 
-  const viewerIsPrime = activeProfile?.tier === 'prime' || Boolean(currentUser?.isAdmin);
+  const viewerIsPrime =
+    Boolean(activeProfile && getPrimeSubscriptionStatus(activeProfile).isEffectivePrime) ||
+    Boolean(currentUser?.isAdmin);
   const canViewFullPhone = Boolean(currentUser) && (
     isOwnProfile ||
     viewerIsPrime ||
@@ -568,7 +585,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     showToast(`Phone number copied: +91 ${explorerMobile.slice(0, 5)} ${explorerMobile.slice(5)}`);
   };
 
-  // Dedicated Art Explorer Payment & Upgrade Modal state
+  // Dedicated Prime Payment & Coupon Upgrade Modal state
   const [explorerPaymentModalOpen, setExplorerPaymentModalOpen] = useState(false);
   const [explorerPaymentMethod, setExplorerPaymentMethod] = useState<'upi' | 'card' | 'netbanking'>('upi');
   const [explorerUpiId, setExplorerUpiId] = useState('patron@okhdfcbank');
@@ -579,27 +596,162 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
 
+  // Coupon code checkout state
+  const [primeCouponInput, setPrimeCouponInput] = useState('');
+  const [primeCouponResult, setPrimeCouponResult] = useState<PrimeCouponValidationResult | null>(null);
+  const [completedPrimeSummary, setCompletedPrimeSummary] = useState<{
+    basePrice: number;
+    discountAmount: number;
+    finalPrice: number;
+    couponCode?: string;
+    durationYears: number;
+    validThrough: string;
+  } | null>(null);
+
+  // Multi-year renewal / upgrade duration selector (1 year, 2 years, or custom years)
+  const [renewalDurationMode, setRenewalDurationMode] = useState<'1' | '2' | 'custom'>('1');
+  const [customRenewalYears, setCustomRenewalYears] = useState<string>('3');
+
+  const parsedCustomRenewalYears = parseInt(customRenewalYears, 10);
+  const selectedRenewalYears =
+    renewalDurationMode === '1'
+      ? 1
+      : renewalDurationMode === '2'
+      ? 2
+      : Number.isFinite(parsedCustomRenewalYears)
+      ? Math.max(1, Math.min(MAX_PRIME_RENEWAL_YEARS, parsedCustomRenewalYears))
+      : 1;
+  const selectedYearsLabel = `${selectedRenewalYears} ${selectedRenewalYears === 1 ? 'Year' : 'Years'}`;
+  const isCouponAllowedForDuration = selectedRenewalYears === 1;
+  const previewValidThroughFormatted = formatNextPrimeExpiryForYears(
+    liveCreator.primeExpiresAt,
+    isPrime,
+    selectedRenewalYears
+  );
+
+  const todayIsoDate = new Date().toISOString().split('T')[0];
+  const personalPrimeCoupons = primeCoupons.filter((c) => {
+    if (!c.isActive || c.scope !== 'individual') return false;
+    if (c.expiresAt && c.expiresAt < todayIsoDate) return false;
+    if (typeof c.maxUses === 'number' && c.maxUses > 0 && c.usedCount >= c.maxUses) return false;
+    if (c.usedByProfileIds.includes(liveCreator.id)) return false;
+    const matchesProfile = Boolean(c.targetProfileId && c.targetProfileId === liveCreator.id);
+    const matchesAoId = Boolean(
+      c.targetAoId && artistOceanId && c.targetAoId.toUpperCase() === artistOceanId.toUpperCase()
+    );
+    return matchesProfile || matchesAoId;
+  });
+
+  const checkoutBasePrice = PRIME_ANNUAL_PRICE * selectedRenewalYears;
+  const appliedPrimeCoupon =
+    isCouponAllowedForDuration && primeCouponResult?.valid && primeCouponResult.coupon
+      ? primeCouponResult.coupon
+      : null;
+  const checkoutDiscountAmount =
+    isCouponAllowedForDuration && primeCouponResult?.valid ? primeCouponResult.discountAmount : 0;
+  const checkoutFinalPrice = Math.max(0, checkoutBasePrice - checkoutDiscountAmount);
+
+  const handleSelectRenewalDuration = (mode: '1' | '2' | 'custom') => {
+    setRenewalDurationMode(mode);
+    const nextYears =
+      mode === '1'
+        ? 1
+        : mode === '2'
+        ? 2
+        : Number.isFinite(parseInt(customRenewalYears, 10))
+        ? Math.max(1, Math.min(MAX_PRIME_RENEWAL_YEARS, parseInt(customRenewalYears, 10)))
+        : 3;
+    if (nextYears > 1 && (primeCouponResult || primeCouponInput)) {
+      setPrimeCouponResult(null);
+      if (primeCouponResult?.valid) {
+        showToast('Coupon removed: coupon codes apply only to the 1-Year plan.');
+      }
+    }
+  };
+
+  const handleCustomRenewalYearsChange = (rawValue: string) => {
+    const digitsOnly = rawValue.replace(/\D/g, '').slice(0, 2);
+    setCustomRenewalYears(digitsOnly);
+    const parsed = parseInt(digitsOnly, 10);
+    if (Number.isFinite(parsed) && parsed > 1 && primeCouponResult) {
+      setPrimeCouponResult(null);
+      if (primeCouponResult.valid) {
+        showToast('Coupon removed: coupon codes apply only to the 1-Year plan.');
+      }
+    }
+  };
+
+  const openPrimeCheckoutModal = (prefillCode?: string) => {
+    setExplorerPrimeModalOpen(false);
+    setPaymentSuccess(false);
+    setCompletedPrimeSummary(null);
+    setRenewalDurationMode('1');
+    if (prefillCode) {
+      const normalized = prefillCode.trim().toUpperCase();
+      setPrimeCouponInput(normalized);
+      setPrimeCouponResult(validatePrimeCoupon(normalized, liveCreator.id, PRIME_ANNUAL_PRICE));
+    } else {
+      setPrimeCouponInput('');
+      setPrimeCouponResult(null);
+    }
+    setExplorerPaymentModalOpen(true);
+  };
+
+  const handleApplyPrimeCoupon = (codeOverride?: string) => {
+    if (!isCouponAllowedForDuration) {
+      showToast('Coupon codes apply only to the 1-Year plan. Switch to 1 Year to redeem.');
+      return;
+    }
+    const raw = (codeOverride ?? primeCouponInput).trim().toUpperCase();
+    setPrimeCouponInput(raw);
+    const result = validatePrimeCoupon(raw, liveCreator.id, PRIME_ANNUAL_PRICE);
+    setPrimeCouponResult(result);
+    if (result.valid) {
+      showToast(result.message);
+    }
+  };
+
+  const handleRemovePrimeCoupon = () => {
+    setPrimeCouponInput('');
+    setPrimeCouponResult(null);
+  };
+
   const handleProcessPayment = () => {
     setIsProcessingPayment(true);
+    const couponPayload =
+      isCouponAllowedForDuration && appliedPrimeCoupon
+        ? {
+            id: appliedPrimeCoupon.id,
+            code: appliedPrimeCoupon.code,
+            discountAmount: checkoutDiscountAmount,
+            finalPrice: checkoutFinalPrice,
+          }
+        : undefined;
+    const receiptSnapshot = {
+      basePrice: checkoutBasePrice,
+      discountAmount: checkoutDiscountAmount,
+      finalPrice: checkoutFinalPrice,
+      couponCode: couponPayload?.code,
+      durationYears: selectedRenewalYears,
+      validThrough: previewValidThroughFormatted,
+    };
+
     setTimeout(() => {
       setIsProcessingPayment(false);
-      upgradeToPrime(liveCreator.id);
+      upgradeToPrime(liveCreator.id, couponPayload, selectedRenewalYears);
+      setCompletedPrimeSummary(receiptSnapshot);
       setPaymentSuccess(true);
-    }, 1100);
+    }, checkoutFinalPrice === 0 ? 650 : 1000);
   };
 
   const handleUpgradeFromExplorerGate = () => {
-    setExplorerPrimeModalOpen(false);
-    setPaymentSuccess(false);
-    setExplorerPaymentModalOpen(true);
+    openPrimeCheckoutModal();
   };
 
   const handleUpgradeFromGate = handleUpgradeFromExplorerGate;
 
   const handleOpenFullPrimeModal = () => {
-    setExplorerPrimeModalOpen(false);
-    setPaymentSuccess(false);
-    setExplorerPaymentModalOpen(true);
+    openPrimeCheckoutModal();
   };
 
   // Onboarding credentials display mode: 'table' | 'text' (simple table or simple alt text method)
@@ -1213,7 +1365,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 shadow-xs"
                   style={{ borderColor: persona.mainColor }}
                 />
-                <div className="absolute inset-0 rounded-2xl bg-slate-950/45 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[10px] font-bold">
+                <div className="absolute inset-0 rounded-2xl bg-slate-950/45 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-xs font-bold">
                   <Camera className="h-4 w-4 mb-0.5" />
                   <span>Change</span>
                 </div>
@@ -1319,7 +1471,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           )}
 
           <div className="pt-2 border-t border-slate-200/80">
-            <span className="text-[11px] font-semibold text-slate-600 block mb-1.5">
+            <span className="text-xs font-semibold text-slate-600 block mb-1.5">
               Or select a curated portrait preset:
             </span>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -1341,7 +1493,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       alt={preset.label}
                       className="h-10 w-full object-cover rounded-lg"
                     />
-                    <span className="text-[9px] font-semibold text-slate-600 truncate block mt-0.5 px-0.5">
+                    <span className="text-xs font-semibold text-slate-600 truncate block mt-0.5 px-0.5">
                       {preset.label.split(' ')[0]}
                     </span>
                   </button>
@@ -1470,7 +1622,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 <button
                   type="button"
                   onClick={handleOpenDisciplineSwitchModal}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-[11px] font-bold text-[#0E7490] transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-xs font-bold text-[#0E7490] transition-colors cursor-pointer shrink-0"
                 >
                   <RefreshCw className="h-3 w-3" />
                   <span>Switch Discipline</span>
@@ -1560,7 +1712,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             <label className="font-bold text-slate-800">
               Art Professional Services (Commissions, workshops, performances)
             </label>
-            <span className="font-mono text-slate-500 text-[11px]">
+            <span className="font-mono text-slate-500 text-xs">
               {(editFormData.professionalServices || '').length} / 150 chars
             </span>
           </div>
@@ -1585,7 +1737,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             <label className="font-bold text-slate-800">
               Art Disciplines {editFormData.userType === 'Art Explorer' ? `(${editFormData.categories?.length || 1} Selected)` : '(Single Core Discipline)'}
             </label>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-xs text-slate-500">
               {editFormData.userType === 'Art Explorer'
                 ? 'Each discipline assigns 3 regional circles'
                 : 'Bound to verified artist credentials'}
@@ -1623,7 +1775,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               </div>
 
               <div className="pt-2 border-t border-slate-200">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
                   + Click to Add More Disciplines:
                 </span>
                 <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
@@ -1664,12 +1816,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   <span className="font-bold text-slate-800 block">
                     {creator.primaryCategory || 'Visual Art'}
                   </span>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-xs text-slate-500">
                     Multi-discipline selection is exclusively available for Art Explorers.
                   </span>
                 </div>
               </div>
-              <span className="text-[10px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
+              <span className="text-xs font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
                 Single Discipline
               </span>
             </div>
@@ -1725,7 +1877,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 <p className="text-xs font-bold text-slate-900 truncate leading-tight">
                   {creator.artistName || creator.name}
                 </p>
-                <p className="text-[10px] font-semibold truncate" style={{ color: persona.mainColor }}>
+                <p className="text-xs font-semibold truncate" style={{ color: persona.mainColor }}>
                   {registeredUserType}
                 </p>
               </div>
@@ -1821,12 +1973,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     {creator.artistName || creator.name}
                   </p>
                   <p
-                    className="text-[11px] font-bold truncate mt-0.5"
+                    className="text-xs font-bold truncate mt-0.5"
                     style={{ color: persona.mainColor }}
                   >
                     {registeredUserType}
                   </p>
-                  <p className="text-[10px] text-slate-500 truncate mt-0.5 flex items-center gap-1">
+                  <p className="text-xs text-slate-500 truncate mt-0.5 flex items-center gap-1">
                     <MapPin className="h-2.5 w-2.5 shrink-0 text-[#0B556A]" />
                     <span className="truncate">
                       {[creator.locality || creator.district, creator.state].filter(Boolean).join(', ')}
@@ -1837,10 +1989,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
               {/* Sub-Pages Directory Header */}
               <div className="flex items-center justify-between pt-1 pb-2 border-b border-stone-200/80">
-                <span className="font-display font-bold text-[10px] uppercase tracking-[0.16em] text-[#A14B0C]">
+                <span className="font-display font-bold text-xs uppercase tracking-[0.16em] text-[#A14B0C]">
                   My Profile Sub-Pages
                 </span>
-                <span className="text-[10px] font-mono font-bold text-[#0B556A]">
+                <span className="text-xs font-mono font-bold text-[#0B556A]">
                   {isOwnProfile ? 'Studio Hub' : 'Artist Profile'}
                 </span>
               </div>
@@ -2015,7 +2167,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               }`}
                             />
                             <div
-                              className={`mt-0.5 text-[10px] truncate leading-tight ${
+                              className={`mt-0.5 text-xs truncate leading-tight ${
                                 isActive ? 'text-white/85 onboarding-white-text font-normal' : 'text-slate-500 font-normal'
                               }`}
                               style={isActive ? { color: 'rgba(255,255,255,0.85)' } : undefined}
@@ -2045,7 +2197,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 {tab.label}
                               </div>
                               <div
-                                className={`text-[10px] truncate leading-tight ${
+                                className={`text-xs truncate leading-tight ${
                                   isActive ? 'text-white/85 onboarding-white-text font-normal' : 'text-slate-500 font-normal'
                                 }`}
                                 style={isActive ? { color: 'rgba(255,255,255,0.85)' } : undefined}
@@ -2060,7 +2212,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <div className="flex items-center gap-1.5 shrink-0">
                         {tab.count !== undefined && (
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold font-mono ${
+                            className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono ${
                               isActive
                                 ? 'bg-white/20 text-white onboarding-white-text'
                                 : 'bg-slate-200/80 text-slate-700'
@@ -2072,7 +2224,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         )}
                         {tab.badge && (
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider font-mono ${
+                            className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider font-mono ${
                               isActive
                                 ? 'bg-white/20 text-white onboarding-white-text'
                                 : 'bg-amber-100 text-amber-800 border border-amber-300'
@@ -2097,7 +2249,27 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               </nav>
 
               {/* Quick Summary Footer inside Side Panel */}
-              <div className="pt-3 border-t border-stone-200/80 space-y-2">
+              <div className="pt-3 border-t border-stone-200/80 space-y-2.5">
+                {/* AO Family Count — Total Users Across Entire Application */}
+                <div className="ao-sub-panel px-3 py-2.5 flex items-center justify-between gap-2 border-stone-200/90">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0B556A]/10 text-[#0B556A] border border-[#0B556A]/20">
+                      <Users className="h-3.5 w-3.5" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold uppercase tracking-wider text-[#0B1E38] leading-tight truncate">
+                        AO Family Count
+                      </div>
+                      <div className="text-xs text-slate-500 leading-tight truncate">
+                        All Artist Ocean Users
+                      </div>
+                    </div>
+                  </div>
+                  <span className="font-mono font-bold text-sm px-2.5 py-0.5 rounded-lg bg-white border border-stone-200/90 text-[#0B556A] tabular-nums shrink-0 shadow-2xs">
+                    {creators.length.toLocaleString()}
+                  </span>
+                </div>
+
                 <div className="grid grid-cols-2 gap-2 text-center">
                   <button
                     type="button"
@@ -2111,7 +2283,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <div className="font-mono tabular-nums font-bold text-xs text-[#0B1E38]">
                       {explorerCircles.length}
                     </div>
-                    <div className="text-[10px] text-slate-500 font-semibold">My Circles</div>
+                    <div className="text-xs text-slate-500 font-semibold">My Circles</div>
                   </button>
                   <button
                     type="button"
@@ -2125,7 +2297,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <div className="font-mono tabular-nums font-bold text-xs text-[#0B1E38]">
                       {followingCount}
                     </div>
-                    <div className="text-[10px] text-slate-500 font-semibold">Following</div>
+                    <div className="text-xs text-slate-500 font-semibold">Following</div>
                   </button>
                 </div>
 
@@ -2165,7 +2337,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <div className="font-display font-bold text-sm text-white leading-tight">
                         Delete My Profile
                       </div>
-                      <div className="text-[11px] text-red-100 mt-0.5 leading-snug">
+                      <div className="text-xs text-red-100 mt-0.5 leading-snug">
                         Permanently remove profile &amp; all user data
                       </div>
                     </div>
@@ -2344,16 +2516,16 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       >
                         <div className="flex items-center gap-1 min-w-0">
                           <Check className="h-3 w-3 text-[#38BDF8] shrink-0 stroke-[2.5]" />
-                          <span className="text-[9.5px] font-medium text-[#94A3B8] shrink-0">
+                          <span className="text-xs font-medium text-[#94A3B8] shrink-0">
                             AO ID:
                           </span>
-                          <span className="text-[10px] font-mono tabular-nums font-semibold text-[#7DD3FC] tracking-wide truncate">
+                          <span className="text-xs font-mono tabular-nums font-semibold text-[#7DD3FC] tracking-wide truncate">
                             {artistOceanId}
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span
-                            className={`text-[9.5px] font-semibold tracking-tight ${
+                            className={`text-xs font-semibold tracking-tight ${
                               isVerifiedAccount ? 'text-[#6EE7B7]' : 'text-[#CBD5E1]'
                             }`}
                           >
@@ -2370,20 +2542,82 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <div className="rounded-2xl border border-stone-200/85 bg-gradient-to-b from-[#FFFFFF] via-[#FCFBF8] to-[#F6F3EC]/85 px-4 py-3 flex flex-col justify-between shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]">
                         <div className="pb-2.5 border-b border-stone-200/75">
                           <div className="text-[17px] sm:text-[18.5px] font-bold text-[#9A4A10] tracking-[-0.015em] leading-snug">
-                            {registeredUserType}
+                            Artist Ocean Seals
                           </div>
                           <div className="mt-1 flex items-center justify-between gap-2 flex-wrap">
-                            <div className="text-[12px] text-slate-500">
-                              Art Discipline:{' '}
-                              <span className="font-semibold text-slate-800">
-                                {liveCreator.primaryCategory || creator.primaryCategory || 'Music'}
-                              </span>
+                            <div className="text-[12px] text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                              {isPrime && primeStatus.formattedValidThrough ? (
+                                <>
+                                  <span>
+                                    Prime Seal Valid Through:{' '}
+                                    <span className="font-semibold text-slate-800 tabular-nums">
+                                      {primeStatus.formattedValidThrough}
+                                    </span>
+                                  </span>
+                                  {primeStatus.isExpiringSoon && primeStatus.daysRemaining !== null && (
+                                    <span
+                                      className={`inline-flex items-center gap-1 font-semibold tabular-nums ${
+                                        primeStatus.daysRemaining <= 5
+                                          ? 'text-rose-700'
+                                          : 'text-[#B45309]'
+                                      }`}
+                                    >
+                                      <span aria-hidden="true" className="text-stone-300">
+                                        •
+                                      </span>
+                                      {primeStatus.daysRemaining === 0 ? (
+                                        <span>Expires today</span>
+                                      ) : (
+                                        <span>
+                                          {primeStatus.daysRemaining}{' '}
+                                          {primeStatus.daysRemaining === 1 ? 'day' : 'days'} left to renew
+                                        </span>
+                                      )}
+                                      {canEditCard1 && (
+                                        <button
+                                          type="button"
+                                          onClick={() => openPrimeCheckoutModal()}
+                                          className="ml-0.5 underline underline-offset-2 font-bold text-[#0B556A] hover:text-[#0E7490] cursor-pointer"
+                                        >
+                                          Renew
+                                        </button>
+                                      )}
+                                    </span>
+                                  )}
+                                </>
+                              ) : isExpiredPrime ? (
+                                <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                  <span className="font-semibold text-rose-700 tabular-nums">
+                                    Prime Expired: {primeStatus.formattedExpiredOn}
+                                  </span>
+                                  <span aria-hidden="true" className="text-stone-300">
+                                    •
+                                  </span>
+                                  <span className="text-slate-600 font-medium">Basic Seal Active</span>
+                                  {canEditCard1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => openPrimeCheckoutModal()}
+                                      className="ml-0.5 underline underline-offset-2 font-bold text-[#0B556A] hover:text-[#0E7490] cursor-pointer"
+                                    >
+                                      Renew Prime
+                                    </button>
+                                  )}
+                                </span>
+                              ) : (
+                                <span>
+                                  Expiry Date:{' '}
+                                  <span className="font-semibold text-slate-700">
+                                    No Expiry (Basic Seal)
+                                  </span>
+                                </span>
+                              )}
                             </div>
                             {canEditCard1 && isArtProfessionalOrStudent && (
                               <button
                                 type="button"
                                 onClick={handleOpenDisciplineSwitchModal}
-                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border border-stone-300/85 bg-white hover:bg-sky-50/80 hover:border-[#0E7490]/50 text-[10.5px] font-semibold text-[#0B556A] shadow-[0_1px_1px_rgba(15,23,42,0.03)] transition-all duration-150 cursor-pointer shrink-0"
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border border-stone-300/85 bg-white hover:bg-sky-50/80 hover:border-[#0E7490]/50 text-xs font-semibold text-[#0B556A] shadow-[0_1px_1px_rgba(15,23,42,0.03)] transition-all duration-150 cursor-pointer shrink-0"
                                 title="Switch Art Discipline"
                               >
                                 <RefreshCw className="h-2.5 w-2.5" />
@@ -2413,54 +2647,91 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 onContextMenu={(e) => e.preventDefault()}
                                 className="w-full max-w-[132px] sm:max-w-[140px] xl:max-w-[146px] aspect-square object-contain bg-transparent drop-shadow-[0_6px_12px_rgba(11,30,56,0.12)] transition-transform duration-200 ease-out group-hover:scale-[1.045] group-hover:drop-shadow-[0_10px_18px_rgba(11,30,56,0.18)] select-none pointer-events-none"
                               />
-                              <span className="mt-1.5 text-[11px] font-semibold text-slate-700 group-hover:text-[#0B1E38] leading-tight transition-colors">
+                              <span className="mt-1.5 text-xs font-semibold text-slate-700 group-hover:text-[#0B1E38] leading-tight transition-colors">
                                 {isVerifiedAccount ? 'AO Verified Seal' : 'Verification in Progress'}
                               </span>
                             </button>
 
-                            {/* Right Seal: Basic Profile / Prime Profile */}
-                            <button
-                              type="button"
-                              onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                              onContextMenu={(e) => e.preventDefault()}
-                              className="group w-full flex flex-col items-center text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 rounded-xl py-0.5"
-                              title={
-                                isPrime
-                                  ? `${registeredUserType} Prime Profile Seal · Click to inspect`
-                                  : `${registeredUserType} Basic Profile Seal · Click to inspect or upgrade`
-                              }
-                            >
-                              <div className="relative w-full max-w-[132px] sm:max-w-[140px] xl:max-w-[146px] aspect-square flex items-center justify-center bg-transparent">
-                                <img
-                                  src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
-                                  alt={isPrime ? 'Prime Profile Seal' : 'Basic Profile Seal'}
-                                  draggable={false}
-                                  onContextMenu={(e) => e.preventDefault()}
-                                  className="w-full h-full object-contain bg-transparent drop-shadow-[0_6px_12px_rgba(11,30,56,0.12)] transition-transform duration-200 ease-out group-hover:scale-[1.045] group-hover:drop-shadow-[0_10px_18px_rgba(11,30,56,0.18)] select-none pointer-events-none"
-                                />
-                                {isPrime && (
-                                  <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[10px] font-black shadow-xs ring-2 ring-white">
-                                    ★
+                            {/* Right Seal: Basic Profile / Prime Profile (swaps back to Basic Seal when 1-yr Prime expires) */}
+                            <div className="w-full flex flex-col items-center text-center">
+                              <button
+                                type="button"
+                                onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                                onContextMenu={(e) => e.preventDefault()}
+                                className="group w-full flex flex-col items-center text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 rounded-xl py-0.5"
+                                title={
+                                  isPrime
+                                    ? `${registeredUserType} Prime Profile Seal (Valid through ${primeStatus.formattedValidThrough}) · Click to inspect`
+                                    : isExpiredPrime
+                                    ? `${registeredUserType} Basic Profile Seal (Prime expired on ${primeStatus.formattedExpiredOn}) · Renew to restore Prime Seal`
+                                    : `${registeredUserType} Basic Profile Seal · Click to inspect or upgrade`
+                                }
+                              >
+                                <div className="relative w-full max-w-[132px] sm:max-w-[140px] xl:max-w-[146px] aspect-square flex items-center justify-center bg-transparent">
+                                  <img
+                                    src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                                    alt={isPrime ? 'Prime Profile Seal' : 'Basic Profile Seal'}
+                                    draggable={false}
+                                    onContextMenu={(e) => e.preventDefault()}
+                                    className="w-full h-full object-contain bg-transparent drop-shadow-[0_6px_12px_rgba(11,30,56,0.12)] transition-transform duration-200 ease-out group-hover:scale-[1.045] group-hover:drop-shadow-[0_10px_18px_rgba(11,30,56,0.18)] select-none pointer-events-none"
+                                  />
+                                  {isPrime && (
+                                    <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-xs font-black shadow-xs ring-2 ring-white">
+                                      ★
+                                    </span>
+                                  )}
+                                </div>
+                                {!isExpiredPrime && !(isPrime && primeStatus.isExpiringSoon && canEditCard1) && (
+                                  <span
+                                    className={`mt-1.5 text-xs leading-tight transition-all duration-150 ${
+                                      isPrime
+                                        ? 'font-semibold text-[#92400E]'
+                                        : 'inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] border border-[#F59E0B]/45 px-2.5 py-0.5 font-bold text-[#92400E] shadow-[0_1px_3px_rgba(180,83,9,0.1)] group-hover:border-[#D97706] group-hover:from-[#FEF3C7] group-hover:to-[#FDE68A]'
+                                    }`}
+                                  >
+                                    {isPrime ? (
+                                      'Prime Profile'
+                                    ) : (
+                                      <>
+                                        <Crown className="h-3 w-3 text-[#D97706] shrink-0" />
+                                        <span>Upgrade to Prime</span>
+                                      </>
+                                    )}
                                   </span>
                                 )}
-                              </div>
-                              <span
-                                className={`mt-1.5 text-[11px] leading-tight transition-all duration-150 ${
-                                  isPrime
-                                    ? 'font-semibold text-[#92400E]'
-                                    : 'inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] border border-[#F59E0B]/45 px-2.5 py-0.5 font-bold text-[#92400E] shadow-[0_1px_3px_rgba(180,83,9,0.1)] group-hover:border-[#D97706] group-hover:from-[#FEF3C7] group-hover:to-[#FDE68A]'
-                                }`}
-                              >
-                                {isPrime ? (
-                                  'Prime Profile'
+                              </button>
+
+                              {/* Renew Prime button when expired (showing Basic Seal) or expiring within 15 days */}
+                              {isExpiredPrime && (
+                                canEditCard1 ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openPrimeCheckoutModal()}
+                                    className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] border border-[#D97706]/60 px-2.5 py-0.5 text-xs font-bold text-[#92400E] shadow-[0_1px_3px_rgba(180,83,9,0.12)] hover:border-[#B45309] hover:from-[#FEF3C7] hover:to-[#FDE68A] transition-all cursor-pointer"
+                                    title={`Prime expired on ${primeStatus.formattedExpiredOn}. Renew for 1 year to restore Prime Seal.`}
+                                  >
+                                    <RefreshCw className="h-3 w-3 text-[#B45309] shrink-0" />
+                                    <span>Renew Prime</span>
+                                  </button>
                                 ) : (
-                                  <>
-                                    <Crown className="h-3 w-3 text-[#D97706] shrink-0" />
-                                    <span>Upgrade to Prime</span>
-                                  </>
-                                )}
-                              </span>
-                            </button>
+                                  <span className="mt-1.5 text-xs font-semibold text-slate-700 leading-tight">
+                                    Basic Profile
+                                  </span>
+                                )
+                              )}
+
+                              {isPrime && primeStatus.isExpiringSoon && canEditCard1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => openPrimeCheckoutModal()}
+                                  className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] border border-[#D97706]/60 px-2.5 py-0.5 text-xs font-bold text-[#92400E] shadow-[0_1px_3px_rgba(180,83,9,0.12)] hover:border-[#B45309] hover:from-[#FEF3C7] hover:to-[#FDE68A] transition-all cursor-pointer"
+                                  title={`Renew Prime for 1 more year before ${primeStatus.formattedValidThrough}`}
+                                >
+                                  <RefreshCw className="h-3 w-3 text-[#B45309] shrink-0" />
+                                  <span>Renew Prime</span>
+                                </button>
+                              )}
+                            </div>
                           </div>
                         ) : (
                           <div className="mt-3 pt-2.5 border-t border-stone-200/75 text-xs text-slate-600">
@@ -2488,14 +2759,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <button
                             type="button"
                             onClick={handleOpenAutoBiography}
-                            className="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-bold italic text-[#0B6E8C] hover:text-[#084F66] hover:underline underline-offset-2 cursor-pointer transition-colors"
+                            className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold italic text-[#0B6E8C] hover:text-[#084F66] hover:underline underline-offset-2 cursor-pointer transition-colors"
                             title="Continue reading full Auto Biography"
                           >
                             <span>-Read More</span>
                           </button>
                         </div>
 
-                        <div className="mt-3 pt-2.5 border-t border-stone-100 space-y-1.5 text-[11.5px] text-slate-600">
+                        <div className="mt-3 pt-2.5 border-t border-stone-100 space-y-1.5 text-xs text-slate-600">
                           <div className="flex items-start gap-2">
                             <MapPin className="h-3.5 w-3.5 text-[#B45309] shrink-0 mt-0.5" />
                             <span className="leading-snug line-clamp-1 font-medium text-slate-700">
@@ -2539,16 +2810,16 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 <span className="font-display font-bold text-[12px] text-slate-900 block leading-tight truncate">
                                   Public Profile
                                 </span>
-                                <span className="text-[10px] block leading-tight truncate text-slate-500 mt-0.5">
+                                <span className="text-xs block leading-tight truncate text-slate-500 mt-0.5">
                                   Complete System View
                                 </span>
                               </div>
                             </div>
-                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md uppercase tracking-[0.12em] shrink-0 bg-white/90 border border-[#C7E3EC] text-[#0B6E8C]">
+                            <span className="text-xs font-bold px-1.5 py-0.5 rounded-md uppercase tracking-[0.12em] shrink-0 bg-white/90 border border-[#C7E3EC] text-[#0B6E8C]">
                               PUBLIC
                             </span>
                           </div>
-                          <div className="mt-2 pt-1.5 border-t border-[#D4EAF2]/70 flex items-center justify-between text-[10px] text-slate-600">
+                          <div className="mt-2 pt-1.5 border-t border-[#D4EAF2]/70 flex items-center justify-between text-xs text-slate-600">
                             <span className="flex items-center gap-1 truncate">
                               <Check className="h-3 w-3 text-emerald-600 shrink-0" />
                               <span className="truncate">Non-editable · All pages unified</span>
@@ -2586,16 +2857,16 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                   <p className="font-display font-bold text-[12px] text-[#FFFFFF] onboarding-white-text truncate leading-tight">
                                     {createdBand.name || 'Music Band'}
                                   </p>
-                                  <p className="text-[10px] text-[#B8D0F2] truncate leading-tight mt-0.5">
+                                  <p className="text-xs text-[#B8D0F2] truncate leading-tight mt-0.5">
                                     Complete System View
                                   </p>
                                 </div>
                               </div>
-                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md uppercase tracking-[0.12em] shrink-0 bg-white/10 border border-white/15 text-[#BAE6FD]">
+                              <span className="text-xs font-bold px-1.5 py-0.5 rounded-md uppercase tracking-[0.12em] shrink-0 bg-white/10 border border-white/15 text-[#BAE6FD]">
                                 PUBLIC
                               </span>
                             </div>
-                            <div className="mt-2 pt-1.5 border-t border-white/10 flex items-center justify-between gap-1.5 text-[10px]">
+                            <div className="mt-2 pt-1.5 border-t border-white/10 flex items-center justify-between gap-1.5 text-xs">
                               <span className="flex items-center gap-1 font-medium text-[#7DD3FC] truncate">
                                 <Check className="h-3 w-3 text-[#34D399] shrink-0" />
                                 <span className="truncate">Official Band Pass Active</span>
@@ -2634,7 +2905,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                   <p className="font-display font-bold text-[12px] text-[#FFFFFF] onboarding-white-text truncate leading-tight">
                                     Create Music Band
                                   </p>
-                                  <p className="text-[10px] text-[#B8D0F2] truncate leading-tight mt-0.5">
+                                  <p className="text-xs text-[#B8D0F2] truncate leading-tight mt-0.5">
                                     Launch official band pass
                                   </p>
                                 </div>
@@ -2674,7 +2945,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                   className="h-4 w-auto object-contain block shrink-0"
                                 />
                                 <span
-                                  className={`text-[10.5px] font-bold tabular-nums ${
+                                  className={`text-xs font-bold tabular-nums ${
                                     myLiveMartItemsCount > 0 ? 'text-[#047857]' : 'text-[#A14B0C]'
                                   }`}
                                 >
@@ -2683,7 +2954,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                     : 'No Items Live'}
                                 </span>
                               </div>
-                              <p className="text-[10px] text-slate-500 leading-tight line-clamp-1">
+                              <p className="text-xs text-slate-500 leading-tight line-clamp-1">
                                 {isOwnProfile
                                   ? myLiveMartItemsCount > 0
                                     ? 'Manage live artworks & studio orders'
@@ -2715,7 +2986,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <span className="block text-[15px] font-bold text-[#0B1E38] leading-tight tabular-nums">
                             {followersCount.toLocaleString()}
                           </span>
-                          <span className="block text-[10.5px] font-medium text-slate-500 whitespace-nowrap mt-0.5">
+                          <span className="block text-xs font-medium text-slate-500 whitespace-nowrap mt-0.5">
                             Audience / Followers
                           </span>
                         </div>
@@ -2734,7 +3005,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <span className="block text-[15px] font-bold text-[#0B1E38] group-hover:text-[#0B556A] leading-tight tabular-nums transition-colors">
                             {followingCount.toLocaleString()}
                           </span>
-                          <span className="block text-[10.5px] font-medium text-slate-500 group-hover:text-slate-700 whitespace-nowrap mt-0.5 transition-colors">
+                          <span className="block text-xs font-medium text-slate-500 group-hover:text-slate-700 whitespace-nowrap mt-0.5 transition-colors">
                             Following Artists
                           </span>
                         </button>
@@ -2752,6 +3023,49 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       >
                         <WhatsAppIcon className="h-3.5 w-3.5 text-[#059669] shrink-0" />
                         <span>WhatsApp</span>
+                      </button>
+
+                      {/* Direct User-to-User Chat Button (Prime Feature) */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isOwnProfile) {
+                            openDirectChatInbox();
+                          } else {
+                            openDirectChatWithUser(liveCreator.id);
+                          }
+                        }}
+                        className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border shadow-[0_1px_2px_rgba(14,116,144,0.06)] transition-all duration-150 active:scale-[0.98] cursor-pointer whitespace-nowrap ${
+                          isViewerPrimeForChat
+                            ? 'bg-[#F0F9FF] hover:bg-[#E0F2FE] border-[#BAE6FD] text-[#0B556A]'
+                            : 'bg-[#FAF8F4] hover:bg-amber-50/80 border-stone-200/95 hover:border-amber-300 text-slate-600 hover:text-[#A14B0C]'
+                        }`}
+                        title={
+                          !currentUser
+                            ? 'Sign in to use Direct Chat (Prime Feature)'
+                            : !isViewerPrimeForChat
+                            ? 'Prime Feature: Upgrade to Prime to initiate or participate in Direct Chat'
+                            : isOwnProfile
+                            ? 'Open your Direct Messages inbox'
+                            : `Chat directly with ${liveCreator.artistName || creator.name}`
+                        }
+                        aria-label={isOwnProfile ? 'Open Direct Chat Inbox' : `Chat with ${liveCreator.artistName || creator.name}`}
+                      >
+                        <MessageCircle
+                          className={`h-3.5 w-3.5 shrink-0 ${
+                            isViewerPrimeForChat ? 'text-[#0E7490]' : 'text-slate-500'
+                          }`}
+                        />
+                        <span>Chat</span>
+                        {isViewerPrimeForChat ? (
+                          isOwnProfile && directChatUnreadTotal > 0 && (
+                            <span className="ml-0.5 px-1.5 py-0.2 rounded-md bg-[#0B1E38] text-[#FFFFFF] onboarding-white-text text-xs font-mono font-bold tabular-nums">
+                              {directChatUnreadTotal}
+                            </span>
+                          )
+                        ) : (
+                          <Lock className="h-3 w-3 text-[#A14B0C] shrink-0" />
+                        )}
                       </button>
 
                       {/* Social Media Icons Strip (strictly reflects channels added via My Social) */}
@@ -2917,7 +3231,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
                             Personal & Account Information
                           </h3>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-xs text-slate-500">
                             Identity and primary contact registered on Artistocean
                           </p>
                         </div>
@@ -2949,7 +3263,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <span className="text-slate-500 font-medium">Email Address</span>
                         <div className="flex items-center gap-1.5 font-mono text-slate-900">
                           <span>{registeredEmail}</span>
-                          <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                          <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
                             ✓ Verified
                           </span>
                         </div>
@@ -2975,7 +3289,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </div>
                     </div>
 
-                    <div className="pt-2 text-[11px] text-slate-500 flex items-center justify-between">
+                    <div className="pt-2 text-xs text-slate-500 flex items-center justify-between">
                       <span>Account Security: Phone & Email OTP</span>
                       <span className="font-semibold text-emerald-700">● Active</span>
                     </div>
@@ -2995,7 +3309,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
                             Art Specialization & Disciplines
                           </h3>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-xs text-slate-500">
                             Creative practice, styles, and commissioned services
                           </p>
                         </div>
@@ -3022,7 +3336,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <span className="text-slate-500 font-medium">
                             {currentDisciplines.length > 1 ? 'All Selected Disciplines' : 'Active Discipline'}
                           </span>
-                          <span className="text-[10px] text-slate-400">
+                          <span className="text-xs text-slate-400">
                             {currentDisciplines.length} discipline{currentDisciplines.length === 1 ? '' : 's'}
                           </span>
                         </div>
@@ -3073,7 +3387,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </div>
                     </div>
 
-                    <div className="pt-2 text-[11px] text-slate-500 flex items-center justify-between">
+                    <div className="pt-2 text-xs text-slate-500 flex items-center justify-between">
                       <span>Inherited by Digital Visiting Card</span>
                       <button
                         type="button"
@@ -3103,7 +3417,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
                             Location & Regional Circles
                           </h3>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-xs text-slate-500">
                             Geographic jurisdiction and assigned cultural circles
                           </p>
                         </div>
@@ -3145,14 +3459,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                       <div className="py-2.5">
                         <span className="text-slate-500 font-medium block mb-1.5">Assigned Regional Tiers</span>
-                        <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+                        <div className="grid grid-cols-3 gap-2 text-center text-xs">
                           <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold">
                             Pan-India
-                            <span className="block text-[9px] font-normal text-amber-700">National Guild</span>
+                            <span className="block text-xs font-normal text-amber-700">National Guild</span>
                           </div>
                           <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">
                             State Guild
-                            <span className="block text-[9px] font-normal text-emerald-700">Regional Arts</span>
+                            <span className="block text-xs font-normal text-emerald-700">Regional Arts</span>
                           </div>
                           <div
                             className="p-2 rounded-xl border font-bold"
@@ -3163,13 +3477,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             }}
                           >
                             Hyperlocal
-                            <span className="block text-[9px] font-normal opacity-85">District Hub</span>
+                            <span className="block text-xs font-normal opacity-85">District Hub</span>
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    <div className="pt-2 text-[11px] text-slate-500 flex items-center justify-between">
+                    <div className="pt-2 text-xs text-slate-500 flex items-center justify-between">
                       <span>{explorerCircles.length} Circles automatically mapped to your location</span>
                       <button
                         type="button"
@@ -3199,7 +3513,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
                             Membership & Verified Credentials
                           </h3>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-xs text-slate-500">
                             Official seals, authentication, and platform privileges
                           </p>
                         </div>
@@ -3237,7 +3551,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             className="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-sm select-none"
                           />
                           {isPrime && (
-                            <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-[10px] font-black shadow-xs ring-1 ring-white">
+                            <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-xs font-black shadow-xs ring-1 ring-white">
                               ★
                             </span>
                           )}
@@ -3259,7 +3573,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             className="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-sm select-none"
                           />
                           <span
-                            className={`absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-white text-[10px] font-bold shadow-xs ring-1 ring-white ${
+                            className={`absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-white text-xs font-bold shadow-xs ring-1 ring-white ${
                               isVerifiedAccount ? 'bg-emerald-600' : 'bg-amber-500'
                             }`}
                           >
@@ -3354,7 +3668,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   {/* Header: Title, Badges & Hub Links */}
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-stone-200/80">
                     <div>
-                      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
+                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
                         Regional Hub · Pan-India · State Guild · District
                       </p>
                       <div className="flex items-center gap-2.5 flex-wrap">
@@ -3403,7 +3717,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                   {/* Art Disciplines Filter & Management Bar */}
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
                       Discipline Filter:
                     </span>
                     <button
@@ -3453,7 +3767,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 e.stopPropagation();
                                 handleRemoveDiscipline(cat);
                               }}
-                              className="h-3.5 w-3.5 rounded-full hover:bg-red-100 hover:text-red-700 text-slate-400 flex items-center justify-center text-[9px] cursor-pointer"
+                              className="h-3.5 w-3.5 rounded-full hover:bg-red-100 hover:text-red-700 text-slate-400 flex items-center justify-center text-xs cursor-pointer"
                               title={`Remove ${cat} discipline`}
                             >
                               ✕
@@ -3505,13 +3819,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               className="absolute bottom-0.5 left-0.5 flex items-center justify-center h-3.5 w-3.5 rounded bg-white/95 backdrop-blur-xs shadow-2xs"
                               style={{ color: persona.mainColor }}
                             >
-                              <i className="fa-etch fa-solid fa-flower text-[7px]" />
+                              <i className="fa-etch fa-solid fa-flower text-xs" />
                             </span>
                           </div>
 
                           {/* Content Info */}
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 text-[9px]">
+                            <div className="flex items-center gap-1.5 text-xs">
                               <span 
                                 className={`inline-flex items-center gap-1 font-bold px-1.5 py-0.2 rounded border ${tierBadge.bg}`}
                                 style={tierBadge.style}
@@ -3534,7 +3848,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             >
                               {circle.name}
                             </h4>
-                            <div className="flex items-center justify-between text-[10px] text-slate-500 mt-0.5">
+                            <div className="flex items-center justify-between text-xs text-slate-500 mt-0.5">
                               <span className="truncate text-slate-600 font-medium">
                                 {circle.creatorName}
                               </span>
@@ -3592,7 +3906,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <ChevronDown className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
                         )}
                       </button>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-xs text-slate-400">
                         {showAllCircles
                           ? `Displaying all ${filteredCircles.length} circles`
                           : `Showing top 3 of ${filteredCircles.length} circles`}
@@ -3900,10 +4214,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300 cursor-pointer"
                                 onClick={() => setSelectedCreation(cr)}
                               />
-                              <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-xs text-white text-[10px] font-bold">
+                              <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-xs text-white text-xs font-bold">
                                 {cr.mediaType === 'audio' ? '🎵 Audio' : cr.mediaType === 'video' ? '🎬 Video' : '🖼️ Visual'}
                               </span>
-                              <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-cyan-600 text-white text-[10px] font-bold">
+                              <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-cyan-600 text-white text-xs font-bold">
                                 {cr.category}
                               </span>
                               {cr.mediaType === 'audio' && (
@@ -3924,7 +4238,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             {/* Info */}
                             <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                               <div>
-                                <div className="text-[11px] font-mono font-bold text-cyan-700 uppercase tracking-wider">
+                                <div className="text-xs font-mono font-bold text-cyan-700 uppercase tracking-wider">
                                   {cr.style}
                                 </div>
                                 <h3
@@ -3955,7 +4269,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 <button
                                   type="button"
                                   onClick={() => setSelectedCreation(cr)}
-                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-cyan-700 hover:text-cyan-800 cursor-pointer"
+                                  className="inline-flex items-center gap-1 text-xs font-bold text-cyan-700 hover:text-cyan-800 cursor-pointer"
                                 >
                                   <span>Inspect</span>
                                   <ExternalLink className="h-3 w-3" />
@@ -3970,7 +4284,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                       <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                          <tr className="bg-slate-100/80 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                          <tr className="bg-slate-100/80 text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
                             <th className="py-2.5 px-4">Artwork / Title</th>
                             <th className="py-2.5 px-4">Category & Style</th>
                             <th className="py-2.5 px-4">Type</th>
@@ -4001,14 +4315,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                     >
                                       {cr.title}
                                     </div>
-                                    <div className="text-[11px] text-slate-400 line-clamp-1">{cr.description}</div>
+                                    <div className="text-xs text-slate-400 line-clamp-1">{cr.description}</div>
                                   </div>
                                 </td>
                                 <td className="py-3 px-4">
                                   <span className="font-semibold text-slate-800">{cr.category}</span>
-                                  <span className="text-[10px] text-slate-400 block">{cr.style}</span>
+                                  <span className="text-xs text-slate-400 block">{cr.style}</span>
                                 </td>
-                                <td className="py-3 px-4 font-mono text-[11px] text-slate-600">
+                                <td className="py-3 px-4 font-mono text-xs text-slate-600">
                                   {cr.mediaType}
                                 </td>
                                 <td className="py-3 px-4 text-center font-bold text-slate-700">
@@ -4018,7 +4332,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                   <button
                                     type="button"
                                     onClick={() => setSelectedCreation(cr)}
-                                    className="px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-800 text-[11px] font-bold cursor-pointer"
+                                    className="px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-800 text-xs font-bold cursor-pointer"
                                   >
                                     Inspect
                                   </button>
@@ -4044,7 +4358,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 {/* Header */}
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-stone-200/80">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
+                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
                       Curated Subscriptions · Directory
                     </p>
                     <div className="flex items-center gap-2.5 flex-wrap">
@@ -4151,7 +4465,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           }`}
                         >
                           <span>🔵 Prime</span>
-                          <span className="text-[10px] text-amber-700 font-bold">
+                          <span className="text-xs text-amber-700 font-bold">
                             ({followedCreators.filter((c) => c.tier === 'prime').length})
                           </span>
                         </button>
@@ -4165,7 +4479,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           }`}
                         >
                           <span>🟢 Basic</span>
-                          <span className="text-[10px] text-emerald-700 font-bold">
+                          <span className="text-xs text-emerald-700 font-bold">
                             ({followedCreators.filter((c) => c.tier === 'basic').length})
                           </span>
                         </button>
@@ -4205,7 +4519,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                   {/* Discipline / Category Pills */}
                   <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
                       <Filter className="h-3 w-3" />
                       <span>Category:</span>
                     </span>
@@ -4238,7 +4552,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         >
                           <span>{cat}</span>
                           <span
-                            className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                            className={`text-xs px-1.5 py-0.2 rounded-full font-bold ${
                               isCatActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'
                             }`}
                           >
@@ -4329,7 +4643,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                       </div>
 
                                       {artist.artistName && artist.name !== artist.artistName && (
-                                        <p className="text-[11px] text-slate-500 font-medium line-clamp-1">
+                                        <p className="text-xs text-slate-500 font-medium line-clamp-1">
                                           {artist.name}
                                         </p>
                                       )}
@@ -4338,7 +4652,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                     {/* Category & Discipline Badge */}
                                     <div className="flex items-center gap-1.5 pt-0.5 flex-wrap">
                                       <span
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border shadow-2xs"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border shadow-2xs"
                                         style={{
                                           backgroundColor: aPersona.badgeBg,
                                           color: aPersona.badgeText,
@@ -4349,21 +4663,21 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                         <span>{aPersona.title}</span>
                                       </span>
 
-                                      <span className="text-[10px] font-medium text-slate-500">
+                                      <span className="text-xs font-medium text-slate-500">
                                         {artist.profileType || 'Individual'}
                                       </span>
                                     </div>
 
                                     {/* Art Style */}
                                     <p
-                                      className="text-[11px] font-semibold line-clamp-1 pt-0.5"
+                                      className="text-xs font-semibold line-clamp-1 pt-0.5"
                                       style={{ color: aPersona.accentText }}
                                     >
                                       {artist.artStyle || 'Contemporary Practice'}
                                     </p>
 
                                     {/* Location */}
-                                    <p className="text-[11px] text-slate-500 flex items-center gap-1">
+                                    <p className="text-xs text-slate-500 flex items-center gap-1">
                                       <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
                                       <span className="truncate">
                                         {[artist.locality || artist.cityVillage, artist.district, artist.state]
@@ -4388,28 +4702,28 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                   <span className="block text-xs font-bold text-slate-900 font-mono">
                                     {artist.stats.followersCount}
                                   </span>
-                                  <span className="text-[10px] text-slate-500">Followers</span>
+                                  <span className="text-xs text-slate-500">Followers</span>
                                 </div>
                                 <div>
                                   <span className="block text-xs font-bold text-slate-900 font-mono">
                                     {artist.stats.creationsCount}
                                   </span>
-                                  <span className="text-[10px] text-slate-500">Creations</span>
+                                  <span className="text-xs text-slate-500">Creations</span>
                                 </div>
                                 <div>
                                   <span className="block text-xs font-bold text-slate-900 font-mono">
                                     {artist.experienceYears ? `${artist.experienceYears}y` : 'Active'}
                                   </span>
-                                  <span className="text-[10px] text-slate-500">Experience</span>
+                                  <span className="text-xs text-slate-500">Experience</span>
                                 </div>
                               </div>
 
                               {/* Latest Artwork Thumbnails Showcase */}
                               {artistCreations.length > 0 && (
                                 <div className="space-y-1.5 pt-0.5">
-                                  <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                                  <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
                                     <span>Latest Original Works ({artistCreations.length})</span>
-                                    <span className="text-[10px] text-cyan-700 font-bold">Featured Drops</span>
+                                    <span className="text-xs text-cyan-700 font-bold">Featured Drops</span>
                                   </div>
                                   <div className="grid grid-cols-2 gap-2">
                                     {artistCreations.slice(0, 2).map((cr) => (
@@ -4425,7 +4739,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                           className="h-full w-full object-cover group-hover/art:scale-105 transition-transform duration-200"
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex items-end p-1.5">
-                                          <span className="text-[10px] font-bold text-white line-clamp-1 drop-shadow-sm">
+                                          <span className="text-xs font-bold text-white line-clamp-1 drop-shadow-sm">
                                             {cr.title}
                                           </span>
                                         </div>
@@ -4472,7 +4786,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs border-collapse">
                           <thead>
-                            <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                            <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-xs">
                               <th className="py-3 px-4">Artist & Seal</th>
                               <th className="py-3 px-4">Discipline & Style</th>
                               <th className="py-3 px-4">Location</th>
@@ -4516,7 +4830,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                             <span className="text-xs" style={{ color: aPersona.mainColor }}>🔵</span>
                                           )}
                                         </div>
-                                        <p className="text-[11px] text-slate-500 font-medium">
+                                        <p className="text-xs text-slate-500 font-medium">
                                           {artist.name}
                                         </p>
                                       </div>
@@ -4524,7 +4838,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                   </td>
                                   <td className="py-3.5 px-4">
                                     <span
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border mb-0.5"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border mb-0.5"
                                       style={{
                                         backgroundColor: aPersona.badgeBg,
                                         color: aPersona.badgeText,
@@ -4534,7 +4848,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                       <span>{aPersona.icon}</span>
                                       <span>{artist.primaryCategory}</span>
                                     </span>
-                                    <div className="text-[11px] font-semibold line-clamp-1" style={{ color: aPersona.accentText }}>
+                                    <div className="text-xs font-semibold line-clamp-1" style={{ color: aPersona.accentText }}>
                                       {artist.artStyle}
                                     </div>
                                   </td>
@@ -4644,7 +4958,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
                             Discover More Regional Artists
                           </h3>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-xs text-slate-500">
                             Creators and collectives from Karnataka & your assigned regional circles
                           </p>
                         </div>
@@ -4691,23 +5005,23 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               >
                                 {recArtist.artistName || recArtist.name}
                               </h4>
-                              <p className="text-[10px] text-cyan-800 font-semibold truncate">
+                              <p className="text-xs text-cyan-800 font-semibold truncate">
                                 {recArtist.primaryCategory}
                               </p>
-                              <p className="text-[10px] text-slate-400 truncate">
+                              <p className="text-xs text-slate-400 truncate">
                                 📍 {recArtist.locality || recArtist.state}
                               </p>
                             </div>
                           </div>
 
                           <div className="flex items-center justify-between pt-1 border-t border-slate-200/60">
-                            <span className="text-[10px] text-slate-500 font-mono">
+                            <span className="text-xs text-slate-500 font-mono">
                               {recArtist.stats.followersCount} followers
                             </span>
                             <button
                               type="button"
                               onClick={() => toggleFollow(recArtist.id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-bold transition-all shadow-2xs cursor-pointer active:scale-95"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95"
                             >
                               <Plus className="h-3 w-3 stroke-[3]" />
                               <span>Follow</span>
@@ -4752,10 +5066,18 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </span>
                       <span
                         className={`font-sans text-sm sm:text-[15.5px] xl:text-[17px] font-medium tracking-[-0.01em] ${
-                          isPrime ? 'text-[#065F46]' : 'text-slate-700'
+                          isPrime
+                            ? 'text-[#065F46]'
+                            : isExpiredPrime
+                            ? 'text-rose-700'
+                            : 'text-slate-700'
                         }`}
                       >
-                        {isPrime ? 'Prime Plan Active' : 'Basic Plan'}
+                        {isPrime
+                          ? 'Prime Plan Active'
+                          : isExpiredPrime
+                          ? 'Prime Expired · Basic Seal Active'
+                          : 'Basic Plan'}
                       </span>
                     </h1>
 
@@ -4770,25 +5092,42 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </button>
 
                       {isPrime ? (
-                        <button
-                          type="button"
-                          onClick={() => downgradeToBasic(liveCreator.id)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/95 hover:bg-stone-50 text-slate-600 hover:text-slate-900 border border-stone-200/95 transition-all duration-150 cursor-pointer whitespace-nowrap"
-                          title="Switch back to Basic Plan for previewing"
-                        >
-                          <span>Reset to Basic (Demo)</span>
-                        </button>
+                        <>
+                          {primeStatus.isExpiringSoon && (
+                            <button
+                              type="button"
+                              onClick={() => openPrimeCheckoutModal()}
+                              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B] text-slate-950 text-xs font-bold shadow-[0_6px_16px_-6px_rgba(217,119,6,0.55)] transition-all duration-150 cursor-pointer active:scale-[0.98] whitespace-nowrap"
+                            >
+                              <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+                              <span>Renew Prime · ₹{PRIME_ANNUAL_PRICE}/yr</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => downgradeToBasic(liveCreator.id)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/95 hover:bg-stone-50 text-slate-600 hover:text-slate-900 border border-stone-200/95 transition-all duration-150 cursor-pointer whitespace-nowrap"
+                            title="Switch back to Basic Plan for previewing"
+                          >
+                            <span>Reset to Basic (Demo)</span>
+                          </button>
+                        </>
                       ) : (
                         <button
                           type="button"
-                          onClick={() => {
-                            setPaymentSuccess(false);
-                            setExplorerPaymentModalOpen(true);
-                          }}
+                          onClick={() => openPrimeCheckoutModal()}
                           className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B] text-slate-950 text-xs font-bold shadow-[0_6px_16px_-6px_rgba(217,119,6,0.55)] transition-all duration-150 cursor-pointer active:scale-[0.98] whitespace-nowrap"
                         >
-                          <Crown className="h-3.5 w-3.5 fill-slate-950 shrink-0" />
-                          <span>Upgrade to Prime · ₹499/yr</span>
+                          {isExpiredPrime ? (
+                            <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+                          ) : (
+                            <Crown className="h-3.5 w-3.5 fill-slate-950 shrink-0" />
+                          )}
+                          <span>
+                            {isExpiredPrime
+                              ? `Renew Prime · ₹${PRIME_ANNUAL_PRICE}/yr`
+                              : `Upgrade to Prime · ₹${PRIME_ANNUAL_PRICE}/yr`}
+                          </span>
                         </button>
                       )}
                     </div>
@@ -4804,11 +5143,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       className="group rounded-2xl border border-stone-200/85 bg-gradient-to-b from-[#FFFFFF] via-[#FCFBF8] to-[#F6F3EC]/85 px-4 py-4 flex flex-col items-center justify-between text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.95)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7490]/40"
                       title={
                         isPrime
-                          ? `${registeredUserType} Prime Seal · Click to inspect official credential`
+                          ? `${registeredUserType} Prime Seal · Valid through ${primeStatus.formattedValidThrough}`
+                          : isExpiredPrime
+                          ? `${registeredUserType} Basic Seal · Reverted after Prime expiry on ${primeStatus.formattedExpiredOn}`
                           : `${registeredUserType} Basic Seal · Click to inspect official credential`
                       }
                     >
-                      <span className="text-[11px] font-semibold text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Active Tier Credential
                       </span>
                       <div className="my-2.5 flex items-center justify-center bg-transparent">
@@ -4824,7 +5165,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <div className="text-xs font-bold text-[#0B1E38] leading-snug">
                           {registeredUserType} {isPrime ? 'Prime' : 'Basic'}
                         </div>
-                        <div className="text-[10.5px] font-mono tabular-nums text-slate-500">
+                        <div className="text-xs font-mono tabular-nums text-slate-500">
                           AO ID: {artistOceanId}
                         </div>
                       </div>
@@ -4838,14 +5179,23 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             Membership Overview
                           </h2>
                           <span
-                            className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
-                              isPrime ? 'text-[#065F46]' : 'text-[#A14B0C]'
+                            className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                              isPrime
+                                ? 'text-[#065F46]'
+                                : isExpiredPrime
+                                ? 'text-rose-700'
+                                : 'text-[#A14B0C]'
                             }`}
                           >
                             {isPrime ? (
                               <>
                                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                                 <span>Prime Active</span>
+                              </>
+                            ) : isExpiredPrime ? (
+                              <>
+                                <AlertTriangle className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+                                <span>Prime Expired · Basic Seal</span>
                               </>
                             ) : (
                               <>
@@ -4858,22 +5208,40 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <div className="mt-1.5 mb-3 h-px w-9 bg-[#0E7490]/30" aria-hidden="true" />
                         <p className="text-[13px] text-slate-600 leading-[1.65]">
                           {isPrime
-                            ? `Verified Prime membership is active for ${liveCreator.artistName || creator.name}. Direct WhatsApp inquiries, unmasked telephone contact, 0% platform commission, priority directory visibility, and your official ${registeredUserType} Prime Seal are fully unlocked.`
-                            : `Your profile is currently active on the Basic Plan with the ${registeredUserType} Basic Seal. Upgrade to Prime to enable direct WhatsApp patron inquiries, unmasked phone calling, 0% platform commission, priority regional discovery, and the verified ${registeredUserType} Prime Seal.`}
+                            ? `Verified 1-year Prime membership is active for ${liveCreator.artistName || creator.name} through ${primeStatus.formattedValidThrough}. Direct Chat, WhatsApp inquiries, unmasked phone contact, 0% commission, and your official ${registeredUserType} Prime Seal remain active until annual renewal.`
+                            : isExpiredPrime
+                            ? `Your 1-year Prime membership expired on ${primeStatus.formattedExpiredOn}. Your account has been automatically downgraded to the Basic Plan and swapped back to the ${registeredUserType} Basic Seal. Renew for 1 year to immediately restore your Prime Seal and benefits.`
+                            : `Your profile is currently active on the Basic Plan with the ${registeredUserType} Basic Seal. Every Basic to Prime upgrade is valid for 1 year (subject to annual renewal; unrenewed profiles revert to Basic along with the Basic Seal).`}
                         </p>
                       </div>
 
                       <div className="mt-4 pt-3 border-t border-stone-100 grid grid-cols-3 gap-3 text-left">
                         <div>
-                          <span className="block text-[10.5px] font-medium text-slate-500">
-                            Current Plan
+                          <span className="block text-xs font-medium text-slate-500">
+                            {isPrime
+                              ? 'Prime Valid Through'
+                              : isExpiredPrime
+                              ? 'Prime Expired On'
+                              : 'Prime Validity'}
                           </span>
-                          <span className="block text-xs font-bold text-[#0B1E38] mt-0.5">
-                            {isPrime ? 'Prime Tier' : 'Basic (Free)'}
+                          <span
+                            className={`block text-xs font-bold mt-0.5 tabular-nums ${
+                              isExpiredPrime
+                                ? 'text-rose-700'
+                                : primeStatus.isExpiringSoon
+                                ? 'text-[#B45309]'
+                                : 'text-[#0B1E38]'
+                            }`}
+                          >
+                            {isPrime
+                              ? primeStatus.formattedValidThrough
+                              : isExpiredPrime
+                              ? primeStatus.formattedExpiredOn
+                              : '1 Year (Annual)'}
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[10.5px] font-medium text-slate-500">
+                          <span className="block text-xs font-medium text-slate-500">
                             Platform Fee
                           </span>
                           <span className="block text-xs font-bold text-[#065F46] mt-0.5 tabular-nums">
@@ -4881,7 +5249,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[10.5px] font-medium text-slate-500">
+                          <span className="block text-xs font-medium text-slate-500">
                             Verification
                           </span>
                           <span className="block text-xs font-bold text-slate-800 mt-0.5 truncate">
@@ -4895,7 +5263,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <div className="rounded-2xl border border-[#1B355C] bg-gradient-to-br from-[#0B1E38] via-[#10294B] to-[#0D2340] p-4 sm:p-5 text-[#FFFFFF] onboarding-white-text ring-1 ring-inset ring-white/10 shadow-[0_10px_24px_-12px_rgba(11,30,56,0.55)] flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold text-[#7DD3FC]">
+                          <span className="text-xs font-semibold text-[#7DD3FC]">
                             Artist Ocean Prime
                           </span>
                           <Crown className="h-4 w-4 text-[#FBBF24] shrink-0" />
@@ -4904,12 +5272,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <span className="text-2xl sm:text-[28px] font-bold tracking-tight tabular-nums text-[#FFFFFF] onboarding-white-text">
                             ₹499
                           </span>
-                          <span className="text-xs text-[#B8D0F2]">/ year</span>
+                          <span className="text-xs text-[#B8D0F2]">/ 1 year (annual renewal)</span>
                         </div>
-                        <ul className="mt-3 pt-3 border-t border-white/10 space-y-2 text-[11.5px] text-[#E2ECF8]">
+                        <ul className="mt-3 pt-3 border-t border-white/10 space-y-2 text-xs text-[#E2ECF8]">
                           <li className="flex items-start gap-2">
                             <Check className="h-3.5 w-3.5 text-[#34D399] shrink-0 mt-0.5" />
-                            <span>Direct WhatsApp &amp; unmasked phone contact</span>
+                            <span>Direct Chat, WhatsApp &amp; unmasked phone contact</span>
                           </li>
                           <li className="flex items-start gap-2">
                             <Check className="h-3.5 w-3.5 text-[#34D399] shrink-0 mt-0.5" />
@@ -4917,33 +5285,84 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           </li>
                           <li className="flex items-start gap-2">
                             <Check className="h-3.5 w-3.5 text-[#34D399] shrink-0 mt-0.5" />
-                            <span>Priority ranking &amp; unlimited media showcase</span>
+                            <span>Valid 1 year · Reverts to Basic Seal if unrenewed</span>
                           </li>
                         </ul>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-white/10">
+                      <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
                         {isPrime ? (
-                          <button
-                            type="button"
-                            onClick={() => setSealInspectorModal('prime')}
-                            className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 text-[#FFFFFF] onboarding-white-text text-xs font-semibold transition-all duration-150 cursor-pointer"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399]" />
-                            <span>Prime Active · View Credential</span>
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openPrimeCheckoutModal()}
+                              className={`w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
+                                primeStatus.isExpiringSoon
+                                  ? 'bg-gradient-to-r from-[#FBBF24] to-[#F59E0B] hover:from-[#FCD34D] hover:to-[#FBBF24] text-slate-950 shadow-sm'
+                                  : 'bg-white/12 hover:bg-white/20 border border-white/15 text-[#FFFFFF] onboarding-white-text'
+                              }`}
+                            >
+                              <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+                              <span>
+                                {primeStatus.isExpiringSoon && primeStatus.daysRemaining !== null
+                                  ? `Renew Now (${primeStatus.daysRemaining === 0 ? 'Expires Today' : `${primeStatus.daysRemaining}d left`})`
+                                  : 'Renew Early (+1 Year)'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSealInspectorModal('prime')}
+                              className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#7DD3FC] hover:text-[#FFFFFF] transition-colors cursor-pointer pt-0.5"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399]" />
+                              <span>Valid Through {primeStatus.formattedValidThrough}</span>
+                            </button>
+                          </>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPaymentSuccess(false);
-                              setExplorerPaymentModalOpen(true);
-                            }}
-                            className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#FBBF24] to-[#F59E0B] hover:from-[#FCD34D] hover:to-[#FBBF24] text-slate-950 text-xs font-bold shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]"
-                          >
-                            <Crown className="h-3.5 w-3.5 fill-slate-950" />
-                            <span>Upgrade to Prime Now</span>
-                          </button>
+                          <>
+                            {personalPrimeCoupons.length > 0 && (
+                              <div className="rounded-xl border border-amber-300/35 bg-white/10 px-3 py-2 flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-xs font-bold text-[#FDE68A] font-mono truncate">
+                                    {personalPrimeCoupons[0].code}
+                                  </div>
+                                  <div className="text-xs text-[#D6E4F7]">
+                                    Personal offer:{' '}
+                                    {personalPrimeCoupons[0].discountType === 'percent'
+                                      ? `${personalPrimeCoupons[0].discountValue}% Off`
+                                      : `₹${personalPrimeCoupons[0].discountValue} Off`}
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => openPrimeCheckoutModal(personalPrimeCoupons[0].code)}
+                                  className="px-2.5 py-1 rounded-lg bg-[#FBBF24] hover:bg-[#FCD34D] text-slate-950 text-xs font-bold cursor-pointer shrink-0"
+                                >
+                                  Apply
+                                </button>
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => openPrimeCheckoutModal()}
+                              className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#FBBF24] to-[#F59E0B] hover:from-[#FCD34D] hover:to-[#FBBF24] text-slate-950 text-xs font-bold shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]"
+                            >
+                              {isExpiredPrime ? (
+                                <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+                              ) : (
+                                <Crown className="h-3.5 w-3.5 fill-slate-950 shrink-0" />
+                              )}
+                              <span>{isExpiredPrime ? 'Renew Prime Now (1 Year)' : 'Upgrade to Prime Now'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openPrimeCheckoutModal()}
+                              className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#7DD3FC] hover:text-[#FFFFFF] transition-colors cursor-pointer pt-0.5"
+                            >
+                              <Ticket className="h-3.5 w-3.5 shrink-0" />
+                              <span>Have a Coupon Code? Redeem at Checkout</span>
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
@@ -5034,7 +5453,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               </h3>
                             </div>
                             <span
-                              className={`inline-flex items-center gap-1 text-[11px] font-semibold shrink-0 ${
+                              className={`inline-flex items-center gap-1 text-xs font-semibold shrink-0 ${
                                 isPrime ? 'text-[#065F46]' : 'text-[#A14B0C]'
                               }`}
                             >
@@ -5266,7 +5685,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       }`}
                     >
                       <div className="flex flex-col items-center">
-                        <div className="w-full flex items-center justify-between text-[11px] pb-2.5 border-b border-stone-200/75">
+                        <div className="w-full flex items-center justify-between text-xs pb-2.5 border-b border-stone-200/75">
                           <span className="font-semibold text-[#9A4A10]">Prime Tier</span>
                           <span className={`font-semibold ${isPrime ? 'text-[#065F46]' : 'text-slate-400'}`}>
                             {isPrime ? 'Active on Profile' : 'Upgrade Tier'}
@@ -5332,7 +5751,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       }`}
                     >
                       <div className="flex flex-col items-center">
-                        <div className="w-full flex items-center justify-between text-[11px] pb-2.5 border-b border-stone-200/75">
+                        <div className="w-full flex items-center justify-between text-xs pb-2.5 border-b border-stone-200/75">
                           <span className="font-semibold text-slate-700">Basic Tier</span>
                           <span className={`font-semibold ${!isPrime ? 'text-[#065F46]' : 'text-slate-400'}`}>
                             {!isPrime ? 'Active on Profile' : 'Initial Tier'}
@@ -5378,7 +5797,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     {/* 3. Verification Seal Pedestal */}
                     <div className="rounded-2xl border border-stone-200/85 bg-gradient-to-b from-[#FFFFFF] via-[#FCFBF8] to-[#F6F3EC]/80 hover:border-stone-300 px-5 py-5 flex flex-col justify-between text-center transition-all duration-150 group">
                       <div className="flex flex-col items-center">
-                        <div className="w-full flex items-center justify-between text-[11px] pb-2.5 border-b border-stone-200/75">
+                        <div className="w-full flex items-center justify-between text-xs pb-2.5 border-b border-stone-200/75">
                           <span className="font-semibold text-[#0B556A]">Identity Status</span>
                           <span
                             className={`font-semibold ${
@@ -5618,7 +6037,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   {/* Header Banner */}
                   <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pb-6 border-b border-stone-200/80">
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
+                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
                         Exhibitions, Concerts &amp; Cultural Passes
                       </p>
                       <div className="flex items-center gap-2.5 flex-wrap">
@@ -5684,31 +6103,31 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   {/* Summary Metric Strip */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 border-b border-slate-100 my-2">
                     <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Curated</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">Total Curated</span>
                       <span className="text-xl font-display font-extrabold text-slate-900">{events.length}</span>
-                      <span className="text-[11px] text-slate-400 block mt-0.5">Exhibitions & Salons</span>
+                      <span className="text-xs text-slate-400 block mt-0.5">Exhibitions & Salons</span>
                     </div>
 
                     <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/70">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">Your RSVPs</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-amber-800 block">Your RSVPs</span>
                       <span className="text-xl font-display font-extrabold text-amber-950">{attendingEvents.length}</span>
-                      <span className="text-[11px] text-amber-700/80 block mt-0.5">Active Entry Passes</span>
+                      <span className="text-xs text-amber-700/80 block mt-0.5">Active Entry Passes</span>
                     </div>
 
                     <div className="p-3 rounded-2xl bg-sky-50/70 border border-sky-200/70">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-sky-800 block">This Month</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-sky-800 block">This Month</span>
                       <span className="text-xl font-display font-extrabold text-sky-950">
                         {events.filter((e) => e.date.startsWith(`${calYear}-${String(calMonth + 1).padStart(2, '0')}`)).length}
                       </span>
-                      <span className="text-[11px] text-sky-700/80 block mt-0.5">{monthNames[calMonth]} {calYear}</span>
+                      <span className="text-xs text-sky-700/80 block mt-0.5">{monthNames[calMonth]} {calYear}</span>
                     </div>
 
                     <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/70">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">Free Admissions</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 block">Free Admissions</span>
                       <span className="text-xl font-display font-extrabold text-emerald-950">
                         {events.filter((e) => e.price?.toLowerCase() === 'free' || e.ticketInfo?.toLowerCase().includes('free')).length}
                       </span>
-                      <span className="text-[11px] text-emerald-700/80 block mt-0.5">Open Cultural Access</span>
+                      <span className="text-xs text-emerald-700/80 block mt-0.5">Open Cultural Access</span>
                     </div>
                   </div>
 
@@ -5733,7 +6152,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             <span className="font-display font-black text-lg sm:text-xl text-slate-900 tracking-tight">
                               {monthNames[calMonth]} {calYear}
                             </span>
-                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700">
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700">
                               {events.filter((e) => e.date.startsWith(`${calYear}-${String(calMonth + 1).padStart(2, '0')}`)).length} events
                             </span>
                           </div>
@@ -5787,7 +6206,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         {daysOfWeek.map((dayName, idx) => (
                           <div
                             key={dayName}
-                            className={`py-2 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider ${
+                            className={`py-2 text-xs sm:text-xs font-extrabold uppercase tracking-wider ${
                               idx === 0 || idx === 6 ? 'text-amber-700' : 'text-slate-500'
                             }`}
                           >
@@ -5871,7 +6290,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                     return (
                                       <div
                                         key={ev.id}
-                                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold truncate border ${catStyle.bg} flex items-center gap-1`}
+                                        className={`px-1.5 py-0.5 rounded-md text-xs font-semibold truncate border ${catStyle.bg} flex items-center gap-1`}
                                         title={`${ev.title} (${ev.time})`}
                                       >
                                         <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${catStyle.dot}`} />
@@ -5881,7 +6300,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                   })}
 
                                   {dayEvents.length > 2 && (
-                                    <div className="text-[9px] font-bold text-slate-500 pl-1">
+                                    <div className="text-xs font-bold text-slate-500 pl-1">
                                       +{dayEvents.length - 2} more
                                     </div>
                                   )}
@@ -5981,11 +6400,11 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                     <span className="font-display font-black text-xs tracking-wider uppercase text-amber-400">
                                       Artistocean Official Pass
                                     </span>
-                                    <span className="text-[10px] bg-slate-800 px-2 py-0.5 rounded text-slate-300 font-mono">
+                                    <span className="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-300 font-mono">
                                       #AO-2025-{ev.id.slice(-4).toUpperCase()}
                                     </span>
                                   </div>
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/30">
+                                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/30">
                                     <Check className="h-3 w-3 stroke-[3]" /> Confirmed
                                   </span>
                                 </div>
@@ -5994,7 +6413,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 <div className="p-4 sm:p-5 space-y-3.5">
                                   <div className="flex items-start justify-between gap-3">
                                     <div>
-                                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${catStyle.bg}`}>
+                                      <span className={`text-xs font-bold px-2 py-0.5 rounded-md border ${catStyle.bg}`}>
                                         {ev.category}
                                       </span>
                                       <h4 className="font-display font-bold text-base text-slate-900 mt-1 leading-snug">
@@ -6012,20 +6431,20 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                       title="Click to view full pass"
                                     >
                                       <QrCode className="h-10 w-10 text-slate-900" />
-                                      <span className="text-[9px] font-mono text-slate-500 block mt-0.5">TAP PASS</span>
+                                      <span className="text-xs font-mono text-slate-500 block mt-0.5">TAP PASS</span>
                                     </div>
                                   </div>
 
                                   <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-100 text-slate-600">
                                     <div>
-                                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Date & Time</span>
+                                      <span className="text-xs uppercase font-bold text-slate-400 block">Date & Time</span>
                                       <span className="font-semibold text-slate-800">{formatDate(ev.date)}</span>
-                                      <span className="text-[11px] text-slate-500 block">{ev.time}</span>
+                                      <span className="text-xs text-slate-500 block">{ev.time}</span>
                                     </div>
                                     <div>
-                                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Venue</span>
+                                      <span className="text-xs uppercase font-bold text-slate-400 block">Venue</span>
                                       <span className="font-semibold text-slate-800 truncate block">{ev.venue}</span>
-                                      <span className="text-[11px] text-slate-500 block">{ev.city}</span>
+                                      <span className="text-xs text-slate-500 block">{ev.city}</span>
                                     </div>
                                   </div>
 
@@ -6165,7 +6584,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           >
                             <span>{scope.label}</span>
                             <span
-                              className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                              className={`text-xs px-1.5 py-0.2 rounded-full ${
                                 active ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
                               }`}
                             >
@@ -6306,7 +6725,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                               {/* Date Ribbon Badge */}
                               <div className="absolute top-3 left-3 flex flex-col items-center justify-center rounded-2xl bg-white/95 backdrop-blur-md px-2.5 py-1.5 text-center shadow-md border border-white/60">
-                                <span className="text-[10px] font-black uppercase text-rose-600 tracking-wider">
+                                <span className="text-xs font-black uppercase text-rose-600 tracking-wider">
                                   {monthNameShort}
                                 </span>
                                 <span className="text-lg font-display font-black text-slate-900 leading-none">
@@ -6317,16 +6736,16 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               {/* Category Badge & Virtual Pill */}
                               <div className="absolute top-3 right-3 flex items-center gap-1.5">
                                 {ev.isVirtual ? (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-900/90 text-white backdrop-blur-md border border-violet-400/40">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-violet-900/90 text-white backdrop-blur-md border border-violet-400/40">
                                     <Radio className="h-2.5 w-2.5 animate-pulse" /> Virtual
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur-md">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-slate-900/80 text-white backdrop-blur-md">
                                     📍 In-Person
                                   </span>
                                 )}
 
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold backdrop-blur-md shadow-xs ${catStyle.bg}`}>
+                                <span className={`px-2 py-0.5 rounded-full text-xs font-bold backdrop-blur-md shadow-xs ${catStyle.bg}`}>
                                   {ev.category}
                                 </span>
                               </div>
@@ -6348,7 +6767,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                   </span>
                                 </div>
 
-                                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-black/40 backdrop-blur-md text-amber-300">
+                                <span className="text-xs font-bold px-2 py-0.5 rounded bg-black/40 backdrop-blur-md text-amber-300">
                                   {ev.price || 'Free'}
                                 </span>
                               </div>
@@ -6389,7 +6808,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                   {ev.tags.slice(0, 3).map((tag) => (
                                     <span
                                       key={tag}
-                                      className="text-[10px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"
+                                      className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"
                                     >
                                       #{tag}
                                     </span>
@@ -6405,7 +6824,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 </div>
 
                                 {isAttending && (
-                                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                                     ✓ Attending
                                   </span>
                                 )}
@@ -6514,7 +6933,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   {/* Header */}
                   <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-stone-200/80">
                     <div>
-                      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
+                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
                         {registeredUserType} Studio Kit
                       </p>
                       <h2
@@ -6563,7 +6982,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <BookOpen className="h-4 w-4 text-cyan-700" />
                           <span>Curriculum Modules & Studio Submissions (BFA Painting)</span>
                         </h3>
-                        <span className="text-[11px] font-mono text-cyan-800 font-bold bg-cyan-50 px-2 py-0.5 rounded border border-cyan-200">
+                        <span className="text-xs font-mono text-cyan-800 font-bold bg-cyan-50 px-2 py-0.5 rounded border border-cyan-200">
                           Semester 4 / Year 2
                         </span>
                       </div>
@@ -6601,13 +7020,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         ].map((mod, i) => (
                           <div key={i} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-cyan-300 transition-all shadow-2xs space-y-2">
                             <div className="flex items-center justify-between">
-                              <span className="text-[10px] font-mono text-slate-500 font-bold">{mod.credits}</span>
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${mod.statusColor}`}>
+                              <span className="text-xs font-mono text-slate-500 font-bold">{mod.credits}</span>
+                              <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${mod.statusColor}`}>
                                 {mod.status}
                               </span>
                             </div>
                             <h4 className="font-bold text-xs text-slate-900 leading-snug">{mod.title}</h4>
-                            <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">{mod.desc}</p>
+                            <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{mod.desc}</p>
                           </div>
                         ))}
                       </div>
@@ -6630,7 +7049,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           </div>
                         </div>
 
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-800 bg-indigo-100 px-2.5 py-1 rounded-full border border-indigo-200 w-fit">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-800 bg-indigo-100 px-2.5 py-1 rounded-full border border-indigo-200 w-fit">
                           <span>Faculty Mentor: Prof. Anand Murthy</span>
                         </span>
                       </div>
@@ -6680,15 +7099,15 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <div className="grid grid-cols-3 gap-2 text-center text-xs pt-1">
                           <div className="p-2 rounded-xl bg-white border border-slate-200">
                             <span className="font-mono font-bold text-slate-900 block">6.5 hrs</span>
-                            <span className="text-[10px] text-slate-500">Tempera Studio</span>
+                            <span className="text-xs text-slate-500">Tempera Studio</span>
                           </div>
                           <div className="p-2 rounded-xl bg-white border border-slate-200">
                             <span className="font-mono font-bold text-slate-900 block">7.0 hrs</span>
-                            <span className="text-[10px] text-slate-500">Lithography</span>
+                            <span className="text-xs text-slate-500">Lithography</span>
                           </div>
                           <div className="p-2 rounded-xl bg-white border border-slate-200">
                             <span className="font-mono font-bold text-slate-900 block">5.0 hrs</span>
-                            <span className="text-[10px] text-slate-500">Natural Dyes</span>
+                            <span className="text-xs text-slate-500">Natural Dyes</span>
                           </div>
                         </div>
                       </div>
@@ -6702,16 +7121,16 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
                             <div>
                               <span className="font-bold text-slate-900 block">CKP Annual Student Showcase 2024</span>
-                              <span className="text-[10px] text-slate-500">First Prize in Lithographic Printmaking</span>
+                              <span className="text-xs text-slate-500">First Prize in Lithographic Printmaking</span>
                             </div>
-                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Gold</span>
+                            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Gold</span>
                           </div>
                           <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
                             <div>
                               <span className="font-bold text-slate-900 block">Karnataka State Youth Kala Award</span>
-                              <span className="text-[10px] text-slate-500">Special Mention for Heritage Pigment Studies</span>
+                              <span className="text-xs text-slate-500">Special Mention for Heritage Pigment Studies</span>
                             </div>
-                            <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">Certificate</span>
+                            <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">Certificate</span>
                           </div>
                         </div>
                       </div>
@@ -6798,7 +7217,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-stone-200/80">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
+                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
                       Verified Registry Record · All Fields Authenticated
                     </p>
                     <h2
@@ -6872,7 +7291,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="bg-slate-100/80 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                        <tr className="bg-slate-100/80 text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
                           <th className="py-2.5 px-4 font-semibold">Credential Field</th>
                           <th className="py-2.5 px-4 font-semibold">Registered Value</th>
                           <th className="py-2.5 px-4 font-semibold text-right">Verification Status</th>
@@ -6933,7 +7352,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                   setExplorerPrimeTrigger('phone');
                                   setExplorerPrimeModalOpen(true);
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[10px] font-bold cursor-pointer transition-all shadow-2xs"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold cursor-pointer transition-all shadow-2xs"
                                 title="Upgrade to Prime to view full contact details"
                               >
                                 <Lock className="h-2.5 w-2.5" />
@@ -6960,7 +7379,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                   setExplorerPrimeTrigger('whatsapp');
                                   setExplorerPrimeModalOpen(true);
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[10px] font-bold cursor-pointer transition-all shadow-2xs"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold cursor-pointer transition-all shadow-2xs"
                                 title="Upgrade to Prime to direct message on WhatsApp"
                               >
                                 <Lock className="h-2.5 w-2.5" />
@@ -7128,7 +7547,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               setExplorerPrimeTrigger('phone');
                               setExplorerPrimeModalOpen(true);
                             }}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[10px] font-bold cursor-pointer transition-colors shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold cursor-pointer transition-colors shadow-2xs"
                           >
                             <Lock className="h-2.5 w-2.5" />
                             <span>Prime Upgrade Needed</span>
@@ -7162,12 +7581,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <h4 className="font-display font-extrabold text-xs sm:text-sm text-emerald-950 uppercase tracking-wide">
                           Official {registeredUserType} Credentials & Seals
                         </h4>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-slate-500">
                           Official verified credentials and profile tier seals on Artistocean
                         </p>
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono text-emerald-800 bg-emerald-100 font-bold px-2.5 py-0.5 rounded-full border border-emerald-300">
+                    <span className="text-xs font-mono text-emerald-800 bg-emerald-100 font-bold px-2.5 py-0.5 rounded-full border border-emerald-300">
                       {basicSealToUse.endsWith('.svg') ? 'Vector SVG' : 'Official Assets'}
                     </span>
                   </div>
@@ -7187,7 +7606,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           className="h-full w-full object-contain rounded-full shadow-md group-hover:scale-105 transition-transform"
                         />
                         <span
-                          className={`absolute -top-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full text-white text-[10px] font-bold ${
+                          className={`absolute -top-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full text-white text-xs font-bold ${
                             isVerifiedAccount ? 'bg-emerald-600' : 'bg-amber-500'
                           }`}
                         >
@@ -7197,13 +7616,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <span className="text-xs font-extrabold font-display uppercase tracking-wider text-emerald-950 block">
                         {isVerifiedAccount ? 'Verified Seal' : 'Verification in Progress'}
                       </span>
-                      <span className="text-[11px] text-emerald-700 font-semibold block mt-0.5">
+                      <span className="text-xs text-emerald-700 font-semibold block mt-0.5">
                         {isVerifiedAccount ? 'Admin Verified' : 'Default Signup Seal'}
                       </span>
-                      <span className="text-[10px] font-mono text-slate-400 mt-1 block">
+                      <span className="text-xs font-mono text-slate-400 mt-1 block">
                         Official Vector SVG
                       </span>
-                      <span className="mt-2 text-[11px] font-bold text-emerald-800 group-hover:underline flex items-center gap-0.5">
+                      <span className="mt-2 text-xs font-bold text-emerald-800 group-hover:underline flex items-center gap-0.5">
                         <span>Inspect Seal</span>
                         <ArrowRight className="h-3 w-3" />
                       </span>
@@ -7226,7 +7645,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           className="h-full w-full object-contain rounded-full shadow-md group-hover:scale-105 transition-transform"
                         />
                         {!isPrime && (
-                          <span className="absolute -top-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                          <span className="absolute -top-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-600 text-white text-xs font-bold">
                             ✓
                           </span>
                         )}
@@ -7234,13 +7653,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <span className="text-xs font-extrabold font-display uppercase tracking-wider text-slate-900 block">
                         Basic Seal
                       </span>
-                      <span className="text-[11px] text-slate-600 font-semibold block mt-0.5">
+                      <span className="text-xs text-slate-600 font-semibold block mt-0.5">
                         {!isPrime ? 'Currently Active' : 'Registered Plan'}
                       </span>
-                      <span className="text-[10px] font-mono text-slate-400 mt-1 block">
+                      <span className="text-xs font-mono text-slate-400 mt-1 block">
                         {basicSealToUse.endsWith('.svg') ? 'Official Vector SVG' : 'Official Seal Asset'}
                       </span>
-                      <span className="mt-2 text-[11px] font-bold text-cyan-800 group-hover:underline flex items-center gap-0.5">
+                      <span className="mt-2 text-xs font-bold text-cyan-800 group-hover:underline flex items-center gap-0.5">
                         <span>Inspect Seal</span>
                         <ArrowRight className="h-3 w-3" />
                       </span>
@@ -7263,11 +7682,11 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           className="h-full w-full object-contain rounded-full shadow-md group-hover:scale-105 transition-transform"
                         />
                         {isPrime ? (
-                          <span className="absolute -top-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-500 text-white text-[10px] font-bold">
+                          <span className="absolute -top-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-500 text-white text-xs font-bold">
                             ✓
                           </span>
                         ) : (
-                          <span className="absolute -top-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[9px] font-bold">
+                          <span className="absolute -top-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold">
                             ★
                           </span>
                         )}
@@ -7275,13 +7694,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <span className="text-xs font-extrabold font-display uppercase tracking-wider text-slate-900 block">
                         Prime Seal
                       </span>
-                      <span className="text-[11px] text-amber-800 font-semibold block mt-0.5">
+                      <span className="text-xs text-amber-800 font-semibold block mt-0.5">
                         {isPrime ? 'Currently Active' : 'Prime Upgrade'}
                       </span>
-                      <span className="text-[10px] font-mono text-slate-400 mt-1 block">
+                      <span className="text-xs font-mono text-slate-400 mt-1 block">
                         {primeSealToUse.endsWith('.svg') ? 'Official Vector SVG' : 'Official Seal Asset'}
                       </span>
-                      <span className="mt-2 text-[11px] font-bold text-amber-800 group-hover:underline flex items-center gap-0.5">
+                      <span className="mt-2 text-xs font-bold text-amber-800 group-hover:underline flex items-center gap-0.5">
                         <span>Inspect Seal</span>
                         <ArrowRight className="h-3 w-3" />
                       </span>
@@ -7318,7 +7737,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 {/* Header Banner */}
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-stone-200/80">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
+                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
                       Artistic Journey &amp; Narrative · {registeredUserType}
                     </p>
                     <h2
@@ -7407,7 +7826,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         {registeredUserType}
                       </span>
                       {creator.verificationStatus === 'verified' && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>Verified Artist</span>
                         </span>
@@ -7447,7 +7866,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           Edit Auto Biography &amp; Creative Philosophy
                         </h4>
                       </div>
-                      <span className="text-[11px] font-mono text-indigo-700 font-semibold bg-white px-2.5 py-1 rounded-lg border border-indigo-200">
+                      <span className="text-xs font-mono text-indigo-700 font-semibold bg-white px-2.5 py-1 rounded-lg border border-indigo-200">
                         Editing Active
                       </span>
                     </div>
@@ -7476,7 +7895,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           placeholder="Write your artistic background, educational background, mentorship, techniques, materials, and regional collective affiliations..."
                           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 leading-relaxed"
                         />
-                        <span className="text-[10px] text-slate-500 mt-1 block">
+                        <span className="text-xs text-slate-500 mt-1 block">
                           Tip: Include your artistic focus, mediums (tempera, sitar, canvas, prints), mentorship, and creative circles.
                         </span>
                       </div>
@@ -7532,7 +7951,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                           <span>Approved biography format for {registeredUserType} profiles</span>
                         </div>
-                        <span className="font-mono text-[11px] text-slate-400">
+                        <span className="font-mono text-xs text-slate-400">
                           Artistocean Cultural Registry
                         </span>
                       </div>
@@ -7617,7 +8036,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <ShieldAlert className="h-6 w-6" />
                     </div>
                     <div>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10px] font-mono font-bold uppercase tracking-wider text-white mb-1.5">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-xs font-mono font-bold uppercase tracking-wider text-white mb-1.5">
                         Account Termination &amp; Data Erasure
                       </span>
                       <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight">
@@ -7660,7 +8079,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       <div className="text-xs text-slate-600 truncate">
                         {liveCreator.name} · <span className="font-semibold text-red-700">{registeredUserType}</span> · {liveCreator.primaryCategory}
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] font-mono">
+                      <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs font-mono">
                         <span className="px-2 py-0.5 rounded-md bg-white border border-red-200 text-slate-700 font-bold">
                           AO ID: {artistOceanId}
                         </span>
@@ -7674,15 +8093,15 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   <div className="grid grid-cols-3 gap-2 text-center shrink-0">
                     <div className="px-3 py-2 rounded-xl bg-white border border-red-200">
                       <div className="font-mono font-bold text-sm text-slate-900">{myCreations.length}</div>
-                      <div className="text-[10px] text-slate-500 font-semibold">Creations</div>
+                      <div className="text-xs text-slate-500 font-semibold">Creations</div>
                     </div>
                     <div className="px-3 py-2 rounded-xl bg-white border border-red-200">
                       <div className="font-mono font-bold text-sm text-slate-900">{myPosts.length}</div>
-                      <div className="text-[10px] text-slate-500 font-semibold">Posts</div>
+                      <div className="text-xs text-slate-500 font-semibold">Posts</div>
                     </div>
                     <div className="px-3 py-2 rounded-xl bg-white border border-red-200">
                       <div className="font-mono font-bold text-sm text-slate-900">{creatorSocials.length}</div>
-                      <div className="text-[10px] text-slate-500 font-semibold">Social Links</div>
+                      <div className="text-xs text-slate-500 font-semibold">Social Links</div>
                     </div>
                   </div>
                 </div>
@@ -7916,7 +8335,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
             {/* Feature Perks Grid */}
             <div className="space-y-2.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
                 What Prime Unlocks:
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -7926,7 +8345,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   </div>
                   <div>
                     <strong className="block text-slate-900">Direct WhatsApp</strong>
-                    <span className="text-[11px] text-slate-500">1-on-1 instant mobile messaging with the creator</span>
+                    <span className="text-xs text-slate-500">1-on-1 instant mobile messaging with the creator</span>
                   </div>
                 </div>
 
@@ -7936,7 +8355,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   </div>
                   <div>
                     <strong className="block text-slate-900">Direct Phone Calls</strong>
-                    <span className="text-[11px] text-slate-500">Unmasked verified phone number for direct contact</span>
+                    <span className="text-xs text-slate-500">Unmasked verified phone number for direct contact</span>
                   </div>
                 </div>
 
@@ -7946,7 +8365,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   </div>
                   <div>
                     <strong className="block text-slate-900">Direct Bookings</strong>
-                    <span className="text-[11px] text-slate-500">0% platform commission on direct contracts</span>
+                    <span className="text-xs text-slate-500">0% platform commission on direct contracts</span>
                   </div>
                 </div>
 
@@ -7956,7 +8375,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   </div>
                   <div>
                     <strong className="block text-slate-900">Verified Patron Seal</strong>
-                    <span className="text-[11px] text-slate-500">Priority inbox routing and trust verification</span>
+                    <span className="text-xs text-slate-500">Priority inbox routing and trust verification</span>
                   </div>
                 </div>
               </div>
@@ -7999,345 +8418,688 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       )}
 
       {/* ============================================================== */}
-      {/* ART EXPLORER PAYMENT & PRIME SEAL UPGRADE CHECKOUT MODAL        */}
+      {/* PRIME SEAL UPGRADE & COUPON CHECKOUT MODAL (ALL USER ROLES)    */}
       {/* ============================================================== */}
       {explorerPaymentModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1E38]/75 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
           onClick={(e) => {
             if (e.target === e.currentTarget && !isProcessingPayment) {
               setExplorerPaymentModalOpen(false);
             }
           }}
         >
-          <div className="relative w-full max-w-xl rounded-3xl border border-amber-300/80 bg-white p-6 sm:p-7 shadow-2xl text-slate-900 my-6 space-y-5 animate-in zoom-in-95 duration-150">
-            {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-600 text-white shadow-lg shadow-amber-500/20">
-                  <Crown className="h-6 w-6" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900">
-                      {paymentSuccess ? 'Prime Art Explorer Activated' : 'Upgrade to Prime Art Explorer'}
+          <div className="ao-modal-card relative w-full max-w-xl text-slate-900 my-6 animate-in zoom-in-95 duration-150">
+            {/* Signature Atelier Top Accent Ribbon */}
+            <div className="ao-card-ribbon" aria-hidden="true" />
+
+            <div className="p-5 sm:p-7 space-y-5">
+              {/* Header */}
+              <div className="flex items-start justify-between gap-4 border-b border-stone-200/80 pb-4">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-none">
+                    <h3 className="fredericka-the-great-regular font-fredericka text-2xl sm:text-[26px] font-normal text-[#0B556A]">
+                      {paymentSuccess
+                        ? `Prime Activated (${completedPrimeSummary?.durationYears ?? selectedRenewalYears} ${(completedPrimeSummary?.durationYears ?? selectedRenewalYears) === 1 ? 'Year' : 'Years'})`
+                        : isRenewingPrime
+                        ? 'Renew Prime Membership'
+                        : 'Upgrade to Prime'}
                     </h3>
+                    <span className="text-stone-300 font-extralight" aria-hidden="true">|</span>
+                    <span className="text-sm font-semibold text-[#A14B0C]">{registeredUserType}</span>
                   </div>
-                  <p className="text-xs text-amber-800 font-medium">
+                  <p className="text-xs text-slate-600 mt-1.5">
                     {paymentSuccess
-                      ? 'Payment confirmed · Official Art Explorer Prime Seal is now active'
-                      : 'Complete secure ₹499 payment to upgrade your seal to Prime'}
-                  </p>
-                </div>
-              </div>
-
-              {!isProcessingPayment && (
-                <button
-                  type="button"
-                  onClick={() => setExplorerPaymentModalOpen(false)}
-                  className="rounded-xl p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              )}
-            </div>
-
-            {/* If Payment Succeeded */}
-            {paymentSuccess ? (
-              <div className="py-6 text-center space-y-4 animate-in zoom-in-95 duration-200">
-                <div className="relative mx-auto inline-block">
-                  <div className="h-32 w-32 sm:h-36 sm:w-36 rounded-full bg-gradient-to-tr from-amber-200 via-amber-100 to-amber-300 p-2 shadow-xl shadow-amber-400/30">
-                    <img
-                      src={getSealUrl(primeSealToUse)}
-                      alt={`${registeredUserType} Prime Seal`}
-                      className="h-full w-full object-contain drop-shadow-md select-none rounded-full"
-                    />
-                  </div>
-                  <span className="absolute -top-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-amber-500 text-slate-950 font-black shadow-lg ring-2 ring-white">
-                    ★
-                  </span>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    <span>Payment of ₹499.00 Confirmed</span>
-                  </div>
-                  <h4 className="text-lg sm:text-xl font-display font-black text-slate-900">
-                    🎉 Welcome to Prime {registeredUserType}!
-                  </h4>
-                  <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
-                    Your profile seal has been upgraded from the <strong>{registeredUserType} Basic Seal</strong> to the prestigious <strong>{registeredUserType} Prime Seal</strong>.
+                      ? `Official ${registeredUserType} Prime Seal is active for ${completedPrimeSummary?.durationYears ?? selectedRenewalYears} ${(completedPrimeSummary?.durationYears ?? selectedRenewalYears) === 1 ? 'year' : 'years'} (valid through ${completedPrimeSummary?.validThrough || primeStatus.formattedValidThrough || previewValidThroughFormatted})`
+                      : `${isRenewingPrime ? 'Renew' : 'Upgrade'} for ${selectedYearsLabel.toLowerCase()} (₹${checkoutFinalPrice}) — coupons apply to 1-year plans only`}
                   </p>
                 </div>
 
-                {/* Receipt Details Box */}
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-left text-xs space-y-1.5 font-mono">
-                  <div className="flex justify-between text-slate-500 text-[11px]">
-                    <span>Receipt No:</span>
-                    <span className="font-bold text-slate-900">AO-PRIME-EXP-2026</span>
-                  </div>
-                  <div className="flex justify-between text-slate-500 text-[11px]">
-                    <span>Member Name:</span>
-                    <span className="font-bold text-slate-900">{creator.name}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-500 text-[11px]">
-                    <span>Seal Status:</span>
-                    <span className="font-bold text-amber-700">{registeredUserType} Prime Seal (Active)</span>
-                  </div>
-                  <div className="flex justify-between text-slate-500 text-[11px]">
-                    <span>Privileges:</span>
-                    <span className="font-bold text-emerald-700">WhatsApp & Phone Contacts Unlocked</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setExplorerPaymentModalOpen(false)}
-                  className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
-                >
-                  View My Profile with Prime Seal
-                </button>
-              </div>
-            ) : (
-              /* If Payment Form Step */
-              <div className="space-y-5 animate-in fade-in duration-150">
-                {/* Visual Transition: Basic Seal -> Prime Seal */}
-                <div className="p-4 rounded-2xl border border-amber-200 bg-gradient-to-r from-slate-50 via-amber-50/50 to-amber-100/60">
-                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 text-center sm:text-left">
-                    Seal Upgrade Preview
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    {/* Basic Seal */}
-                    <div className="flex items-center gap-2.5">
-                      <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 p-1 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                        <img
-                          src={getSealUrl(basicSealToUse)}
-                          alt={`${registeredUserType} Basic Seal`}
-                          className="h-full w-full object-contain"
-                        />
-                      </div>
-                      <div className="text-left">
-                        <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
-                          Current Default
-                        </span>
-                        <div className="text-xs font-bold text-slate-900 mt-0.5">
-                          {registeredUserType} Basic Seal
-                        </div>
-                        <div className="text-[10px] text-slate-500">Free Registered Plan</div>
-                      </div>
-                    </div>
-
-                    {/* Arrow */}
-                    <div className="flex flex-col items-center justify-center shrink-0 text-amber-600 px-1">
-                      <ArrowRight className="h-5 w-5 animate-pulse" />
-                      <span className="text-[9px] font-bold uppercase mt-0.5">Pay & Upgrade</span>
-                    </div>
-
-                    {/* Prime Seal */}
-                    <div className="flex items-center gap-2.5">
-                      <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 p-1 bg-gradient-to-tr from-amber-100 to-amber-200 rounded-2xl border-2 border-amber-400 shadow-md">
-                        <img
-                          src={getSealUrl(primeSealToUse)}
-                          alt={`${registeredUserType} Prime Seal`}
-                          className="h-full w-full object-contain"
-                        />
-                      </div>
-                      <div className="text-left">
-                        <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-slate-950">
-                          After Payment
-                        </span>
-                        <div className="text-xs font-extrabold text-amber-950 mt-0.5">
-                          {registeredUserType} Prime Seal
-                        </div>
-                        <div className="text-[10px] text-amber-800 font-semibold">Official Prime Status</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Payment Method Selector */}
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-800">Choose Payment Method</label>
-                    <span className="text-[11px] font-mono font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300">
-                      Amount: ₹499 / Year
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setExplorerPaymentMethod('upi')}
-                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                        explorerPaymentMethod === 'upi'
-                          ? 'border-amber-500 bg-amber-50/80 ring-2 ring-amber-400 text-slate-900 shadow-2xs'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Smartphone className="h-4 w-4 mb-1 text-amber-600" />
-                      <div className="text-xs font-bold">UPI / QR</div>
-                      <div className="text-[10px] text-slate-500">GPay, PhonePe, Paytm</div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setExplorerPaymentMethod('card')}
-                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                        explorerPaymentMethod === 'card'
-                          ? 'border-amber-500 bg-amber-50/80 ring-2 ring-amber-400 text-slate-900 shadow-2xs'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      <CreditCard className="h-4 w-4 mb-1 text-amber-600" />
-                      <div className="text-xs font-bold">Card</div>
-                      <div className="text-[10px] text-slate-500">Debit / Credit</div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setExplorerPaymentMethod('netbanking')}
-                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                        explorerPaymentMethod === 'netbanking'
-                          ? 'border-amber-500 bg-amber-50/80 ring-2 ring-amber-400 text-slate-900 shadow-2xs'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Building className="h-4 w-4 mb-1 text-amber-600" />
-                      <div className="text-xs font-bold">Net Banking</div>
-                      <div className="text-[10px] text-slate-500">All Indian Banks</div>
-                    </button>
-                  </div>
-
-                  {/* Method Details */}
-                  {explorerPaymentMethod === 'upi' && (
-                    <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/90 space-y-2 text-xs">
-                      <div className="flex items-center justify-between text-slate-700 font-medium">
-                        <span>Virtual Payment Address (VPA) / UPI ID:</span>
-                        <span className="text-[10px] text-emerald-700 font-bold bg-emerald-100 px-2 py-0.5 rounded-full">
-                          Auto-verified
-                        </span>
-                      </div>
-                      <input
-                        type="text"
-                        value={explorerUpiId}
-                        onChange={(e) => setExplorerUpiId(e.target.value)}
-                        placeholder="username@upi"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-amber-500"
-                      />
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                        <QrCode className="h-3.5 w-3.5 text-amber-600" />
-                        <span>Instant payment authorization via simulated UPI gateway</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {explorerPaymentMethod === 'card' && (
-                    <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/90 space-y-2.5 text-xs">
-                      <div>
-                        <span className="text-slate-600 text-[11px] block mb-1">Card Number</span>
-                        <input
-                          type="text"
-                          value={explorerCardNumber}
-                          onChange={(e) => setExplorerCardNumber(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-amber-500"
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <span className="text-slate-600 text-[11px] block mb-1">Expiry Date</span>
-                          <input
-                            type="text"
-                            value={explorerCardExpiry}
-                            onChange={(e) => setExplorerCardExpiry(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-amber-500"
-                          />
-                        </div>
-                        <div>
-                          <span className="text-slate-600 text-[11px] block mb-1">CVV</span>
-                          <input
-                            type="password"
-                            value={explorerCardCvv}
-                            onChange={(e) => setExplorerCardCvv(e.target.value)}
-                            maxLength={4}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-amber-500"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {explorerPaymentMethod === 'netbanking' && (
-                    <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/90 space-y-2 text-xs">
-                      <span className="text-slate-600 text-[11px] block">Select Your Bank:</span>
-                      <div className="grid grid-cols-2 gap-2">
-                        {['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank'].map((bank) => (
-                          <button
-                            key={bank}
-                            type="button"
-                            onClick={() => setExplorerBank(bank)}
-                            className={`p-2 rounded-xl border text-left text-xs font-semibold cursor-pointer transition-colors ${
-                              explorerBank === bank
-                                ? 'border-amber-500 bg-amber-100 text-amber-950 font-bold'
-                                : 'border-slate-200 bg-white text-slate-700'
-                            }`}
-                          >
-                            {bank}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Price Breakdown */}
-                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
-                  <div className="flex justify-between text-slate-600">
-                    <span>Art Explorer Prime Annual Plan:</span>
-                    <span>₹499.00</span>
-                  </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>GST (18% included):</span>
-                    <span>₹0.00</span>
-                  </div>
-                  <div className="pt-1.5 border-t border-slate-200 flex justify-between font-bold text-slate-900 text-sm">
-                    <span>Total Due Today:</span>
-                    <span className="text-amber-700 font-mono">₹499.00</span>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="pt-2 flex items-center gap-2.5">
+                {!isProcessingPayment && (
                   <button
                     type="button"
                     onClick={() => setExplorerPaymentModalOpen(false)}
-                    disabled={isProcessingPayment}
-                    className="flex-1 py-3 text-xs font-semibold rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
+                    className="rounded-xl p-2 text-slate-500 hover:text-[#0B1E38] hover:bg-[#FAF8F4] border border-transparent hover:border-stone-200 transition-colors cursor-pointer shrink-0"
+                    aria-label="Close modal"
                   >
-                    Cancel
+                    <X className="h-4 w-4" />
                   </button>
+                )}
+              </div>
+
+              {/* If Payment / Redemption Succeeded */}
+              {paymentSuccess ? (
+                <div className="py-5 text-center space-y-4 animate-in zoom-in-95 duration-200">
+                  <div className="mx-auto flex justify-center bg-transparent">
+                    <img
+                      src={getSealUrl(primeSealToUse)}
+                      alt={`${registeredUserType} Prime Seal`}
+                      draggable={false}
+                      onContextMenu={(e) => e.preventDefault()}
+                      className="h-32 w-32 sm:h-36 sm:w-36 object-contain bg-transparent drop-shadow-[0_10px_20px_rgba(11,30,56,0.18)] select-none pointer-events-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      <span>
+                        {completedPrimeSummary?.finalPrice === 0
+                          ? `100% Free 1-Year Activation via Coupon ${completedPrimeSummary.couponCode}`
+                          : `Payment of ₹${(completedPrimeSummary?.finalPrice ?? checkoutBasePrice).toFixed(2)} Confirmed`}
+                      </span>
+                    </div>
+                    <h4 className="fredericka-the-great-regular font-fredericka text-xl sm:text-2xl font-normal text-[#0B556A]">
+                      Welcome to Prime {registeredUserType}
+                    </h4>
+                    <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                      Your profile seal is now the official <strong className="text-[#0B1E38]">{registeredUserType} Prime Seal</strong> for{' '}
+                      <strong className="text-[#0B1E38]">
+                        {completedPrimeSummary?.durationYears ?? 1}{' '}
+                        {(completedPrimeSummary?.durationYears ?? 1) === 1 ? 'year' : 'years'}
+                      </strong>{' '}
+                      (subject to renewal upon expiry; reverts to Basic Seal if unrenewed).
+                    </p>
+                  </div>
+
+                  {/* Receipt Details Box */}
+                  <div className="ao-sub-panel p-4 text-left text-xs space-y-1.5 font-mono">
+                    <div className="flex justify-between text-slate-500">
+                      <span>Member Name:</span>
+                      <span className="font-bold text-[#0B1E38]">{creator.name}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-500">
+                      <span>AO ID:</span>
+                      <span className="font-bold text-[#0B1E38]">{artistOceanId}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-500">
+                      <span>Seal Status:</span>
+                      <span className="font-bold text-[#A14B0C]">{registeredUserType} Prime Seal (Active)</span>
+                    </div>
+                    <div className="flex justify-between text-slate-500">
+                      <span>Prime Valid Through:</span>
+                      <span className="font-bold text-emerald-700">
+                        {completedPrimeSummary?.validThrough || primeStatus.formattedValidThrough || previewValidThroughFormatted}{' '}
+                        ({completedPrimeSummary?.durationYears ?? 1}{' '}
+                        {(completedPrimeSummary?.durationYears ?? 1) === 1 ? 'Year' : 'Years'})
+                      </span>
+                    </div>
+                    {completedPrimeSummary?.couponCode && (
+                      <div className="flex justify-between text-emerald-700">
+                        <span>Coupon Redeemed:</span>
+                        <span className="font-bold">
+                          {completedPrimeSummary.couponCode} (−₹{completedPrimeSummary.discountAmount.toFixed(2)})
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-slate-500 pt-1.5 border-t border-stone-200/80">
+                      <span>Total Paid:</span>
+                      <span className="font-bold text-[#0B1E38]">
+                        {completedPrimeSummary?.finalPrice === 0
+                          ? '₹0.00 (FREE)'
+                          : `₹${(completedPrimeSummary?.finalPrice ?? checkoutBasePrice).toFixed(2)}`}
+                      </span>
+                    </div>
+                  </div>
 
                   <button
                     type="button"
-                    onClick={handleProcessPayment}
-                    disabled={isProcessingPayment}
-                    className="flex-2 py-3 px-5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    onClick={() => setExplorerPaymentModalOpen(false)}
+                    className="ao-btn-navy onboarding-white-text w-full py-3 rounded-xl text-xs font-bold shadow-md transition-all cursor-pointer"
                   >
-                    {isProcessingPayment ? (
-                      <>
-                        <RefreshCw className="h-4 w-4 animate-spin text-slate-950" />
-                        <span>Processing Payment of ₹499...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="h-4 w-4 fill-slate-950" />
-                        <span>Pay ₹499 & Activate Prime Seal</span>
-                      </>
-                    )}
+                    View My Profile with Prime Seal
                   </button>
                 </div>
-              </div>
-            )}
+              ) : (
+                /* Checkout & Coupon Step */
+                <div className="space-y-4 animate-in fade-in duration-150">
+                  {/* Visual Transition: Basic Seal -> Prime Seal (Transparent, unclipped seals) */}
+                  <div className="ao-sub-panel p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <span className="text-xs font-bold text-slate-500">
+                        {isRenewingPrime
+                          ? `Prime Seal Renewal (${selectedYearsLabel})`
+                          : `Seal Upgrade Preview (${selectedYearsLabel})`}
+                      </span>
+                      <span className="text-xs font-semibold text-[#0B556A] tabular-nums">
+                        Valid Through: {previewValidThroughFormatted}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      {/* Basic Seal */}
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 flex items-center justify-center bg-transparent">
+                          <img
+                            src={getSealUrl(basicSealToUse)}
+                            alt={`${registeredUserType} Basic Seal`}
+                            draggable={false}
+                            onContextMenu={(e) => e.preventDefault()}
+                            className="h-full w-full object-contain bg-transparent drop-shadow-sm select-none pointer-events-none"
+                          />
+                        </div>
+                        <div className="text-left min-w-0">
+                          <div className="text-xs font-semibold text-slate-500">
+                            {isExpiredPrime ? 'Reverted' : 'Base Tier'}
+                          </div>
+                          <div className="text-xs font-bold text-[#0B1E38] truncate">
+                            {registeredUserType} Basic
+                          </div>
+                          <div className="text-xs text-slate-500">Free Plan</div>
+                        </div>
+                      </div>
+
+                      {/* Arrow */}
+                      <div className="flex flex-col items-center justify-center shrink-0 text-[#0E7490] px-1">
+                        <ArrowRight className="h-5 w-5" />
+                        <span className="text-xs font-bold mt-0.5 tabular-nums">
+                          {selectedYearsLabel}
+                        </span>
+                      </div>
+
+                      {/* Prime Seal */}
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 flex items-center justify-center bg-transparent">
+                          <img
+                            src={getSealUrl(primeSealToUse)}
+                            alt={`${registeredUserType} Prime Seal`}
+                            draggable={false}
+                            onContextMenu={(e) => e.preventDefault()}
+                            className="h-full w-full object-contain bg-transparent drop-shadow-md select-none pointer-events-none"
+                          />
+                        </div>
+                        <div className="text-left min-w-0">
+                          <div className="text-xs font-semibold text-[#A14B0C] tabular-nums">
+                            {selectedYearsLabel} Term
+                          </div>
+                          <div className="text-xs font-bold text-[#0B1E38] truncate">
+                            {registeredUserType} Prime
+                          </div>
+                          <div className="text-xs text-[#0B556A] font-semibold">Subject to Renewal</div>
+                        </div>
+                      </div>
+                    </div>
+                    <p className="mt-2.5 pt-2 border-t border-stone-200/75 text-[11px] text-slate-500">
+                      Prime membership is subject to renewal upon expiry. If not renewed after the Valid Through date, your profile automatically reverts to the Basic Plan and Basic Seal.
+                    </p>
+                  </div>
+
+                  {/* Seal Renewal / Plan Duration Selector (1 Year, 2 Years, or Custom Years) */}
+                  <div className="ao-sub-panel p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4 text-[#0E7490] shrink-0" />
+                        <span className="text-xs font-bold text-[#0B1E38]">
+                          Select Prime Seal Duration
+                        </span>
+                      </div>
+                      <span className="text-xs font-semibold text-[#A14B0C] font-mono tabular-nums">
+                        ₹{PRIME_ANNUAL_PRICE} × {selectedRenewalYears} = ₹{checkoutBasePrice}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectRenewalDuration('1')}
+                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          renewalDurationMode === '1'
+                            ? 'border-[#0E7490] bg-sky-50/75 text-[#0B1E38] shadow-2xs ring-1 ring-[#0E7490]/25'
+                            : 'border-stone-200 bg-white text-slate-700 hover:bg-[#FAF8F4]'
+                        }`}
+                      >
+                        <div className="text-xs font-bold text-[#0B1E38]">1 Year</div>
+                        <div className="text-xs font-mono font-bold text-[#0B556A] tabular-nums mt-0.5">
+                          ₹{PRIME_ANNUAL_PRICE}
+                        </div>
+                        <div className="text-[11px] text-emerald-700 font-medium mt-0.5">
+                          Coupon eligible
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSelectRenewalDuration('2')}
+                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          renewalDurationMode === '2'
+                            ? 'border-[#0E7490] bg-sky-50/75 text-[#0B1E38] shadow-2xs ring-1 ring-[#0E7490]/25'
+                            : 'border-stone-200 bg-white text-slate-700 hover:bg-[#FAF8F4]'
+                        }`}
+                      >
+                        <div className="text-xs font-bold text-[#0B1E38]">2 Years</div>
+                        <div className="text-xs font-mono font-bold text-[#0B556A] tabular-nums mt-0.5">
+                          ₹{PRIME_ANNUAL_PRICE * 2}
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          2 × ₹{PRIME_ANNUAL_PRICE}/yr
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSelectRenewalDuration('custom')}
+                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          renewalDurationMode === 'custom'
+                            ? 'border-[#0E7490] bg-sky-50/75 text-[#0B1E38] shadow-2xs ring-1 ring-[#0E7490]/25'
+                            : 'border-stone-200 bg-white text-slate-700 hover:bg-[#FAF8F4]'
+                        }`}
+                      >
+                        <div className="text-xs font-bold text-[#0B1E38]">Custom</div>
+                        <div className="text-xs font-mono font-bold text-[#0B556A] tabular-nums mt-0.5">
+                          {renewalDurationMode === 'custom'
+                            ? `₹${checkoutBasePrice}`
+                            : `1–${MAX_PRIME_RENEWAL_YEARS} Yrs`}
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          Choose years
+                        </div>
+                      </button>
+                    </div>
+
+                    {renewalDurationMode === 'custom' && (
+                      <div className="rounded-xl border border-sky-200/90 bg-white px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                        <label
+                          htmlFor="ao-custom-renewal-years"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          Enter Number of Years (1–{MAX_PRIME_RENEWAL_YEARS}):
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            id="ao-custom-renewal-years"
+                            type="number"
+                            min={1}
+                            max={MAX_PRIME_RENEWAL_YEARS}
+                            step={1}
+                            value={customRenewalYears}
+                            onChange={(e) => handleCustomRenewalYearsChange(e.target.value)}
+                            onBlur={() => {
+                              const clamped = Number.isFinite(parseInt(customRenewalYears, 10))
+                                ? Math.max(1, Math.min(MAX_PRIME_RENEWAL_YEARS, parseInt(customRenewalYears, 10)))
+                                : 1;
+                              setCustomRenewalYears(String(clamped));
+                            }}
+                            className="w-20 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-mono font-bold text-center text-[#0B1E38] focus:outline-none focus:border-[#0E7490] tabular-nums"
+                          />
+                          <span className="text-xs font-semibold text-slate-600">
+                            {selectedRenewalYears === 1 ? 'Year' : 'Years'} ={' '}
+                            <strong className="font-mono text-[#0B556A] tabular-nums">
+                              ₹{checkoutBasePrice}
+                            </strong>
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Prime Coupon Code Application Panel (Strictly 1-Year Plan Only) */}
+                  <div className="ao-sub-panel p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Ticket className="h-4 w-4 text-[#0E7490] shrink-0" />
+                        <span className="text-xs font-bold text-[#0B1E38]">
+                          Apply Event or Personal Coupon Code
+                        </span>
+                      </div>
+                      {appliedPrimeCoupon ? (
+                        <span className="text-xs font-bold text-emerald-700">
+                          Saved ₹{checkoutDiscountAmount}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-semibold text-slate-500">
+                          1-Year Plan Only
+                        </span>
+                      )}
+                    </div>
+
+                    {!isCouponAllowedForDuration ? (
+                      <div className="rounded-xl border border-amber-200 bg-amber-50/85 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <AlertTriangle className="h-4 w-4 text-[#B45309] shrink-0" />
+                          <span>
+                            Coupon codes apply only to the <strong>1-Year</strong> plan. Switch to 1 Year to redeem a coupon.
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectRenewalDuration('1')}
+                          className="px-2.5 py-1 rounded-lg bg-[#0B1E38] hover:bg-[#13325A] text-white onboarding-white-text text-xs font-bold cursor-pointer shrink-0"
+                        >
+                          Switch to 1 Year
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Personal coupon quick-apply strip if Admin issued one for this user */}
+                        {personalPrimeCoupons.length > 0 && !appliedPrimeCoupon && (
+                          <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Tag className="h-3.5 w-3.5 text-[#A14B0C] shrink-0" />
+                              <span className="text-xs text-slate-800">
+                                Assigned to you:{' '}
+                                <strong className="font-mono text-[#0B1E38]">{personalPrimeCoupons[0].code}</strong>{' '}
+                                <span className="text-[#A14B0C] font-semibold">
+                                  (
+                                  {personalPrimeCoupons[0].discountType === 'percent'
+                                    ? `${personalPrimeCoupons[0].discountValue}% Off`
+                                    : `₹${personalPrimeCoupons[0].discountValue} Off`}
+                                  )
+                                </span>
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleApplyPrimeCoupon(personalPrimeCoupons[0].code)}
+                              className="px-3 py-1 rounded-lg bg-[#0B1E38] hover:bg-[#13325A] text-white onboarding-white-text text-xs font-bold transition-colors cursor-pointer shrink-0"
+                            >
+                              Apply Now
+                            </button>
+                          </div>
+                        )}
+
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="text"
+                            value={primeCouponInput}
+                            onChange={(e) => {
+                              setPrimeCouponInput(e.target.value.toUpperCase());
+                              if (primeCouponResult) setPrimeCouponResult(null);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleApplyPrimeCoupon();
+                              }
+                            }}
+                            placeholder="Enter coupon code (e.g. AOWELCOME100)"
+                            className="flex-1 px-3 py-2 rounded-xl border border-stone-300 bg-white text-xs font-mono uppercase tracking-wider text-slate-900 focus:outline-none focus:border-[#0E7490]"
+                          />
+                          {appliedPrimeCoupon ? (
+                            <button
+                              type="button"
+                              onClick={handleRemovePrimeCoupon}
+                              className="ao-btn-stone px-4 py-2 text-xs font-bold shrink-0"
+                            >
+                              Remove
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleApplyPrimeCoupon()}
+                              disabled={!primeCouponInput.trim()}
+                              className="ao-btn-navy onboarding-white-text px-4 py-2 text-xs font-bold shrink-0 disabled:opacity-45"
+                            >
+                              Apply Code
+                            </button>
+                          )}
+                        </div>
+
+                        {primeCouponResult && (
+                          <div
+                            className={`rounded-xl px-3 py-2 text-xs flex items-start gap-2 border ${
+                              primeCouponResult.valid
+                                ? 'bg-emerald-50/90 border-emerald-200 text-emerald-800'
+                                : 'bg-rose-50/90 border-rose-200 text-rose-800'
+                            }`}
+                          >
+                            {primeCouponResult.valid ? (
+                              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                            ) : (
+                              <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                            )}
+                            <div className="min-w-0">
+                              <div className="font-semibold">{primeCouponResult.message}</div>
+                              {primeCouponResult.valid && primeCouponResult.coupon && (
+                                <div className="text-xs text-emerald-700 mt-0.5">
+                                  {primeCouponResult.coupon.title} ·{' '}
+                                  {primeCouponResult.coupon.scope === 'event' ? 'Common Event Coupon' : 'Personal Member Coupon'}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+
+                  {/* Payment Method Selector — Hidden when 100% Free Coupon applied */}
+                  {checkoutFinalPrice === 0 ? (
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 flex items-start gap-3">
+                      <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+                      <div>
+                        <div className="text-xs font-bold text-emerald-900">
+                          100% Discount Applied — No Payment Required
+                        </div>
+                        <p className="text-xs text-emerald-800 mt-0.5 leading-relaxed">
+                          Coupon <strong className="font-mono">{appliedPrimeCoupon?.code}</strong> covers the full ₹{checkoutBasePrice} annual fee. Redeem now to activate your {registeredUserType} Prime Seal instantly at ₹0.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-[#0B1E38]">Choose Payment Method</label>
+                        <div className="flex items-center gap-2">
+                          {checkoutDiscountAmount > 0 && (
+                            <span className="text-xs font-mono line-through text-slate-400">
+                              ₹{checkoutBasePrice}
+                            </span>
+                          )}
+                          <span className="text-xs font-mono font-bold text-[#A14B0C]">
+                            Payable: ₹{checkoutFinalPrice} / Year
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setExplorerPaymentMethod('upi')}
+                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                            explorerPaymentMethod === 'upi'
+                              ? 'border-[#0E7490] bg-sky-50/70 text-[#0B1E38] shadow-2xs'
+                              : 'border-stone-200 bg-white text-slate-600 hover:bg-[#FAF8F4]'
+                          }`}
+                        >
+                          <Smartphone className="h-4 w-4 mb-1 text-[#0E7490]" />
+                          <div className="text-xs font-bold text-[#0B1E38]">UPI / QR</div>
+                          <div className="text-xs text-slate-500">GPay, PhonePe, Paytm</div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setExplorerPaymentMethod('card')}
+                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                            explorerPaymentMethod === 'card'
+                              ? 'border-[#0E7490] bg-sky-50/70 text-[#0B1E38] shadow-2xs'
+                              : 'border-stone-200 bg-white text-slate-600 hover:bg-[#FAF8F4]'
+                          }`}
+                        >
+                          <CreditCard className="h-4 w-4 mb-1 text-[#0E7490]" />
+                          <div className="text-xs font-bold text-[#0B1E38]">Card</div>
+                          <div className="text-xs text-slate-500">Debit / Credit</div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setExplorerPaymentMethod('netbanking')}
+                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                            explorerPaymentMethod === 'netbanking'
+                              ? 'border-[#0E7490] bg-sky-50/70 text-[#0B1E38] shadow-2xs'
+                              : 'border-stone-200 bg-white text-slate-600 hover:bg-[#FAF8F4]'
+                          }`}
+                        >
+                          <Building className="h-4 w-4 mb-1 text-[#0E7490]" />
+                          <div className="text-xs font-bold text-[#0B1E38]">Net Banking</div>
+                          <div className="text-xs text-slate-500">All Indian Banks</div>
+                        </button>
+                      </div>
+
+                      {/* Method Details */}
+                      {explorerPaymentMethod === 'upi' && (
+                        <div className="ao-sub-panel p-3.5 space-y-2 text-xs">
+                          <div className="flex items-center justify-between text-slate-700 font-medium">
+                            <span>Virtual Payment Address (VPA) / UPI ID:</span>
+                            <span className="text-xs text-emerald-700 font-bold">Auto-verified</span>
+                          </div>
+                          <input
+                            type="text"
+                            value={explorerUpiId}
+                            onChange={(e) => setExplorerUpiId(e.target.value)}
+                            placeholder="username@upi"
+                            className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-[#0E7490]"
+                          />
+                          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                            <QrCode className="h-3.5 w-3.5 text-[#0E7490]" />
+                            <span>Instant payment authorization via simulated UPI gateway</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {explorerPaymentMethod === 'card' && (
+                        <div className="ao-sub-panel p-3.5 space-y-2.5 text-xs">
+                          <div>
+                            <span className="text-slate-600 text-xs block mb-1">Card Number</span>
+                            <input
+                              type="text"
+                              value={explorerCardNumber}
+                              onChange={(e) => setExplorerCardNumber(e.target.value)}
+                              className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-[#0E7490]"
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <span className="text-slate-600 text-xs block mb-1">Expiry Date</span>
+                              <input
+                                type="text"
+                                value={explorerCardExpiry}
+                                onChange={(e) => setExplorerCardExpiry(e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-[#0E7490]"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-slate-600 text-xs block mb-1">CVV</span>
+                              <input
+                                type="password"
+                                value={explorerCardCvv}
+                                onChange={(e) => setExplorerCardCvv(e.target.value)}
+                                maxLength={4}
+                                className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-[#0E7490]"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {explorerPaymentMethod === 'netbanking' && (
+                        <div className="ao-sub-panel p-3.5 space-y-2 text-xs">
+                          <span className="text-slate-600 text-xs block">Select Your Bank:</span>
+                          <div className="grid grid-cols-2 gap-2">
+                            {['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank'].map((bank) => (
+                              <button
+                                key={bank}
+                                type="button"
+                                onClick={() => setExplorerBank(bank)}
+                                className={`p-2 rounded-xl border text-left text-xs font-semibold cursor-pointer transition-colors ${
+                                  explorerBank === bank
+                                    ? 'border-[#0E7490] bg-sky-50 text-[#0B1E38] font-bold'
+                                    : 'border-stone-200 bg-white text-slate-700'
+                                }`}
+                              >
+                                {bank}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Price Breakdown */}
+                  <div className="ao-sub-panel p-3.5 space-y-1.5 text-xs">
+                    <div className="flex justify-between text-slate-600">
+                      <span>
+                        {registeredUserType} Prime Plan ({selectedYearsLabel} × ₹{PRIME_ANNUAL_PRICE}):
+                      </span>
+                      <span className="font-mono tabular-nums">₹{checkoutBasePrice.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-500">
+                      <span>New Valid Through Date:</span>
+                      <span className="font-mono font-semibold text-[#0B556A] tabular-nums">
+                        {previewValidThroughFormatted}
+                      </span>
+                    </div>
+                    {appliedPrimeCoupon && checkoutDiscountAmount > 0 && (
+                      <div className="flex justify-between text-emerald-700 font-semibold">
+                        <span>Coupon Discount ({appliedPrimeCoupon.code} · 1 Yr):</span>
+                        <span className="font-mono tabular-nums">−₹{checkoutDiscountAmount.toFixed(2)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-slate-500">
+                      <span>GST (18% included):</span>
+                      <span className="font-mono tabular-nums">₹0.00</span>
+                    </div>
+                    <div className="pt-2 border-t border-stone-200/80 flex justify-between font-bold text-[#0B1E38] text-sm">
+                      <span>Total Due Today:</span>
+                      <span className={`font-mono tabular-nums ${checkoutFinalPrice === 0 ? 'text-emerald-700' : 'text-[#A14B0C]'}`}>
+                        {checkoutFinalPrice === 0 ? '₹0.00 (FREE)' : `₹${checkoutFinalPrice.toFixed(2)}`}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="pt-1 flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setExplorerPaymentModalOpen(false)}
+                      disabled={isProcessingPayment}
+                      className="ao-btn-stone flex-1 py-2.5 text-xs font-semibold disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleProcessPayment}
+                      disabled={isProcessingPayment}
+                      className="flex-2 py-2.5 px-5 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:brightness-105 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      {isProcessingPayment ? (
+                        <>
+                          <RefreshCw className="h-4 w-4 animate-spin text-slate-950" />
+                          <span>
+                            {checkoutFinalPrice === 0
+                              ? 'Activating Prime Free...'
+                              : `Processing ₹${checkoutFinalPrice}...`}
+                          </span>
+                        </>
+                      ) : checkoutFinalPrice === 0 ? (
+                        <>
+                          <Ticket className="h-4 w-4 text-slate-950" />
+                          <span>
+                            {isRenewingPrime
+                              ? 'Redeem Coupon & Renew Prime (1 Year)'
+                              : 'Redeem Coupon & Activate Prime Free'}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          {isRenewingPrime ? (
+                            <RefreshCw className="h-4 w-4 text-slate-950" />
+                          ) : (
+                            <Crown className="h-4 w-4 fill-slate-950" />
+                          )}
+                          <span>
+                            {isRenewingPrime
+                              ? `Pay ₹${checkoutFinalPrice} & Renew Prime (${selectedYearsLabel})`
+                              : `Pay ₹${checkoutFinalPrice} & Activate Prime (${selectedYearsLabel})`}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -8370,7 +9132,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             </div>
 
             <div className="space-y-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
                 Available Indian Cultural Disciplines
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
@@ -8392,12 +9154,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <span className="font-bold text-xs block text-slate-900">
                           {discipline}
                         </span>
-                        <span className="text-[10px] text-slate-500 block">
+                        <span className="text-xs text-slate-500 block">
                           +3 Regional Circles
                         </span>
                       </div>
                       {alreadyAdded ? (
-                        <span className="text-[10px] font-mono text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <span className="text-xs font-mono text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                           Added
                         </span>
                       ) : (
@@ -8455,7 +9217,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <RefreshCw className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7DD3FC]">
+                    <div className="text-xs font-bold uppercase tracking-[0.16em] text-[#7DD3FC]">
                       {registeredUserType} · Profile Discipline
                     </div>
                     <h3
@@ -8481,13 +9243,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 {/* Current vs New Discipline Dropdown */}
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 flex items-center justify-between gap-3 text-xs">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
                       Current Discipline
                     </span>
                     <span className="font-bold text-slate-900 text-sm">{currentDiscipline}</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
                       Account Role
                     </span>
                     <span className="font-semibold text-[#B45309]">{registeredUserType}</span>
@@ -8515,7 +9277,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     ))}
                   </select>
                   {selectedDisciplineMeta && !isSameDiscipline && (
-                    <p className="mt-1.5 text-[11px] text-slate-600">
+                    <p className="mt-1.5 text-xs text-slate-600">
                       New profile structure:{' '}
                       <strong className="text-slate-900">
                         {registeredUserType} · {selectedDisciplineMeta.name} (Individual)
@@ -8546,7 +9308,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-red-200/90 text-[11px] text-red-900/85">
+                  <div className="pt-2 border-t border-red-200/90 text-xs text-red-900/85">
                     <strong className="text-red-950">Basic details retained:</strong> Your Name,
                     Artist Name, Portrait Photo, Mobile/Email, Location, AO ID, Social Channels,
                     Verification Status, and Membership Tier remain intact.
@@ -8651,7 +9413,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7DD3FC]">
+                    <div className="text-xs font-bold uppercase tracking-[0.16em] text-[#7DD3FC]">
                       Artist Ocean · Official Credential
                     </div>
                     <h3
@@ -8672,7 +9434,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         showToast(`📋 Copied Artist Ocean ID: ${artistOceanId}`);
                       }
                     }}
-                    className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#132C50] hover:bg-[#1B3A66] border border-[#254A7C] text-[11px] font-semibold text-[#BAE6FD] transition-colors cursor-pointer"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#132C50] hover:bg-[#1B3A66] border border-[#254A7C] text-xs font-semibold text-[#BAE6FD] transition-colors cursor-pointer"
                     title="Copy Artist Ocean ID"
                   >
                     <span>AO ID: {artistOceanId}</span>
@@ -8722,7 +9484,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 >
                   <span>Basic Seal</span>
                   {!isPrime && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700">
+                    <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700">
                       Current
                     </span>
                   )}
@@ -8743,7 +9505,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   <Crown className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                   <span>Prime Seal</span>
                   {isPrime && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                    <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
                       Active
                     </span>
                   )}
@@ -8784,7 +9546,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                   {/* Standardized Status Indicator */}
                   <div
-                    className={`mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${
+                    className={`mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${
                       isVerificationTab
                         ? isVerifiedAccount
                           ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
@@ -8824,16 +9586,58 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     </span>
                   </div>
 
-                  {/* Holder Metadata Strip */}
-                  <div className="mt-3.5 pt-3 border-t border-slate-200/80 w-full text-left space-y-1">
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                  {/* Holder Metadata Strip (with Expiry Date) */}
+                  <div className="mt-3.5 pt-3 border-t border-slate-200/80 w-full text-left space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-slate-400 font-medium">Holder</span>
                       <span className="font-semibold text-slate-800 truncate">{holderDisplayName}</span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-slate-400 font-medium">Role</span>
                       <span className="font-medium text-slate-700 truncate">{registeredUserType}</span>
                     </div>
+                    <div className="flex items-center justify-between gap-2 text-xs pt-1 border-t border-slate-100">
+                      <span className="text-slate-400 font-medium">Expiry Date</span>
+                      {isPrimeTab ? (
+                        isPrime && primeStatus.formattedValidThrough ? (
+                          <span
+                            className={`font-bold tabular-nums ${
+                              primeStatus.isExpiringSoon ? 'text-[#B45309]' : 'text-[#0B556A]'
+                            }`}
+                          >
+                            {primeStatus.formattedValidThrough}
+                          </span>
+                        ) : isExpiredPrime && primeStatus.formattedExpiredOn ? (
+                          <span className="font-bold text-rose-700 tabular-nums">
+                            Expired ({primeStatus.formattedExpiredOn})
+                          </span>
+                        ) : (
+                          <span className="font-medium text-slate-600">Annual Term</span>
+                        )
+                      ) : isBasicTab ? (
+                        isExpiredPrime && primeStatus.formattedExpiredOn ? (
+                          <span className="font-semibold text-rose-700 tabular-nums">
+                            Prime exp. {primeStatus.formattedExpiredOn}
+                          </span>
+                        ) : (
+                          <span className="font-semibold text-slate-700">No Expiry</span>
+                        )
+                      ) : (
+                        <span className="font-semibold text-slate-700">
+                          {isVerifiedAccount ? 'No Expiry' : 'Pending'}
+                        </span>
+                      )}
+                    </div>
+                    {isPrimeTab && isPrime && primeStatus.isExpiringSoon && primeStatus.daysRemaining !== null && (
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="text-slate-400 font-medium">Renewal</span>
+                        <span className="font-bold text-rose-700 tabular-nums">
+                          {primeStatus.daysRemaining === 0
+                            ? 'Expires today'
+                            : `${primeStatus.daysRemaining} ${primeStatus.daysRemaining === 1 ? 'day' : 'days'} left`}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -8858,11 +9662,50 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         ? 'The Prime Seal recognizes elevated members with direct patron messaging, unmasked contact details, priority discovery placement, and zero-commission studio benefits.'
                         : `Assigned by default to every ${registeredUserType} upon registration. It validates your active Artist Ocean membership and can be upgraded to Prime at any time.`}
                     </p>
+
+                    {/* Prominent Expiry Date Strip in Seal Inspector */}
+                    {(isPrimeTab || (isBasicTab && isExpiredPrime)) && (
+                      <div
+                        className={`mt-3 rounded-xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs ${
+                          isPrime
+                            ? primeStatus.isExpiringSoon
+                              ? 'border-amber-300 bg-amber-50/90 text-amber-950'
+                              : 'border-sky-200 bg-sky-50/75 text-[#0B1E38]'
+                            : isExpiredPrime
+                            ? 'border-rose-200 bg-rose-50/90 text-rose-900'
+                            : 'border-slate-200 bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 font-semibold">
+                          <Calendar className="h-3.5 w-3.5 shrink-0 text-[#0E7490]" />
+                          {isPrime && primeStatus.formattedValidThrough ? (
+                            <span>
+                              Prime Seal Valid Through:{' '}
+                              <strong className="tabular-nums">{primeStatus.formattedValidThrough}</strong>
+                            </span>
+                          ) : isExpiredPrime && primeStatus.formattedExpiredOn ? (
+                            <span>
+                              Prime Expired on{' '}
+                              <strong className="tabular-nums">{primeStatus.formattedExpiredOn}</strong> · Swapped to Basic Seal
+                            </span>
+                          ) : (
+                            <span>1-Year, 2-Year, or Custom Year Renewal Available</span>
+                          )}
+                        </div>
+                        {isPrime && primeStatus.isExpiringSoon && primeStatus.daysRemaining !== null && (
+                          <span className="font-bold text-rose-700 tabular-nums">
+                            {primeStatus.daysRemaining === 0
+                              ? 'Expires today'
+                              : `${primeStatus.daysRemaining} ${primeStatus.daysRemaining === 1 ? 'day' : 'days'} left to renew`}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Standardized 3-Point Progress / Benefits List */}
                   <div className="rounded-2xl border border-slate-200/90 bg-slate-50/60 p-3.5 space-y-2.5">
-                    <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                    <div className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
                       {isVerificationTab
                         ? isVerifiedAccount
                           ? 'Verification Summary'
@@ -8878,7 +9721,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                           <div>
                             <div className="font-semibold text-slate-900">Account Registered</div>
-                            <div className="text-[11px] text-slate-500">
+                            <div className="text-xs text-slate-500">
                               Profile created and linked to AO ID {artistOceanId}.
                             </div>
                           </div>
@@ -8887,7 +9730,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <Clock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                           <div>
                             <div className="font-semibold text-slate-900">Admin Identity &amp; Portfolio Review</div>
-                            <div className="text-[11px] text-slate-500">
+                            <div className="text-xs text-slate-500">
                               In queue for verification by the Artist Ocean team.
                             </div>
                           </div>
@@ -8896,7 +9739,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-slate-300" />
                           <div>
                             <div className="font-medium text-slate-500">AO Verified Seal Issued</div>
-                            <div className="text-[11px] text-slate-400">
+                            <div className="text-xs text-slate-400">
                               Automatically replaces this seal upon approval.
                             </div>
                           </div>
@@ -8994,18 +9837,25 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     </button>
                   )}
 
-                  {(isBasicTab || isPrimeTab) && !isPrime && (
+                  {(isBasicTab || isPrimeTab) && (!isPrime || isOwnProfile) && (
                     <button
                       type="button"
                       onClick={() => {
                         setSealInspectorModal(null);
-                        setPaymentSuccess(false);
-                        setExplorerPaymentModalOpen(true);
+                        openPrimeCheckoutModal();
                       }}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95"
                     >
-                      <Crown className="h-3.5 w-3.5 fill-slate-950" />
-                      <span>Upgrade to Prime · ₹499</span>
+                      {isRenewingPrime ? (
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      ) : (
+                        <Crown className="h-3.5 w-3.5 fill-slate-950" />
+                      )}
+                      <span>
+                        {isRenewingPrime
+                          ? `Renew Prime Seal (1 Yr / 2 Yr / Custom)`
+                          : `Upgrade to Prime · ₹${PRIME_ANNUAL_PRICE}/yr`}
+                      </span>
                     </button>
                   )}
                 </div>
@@ -9084,7 +9934,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     className="h-10 w-10 rounded-full object-cover ring-2 ring-[#0078B8]"
                   />
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Presented by</span>
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Presented by</span>
                     <span className="font-display font-bold text-sm text-slate-900">
                       {selectedEventModal.organizerName}
                     </span>
@@ -9239,7 +10089,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   <h3 className="font-display font-black text-sm tracking-wide uppercase text-amber-400">
                     Official Digital Cultural Pass
                   </h3>
-                  <span className="text-[10px] text-slate-400 font-mono">
+                  <span className="text-xs text-slate-400 font-mono">
                     Artistocean Verified Entry Pass · #AO-2025-{selectedTicketPassModal.id.slice(-4).toUpperCase()}
                   </span>
                 </div>
@@ -9271,19 +10121,19 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                 <div className="p-2 rounded-2xl border-2 border-slate-900 bg-slate-50 text-center shrink-0">
                   <QrCode className="h-16 w-16 text-slate-900" />
-                  <span className="text-[8px] font-mono font-bold text-slate-600 block mt-0.5">SCAN AT GATE</span>
+                  <span className="text-xs font-mono font-bold text-slate-600 block mt-0.5">SCAN AT GATE</span>
                 </div>
               </div>
 
               {/* Attendee Credentials Card */}
               <div className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-50/80 to-sky-50/80 border border-amber-200/80 flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Authorized Attendee</span>
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Authorized Attendee</span>
                   <strong className="font-display font-black text-sm text-slate-900">{creator.name}</strong>
-                  <span className="text-[11px] text-slate-600 block">{creator.userType} · Verified Patron</span>
+                  <span className="text-xs text-slate-600 block">{creator.userType} · Verified Patron</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Gate Pass</span>
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Gate Pass</span>
                   <span className="font-bold text-emerald-800 text-xs bg-emerald-100 px-2 py-0.5 rounded-md inline-block">
                     VIP / Patron Access
                   </span>
@@ -9293,19 +10143,19 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               {/* Date & Location */}
               <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Date & Time</span>
+                  <span className="text-xs uppercase font-bold text-slate-400 block">Date & Time</span>
                   <strong className="text-slate-900 font-bold block">{selectedTicketPassModal.date}</strong>
                   <span className="text-slate-600">{selectedTicketPassModal.time}</span>
                 </div>
 
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Venue & City</span>
+                  <span className="text-xs uppercase font-bold text-slate-400 block">Venue & City</span>
                   <strong className="text-slate-900 font-bold truncate block">{selectedTicketPassModal.venue}</strong>
                   <span className="text-slate-600">{selectedTicketPassModal.city}</span>
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-slate-100/80 text-[11px] text-slate-600 flex items-center justify-between">
+              <div className="p-2.5 rounded-xl bg-slate-100/80 text-xs text-slate-600 flex items-center justify-between">
                 <span>Pass Status: <strong className="text-emerald-700">Active & Valid for Entry</strong></span>
                 <span className="font-bold text-slate-900">{selectedTicketPassModal.price || 'Free Admission'}</span>
               </div>
@@ -9404,7 +10254,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 <div className="font-display font-bold text-sm text-slate-900 truncate">
                   {liveCreator.artistName || liveCreator.name}
                 </div>
-                <div className="text-[11px] text-slate-600 truncate">
+                <div className="text-xs text-slate-600 truncate">
                   {registeredUserType} · AO ID: {artistOceanId}
                 </div>
               </div>
@@ -9414,8 +10264,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               <p>
                 Are you sure you want to permanently delete this profile and erase all user data from the database?
               </p>
-              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1 text-[11px] text-slate-600">
-                <div className="font-bold text-slate-800 uppercase tracking-wider text-[10px]">
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1 text-xs text-slate-600">
+                <div className="font-bold text-slate-800 uppercase tracking-wider text-xs">
                   Data That Will Be Permanently Removed:
                 </div>
                 <div>• Profile account, AO ID, seals &amp; credentials</div>

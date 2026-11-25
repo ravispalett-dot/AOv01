@@ -103,7 +103,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
                 {post.isTrending && (
                   <>
                     <span className="text-stone-300 text-xs" aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700">
                       <Flame className="h-3 w-3" />
                       <span>Trending</span>
                     </span>
@@ -112,7 +112,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
                 {post.postType === 'event' && (
                   <>
                     <span className="text-stone-300 text-xs" aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B556A]">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0B556A]">
                       <Calendar className="h-3 w-3" />
                       <span>Event</span>
                     </span>
@@ -121,7 +121,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
                 {post.postType === 'announcement' && (
                   <>
                     <span className="text-stone-300 text-xs" aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#A14B0C]">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#A14B0C]">
                       <Megaphone className="h-3 w-3" />
                       <span>Announcement</span>
                     </span>
@@ -130,12 +130,12 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
                 {author.profileType && author.profileType !== 'Individual' && (
                   <>
                     <span className="text-stone-300 text-xs" aria-hidden="true">·</span>
-                    <span className="text-[11px] font-medium text-slate-500">{author.profileType}</span>
+                    <span className="text-xs font-medium text-slate-500">{author.profileType}</span>
                   </>
                 )}
               </div>
 
-              <p className="text-[11px] mt-1 truncate text-slate-500 flex items-center gap-1.5 flex-wrap">
+              <p className="text-xs mt-1 truncate text-slate-500 flex items-center gap-1.5 flex-wrap">
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3 w-3 text-[#0E7490] shrink-0" />
                   <span>{author.locality}, {author.region}</span>
@@ -184,7 +184,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
           <div className="ao-sub-panel p-4 transition-all">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div className="space-y-1">
-                <span className="text-[11px] font-bold tracking-wide text-[#A14B0C]">
+                <span className="text-xs font-bold tracking-wide text-[#A14B0C]">
                   Cultural Event Schedule
                 </span>
                 <h4 className="font-display font-bold text-sm sm:text-base text-[#0B1E38]">
@@ -249,7 +249,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
             className="ao-sub-panel cursor-pointer group flex items-center justify-between gap-3.5 p-3.5 hover:border-stone-300 transition-all"
           >
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#A14B0C]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#A14B0C]">
                 <span>Creation Release</span>
                 <span className="text-stone-300" aria-hidden="true">·</span>
                 <span className="tabular-nums">{linkedCreation.year}</span>
@@ -303,7 +303,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
                   ? ((post.reachCount || 640) / 1000).toFixed(1) + 'k'
                   : (post.reachCount || 640).toLocaleString()}
               </span>
-              <span className="text-[11px] text-slate-500 hidden sm:inline">{t('reach_label')}</span>
+              <span className="text-xs text-slate-500 hidden sm:inline">{t('reach_label')}</span>
             </div>
           </div>
 

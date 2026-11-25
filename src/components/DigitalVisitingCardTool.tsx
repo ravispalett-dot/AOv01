@@ -65,7 +65,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
   // 1. User Name (Font: Fredericka the Great)
   const userName = creator.artistName || creator.name || 'Ravi Kumar';
 
-  // 2. Creative Persona / Role (Font: Arimo)
+  // 2. Creative Persona / Role (Font: Roboto Regular)
   const personaRole =
     registeredUserType ||
     creator.userType ||
@@ -178,8 +178,8 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
             document.fonts.load('400 48px "Fredericka the Great"'),
             document.fonts.load('400 44px "Fredericka the Great"'),
             document.fonts.load('700 24px "Roboto Condensed"'),
-            document.fonts.load('700 20px "Arimo"'),
-            document.fonts.load('800 28px "Montserrat"'),
+            document.fonts.load('400 20px "Roboto"'),
+            document.fonts.load('700 28px "Roboto Condensed"'),
           ]);
         } catch (fontErr) {
           console.warn('Font preload warning:', fontErr);
@@ -242,7 +242,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
 
         // Brand Text
         ctx.fillStyle = '#0E2F6B';
-        ctx.font = '800 28px "Montserrat", -apple-system, sans-serif';
+        ctx.font = '700 28px "Roboto Condensed", "Roboto", sans-serif';
         ctx.fillText('ARTIST', logoX + 70, logoY + 32);
 
         ctx.fillStyle = '#00A3FF';
@@ -280,9 +280,9 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
         ctx.font = '400 48px "Fredericka the Great", cursive, serif';
         ctx.fillText(userName, leftColX, 210);
 
-        // 2. Creative Persona / Role in "Arimo"
+        // 2. Creative Persona / Role in "Roboto"
         ctx.fillStyle = '#475569';
-        ctx.font = '700 18px "Arimo", sans-serif';
+        ctx.font = '500 18px "Roboto", sans-serif';
         ctx.fillText(personaRole, leftColX, 245);
 
         // Prominent Artist Ocean ID Badge (Condition: 8 characters for Professional Artists)
@@ -297,7 +297,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
           ctx.fillText('ARTIST OCEAN ID: ', leftColX + 332, 243);
 
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '900 15px monospace';
+          ctx.font = '700 16px "Roboto Condensed", sans-serif';
           ctx.fillText(artistOceanId, leftColX + 440, 244);
         }
 
@@ -317,7 +317,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
           ctx.fillText('SERVICES:', leftColX, 355);
 
           ctx.fillStyle = '#475569';
-          ctx.font = '600 15px "Arimo", sans-serif';
+          ctx.font = '400 15px "Roboto", sans-serif';
           const maxCanvasLen = 65;
           const displayServices =
             artProfessionalServices.length > maxCanvasLen
@@ -333,7 +333,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
 
         // 7. Address (Locality, District, State, Nation)
         ctx.fillStyle = '#334155';
-        ctx.font = '600 17px "Arimo", sans-serif';
+        ctx.font = '400 17px "Roboto", sans-serif';
         ctx.fillText(`📍  Address:  ${fullAddress}`, leftColX, 455);
 
         // 4. Main Body - Right Column: QR Code + Profile Link
@@ -466,7 +466,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
         }
 
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '800 28px "Montserrat", sans-serif';
+        ctx.font = '700 28px "Roboto Condensed", "Roboto", sans-serif';
         ctx.fillText('ARTIST', logoX + 68, logoY + 30);
 
         ctx.fillStyle = '#00E5C8';
@@ -530,11 +530,11 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
         ctx.fillText('PERMANENT ARTIST OCEAN ID', centerColX + 22, 212);
 
         ctx.fillStyle = '#00E5C8';
-        ctx.font = '900 32px monospace';
+        ctx.font = '700 32px "Roboto Condensed", sans-serif';
         ctx.fillText(artistOceanId, centerColX + 22, 245);
 
         ctx.fillStyle = '#38BDF8';
-        ctx.font = '800 12px "Roboto Condensed", sans-serif';
+        ctx.font = '700 12px "Roboto Condensed", sans-serif';
         ctx.fillText('8-CHAR UNIQUE CREDENTIAL', centerColX + 330, 230);
 
         // 1. User Name in Fredericka the Great
@@ -542,14 +542,14 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
         ctx.font = '400 44px "Fredericka the Great", cursive, serif';
         ctx.fillText(userName, centerColX, 315);
 
-        // 2. Creative Persona / Role in Arimo
+        // 2. Creative Persona / Role in Roboto
         ctx.fillStyle = '#475569';
-        ctx.font = '700 20px "Arimo", sans-serif';
+        ctx.font = '500 20px "Roboto", sans-serif';
         ctx.fillText(personaRole, centerColX, 350);
 
         // 3. Art Discipline: Bold and Caps in Roboto Condensed
         ctx.fillStyle = '#0E2F6B';
-        ctx.font = '800 22px "Roboto Condensed", sans-serif';
+        ctx.font = '700 22px "Roboto Condensed", sans-serif';
         ctx.fillText(`ART DISCIPLINE: ${disciplinesText}`, centerColX, 405);
 
         // Line
@@ -562,7 +562,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
         ctx.fillText(`📞  Mobile:  ${mobileNumber}`, centerColX, 465);
 
         ctx.fillStyle = '#334155';
-        ctx.font = '600 17px "Arimo", sans-serif';
+        ctx.font = '400 17px "Roboto", sans-serif';
         ctx.fillText(`📍  Address:  ${fullAddress}`, centerColX, 510);
 
         // Regional Circles
@@ -726,7 +726,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-white border border-slate-700 shadow-2xs hover:scale-105 active:scale-95 transition-all cursor-pointer font-mono text-xs font-bold"
                   title="Click to copy permanent 8-Character Artist Ocean ID"
                 >
-                  <span className="text-[10px] text-[#00A3FF] font-black uppercase font-['Roboto_Condensed']">
+                  <span className="text-xs text-[#00A3FF] font-black uppercase font-['Roboto_Condensed']">
                     AO ID:
                   </span>
                   <span className="text-[#00E5C8] font-black tracking-wider">{artistOceanId}</span>
@@ -847,11 +847,11 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                 {showIndividualSeals && (
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right hidden sm:block">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-['Roboto_Condensed']">
+                      <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block font-['Roboto_Condensed']">
                         Authentic Seals
                       </span>
                       <span
-                        className={`text-[11px] font-extrabold font-['Roboto_Condensed'] ${
+                        className={`text-xs font-extrabold font-['Roboto_Condensed'] ${
                           isVerifiedAccount ? 'text-emerald-700' : 'text-amber-700'
                         }`}
                       >
@@ -897,19 +897,19 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                       {userName}
                     </h2>
 
-                    {/* 2. Creative Persona / Role in Arimo + Permanent Artist Ocean ID */}
+                    {/* 2. Creative Persona / Role in Roboto + Permanent Artist Ocean ID */}
                     <div className="flex items-center gap-2.5 flex-wrap mt-1">
                       <div
-                        className="text-sm sm:text-base font-semibold text-slate-600"
-                        style={{ fontFamily: "'Arimo', sans-serif" }}
+                        className="text-sm sm:text-base font-medium text-slate-600"
+                        style={{ fontFamily: "'Roboto', sans-serif" }}
                       >
                         {personaRole}
                       </div>
 
                       {isProfessional && (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-xs font-mono font-bold shadow-2xs">
-                          <span className="text-[10px] text-slate-400 uppercase font-['Roboto_Condensed']">ID:</span>
-                          <span className="text-[#00E5C8] font-black">{artistOceanId}</span>
+                          <span className="text-xs text-slate-400 uppercase font-['Roboto_Condensed']">ID:</span>
+                          <span className="text-[#00E5C8] font-bold">{artistOceanId}</span>
                         </span>
                       )}
                     </div>
@@ -918,7 +918,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                   {/* 3. Art Discipline: Bold and Caps in Roboto Condensed */}
                   <div className="pt-1">
                     <div
-                      className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg inline-block"
+                      className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg inline-block"
                       style={{ fontFamily: "'Roboto Condensed', sans-serif" }}
                     >
                       ART DISCIPLINE: {disciplinesText}
@@ -928,13 +928,13 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                   {/* Additional Field: Art Professional Services (inherited from My Profile) */}
                   {artProfessionalServices && (
                     <div className="pt-0.5">
-                      <div className="flex items-start gap-1.5 text-xs text-slate-800">
-                        <span className="font-extrabold uppercase tracking-wide text-slate-900 font-['Roboto_Condensed'] shrink-0">
+                      <div className="flex items-start gap-1.5 text-xs sm:text-sm text-slate-800">
+                        <span className="font-bold uppercase tracking-wide text-slate-900 font-['Roboto_Condensed'] shrink-0">
                           SERVICES:
                         </span>
                         <span
-                          className="font-medium text-slate-700 leading-snug line-clamp-2"
-                          style={{ fontFamily: "'Arimo', sans-serif" }}
+                          className="font-normal text-slate-700 leading-snug line-clamp-2"
+                          style={{ fontFamily: "'Roboto', sans-serif" }}
                           title={artProfessionalServices}
                         >
                           {artProfessionalServices}
@@ -951,7 +951,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                   </div>
 
                   {/* 7. Address */}
-                  <div className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 font-medium font-['Arimo']">
+                  <div className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 font-normal">
                     <MapPin className="h-4 w-4 text-[#0078B8] shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold text-slate-900 font-['Roboto_Condensed']">Address: </span>
@@ -972,7 +972,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                     <div className="h-24 w-24 bg-slate-200 animate-pulse rounded-lg" />
                   )}
 
-                  <span className="text-[10px] font-extrabold uppercase text-slate-500 tracking-wider mt-1.5 font-['Roboto_Condensed']">
+                  <span className="text-xs font-extrabold uppercase text-slate-500 tracking-wider mt-1.5 font-['Roboto_Condensed']">
                     Scan to View Profile
                   </span>
 
@@ -1013,7 +1013,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
               </div>
 
               {/* 4. Bottom Footer */}
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-['Roboto_Condensed']">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 font-['Roboto_Condensed']">
                 <span>Official Artist Ocean Digital Visiting Card</span>
                 {isProfessional && (
                   <span className="font-mono font-bold text-slate-900">
@@ -1039,32 +1039,36 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-['Montserrat'] font-black text-white text-lg tracking-wider">
+                      <span className="font-['Roboto_Condensed'] font-bold text-white onboarding-white-text text-lg tracking-wider">
                         ARTIST<span className="text-[#00E5C8]">OCEAN</span>
                       </span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-emerald-500 text-slate-950 font-['Roboto_Condensed']">
+                      <span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-emerald-500 text-slate-950 font-['Roboto_Condensed']">
                         Official ID
                       </span>
                     </div>
-                    <p className="text-[11px] font-semibold text-slate-200 font-['Roboto_Condensed']">
+                    <p className="text-xs font-semibold text-slate-200 font-['Roboto_Condensed']">
                       Professional Artist Identity Card
                     </p>
                   </div>
                 </div>
 
-                {/* Both Seals (Individual profiles only) */}
+                {/* Both Seals (Individual profiles only — transparent & unclipped) */}
                 {showIndividualSeals && (
                   <div className="flex items-center gap-2">
                     <img
                       src={membershipSealSrc}
                       alt="Membership Tier Seal"
-                      className="h-10 w-10 rounded-full object-contain bg-white/90 p-0.5 shadow-md"
+                      draggable={false}
+                      onContextMenu={(e) => e.preventDefault()}
+                      className="h-11 w-11 object-contain bg-transparent drop-shadow-md select-none"
                       title="Official Tier Seal"
                     />
                     <img
                       src={verifiedSealSrc}
                       alt={isVerifiedAccount ? 'Verified Seal' : 'Verification in Progress Seal'}
-                      className="h-10 w-10 rounded-full object-contain bg-white/90 p-0.5 shadow-md"
+                      draggable={false}
+                      onContextMenu={(e) => e.preventDefault()}
+                      className="h-11 w-11 object-contain bg-transparent drop-shadow-md select-none"
                       title={
                         isVerifiedAccount
                           ? 'Artist Ocean Verified Seal'
@@ -1095,7 +1099,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                       Verified Practitioner
                     </div>
 
-                    <div className="text-[11px] text-slate-500 font-['Roboto_Condensed']">
+                    <div className="text-xs text-slate-500 font-['Roboto_Condensed']">
                       Issued: <span className="font-bold text-slate-700">{creator.joinedAt || '2024'}</span> · India
                     </div>
                   </div>
@@ -1105,13 +1109,13 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                     {/* Prominent Permanent Artist Ocean ID Box */}
                     <div className="rounded-xl bg-gradient-to-r from-slate-900 to-[#0E2F6B] p-3.5 text-white shadow-md border border-slate-700 flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#00A3FF] block font-['Roboto_Condensed']">
+                        <span className="text-xs font-extrabold uppercase tracking-widest text-[#00A3FF] block font-['Roboto_Condensed']">
                           Unique Permanent Artist Ocean ID
                         </span>
                         <span className="font-mono font-black text-xl sm:text-2xl tracking-widest text-[#00E5C8] block">
                           {artistOceanId}
                         </span>
-                        <span className="text-[10px] text-slate-300 font-medium font-['Roboto_Condensed']">
+                        <span className="text-xs text-slate-300 font-medium font-['Roboto_Condensed']">
                           Official 8-Character Credential for Professional Artists
                         </span>
                       </div>
@@ -1135,8 +1139,8 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                         {userName}
                       </h2>
                       <div
-                        className="text-sm sm:text-base font-semibold text-slate-600 mt-0.5"
-                        style={{ fontFamily: "'Arimo', sans-serif" }}
+                        className="text-sm sm:text-base font-medium text-slate-600 mt-0.5"
+                        style={{ fontFamily: "'Roboto', sans-serif" }}
                       >
                         {personaRole}
                       </div>
@@ -1145,7 +1149,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                     {/* 3. Art Discipline: Bold and Caps in Roboto Condensed */}
                     <div>
                       <div
-                        className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg inline-block"
+                        className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg inline-block"
                         style={{ fontFamily: "'Roboto Condensed', sans-serif" }}
                       >
                         ART DISCIPLINE: {disciplinesText}
@@ -1154,13 +1158,13 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
 
                     {/* Art Professional Services (inherited from My Profile) */}
                     {artProfessionalServices && (
-                      <div className="flex items-start gap-1.5 text-xs text-slate-700 pt-0.5">
-                        <span className="font-extrabold uppercase tracking-wide text-slate-900 font-['Roboto_Condensed'] shrink-0">
+                      <div className="flex items-start gap-1.5 text-xs sm:text-sm text-slate-700 pt-0.5">
+                        <span className="font-bold uppercase tracking-wide text-slate-900 font-['Roboto_Condensed'] shrink-0">
                           SERVICES:
                         </span>
                         <span
-                          className="font-medium text-slate-700 leading-snug line-clamp-1 truncate"
-                          style={{ fontFamily: "'Arimo', sans-serif" }}
+                          className="font-normal text-slate-700 leading-snug line-clamp-1 truncate"
+                          style={{ fontFamily: "'Roboto', sans-serif" }}
                           title={artProfessionalServices}
                         >
                           {artProfessionalServices}
@@ -1202,7 +1206,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                         >
                           {canonicalProfileUrl}
                         </a>
-                        <span className="text-[10px] text-slate-400 block mt-0.5">
+                        <span className="text-xs text-slate-400 block mt-0.5">
                           Scan QR with any camera to verify official registration
                         </span>
                       </div>

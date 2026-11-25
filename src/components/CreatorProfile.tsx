@@ -19,6 +19,7 @@ import {
   ExternalLink,
   Heart,
   MessageSquare,
+  MessageCircle,
   Play,
   CheckCircle,
   PlusCircle,
@@ -88,6 +89,9 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
     showToast,
     upgradeToPrime,
     updateCreatorProfile,
+    isViewerPrimeForChat,
+    openDirectChatInbox,
+    openDirectChatWithUser,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'showcase' | 'posts' | 'networks' | 'circles'>('showcase');
@@ -324,7 +328,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                 {/* Card 1 Badge & Edit Button */}
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold uppercase tracking-wider border shadow-2xs"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-mono text-xs font-bold uppercase tracking-wider border shadow-2xs"
                     style={{
                       backgroundColor: creatorPersona.badgeBg,
                       color: creatorPersona.badgeText,
@@ -373,7 +377,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                         <span>Edit Card 1 Profile Information</span>
                       </div>
                       <span
-                        className="text-[10px] font-mono px-2 py-0.5 rounded-full border"
+                        className="text-xs font-mono px-2 py-0.5 rounded-full border"
                         style={{
                           backgroundColor: creatorPersona.badgeBg,
                           color: creatorPersona.badgeText,
@@ -714,13 +718,13 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                           <span className="font-display font-bold text-white text-xs sm:text-sm">
                             Onboarding Credentials
                           </span>
-                          <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-500/40 font-semibold hidden sm:inline-block">
+                          <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-500/40 font-semibold hidden sm:inline-block">
                             ✓ Verified Profile Credentials
                           </span>
                         </div>
 
                         {/* View mode toggle: Simple Table vs Alt Text Summary */}
-                        <div className="flex items-center gap-1 bg-neutral-950 p-0.5 rounded-xl border border-neutral-800 text-[11px] font-semibold">
+                        <div className="flex items-center gap-1 bg-neutral-950 p-0.5 rounded-xl border border-neutral-800 text-xs font-semibold">
                           <button
                             type="button"
                             onClick={() => setCredentialsViewMode('table')}
@@ -751,13 +755,13 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                         <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950/70 shadow-2xs">
                           <table className="w-full text-left text-xs border-collapse">
                             <thead>
-                              <tr className="bg-neutral-900/90 text-[10px] font-bold uppercase tracking-wider text-neutral-400 border-b border-neutral-800">
+                              <tr className="bg-neutral-900/90 text-xs font-bold uppercase tracking-wider text-neutral-400 border-b border-neutral-800">
                                 <th className="py-2.5 px-3 sm:px-4 font-semibold">Credential Field</th>
                                 <th className="py-2.5 px-3 sm:px-4 font-semibold">Registered Value</th>
                                 <th className="py-2.5 px-3 sm:px-4 font-semibold text-right">Verification</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-neutral-850 text-[11px] sm:text-xs">
+                            <tbody className="divide-y divide-neutral-850 text-xs sm:text-xs">
                               <tr className="bg-neutral-900/30 hover:bg-neutral-850/40 transition-colors">
                                 <td className="py-2 px-3 sm:px-4 font-bold text-neutral-300 flex items-center gap-1.5">
                                   <User className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
@@ -766,7 +770,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                                 <td className="py-2 px-3 sm:px-4 text-white font-semibold">
                                   {creator.name} {creator.artistName && creator.artistName !== creator.name ? `(Moniker: ${creator.artistName})` : ''}
                                 </td>
-                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-emerald-400 font-bold">
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-xs text-emerald-400 font-bold">
                                   ✓ Verified
                                 </td>
                               </tr>
@@ -778,7 +782,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                                 <td className="py-2 px-3 sm:px-4 text-neutral-200">
                                   {currentDisciplines.join(', ')}
                                 </td>
-                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-cyan-400 font-bold">
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-xs text-cyan-400 font-bold">
                                   ✓ {currentDisciplines.length} Active
                                 </td>
                               </tr>
@@ -790,7 +794,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                                 <td className="py-2 px-3 sm:px-4 text-neutral-200">
                                   {creator.profileType || 'Individual'} · {creator.userType || 'Professional Artist'}
                                 </td>
-                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-indigo-400 font-bold">
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-xs text-indigo-400 font-bold">
                                   ✓ Registered
                                 </td>
                               </tr>
@@ -799,10 +803,10 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                                   <Mail className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
                                   <span>Registered Email ID</span>
                                 </td>
-                                <td className="py-2 px-3 sm:px-4 text-neutral-200 font-mono text-[11px]">
+                                <td className="py-2 px-3 sm:px-4 text-neutral-200 font-mono text-xs">
                                   {creator.email || `${creator.id}@artistocean.com`}
                                 </td>
-                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-emerald-400 font-bold">
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-xs text-emerald-400 font-bold">
                                   ✓ OTP Verified
                                 </td>
                               </tr>
@@ -811,10 +815,10 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                                   <Phone className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
                                   <span>Mobile / WhatsApp (+91)</span>
                                 </td>
-                                <td className="py-2 px-3 sm:px-4 text-neutral-200 font-mono text-[11px]">
+                                <td className="py-2 px-3 sm:px-4 text-neutral-200 font-mono text-xs">
                                   +91 {creatorMobile.slice(0, 5)} {canViewFullPhone ? creatorMobile.slice(5) : '•••••'}
                                 </td>
-                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px]">
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-xs">
                                   {canViewFullPhone ? (
                                     <span className="text-emerald-400 font-bold">✓ OTP Verified</span>
                                   ) : (
@@ -824,7 +828,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                                         setPrimeGateTrigger('phone');
                                         setPrimeGateModalOpen(true);
                                       }}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[9px] font-bold cursor-pointer transition-colors shadow-2xs"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-bold cursor-pointer transition-colors shadow-2xs"
                                     >
                                       <Lock className="h-2.5 w-2.5" />
                                       <span>Upgrade to View</span>
@@ -840,7 +844,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                                 <td className="py-2 px-3 sm:px-4 text-neutral-200">
                                   {[creator.cityVillage || creator.locality, creator.district, creator.state, creator.country || 'India'].filter(Boolean).join(', ')}
                                 </td>
-                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-indigo-400 font-bold">
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-xs text-indigo-400 font-bold">
                                   ✓ Geo-Mapped
                                 </td>
                               </tr>
@@ -852,7 +856,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                                 <td className="py-2 px-3 sm:px-4 text-neutral-200">
                                   1:1 Square Ratio Crop
                                 </td>
-                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-[10px] text-emerald-400 font-bold">
+                                <td className="py-2 px-3 sm:px-4 text-right font-mono text-xs text-emerald-400 font-bold">
                                   ✓ Approved
                                 </td>
                               </tr>
@@ -991,11 +995,44 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                     <span className="font-mono text-xs text-neutral-400">
                       +91 {creatorMobile.slice(0, 5)} •••••
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <span className="inline-flex items-center gap-1 text-xs font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
                       <Lock className="h-2.5 w-2.5" />
                       Prime
                     </span>
                   </>
+                )}
+              </button>
+
+              {/* Direct User-to-User Chat Trigger (Prime Feature) */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (isOwnProfile) {
+                    openDirectChatInbox();
+                  } else {
+                    openDirectChatWithUser(creator.id);
+                  }
+                }}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all shadow-sm active:scale-[0.98] cursor-pointer ${
+                  isViewerPrimeForChat
+                    ? 'border border-cyan-500/60 bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-200 hover:text-white'
+                    : 'border border-neutral-700 bg-neutral-900/90 hover:bg-neutral-850 hover:border-neutral-600 text-neutral-300'
+                }`}
+                title={
+                  isViewerPrimeForChat
+                    ? isOwnProfile
+                      ? 'Open your Direct Chat Inbox'
+                      : `Chat directly with ${creator.artistName || creator.name}`
+                    : 'Prime Feature: Direct Chat requires an active Prime subscription'
+                }
+              >
+                <MessageCircle className="h-4 w-4 text-cyan-400 shrink-0" />
+                <span>{isOwnProfile ? 'Chat Inbox' : 'Chat'}</span>
+                {!isViewerPrimeForChat && (
+                  <span className="inline-flex items-center gap-1 text-xs font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <Lock className="h-2.5 w-2.5" />
+                    Prime
+                  </span>
                 )}
               </button>
 
@@ -1029,7 +1066,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                     <Copy className="h-3 w-3 text-neutral-400 opacity-60" />
                   )
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  <span className="inline-flex items-center gap-1 text-xs font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
                     <Lock className="h-2.5 w-2.5" />
                     Prime
                   </span>
@@ -1060,12 +1097,12 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                       Prime Membership Details & Privileges
                     </h3>
                     {isPrime ? (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-300 bg-amber-500/15 px-3 py-1 rounded-full border border-amber-500/40 shadow-xs">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 bg-amber-500/15 px-3 py-1 rounded-full border border-amber-500/40 shadow-xs">
                         <Sparkles className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
                         <span>🔵 Prime Seal Active</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-full border border-emerald-500/40 shadow-xs">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-full border border-emerald-500/40 shadow-xs">
                         <ShieldCheck className="h-4 w-4 text-emerald-400" />
                         <span>🟢 Basic Seal Active</span>
                       </span>
@@ -1113,7 +1150,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   </span>
                   {isPrime ? <Check className="h-4 w-4 text-emerald-400 stroke-[3]" /> : <Lock className="h-3.5 w-3.5 text-amber-400" />}
                 </div>
-                <p className="text-[11px] text-neutral-400 leading-normal">
+                <p className="text-xs text-neutral-400 leading-normal">
                   Direct patron WhatsApp inquiries for commissions, gigs, and art acquisitions.
                 </p>
               </div>
@@ -1126,7 +1163,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   </span>
                   {isPrime ? <Check className="h-4 w-4 text-cyan-400 stroke-[3]" /> : <Lock className="h-3.5 w-3.5 text-amber-400" />}
                 </div>
-                <p className="text-[11px] text-neutral-400 leading-normal">
+                <p className="text-xs text-neutral-400 leading-normal">
                   Patrons and event curators can call your direct line without platform intermediaries.
                 </p>
               </div>
@@ -1139,7 +1176,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   </span>
                   {isPrime ? <Check className="h-4 w-4 text-amber-400 stroke-[3]" /> : <Lock className="h-3.5 w-3.5 text-amber-400" />}
                 </div>
-                <p className="text-[11px] text-neutral-400 leading-normal">
+                <p className="text-xs text-neutral-400 leading-normal">
                   Prominent Prime Seal verified badge and clean custom vanity link for your brand.
                 </p>
               </div>
@@ -1152,7 +1189,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   </span>
                   {isPrime ? <Check className="h-4 w-4 text-amber-400 stroke-[3]" /> : <Lock className="h-3.5 w-3.5 text-amber-400" />}
                 </div>
-                <p className="text-[11px] text-neutral-400 leading-normal">
+                <p className="text-xs text-neutral-400 leading-normal">
                   Ranked at the top of city, regional circles, and national artist directories.
                 </p>
               </div>
@@ -1165,7 +1202,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   </span>
                   {isPrime ? <Check className="h-4 w-4 text-emerald-400 stroke-[3]" /> : <Lock className="h-3.5 w-3.5 text-amber-400" />}
                 </div>
-                <p className="text-[11px] text-neutral-400 leading-normal">
+                <p className="text-xs text-neutral-400 leading-normal">
                   Keep 100% of all direct patron contracts, performance fees, and sponsorships.
                 </p>
               </div>
@@ -1178,7 +1215,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   </span>
                   {isPrime ? <Check className="h-4 w-4 text-violet-400 stroke-[3]" /> : <Lock className="h-3.5 w-3.5 text-amber-400" />}
                 </div>
-                <p className="text-[11px] text-neutral-400 leading-normal">
+                <p className="text-xs text-neutral-400 leading-normal">
                   Unlimited art discipline affiliations, curated circles, and multimedia discographies.
                 </p>
               </div>
@@ -1349,14 +1386,14 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                           </div>
                         )}
 
-                        <span className="absolute top-3 right-3 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-mono text-neutral-300 backdrop-blur-sm">
+                        <span className="absolute top-3 right-3 rounded-md bg-black/60 px-2 py-0.5 text-xs font-mono text-neutral-300 backdrop-blur-sm">
                           {work.year}
                         </span>
                       </div>
 
                       <div className="p-5 flex-1 flex flex-col justify-between">
                         <div>
-                          <div className="flex items-center gap-2 text-[11px] text-neutral-400 mb-1">
+                          <div className="flex items-center gap-2 text-xs text-neutral-400 mb-1">
                             <span>{work.category}</span>
                             <span>·</span>
                             <span>{work.style}</span>
@@ -1437,7 +1474,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                             <span className="text-cyan-400 text-xs">🔵</span>
                           )}
                         </div>
-                        <span className="text-[11px] text-neutral-400">
+                        <span className="text-xs text-neutral-400">
                           {new Date(post.createdAt).toLocaleDateString()}
                         </span>
                       </div>
@@ -1459,13 +1496,13 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                           className="h-14 w-14 rounded-lg object-cover"
                         />
                         <div className="min-w-0 flex-1">
-                          <span className="text-[10px] text-cyan-400 font-semibold uppercase">
+                          <span className="text-xs text-cyan-400 font-semibold uppercase">
                             Featured Creation
                           </span>
                           <h5 className="font-display font-bold text-white text-xs truncate">
                             {linkedCreation.title}
                           </h5>
-                          <span className="text-[11px] text-neutral-400">
+                          <span className="text-xs text-neutral-400">
                             {linkedCreation.style} · {linkedCreation.year}
                           </span>
                         </div>
@@ -1564,7 +1601,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                 >
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-mono uppercase text-cyan-400">
+                      <span className="inline-flex items-center gap-1 text-xs font-mono uppercase text-cyan-400">
                         <Globe2 className="h-3.5 w-3.5" />
                         {net.level} Level Network
                       </span>
@@ -1608,7 +1645,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   <h3 className="font-display text-xl font-bold text-white">
                     Assigned Regional Circles ({creatorCircles.length})
                   </h3>
-                  <span className="text-[10px] font-mono text-cyan-400 bg-cyan-950/80 px-2 py-0.5 rounded-full border border-cyan-500/30 font-semibold">
+                  <span className="text-xs font-mono text-cyan-400 bg-cyan-950/80 px-2 py-0.5 rounded-full border border-cyan-500/30 font-semibold">
                     {currentDisciplines.length} Disciplines
                   </span>
                 </div>
@@ -1668,7 +1705,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                           e.stopPropagation();
                           handleRemoveDiscipline(cat);
                         }}
-                        className="h-4 w-4 rounded-full hover:bg-red-500/20 hover:text-red-400 text-neutral-500 flex items-center justify-center text-[10px] cursor-pointer"
+                        className="h-4 w-4 rounded-full hover:bg-red-500/20 hover:text-red-400 text-neutral-500 flex items-center justify-center text-xs cursor-pointer"
                         title={`Remove ${cat} discipline`}
                       >
                         ✕
@@ -1699,12 +1736,12 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                       <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-transparent" />
                       <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
                         {circle.category && (
-                          <span className="text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md font-semibold backdrop-blur-md bg-neutral-900/80 text-neutral-300 border border-neutral-700">
+                          <span className="text-xs font-mono uppercase tracking-wider px-2 py-0.5 rounded-md font-semibold backdrop-blur-md bg-neutral-900/80 text-neutral-300 border border-neutral-700">
                             {circle.category}
                           </span>
                         )}
                         <span
-                          className={`text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md font-semibold backdrop-blur-md ${
+                          className={`text-xs font-mono uppercase tracking-wider px-2 py-0.5 rounded-md font-semibold backdrop-blur-md ${
                             circle.levelLabel === 'India (Default)' || circle.hierarchyLevel === 'country'
                               ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                               : circle.levelLabel === 'State Circle' || circle.hierarchyLevel === 'state'
@@ -1806,7 +1843,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
 
             {/* Feature Perks Grid */}
             <div className="space-y-2.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-neutral-400 block">
                 What Prime Unlocks:
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -1816,7 +1853,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   </div>
                   <div>
                     <strong className="block text-white">Direct WhatsApp</strong>
-                    <span className="text-[11px] text-neutral-400">1-on-1 instant mobile messaging with the artist</span>
+                    <span className="text-xs text-neutral-400">1-on-1 instant mobile messaging with the artist</span>
                   </div>
                 </div>
 
@@ -1826,7 +1863,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   </div>
                   <div>
                     <strong className="block text-white">Direct Phone Calls</strong>
-                    <span className="text-[11px] text-neutral-400">Unmasked verified phone number for urgent booking</span>
+                    <span className="text-xs text-neutral-400">Unmasked verified phone number for urgent booking</span>
                   </div>
                 </div>
 
@@ -1836,7 +1873,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   </div>
                   <div>
                     <strong className="block text-white">Direct Bookings</strong>
-                    <span className="text-[11px] text-neutral-400">0% platform commission on direct contracts</span>
+                    <span className="text-xs text-neutral-400">0% platform commission on direct contracts</span>
                   </div>
                 </div>
 
@@ -1846,7 +1883,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   </div>
                   <div>
                     <strong className="block text-white">Verified Patron Seal</strong>
-                    <span className="text-[11px] text-neutral-400">Priority inbox routing and trust verification</span>
+                    <span className="text-xs text-neutral-400">Priority inbox routing and trust verification</span>
                   </div>
                 </div>
               </div>
@@ -1914,7 +1951,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
             </div>
 
             <div className="space-y-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-neutral-400 block">
                 Available Indian Cultural Disciplines
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
@@ -1936,12 +1973,12 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                         <span className="font-bold text-xs block text-white">
                           {discipline}
                         </span>
-                        <span className="text-[10px] text-neutral-400 block">
+                        <span className="text-xs text-neutral-400 block">
                           +3 Regional Circles
                         </span>
                       </div>
                       {alreadyAdded ? (
-                        <span className="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                        <span className="text-xs font-mono text-emerald-400 font-bold bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-500/30">
                           Added
                         </span>
                       ) : (

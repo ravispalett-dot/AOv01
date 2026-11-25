@@ -52,7 +52,7 @@ export const ShareProfileModal: React.FC = () => {
         <div className="p-6 sm:p-7 space-y-5">
           <div className="flex items-start justify-between border-b border-stone-200/80 pb-4">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-0.5">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-0.5">
                 Public Portfolio Pass
               </p>
               <h2
@@ -94,7 +94,7 @@ export const ShareProfileModal: React.FC = () => {
                 <p className="text-xs font-medium text-slate-600 mt-0.5">
                   {creator.primaryCategory} · {creator.locality}
                 </p>
-                <div className="text-[11px] text-[#0B556A] font-mono mt-1 truncate">
+                <div className="text-xs text-[#0B556A] font-mono mt-1 truncate">
                   artistocean.com/@{creator.artistName.toLowerCase().replace(/\s+/g, '')}
                 </div>
               </div>
@@ -110,12 +110,12 @@ export const ShareProfileModal: React.FC = () => {
                 <div className="p-2 rounded-xl bg-white border border-stone-200/90">
                   <QrCode className="h-7 w-7 text-[#0B1E38]" />
                 </div>
-                <div className="text-[11px]">
+                <div className="text-xs">
                   <div className="font-semibold text-[#0B1E38]">Scan to view works</div>
                   <div className="text-slate-500">Instant mobile profile</div>
                 </div>
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#A14B0C]">
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#A14B0C]">
                 Artistocean
               </span>
             </div>
@@ -123,7 +123,7 @@ export const ShareProfileModal: React.FC = () => {
 
           {/* Copy Link Input */}
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
               Permanent Profile Link
             </label>
             <div className="flex items-center gap-2">

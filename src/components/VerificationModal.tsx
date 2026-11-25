@@ -139,7 +139,7 @@ export const VerificationModal: React.FC = () => {
             </div>
 
             <div className="pt-3.5 border-t border-stone-200/80 flex items-center justify-between gap-3">
-              <span className="text-[11px] text-slate-500">
+              <span className="text-xs text-slate-500">
                 Reviewed by Artistocean curators in ~24h
               </span>
 

@@ -373,7 +373,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
           <div className="flex flex-wrap items-center gap-3">
             <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-center">
               <div className="text-lg font-bold text-fuchsia-300">{designItems.length}</div>
-              <div className="text-[11px] font-medium tracking-wider text-slate-400 uppercase">
+              <div className="text-xs font-medium tracking-wider text-slate-400 uppercase">
                 Design Works
               </div>
             </div>
@@ -439,7 +439,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
                 >
                   <span>{subCat}</span>
                   {count > 0 && (
-                    <span className="rounded bg-black/30 px-1.5 py-0.2 text-[10px] font-bold">
+                    <span className="rounded bg-black/30 px-1.5 py-0.2 text-xs font-bold">
                       {count}
                     </span>
                   )}
@@ -523,7 +523,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
 
                   {/* Bottom Title overlay */}
                   <div className="absolute bottom-3 left-4 right-4">
-                    <div className="text-[11px] font-semibold tracking-wider text-fuchsia-300 uppercase">
+                    <div className="text-xs font-semibold tracking-wider text-fuchsia-300 uppercase">
                       Name of Design
                     </div>
                     <h3 className="text-lg font-bold text-white sm:text-xl">
@@ -572,7 +572,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
                     {/* Structured Spec Grid */}
                     <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-white/10 bg-slate-950/70 p-3.5 sm:grid-cols-2">
                       <div>
-                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                        <div className="flex items-center gap-1 text-xs font-semibold tracking-wider text-slate-400 uppercase">
                           <Layers className="h-3 w-3 text-fuchsia-400" />
                           Design Sub Category
                         </div>
@@ -582,7 +582,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
                       </div>
 
                       <div>
-                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                        <div className="flex items-center gap-1 text-xs font-semibold tracking-wider text-slate-400 uppercase">
                           <Sparkles className="h-3 w-3 text-indigo-400" />
                           Name of Design
                         </div>
@@ -594,7 +594,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
 
                     {/* Design Discription */}
                     <div className="rounded-xl border border-white/5 bg-slate-950/40 p-3.5">
-                      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                      <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-slate-400 uppercase">
                         <FileText className="h-3 w-3 text-fuchsia-400" />
                         Design Discription
                       </div>
@@ -797,7 +797,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
                           Array.from(new Set([...prev, ...pack.images]))
                         )
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-fuchsia-500/25 bg-fuchsia-500/10 px-2.5 py-1 text-[11px] font-medium text-fuchsia-200 hover:bg-fuchsia-500/20"
+                      className="inline-flex items-center gap-1 rounded-lg border border-fuchsia-500/25 bg-fuchsia-500/10 px-2.5 py-1 text-xs font-medium text-fuchsia-200 hover:bg-fuchsia-500/20"
                     >
                       <Sparkles className="h-3 w-3 text-fuchsia-400" />
                       {pack.label}
@@ -850,7 +850,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
                       key={sample}
                       type="button"
                       onClick={() => setDesignName(sample)}
-                      className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-slate-300 hover:border-fuchsia-500/40 hover:text-fuchsia-200"
+                      className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-slate-300 hover:border-fuchsia-500/40 hover:text-fuchsia-200"
                     >
                       + {sample}
                     </button>
@@ -881,7 +881,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
                     <div className="text-xs font-semibold text-white">
                       Post Design Showcase in Circles
                     </div>
-                    <div className="text-[11px] text-slate-300">
+                    <div className="text-xs text-slate-300">
                       Automatically share this design work with regional & Design Circles
                     </div>
                   </div>
@@ -984,7 +984,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
                 </div>
 
                 <div>
-                  <div className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+                  <div className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
                     Name of Design
                   </div>
                   <h3 className="text-xl font-bold text-white">
@@ -1009,7 +1009,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
                 </div>
 
                 <div>
-                  <div className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+                  <div className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
                     Design Discription
                   </div>
                   <p className="mt-1 text-sm leading-relaxed text-slate-300">

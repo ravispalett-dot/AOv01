@@ -1174,7 +1174,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   <span>My Profile</span>
                 </button>
               )}
-              <span className="inline-flex items-center gap-1.5 font-bold text-cyan-300 uppercase tracking-widest text-[11px]">
+              <span className="inline-flex items-center gap-1.5 font-bold text-cyan-300 uppercase tracking-widest text-xs">
                 <Radio className="h-3.5 w-3.5 text-cyan-400" />
                 <span>Music Band / Ensemble</span>
               </span>
@@ -1328,25 +1328,25 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   <p className="text-lg font-bold text-white leading-none">
                     {linkedBandArtists.length + membersList.length}
                   </p>
-                  <p className="text-[11px] text-slate-300 mt-0.5">Artists</p>
+                  <p className="text-xs text-slate-300 mt-0.5">Artists</p>
                 </div>
                 <div>
                   <p className="text-lg font-bold text-white leading-none">
                     {performancesList.length}
                   </p>
-                  <p className="text-[11px] text-slate-300 mt-0.5">Shows</p>
+                  <p className="text-xs text-slate-300 mt-0.5">Shows</p>
                 </div>
                 <div>
                   <p className="text-lg font-bold text-white leading-none">
                     {releasesList.length}
                   </p>
-                  <p className="text-[11px] text-slate-300 mt-0.5">Releases</p>
+                  <p className="text-xs text-slate-300 mt-0.5">Releases</p>
                 </div>
                 <div>
                   <p className="text-lg font-bold text-white leading-none">
                     {liveCreator.stats.followersCount}
                   </p>
-                  <p className="text-[11px] text-slate-300 mt-0.5">Followers</p>
+                  <p className="text-xs text-slate-300 mt-0.5">Followers</p>
                 </div>
               </div>
 
@@ -1412,7 +1412,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         playingTrackId === activeTrack.id ? 'animate-spin' : ''
                       }`}
                     />
-                    <span className="text-[10px] uppercase tracking-widest font-bold text-cyan-300">
+                    <span className="text-xs uppercase tracking-widest font-bold text-cyan-300">
                       {playingTrackId === activeTrack.id ? 'Playing Track Preview' : 'Featured Release'}
                     </span>
                   </div>
@@ -1459,7 +1459,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
           {/* Modern Toolbar Header + Below-Card Edit Trigger */}
           <div className="px-5 py-3 bg-slate-50/90 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-              <span className="font-bold text-slate-900 uppercase tracking-wider text-[11px]">
+              <span className="font-bold text-slate-900 uppercase tracking-wider text-xs">
                 Band Data & Media Sheet
               </span>
               <nav className="flex flex-wrap items-center gap-3 text-slate-600 font-semibold">
@@ -1558,7 +1558,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent p-3 flex items-end justify-between">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">
+                    <p className="text-xs font-bold uppercase tracking-widest text-cyan-300">
                       Ensemble Spotlight
                     </p>
                     <p className="text-xs font-bold text-white truncate">
@@ -1573,7 +1573,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         caption: `${band.bandName} — Stage Feature`,
                       })
                     }
-                    className="px-2 py-1 rounded bg-white/20 backdrop-blur-md text-[11px] font-semibold text-white hover:bg-white/30 cursor-pointer"
+                    className="px-2 py-1 rounded bg-white/20 backdrop-blur-md text-xs font-semibold text-white hover:bg-white/30 cursor-pointer"
                   >
                     Zoom
                   </button>
@@ -1591,7 +1591,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                       type="button"
                       onClick={handleGenerateAiBio}
                       disabled={isGeneratingBio}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer disabled:opacity-50"
                     >
                       <Sparkles
                         className={`h-3 w-3 text-cyan-600 ${isGeneratingBio ? 'animate-spin' : ''}`}
@@ -1602,7 +1602,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   <button
                     type="button"
                     onClick={handleCopyPressBio}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer"
                   >
                     {copiedBio ? (
                       <Check className="h-3 w-3 text-emerald-600" />
@@ -1653,7 +1653,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
               {regionalCircles.length > 0 && (
                 <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                  <span className="font-bold text-slate-500 uppercase text-[10px] tracking-wider">
+                  <span className="font-bold text-slate-500 uppercase text-xs tracking-wider">
                     Regional Circles:
                   </span>
                   {regionalCircles.map((circle) => (
@@ -1678,7 +1678,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   <Sliders className="h-3.5 w-3.5 text-cyan-600" />
                   <span>Band Specifications & Directory</span>
                 </h2>
-                <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                <span className="font-mono text-xs text-slate-500 tabular-nums">
                   {artistOceanId}
                 </span>
               </div>
@@ -1910,7 +1910,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                       </th>
                       <td className="px-3 py-2 text-slate-800">
                         {band.registrantName}
-                        <span className="text-slate-500 ml-1 font-mono text-[11px]">
+                        <span className="text-slate-500 ml-1 font-mono text-xs">
                           ({band.registrantEmail})
                         </span>
                       </td>
@@ -1959,7 +1959,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   <button
                     type="button"
                     onClick={() => setShowPublishPerformance(true)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold border border-white/20 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/20 cursor-pointer"
                   >
                     <Plus className="h-3 w-3 text-cyan-300" />
                     <span>Add Stage Photos</span>
@@ -1982,7 +1982,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-1.5 flex items-end">
-                      <p className="text-[10px] font-semibold text-white line-clamp-1">
+                      <p className="text-xs font-semibold text-white line-clamp-1">
                         {item.caption}
                       </p>
                     </div>
@@ -2025,7 +2025,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px]">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-xs">
                   <tr>
                     <th className="px-3 py-2 font-semibold">Artist / Member</th>
                     <th className="px-3 py-2 font-semibold">Affiliation</th>
@@ -2049,7 +2049,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                             <p className="font-semibold text-slate-950">
                               {artist.artistName || artist.name}
                             </p>
-                            <p className="text-[11px] text-slate-500">{artist.primaryCategory}</p>
+                            <p className="text-xs text-slate-500">{artist.primaryCategory}</p>
                           </div>
                         </div>
                       </td>
@@ -2092,7 +2092,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                           <div>
                             <p className="font-semibold text-slate-950">{member.name}</p>
                             {member.isFounder && (
-                              <p className="text-[11px] text-amber-700 font-semibold">Founder</p>
+                              <p className="text-xs text-amber-700 font-semibold">Founder</p>
                             )}
                           </div>
                         </div>
@@ -2137,7 +2137,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   <button
                     type="button"
                     onClick={() => setShowPublishUpcoming(true)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
                   >
                     <Plus className="h-3 w-3 text-cyan-300" />
                     <span>Announce</span>
@@ -2147,7 +2147,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
               <div className="overflow-x-auto border border-slate-200 rounded-xl">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-xs">
                     <tr>
                       <th className="px-2.5 py-2 font-semibold">Date</th>
                       <th className="px-2.5 py-2 font-semibold">Concert & Venue</th>
@@ -2167,7 +2167,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                           <td className="px-2.5 py-2 whitespace-nowrap tabular-nums align-top">
                             <p className="font-semibold text-slate-950">{show.date}</p>
                             <p
-                              className={`text-[10px] font-bold uppercase ${
+                              className={`text-xs font-bold uppercase ${
                                 show.status === 'Confirmed'
                                   ? 'text-emerald-700'
                                   : show.status === 'Open Booking'
@@ -2180,7 +2180,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                           </td>
                           <td className="px-2.5 py-2 align-top">
                             <p className="font-semibold text-slate-900 leading-snug">{show.title}</p>
-                            <p className="text-[11px] text-slate-500">
+                            <p className="text-xs text-slate-500">
                               {show.venue} · {show.city}
                             </p>
                           </td>
@@ -2223,7 +2223,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   <button
                     type="button"
                     onClick={() => setShowPublishPerformance(true)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer"
                   >
                     <Plus className="h-3 w-3 text-cyan-600" />
                     <span>Publish Performance</span>
@@ -2233,7 +2233,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
               <div className="overflow-x-auto border border-slate-200 rounded-xl">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-xs">
                     <tr>
                       <th className="px-2.5 py-2 font-semibold">Date</th>
                       <th className="px-2.5 py-2 font-semibold">Event & Repertoire</th>
@@ -2251,8 +2251,8 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                           <p className="font-semibold text-slate-950 leading-snug">
                             {perf.eventName}
                           </p>
-                          <p className="text-[11px] text-slate-500">{perf.place}</p>
-                          <p className="text-[11px] text-slate-600 line-clamp-1 mt-0.5">
+                          <p className="text-xs text-slate-500">{perf.place}</p>
+                          <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
                             {perf.description}
                           </p>
                         </td>
@@ -2280,7 +2280,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                               </button>
                             ))}
                             {(perf.images || []).length > 3 && (
-                              <span className="text-[10px] text-slate-500 font-semibold tabular-nums">
+                              <span className="text-xs text-slate-500 font-semibold tabular-nums">
                                 +{(perf.images || []).length - 3}
                               </span>
                             )}
@@ -2321,7 +2321,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   <button
                     type="button"
                     onClick={() => setShowAddRelease(true)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
                   >
                     <Plus className="h-3 w-3 text-cyan-300" />
                     <span>Add Release</span>
@@ -2331,7 +2331,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
               <div className="overflow-x-auto border border-slate-200 rounded-xl">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-xs">
                     <tr>
                       <th className="px-2.5 py-2 font-semibold w-10">Play</th>
                       <th className="px-2.5 py-2 font-semibold">Release / Album</th>
@@ -2431,7 +2431,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   <button
                     type="button"
                     onClick={() => setShowVisitingCardModal(true)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-[11px] font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer"
                   >
                     <CreditCard className="h-3 w-3 text-cyan-600" />
                     <span>Visiting Card</span>
@@ -2439,7 +2439,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   <button
                     type="button"
                     onClick={() => setShowAwardsManager((prev) => !prev)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-[11px] font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer"
                   >
                     <Award className="h-3 w-3 text-amber-600" />
                     <span>
@@ -2582,7 +2582,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   <button
                     type="button"
                     onClick={() => setShowNewPostComposer((prev) => !prev)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
                   >
                     <Plus className="h-3 w-3 text-cyan-300" />
                     <span>{showNewPostComposer ? 'Close' : 'New Post'}</span>
@@ -2624,7 +2624,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
               <div className="overflow-x-auto border border-slate-200 rounded-xl">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-xs">
                     <tr>
                       <th className="px-2.5 py-2 font-semibold w-24">Date</th>
                       <th className="px-2.5 py-2 font-semibold">Announcement / Update</th>
@@ -3299,10 +3299,10 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         <p className="font-bold text-xs text-slate-950 truncate">
                           {artist.artistName || artist.name}
                         </p>
-                        <p className="text-[11px] text-cyan-700 font-semibold truncate">
+                        <p className="text-xs text-cyan-700 font-semibold truncate">
                           {artist.primaryCategory} · {artist.artStyle || 'Artist'}
                         </p>
-                        <p className="text-[11px] text-slate-500 truncate">
+                        <p className="text-xs text-slate-500 truncate">
                           {artist.locality || artist.cityVillage}, {artist.state}
                         </p>
                       </div>

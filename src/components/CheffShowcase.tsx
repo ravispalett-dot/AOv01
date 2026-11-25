@@ -688,7 +688,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
               className="h-full w-full object-cover rounded-2xl transition-transform duration-500 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-3">
-              <span className="text-[11px] font-mono font-medium text-emerald-200/95 flex items-center gap-1.5 backdrop-blur-xs px-2 py-0.5 rounded-md bg-black/45">
+              <span className="text-xs font-mono font-medium text-emerald-200/95 flex items-center gap-1.5 backdrop-blur-xs px-2 py-0.5 rounded-md bg-black/45">
                 <Utensils className="h-3 w-3 text-emerald-400" />
                 Featured Culinary & Recipe Artistry
               </span>
@@ -698,11 +698,11 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
           {/* Folio Information & Metadata */}
           <div className="flex-1 text-center md:text-left space-y-3 min-w-0">
             <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
-              <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
+              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
                 ● Official Cheff Showcase
               </span>
               <span
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                className="px-2.5 py-0.5 rounded-full text-xs font-bold border"
                 style={{
                   backgroundColor: persona?.badgeBg || 'rgba(16, 185, 129, 0.15)',
                   color: persona?.badgeText || '#34d399',
@@ -715,7 +715,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                   ? 'Curated Gastronomy Anthology'
                   : 'Master Cheff & Gastronomy Showcase'}
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono text-xs font-semibold">
                 <Utensils className="h-3 w-3 text-emerald-400" />
                 <span>Restaurant · Culinary Events · Special Recipes · Gallery</span>
               </span>
@@ -773,7 +773,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
               {primaryCircles.map((circle, idx) => (
                 <span
                   key={circle.id || idx}
-                  className="px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/80 text-[11px] font-mono"
+                  className="px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/80 text-xs font-mono"
                 >
                   {circle.name}
                 </span>
@@ -984,12 +984,12 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                       </span>
 
                       <div className="flex items-center gap-1.5">
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-medium bg-black/65 backdrop-blur-md text-emerald-200 border border-white/20 flex items-center gap-1">
+                        <span className="px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-black/65 backdrop-blur-md text-emerald-200 border border-white/20 flex items-center gap-1">
                           <Images className="h-3 w-3 text-emerald-400" />
                           {recipePhotos.length} Recipe Img{recipePhotos.length > 1 ? 's' : ''}
                         </span>
                         {eventPhotos.length > 0 && (
-                          <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-medium bg-amber-950/80 backdrop-blur-md text-amber-200 border border-amber-400/30 flex items-center gap-1">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-amber-950/80 backdrop-blur-md text-amber-200 border border-amber-400/30 flex items-center gap-1">
                             <Sparkles className="h-3 w-3 text-amber-400" />
                             {eventPhotos.length} Event Img{eventPhotos.length > 1 ? 's' : ''}
                           </span>
@@ -1003,7 +1003,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                         🍽️ {specialRecipeDisplay}
                       </span>
                       {hasEventDisplay && eventNameDisplay && (
-                        <span className="bg-amber-500/90 backdrop-blur-xs px-2.5 py-1 rounded-lg font-bold text-[11px] text-white truncate max-w-[45%]">
+                        <span className="bg-amber-500/90 backdrop-blur-xs px-2.5 py-1 rounded-lg font-bold text-xs text-white truncate max-w-[45%]">
                           🎉 Event
                         </span>
                       )}
@@ -1013,7 +1013,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                   {/* Multi-Image Thumbnail Strip 1: Recipes Images */}
                   <div className="px-5 pt-3 space-y-2">
                     <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
-                      <span className="text-[10px] font-mono font-bold text-emerald-700 uppercase tracking-wider shrink-0 flex items-center gap-1">
+                      <span className="text-xs font-mono font-bold text-emerald-700 uppercase tracking-wider shrink-0 flex items-center gap-1">
                         <Utensils className="h-3 w-3 text-emerald-600" /> Recipes Images (
                         {recipePhotos.length}):
                       </span>
@@ -1036,7 +1036,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                     {/* Multi-Image Thumbnail Strip 2: If Event then Images of Event */}
                     {eventPhotos.length > 0 && (
                       <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pt-1 border-t border-slate-100">
-                        <span className="text-[10px] font-mono font-bold text-amber-700 uppercase tracking-wider shrink-0 flex items-center gap-1">
+                        <span className="text-xs font-mono font-bold text-amber-700 uppercase tracking-wider shrink-0 flex items-center gap-1">
                           <Calendar className="h-3 w-3 text-amber-600" /> Event Images (
                           {eventPhotos.length}):
                         </span>
@@ -1062,7 +1062,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                   <div className="p-5 space-y-3">
                     <div className="grid grid-cols-2 gap-2.5 p-3 rounded-2xl bg-emerald-50/50 border border-emerald-100 text-xs">
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-mono uppercase tracking-wider text-slate-400 block">
                           Cheff Name
                         </span>
                         <span className="font-bold text-slate-900 flex items-center gap-1 truncate">
@@ -1072,7 +1072,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                       </div>
 
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-mono uppercase tracking-wider text-slate-400 block">
                           Select Type
                         </span>
                         <span className="font-bold text-emerald-800 block truncate">
@@ -1082,7 +1082,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                       </div>
 
                       <div className="space-y-0.5 col-span-2">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-mono uppercase tracking-wider text-slate-400 block">
                           Special Recipes Name
                         </span>
                         <span className="font-bold text-slate-900 block">
@@ -1091,7 +1091,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                       </div>
 
                       <div className="space-y-0.5 col-span-2 pt-1 border-t border-emerald-100/80">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-mono uppercase tracking-wider text-slate-400 block">
                           Event (if any) — Event Name
                         </span>
                         {hasEventDisplay && eventNameDisplay ? (
@@ -1100,7 +1100,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                             <span>{eventNameDisplay}</span>
                           </span>
                         ) : (
-                          <span className="text-slate-400 italic text-[11px]">
+                          <span className="text-slate-400 italic text-xs">
                             Signature Restaurant Creation (No Separate Event)
                           </span>
                         )}
@@ -1109,13 +1109,13 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
 
                     {/* Description */}
                     {item.description && (
-                      <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed font-serif">
+                      <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed font-sans">
                         {item.description}
                       </p>
                     )}
 
                     {/* Pre-seeded Circle Tag */}
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 pt-1 border-t border-slate-100">
                       <Globe2 className="h-3 w-3 text-emerald-600 shrink-0" />
                       <span className="truncate font-mono">
                         Showcased in: {item.circleName || primaryCircles[0]?.name}
@@ -1210,7 +1210,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
         <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-mono text-[11px] uppercase tracking-wider">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-mono text-xs uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Cheff Name</th>
                   <th className="py-3 px-3">Type</th>
@@ -1234,7 +1234,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                       </td>
                       <td className="py-3 px-3">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
                             item.cheffShowcaseType === 'Event'
                               ? 'bg-amber-50 text-amber-800 border-amber-200'
                               : 'bg-emerald-50 text-emerald-800 border-emerald-200'
@@ -1417,7 +1417,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                             className="h-full w-full object-cover"
                           />
                           <span
-                            className={`absolute bottom-0.5 right-0.5 px-1 rounded text-[8px] font-mono ${
+                            className={`absolute bottom-0.5 right-0.5 px-1 rounded text-xs font-mono ${
                               entry.kind === 'Event Image'
                                 ? 'bg-amber-600 text-white'
                                 : 'bg-emerald-700 text-white'
@@ -1437,7 +1437,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                         Cheff Name: {lightboxItem.cheffName || creator.artistName || creator.name}
                       </div>
                       {lightboxItem.description && (
-                        <p className="text-slate-400 font-serif max-w-2xl">
+                        <p className="text-slate-400 font-sans max-w-2xl">
                           {lightboxItem.description}
                         </p>
                       )}
@@ -1636,7 +1636,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                     <Images className="h-3.5 w-3.5 text-emerald-600" />
                     Recipes Images (Multiple images to upload) <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[10px] font-mono text-emerald-700 font-semibold">
+                  <span className="text-xs font-mono text-emerald-700 font-semibold">
                     {postRecipesImages.length} recipe image{postRecipesImages.length === 1 ? '' : 's'}
                   </span>
                 </div>
@@ -1698,7 +1698,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                         >
                           <X className="h-3 w-3" />
                         </button>
-                        <span className="absolute bottom-1 left-1 px-1 rounded text-[9px] font-mono bg-emerald-900/80 text-white">
+                        <span className="absolute bottom-1 left-1 px-1 rounded text-xs font-mono bg-emerald-900/80 text-white">
                           {idx === 0 ? 'Cover' : `Recipe #${idx + 1}`}
                         </span>
                       </div>
@@ -1716,7 +1716,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                       Images of Event (Multiple images to upload)
                       {postSelectType === 'Event' && <span className="text-rose-500">*</span>}
                     </label>
-                    <span className="text-[10px] font-mono text-amber-800 font-semibold">
+                    <span className="text-xs font-mono text-amber-800 font-semibold">
                       {postEventImages.length} event image{postEventImages.length === 1 ? '' : 's'}
                     </span>
                   </div>
@@ -1778,7 +1778,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                           >
                             <X className="h-3 w-3" />
                           </button>
-                          <span className="absolute bottom-1 left-1 px-1 rounded text-[9px] font-mono bg-amber-900/80 text-white">
+                          <span className="absolute bottom-1 left-1 px-1 rounded text-xs font-mono bg-amber-900/80 text-white">
                             Event #{idx + 1}
                           </span>
                         </div>
@@ -1799,7 +1799,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                   value={postDescription}
                   onChange={(e) => setPostDescription(e.target.value)}
                   placeholder="Describe the ingredients, cooking technique, plating inspiration, and tasting notes..."
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 font-serif"
+                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 font-sans"
                 />
               </div>
 
@@ -1809,7 +1809,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                   <Globe2 className="h-4 w-4 text-emerald-600" />
                   Automatic Pre-seeded Circles Distribution
                 </div>
-                <p className="text-[11px] text-emerald-900/90 leading-relaxed">
+                <p className="text-xs text-emerald-900/90 leading-relaxed">
                   Publishing this Cheff Showcase automatically broadcasts your Special Recipe and
                   Event photos across your pre-seeded regional Circles:
                 </p>
@@ -1817,7 +1817,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                   {primaryCircles.map((circle, idx) => (
                     <span
                       key={circle.id || idx}
-                      className="px-2 py-0.5 rounded-md bg-white text-emerald-950 text-[10px] font-mono border border-emerald-200 shadow-xs"
+                      className="px-2 py-0.5 rounded-md bg-white text-emerald-950 text-xs font-mono border border-emerald-200 shadow-xs"
                     >
                       {circle.name}
                     </span>
@@ -2073,7 +2073,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                   rows={3}
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 font-serif"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 font-sans"
                 />
               </div>
 

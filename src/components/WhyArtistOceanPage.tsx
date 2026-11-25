@@ -424,7 +424,7 @@ const ArtistOceanEcosystemInfographic: React.FC<{
               <span className="mt-2 text-sm font-extrabold uppercase tracking-[0.14em] text-[#FFFFFF] onboarding-white-text leading-tight">
                 Artist Ocean
               </span>
-              <span className="mt-0.5 text-[11px] font-medium text-[#BFDBFE] leading-tight">
+              <span className="mt-0.5 text-xs font-medium text-[#BFDBFE] leading-tight">
                 All-in-One Ecosystem
               </span>
             </div>
@@ -1360,7 +1360,7 @@ export const WhyArtistOceanPage: React.FC = () => {
                       >
                         Your Suggestion or Feedback <span className="text-rose-600">*</span>
                       </label>
-                      <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                      <span className="font-mono text-xs text-slate-500 tabular-nums">
                         {fbMessage.length} / 1000
                       </span>
                     </div>
@@ -1382,7 +1382,7 @@ export const WhyArtistOceanPage: React.FC = () => {
                       <span className="block text-xs font-semibold text-slate-700">
                         Overall Experience Rating (optional)
                       </span>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-xs text-slate-500">
                         1 = Needs work · 5 = Excellent
                       </span>
                     </div>

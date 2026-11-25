@@ -688,7 +688,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
               className="h-full w-full object-cover rounded-2xl transition-transform duration-500 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-3">
-              <span className="text-[11px] font-mono font-medium text-pink-200/95 flex items-center gap-1.5 backdrop-blur-xs px-2 py-0.5 rounded-md bg-black/45">
+              <span className="text-xs font-mono font-medium text-pink-200/95 flex items-center gap-1.5 backdrop-blur-xs px-2 py-0.5 rounded-md bg-black/45">
                 <Sparkles className="h-3 w-3 text-pink-400" />
                 Featured Makup Artistry
               </span>
@@ -698,11 +698,11 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
           {/* Folio Information & Metadata */}
           <div className="flex-1 text-center md:text-left space-y-3 min-w-0">
             <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
-              <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
+              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
                 ● Official Makup Artist Showcase
               </span>
               <span
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                className="px-2.5 py-0.5 rounded-full text-xs font-bold border"
                 style={{
                   backgroundColor: persona?.badgeBg || 'rgba(236, 72, 153, 0.15)',
                   color: persona?.badgeText || '#f472b6',
@@ -715,7 +715,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                   ? 'Curated Beauty & Bridal Anthology'
                   : 'Master Makup Artist Portfolio'}
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono text-xs font-semibold">
                 <Sparkles className="h-3 w-3 text-pink-400" />
                 <span>Public Event · Wedding Event · Model · Bride · Groom</span>
               </span>
@@ -765,7 +765,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
               {primaryCircles.map((circle, idx) => (
                 <span
                   key={circle.id || idx}
-                  className="px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/80 text-[11px] font-mono"
+                  className="px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/80 text-xs font-mono"
                 >
                   {circle.name}
                 </span>
@@ -990,7 +990,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                         {eventTypeDisplay}
                       </span>
 
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-medium bg-black/60 backdrop-blur-md text-white border border-white/20 flex items-center gap-1">
+                      <span className="px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-black/60 backdrop-blur-md text-white border border-white/20 flex items-center gap-1">
                         <Images className="h-3.5 w-3.5 text-pink-300" />
                         {photos.length} Upload{photos.length > 1 ? 's' : ''}
                       </span>
@@ -998,12 +998,12 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
 
                     {/* Bottom Overlay: Event Month & Year + Makup To */}
                     <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs font-medium">
-                      <span className="bg-black/65 backdrop-blur-xs px-2.5 py-1 rounded-lg flex items-center gap-1.5 font-mono text-[11px] text-pink-200 border border-white/10">
+                      <span className="bg-black/65 backdrop-blur-xs px-2.5 py-1 rounded-lg flex items-center gap-1.5 font-mono text-xs text-pink-200 border border-white/10">
                         <Calendar className="h-3 w-3 text-pink-400" />
                         Event: {eventMonthYearDisplay}
                       </span>
 
-                      <span className="bg-pink-500/90 backdrop-blur-xs px-2.5 py-1 rounded-lg font-bold text-[11px] text-white shadow-xs">
+                      <span className="bg-pink-500/90 backdrop-blur-xs px-2.5 py-1 rounded-lg font-bold text-xs text-white shadow-xs">
                         Makup To: {makeupToDisplay}
                       </span>
                     </div>
@@ -1012,7 +1012,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                   {/* Multi-Image Uploads Strip */}
                   {photos.length > 1 && (
                     <div className="px-5 pt-3 flex items-center gap-2 overflow-x-auto scrollbar-none">
-                      <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
+                      <span className="text-xs font-mono font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
                         <Images className="h-3 w-3 text-pink-500" /> Uploads ({photos.length}):
                       </span>
                       {photos.map((photoUrl, idx) => (
@@ -1037,7 +1037,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                   <div className="p-5 space-y-3.5">
                     <div className="grid grid-cols-2 gap-2.5 p-3 rounded-2xl bg-pink-50/50 border border-pink-100/90 text-xs">
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-mono uppercase tracking-wider text-slate-400 block">
                           Artist Name
                         </span>
                         <span className="font-bold text-slate-900 flex items-center gap-1 truncate">
@@ -1047,7 +1047,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                       </div>
 
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-mono uppercase tracking-wider text-slate-400 block">
                           Event Type
                         </span>
                         <span className="font-bold text-pink-700 block truncate">
@@ -1056,7 +1056,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                       </div>
 
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-mono uppercase tracking-wider text-slate-400 block">
                           Event (Month & Year)
                         </span>
                         <span className="font-semibold text-slate-800 font-mono block">
@@ -1065,7 +1065,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                       </div>
 
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-mono uppercase tracking-wider text-slate-400 block">
                           Makup To
                         </span>
                         <span className="inline-flex items-center gap-1 font-bold text-rose-700">
@@ -1085,17 +1085,17 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
 
                     {/* Makup Description (600 letters max) */}
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+                      <div className="flex items-center justify-between text-xs font-mono text-slate-400 uppercase tracking-wider">
                         <span>Makup Description</span>
                         <span>{makeupDescDisplay.length}/600 letters</span>
                       </div>
-                      <p className="text-xs text-slate-600 leading-relaxed font-serif bg-slate-50/80 p-3 rounded-xl border border-slate-100 whitespace-pre-line">
+                      <p className="text-xs text-slate-600 leading-relaxed font-sans bg-slate-50/80 p-3 rounded-xl border border-slate-100 whitespace-pre-line">
                         {makeupDescDisplay}
                       </p>
                     </div>
 
                     {/* Pre-seeded Circle Tag */}
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 pt-1 border-t border-slate-100">
                       <Globe2 className="h-3 w-3 text-pink-600 shrink-0" />
                       <span className="truncate font-mono">
                         Showcased in: {item.circleName || primaryCircles[0]?.name}
@@ -1178,7 +1178,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
         <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-mono text-[11px] uppercase tracking-wider">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-mono text-xs uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Artist Name</th>
                   <th className="py-3 px-3">Event Type</th>
@@ -1206,7 +1206,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                         {item.makeupArtistName || creator.artistName || creator.name}
                       </td>
                       <td className="py-3 px-3">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-pink-100/80 text-pink-900 border border-pink-200">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-pink-100/80 text-pink-900 border border-pink-200">
                           {item.makeupEventType || 'Wedding Event'}
                         </span>
                       </td>
@@ -1214,7 +1214,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                         {eventMonthYearDisplay}
                       </td>
                       <td className="py-3 px-3">
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
                           {item.makeupTo || 'Bride'}
                         </span>
                       </td>
@@ -1229,7 +1229,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                         </button>
                       </td>
                       <td className="py-3 px-3 max-w-xs">
-                        <p className="text-slate-600 line-clamp-2 font-serif">
+                        <p className="text-slate-600 line-clamp-2 font-sans">
                           {item.makeupDescription || item.description}
                         </p>
                       </td>
@@ -1377,7 +1377,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
 
             {/* Bottom Description & Actions */}
             <div className="p-4 sm:p-5 bg-slate-950 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <p className="text-slate-300 font-serif max-w-2xl leading-relaxed">
+              <p className="text-slate-300 font-sans max-w-2xl leading-relaxed">
                 {lightboxItem.makeupDescription || lightboxItem.description}
               </p>
               <div className="flex items-center gap-2 shrink-0">
@@ -1506,7 +1506,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-slate-400 block mb-1">
+                    <span className="text-xs font-mono uppercase text-slate-400 block mb-1">
                       Month
                     </span>
                     <select
@@ -1522,7 +1522,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                     </select>
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-slate-400 block mb-1">
+                    <span className="text-xs font-mono uppercase text-slate-400 block mb-1">
                       Year
                     </span>
                     <select
@@ -1576,7 +1576,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                     <Images className="h-3.5 w-3.5 text-pink-600" />
                     Images (One or more uploads) <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[10px] font-mono text-pink-700 font-semibold">
+                  <span className="text-xs font-mono text-pink-700 font-semibold">
                     {postMakeupPhotos.length} image{postMakeupPhotos.length === 1 ? '' : 's'} uploaded
                   </span>
                 </div>
@@ -1637,7 +1637,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                         >
                           <X className="h-3 w-3" />
                         </button>
-                        <span className="absolute bottom-1 left-1 px-1 rounded text-[9px] font-mono bg-black/65 text-white">
+                        <span className="absolute bottom-1 left-1 px-1 rounded text-xs font-mono bg-black/65 text-white">
                           {idx === 0 ? 'Cover' : `#${idx + 1}`}
                         </span>
                       </div>
@@ -1654,7 +1654,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                     Makup Description (Max 600 letters) <span className="text-rose-500">*</span>
                   </label>
                   <span
-                    className={`text-[11px] font-mono font-bold ${
+                    className={`text-xs font-mono font-bold ${
                       postDescription.length >= 580
                         ? 'text-rose-600'
                         : postDescription.length >= 450
@@ -1672,7 +1672,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                   value={postDescription}
                   onChange={(e) => setPostDescription(e.target.value.slice(0, 600))}
                   placeholder="Describe the makeup technique, skin prep, eye & lip styling, products used, and lighting finish (up to 600 letters)..."
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-pink-500 font-serif"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-pink-500 font-sans"
                 />
               </div>
 
@@ -1700,7 +1700,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                   {primaryCircles.map((circle, idx) => (
                     <span
                       key={circle.id || idx}
-                      className="px-2 py-0.5 rounded-md bg-white text-pink-950 text-[10px] font-mono border border-pink-200 shadow-xs"
+                      className="px-2 py-0.5 rounded-md bg-white text-pink-950 text-xs font-mono border border-pink-200 shadow-xs"
                     >
                       {circle.name}
                     </span>
@@ -1904,7 +1904,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                   <label className="text-xs font-bold text-slate-700">
                     Makup Description (Max 600 letters)
                   </label>
-                  <span className="text-[11px] font-mono text-slate-500">
+                  <span className="text-xs font-mono text-slate-500">
                     {editDescription.length} / 600 letters
                   </span>
                 </div>
@@ -1914,7 +1914,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                   maxLength={600}
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value.slice(0, 600))}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 font-serif"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 font-sans"
                 />
               </div>
 

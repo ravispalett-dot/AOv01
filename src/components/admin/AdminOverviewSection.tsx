@@ -354,7 +354,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({ onNa
                     className="h-12 w-16 rounded-lg object-cover border border-slate-200 shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
                       <span className="font-semibold text-[#0A2566]">{article.category}</span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono tabular-nums">
@@ -433,7 +433,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({ onNa
                 <div className="mt-1 text-xl font-bold text-slate-900 font-mono tabular-nums">
                   {creators.length > 0 ? Math.round((verifiedCount / creators.length) * 100) : 0}%
                 </div>
-                <span className="text-[11px] text-slate-400 tabular-nums">
+                <span className="text-xs text-slate-400 tabular-nums">
                   {verifiedCount} of {creators.length} verified
                 </span>
               </div>
@@ -443,7 +443,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({ onNa
                 <div className="mt-1 text-xl font-bold text-slate-900 font-mono tabular-nums">
                   {creators.length > 0 ? Math.round((primeCount / creators.length) * 100) : 0}%
                 </div>
-                <span className="text-[11px] text-slate-400 tabular-nums">
+                <span className="text-xs text-slate-400 tabular-nums">
                   {primeCount} Prime memberships
                 </span>
               </div>
@@ -453,7 +453,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({ onNa
                 <div className="mt-1 text-xl font-bold text-slate-900 font-mono tabular-nums">
                   {posts.length} / {circles.length}
                 </div>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-xs text-slate-400">
                   Active feed posts &amp; circles
                 </span>
               </div>
@@ -463,7 +463,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({ onNa
                 <div className="mt-1 text-xl font-bold text-slate-900 font-mono tabular-nums">
                   {awardNominations.length}
                 </div>
-                <span className="text-[11px] text-slate-400 tabular-nums">
+                <span className="text-xs text-slate-400 tabular-nums">
                   {awardNominations.filter((n) => n.status === 'shortlisted' || n.status === 'awarded').length} shortlisted / awarded
                 </span>
               </div>

@@ -653,7 +653,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
               className="h-full w-full object-cover rounded-2xl transition-transform duration-500 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-3">
-              <span className="text-[11px] font-mono font-medium text-orange-200/90 flex items-center gap-1.5 backdrop-blur-xs px-2 py-0.5 rounded-md bg-black/40">
+              <span className="text-xs font-mono font-medium text-orange-200/90 flex items-center gap-1.5 backdrop-blur-xs px-2 py-0.5 rounded-md bg-black/40">
                 <Clapperboard className="h-3 w-3 text-orange-400" />
                 Featured Cinema Production
               </span>
@@ -663,11 +663,11 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
           {/* Folio Information & Metadata in Grey */}
           <div className="flex-1 text-center md:text-left space-y-3 min-w-0">
             <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
-              <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
+              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
                 ● Official Film Showcase
               </span>
               <span
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                className="px-2.5 py-0.5 rounded-full text-xs font-bold border"
                 style={{
                   backgroundColor: persona.badgeBg,
                   color: persona.badgeText,
@@ -680,7 +680,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                   ? 'Curated Cinema Anthology'
                   : 'Master Filmmaker & Director Showcase'}
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono text-xs font-semibold">
                 <Film className="h-3 w-3 text-orange-400" />
                 <span>Feature Films · Short Films · Documentaries · Stills</span>
               </span>
@@ -730,7 +730,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
               {primaryCircles.map((circle, idx) => (
                 <span
                   key={circle.id || idx}
-                  className="px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/80 text-[11px] font-mono"
+                  className="px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/80 text-xs font-mono"
                 >
                   {circle.name}
                 </span>
@@ -940,7 +940,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                       </span>
 
                       {/* Multiple Stills Badge */}
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-medium bg-black/60 backdrop-blur-md text-white border border-white/20 flex items-center gap-1">
+                      <span className="px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-black/60 backdrop-blur-md text-white border border-white/20 flex items-center gap-1">
                         <Images className="h-3.5 w-3.5 text-orange-300" />
                         {photos.length} Still{photos.length > 1 ? 's' : ''}
                       </span>
@@ -950,20 +950,20 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                     <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-orange-200 font-medium">
                       <div className="flex items-center gap-2">
                         {project.runtime && (
-                          <span className="bg-black/60 backdrop-blur-xs px-2 py-0.5 rounded-md flex items-center gap-1 font-mono text-[11px]">
+                          <span className="bg-black/60 backdrop-blur-xs px-2 py-0.5 rounded-md flex items-center gap-1 font-mono text-xs">
                             <Clock className="h-3 w-3 text-orange-300" />
                             {project.runtime}
                           </span>
                         )}
                         {project.language && (
-                          <span className="bg-black/60 backdrop-blur-xs px-2 py-0.5 rounded-md text-[11px]">
+                          <span className="bg-black/60 backdrop-blur-xs px-2 py-0.5 rounded-md text-xs">
                             {project.language}
                           </span>
                         )}
                       </div>
 
                       {project.year && (
-                        <span className="bg-black/60 backdrop-blur-xs px-2 py-0.5 rounded-md font-mono text-[11px] text-white">
+                        <span className="bg-black/60 backdrop-blur-xs px-2 py-0.5 rounded-md font-mono text-xs text-white">
                           {project.year}
                         </span>
                       )}
@@ -973,7 +973,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                   {/* USER REQUIREMENT: Multiple Images Thumbnail Strip */}
                   {hasMultiplePhotos && (
                     <div className="px-5 pt-3 flex items-center gap-2 overflow-x-auto scrollbar-none">
-                      <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
+                      <span className="text-xs font-mono font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
                         <Images className="h-3 w-3 text-orange-500" /> Stills:
                       </span>
                       {photos.map((photoUrl, idx) => (
@@ -999,7 +999,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                     {/* USER REQUIREMENT: Artist Type, Artist Name, Project Type, Project Name Spec Grid */}
                     <div className="grid grid-cols-2 gap-2.5 p-3 rounded-2xl bg-orange-50/60 border border-orange-100 text-xs">
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-mono uppercase tracking-wider text-slate-400 block">
                           Artist Type
                         </span>
                         <span className="font-bold text-orange-800 flex items-center gap-1 truncate">
@@ -1009,7 +1009,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                       </div>
 
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-mono uppercase tracking-wider text-slate-400 block">
                           Artist Name
                         </span>
                         <span className="font-bold text-slate-900 block truncate">
@@ -1018,7 +1018,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                       </div>
 
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-mono uppercase tracking-wider text-slate-400 block">
                           Project Type
                         </span>
                         <span className="font-semibold text-orange-700 block truncate">
@@ -1027,7 +1027,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                       </div>
 
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-mono uppercase tracking-wider text-slate-400 block">
                           Project Name
                         </span>
                         <span className="font-bold text-slate-900 block truncate">
@@ -1046,7 +1046,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
 
                     {/* Laurels / Awards Banner */}
                     {project.laurels && (
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 text-[11px] font-semibold border border-amber-200/80">
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 text-xs font-semibold border border-amber-200/80">
                         <Award className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                         <span className="line-clamp-1">{project.laurels}</span>
                       </div>
@@ -1054,20 +1054,20 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
 
                     {/* Concept / Logline */}
                     {project.concept && (
-                      <div className="text-[11px] font-medium text-slate-600 line-clamp-1 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                      <div className="text-xs font-medium text-slate-600 line-clamp-1 bg-slate-50 p-2 rounded-lg border border-slate-100">
                         <span className="font-bold text-slate-800">Concept:</span> {project.concept}
                       </div>
                     )}
 
                     {/* Description / Synopsis */}
                     {project.description && (
-                      <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed font-serif">
+                      <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed font-sans">
                         {project.description}
                       </p>
                     )}
 
                     {/* Pre-seeded Circle Tag */}
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 pt-1 border-t border-slate-100">
                       <Globe2 className="h-3 w-3 text-orange-600 shrink-0" />
                       <span className="truncate font-mono">
                         Showcased in: {project.circleName || primaryCircles[0]?.name}
@@ -1181,7 +1181,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
         <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-mono text-[11px] uppercase tracking-wider">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-mono text-xs uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Project Name & Concept</th>
                   <th className="py-3 px-3">Project Type</th>
@@ -1207,13 +1207,13 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                           {project.projectName || project.title}
                         </div>
                         {project.laurels && (
-                          <div className="text-[11px] text-amber-700 line-clamp-1 font-medium">
+                          <div className="text-xs text-amber-700 line-clamp-1 font-medium">
                             🏆 {project.laurels}
                           </div>
                         )}
                       </td>
                       <td className="py-3 px-3">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100/80 text-orange-900 border border-orange-200">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-orange-100/80 text-orange-900 border border-orange-200">
                           {project.projectType || 'Film'}
                         </span>
                       </td>
@@ -1221,7 +1221,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                         <div className="font-semibold text-slate-800">
                           {project.artistNameCredit || creator.artistName || creator.name}
                         </div>
-                        <div className="text-[10px] text-slate-500 font-mono">
+                        <div className="text-xs text-slate-500 font-mono">
                           {project.artistType || 'Director'}
                         </div>
                       </td>
@@ -1575,7 +1575,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                     <ImageIcon className="h-3.5 w-3.5 text-orange-700" />
                     Primary Film Poster / Key Art <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[10px] text-slate-500 font-mono">
+                  <span className="text-xs text-slate-500 font-mono">
                     .jpg, .jpeg, .png (Max 10MB)
                   </span>
                 </div>
@@ -1624,7 +1624,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                       <div className="font-bold text-emerald-700 flex items-center gap-1">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Main Key Art Attached
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         Will be featured as the primary cover
                       </div>
                     </div>
@@ -1639,7 +1639,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                     <Images className="h-3.5 w-3.5 text-orange-600" />
                     Project Images ({postProjectPhotos.length} production stills & BTS)
                   </label>
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-xs text-slate-500">
                     Add set photos, frame grabs, and behind-the-scenes
                   </span>
                 </div>
@@ -1701,7 +1701,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                         >
                           <X className="h-3 w-3" />
                         </button>
-                        <span className="absolute bottom-1 left-1 px-1 rounded text-[9px] font-mono bg-black/60 text-white">
+                        <span className="absolute bottom-1 left-1 px-1 rounded text-xs font-mono bg-black/60 text-white">
                           #{idx + 1}
                         </span>
                       </div>
@@ -1798,7 +1798,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                   value={postDescription}
                   onChange={(e) => setPostDescription(e.target.value)}
                   placeholder="Enter the film logline, narrative synopsis, aesthetic notes, and key cast/crew..."
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-orange-500 font-serif"
+                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-orange-500 font-sans"
                 />
               </div>
 
@@ -1808,7 +1808,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                   <Globe2 className="h-4 w-4 text-orange-600" />
                   Automatic Pre-seeded Circles Distribution
                 </div>
-                <p className="text-[11px] text-orange-900/90 leading-relaxed">
+                <p className="text-xs text-orange-900/90 leading-relaxed">
                   Every film project post will automatically be announced and showcased across
                   your 3 pre-seeded regional cinema circles:
                 </p>
@@ -1816,7 +1816,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                   {primaryCircles.map((circle, idx) => (
                     <span
                       key={circle.id || idx}
-                      className="px-2 py-0.5 rounded-md bg-white text-orange-950 text-[10px] font-mono border border-orange-200 shadow-xs"
+                      className="px-2 py-0.5 rounded-md bg-white text-orange-950 text-xs font-mono border border-orange-200 shadow-xs"
                     >
                       {circle.name}
                     </span>

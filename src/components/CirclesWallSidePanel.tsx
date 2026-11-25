@@ -117,7 +117,7 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                 Circles AO Wall Filters
               </span>
               {hasActiveCircleFilters && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-[#0B1E38] text-white onboarding-white-text font-bold">
+                <span className="px-1.5 py-0.5 rounded-full text-xs font-mono bg-[#0B1E38] text-white onboarding-white-text font-bold">
                   Active
                 </span>
               )}
@@ -126,7 +126,7 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
               <button
                 type="button"
                 onClick={resetCircleFilters}
-                className="text-[11px] font-semibold text-[#0B556A] hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-xs font-semibold text-[#0B556A] hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3" />
                 <span>Reset</span>
@@ -140,10 +140,10 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
               <Compass className="h-4 w-4 text-[#0B556A]" />
               <span>Selective Pre-Seeded Circles</span>
             </div>
-            <p className="text-[11px] text-slate-600 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               Content is strictly filtered from the <strong className="text-[#0B1E38]">{myCircles.length} assigned circles</strong> in your Profile (<strong>My Profile &gt; My Circles</strong>).
             </p>
-            <div className="pt-1 flex items-center justify-between text-[10px] text-slate-500 font-mono tabular-nums">
+            <div className="pt-1 flex items-center justify-between text-xs text-slate-500 font-mono tabular-nums">
               <span>Posts: <strong className="text-[#0B1E38]">{totalPostsCount}</strong></span>
               <span>Creations: <strong className="text-[#0B1E38]">{totalCreationsCount}</strong></span>
               <span>Total: <strong className="text-[#0B1E38]">{totalPostsCount + totalCreationsCount}</strong></span>
@@ -152,7 +152,7 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
 
         {/* 1. Content Type Filter (Both Posts and Creations Filtered) */}
         <div className="space-y-2">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+          <label className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
             <Layers className="h-3 w-3 text-cyan-600" />
             <span>Content Filter</span>
           </label>
@@ -171,8 +171,8 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                   : undefined
               }
             >
-              <div className="text-[11px]">All Content</div>
-              <div className="text-[9px] opacity-80 font-mono">{totalPostsCount + totalCreationsCount}</div>
+              <div className="text-xs">All Content</div>
+              <div className="text-xs opacity-80 font-mono">{totalPostsCount + totalCreationsCount}</div>
             </button>
 
             <button
@@ -189,8 +189,8 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                   : undefined
               }
             >
-              <div className="text-[11px]">Posts</div>
-              <div className="text-[9px] opacity-80 font-mono">{totalPostsCount}</div>
+              <div className="text-xs">Posts</div>
+              <div className="text-xs opacity-80 font-mono">{totalPostsCount}</div>
             </button>
 
             <button
@@ -207,8 +207,8 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                   : undefined
               }
             >
-              <div className="text-[11px]">Creations</div>
-              <div className="text-[9px] opacity-80 font-mono">{totalCreationsCount}</div>
+              <div className="text-xs">Creations</div>
+              <div className="text-xs opacity-80 font-mono">{totalCreationsCount}</div>
             </button>
           </div>
         </div>
@@ -216,7 +216,7 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
         {/* 2. Assigned Circles Selector (From My Profile > My Circles) */}
         <div className="space-y-2 pt-2 border-t border-slate-100">
           <div className="flex items-center justify-between">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
               <Globe2 className="h-3 w-3 text-cyan-600" />
               <span>Assigned Circles ({myCircles.length})</span>
             </label>
@@ -224,7 +224,7 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedCircleId('all')}
-                className="text-[10px] font-semibold text-cyan-700 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-cyan-700 hover:underline cursor-pointer"
               >
                 Show All
               </button>
@@ -250,13 +250,13 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
               <span className="text-sm">⭕</span>
               <div>
                 <div className="leading-tight">All My Circles ({myCircles.length})</div>
-                <div className={`text-[10px] font-normal ${selectedCircleId === 'all' ? 'text-white/80' : 'text-slate-500'}`}>
+                <div className={`text-xs font-normal ${selectedCircleId === 'all' ? 'text-white/80' : 'text-slate-500'}`}>
                   Combined feed of all assigned circles
                 </div>
               </div>
             </div>
             <span
-              className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
+              className={`text-xs font-mono px-2 py-0.5 rounded-full ${
                 selectedCircleId === 'all'
                   ? 'bg-white/20 text-white'
                   : 'bg-slate-200 text-slate-700'
@@ -294,13 +294,13 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
                   <div className="min-w-0 pr-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span
-                        className={`text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded border ${
+                        className={`text-xs font-extrabold uppercase px-1.5 py-0.2 rounded border ${
                           isSelected ? 'bg-white/20 text-white border-white/30' : tierBadge.bg
                         }`}
                       >
                         {tierBadge.label}
                       </span>
-                      <span className={`text-[10px] font-medium truncate ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                      <span className={`text-xs font-medium truncate ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
                         {circle.category}
                       </span>
                     </div>
@@ -311,7 +311,7 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
 
                   <div className="shrink-0 text-right">
                     <span
-                      className={`text-[10px] font-mono px-2 py-0.5 rounded-full block ${
+                      className={`text-xs font-mono px-2 py-0.5 rounded-full block ${
                         isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
@@ -326,7 +326,7 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
 
         {/* 3. Hierarchy Level Filter */}
         <div className="space-y-2 pt-2 border-t border-slate-100">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+          <label className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
             <MapPin className="h-3 w-3 text-cyan-600" />
             <span>Hierarchy Scope</span>
           </label>
@@ -359,7 +359,7 @@ export const CirclesWallSidePanel: React.FC<CirclesWallSidePanelProps> = ({
         {/* 4. Discipline Filter (If Multi-Discipline) */}
         {circleDisciplines.length > 1 && (
           <div className="space-y-2 pt-2 border-t border-slate-100">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
               <Palette className="h-3 w-3 text-cyan-600" />
               <span>Disciplines</span>
             </label>

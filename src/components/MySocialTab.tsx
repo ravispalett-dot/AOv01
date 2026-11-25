@@ -436,7 +436,7 @@ export const SocialIconsStrip: React.FC<{
         <button
           type="button"
           onClick={onNavigateToSocialTab}
-          className="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+          className="px-2 py-1 rounded-lg text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
         >
           +{creatorSocials.length - 10} more
         </button>
@@ -624,7 +624,7 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
         <div className="ao-card-ribbon" />
         <div className="p-5 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
               Digital Presence &amp; Verified Creative Handles
             </p>
             <div className="flex items-center gap-2.5 flex-wrap">
@@ -660,7 +660,7 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
                 <span className="font-mono tabular-nums font-black text-sm sm:text-base text-[#0B1E38] tracking-tight">
                   {creatorSocials.length}
                 </span>
-                <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-0.5">
                   Connected
                 </span>
               </div>
@@ -739,7 +739,7 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
                           <h4 className="font-display font-bold text-sm sm:text-base text-[#0B1E38] truncate">
                             {config.name}
                           </h4>
-                          <span className="text-[10px] font-semibold text-emerald-700 inline-flex items-center gap-1">
+                          <span className="text-xs font-semibold text-emerald-700 inline-flex items-center gap-1">
                             <Check className="h-3 w-3" />
                             Connected
                           </span>
@@ -808,14 +808,14 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
                             <button
                               type="button"
                               onClick={() => removeSocialLink(item.id)}
-                              className="px-2 py-1 rounded-md text-[11px] font-bold bg-rose-600 text-white hover:bg-rose-700 transition-colors cursor-pointer"
+                              className="px-2 py-1 rounded-md text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition-colors cursor-pointer"
                             >
                               Confirm
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="px-2 py-1 rounded-md text-[11px] text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                              className="px-2 py-1 rounded-md text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -957,7 +957,7 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
                     autoFocus
                   />
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <div className="flex items-center justify-between text-xs text-slate-400">
                   <span>Domain prefix: <strong className="text-slate-600 font-mono">{activeSelectedConfig.domainHint}</strong></span>
                   {urlInput.trim() && (
                     <a
@@ -989,7 +989,7 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
                   placeholder="@yourhandle"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400 transition-all"
                 />
-                <span className="block text-[11px] text-slate-400">
+                <span className="block text-xs text-slate-400">
                   Shown as the concise handle badge on your profile
                 </span>
               </div>
@@ -1144,7 +1144,7 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
                     <h4 className="font-display font-extrabold text-xs sm:text-sm text-slate-900 group-hover:text-slate-950 truncate">
                       {p.name}
                     </h4>
-                    <span className="text-[10px] text-slate-400 block truncate">
+                    <span className="text-xs text-slate-400 block truncate">
                       {connected ? '● Connected' : '+ Click to add'}
                     </span>
                   </div>
@@ -1168,12 +1168,12 @@ export const MySocialTab: React.FC<MySocialTabProps> = ({
             <strong className="text-[#0B1E38] block font-display">
               Social Links Help You Grow Community Reach
             </strong>
-            <p className="text-slate-500 text-[11px] mt-0.5">
+            <p className="text-slate-500 text-xs mt-0.5">
               Connecting your streaming profiles (Spotify, YouTube) and visual channels (Instagram, Behance) allows regional circle members to discover and support your work directly.
             </p>
           </div>
         </div>
-        <div className="shrink-0 flex items-center gap-1.5 text-[11px] font-semibold text-[#0B556A]">
+        <div className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-[#0B556A]">
           <span>Safe &amp; Verified</span>
           <span aria-hidden="true">·</span>
           <span>External Redirection</span>

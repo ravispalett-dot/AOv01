@@ -313,7 +313,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
         {/* Header Banner */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-stone-200/80">
           <div className="space-y-1.5">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
               Honours &amp; Official Recognitions
             </p>
             <div className="flex items-center gap-2.5 flex-wrap">
@@ -359,7 +359,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
               <Award className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+              <div className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
                 Total Recognitions
               </div>
               <div className="font-mono tabular-nums font-extrabold text-lg text-[#0B1E38]">
@@ -373,7 +373,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
               <CalendarCheck className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+              <div className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
                 Latest Granted Year
               </div>
               <div className="font-mono tabular-nums font-extrabold text-lg text-[#0B1E38]">
@@ -391,7 +391,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
               <Images className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+              <div className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
                 Award Ceremony Photos
               </div>
               <div className="font-mono tabular-nums font-extrabold text-lg text-[#0B1E38]">
@@ -456,11 +456,11 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
 
                     {/* Top Left: Award Number & Discipline Badge */}
                     <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-slate-950 shadow-sm">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950 shadow-sm">
                         <Award className="h-3.5 w-3.5" />
                         <span>Award #{index + 1}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900/80 text-white backdrop-blur-md border border-white/15">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-900/80 text-white backdrop-blur-md border border-white/15">
                         {creator.primaryCategory}
                       </span>
                     </div>
@@ -469,7 +469,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setLightboxState({ award, photoIndex: 0 })}
-                      className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-900/80 hover:bg-slate-900 text-white backdrop-blur-md border border-white/20 cursor-pointer transition-colors"
+                      className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-900/80 hover:bg-slate-900 text-white backdrop-blur-md border border-white/20 cursor-pointer transition-colors"
                     >
                       <Images className="h-3.5 w-3.5 text-amber-400" />
                       <span>
@@ -495,7 +495,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                   {/* Multi-Photo Thumbnail Strip (Award Photos) */}
                   {photos.length > 1 && (
                     <div className="px-5 pt-3.5 pb-1 flex items-center gap-2 overflow-x-auto bg-slate-50/70 border-b border-slate-100">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-1">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-1">
                         Award Photos:
                       </span>
                       {photos.map((photoUrl, pIdx) => (
@@ -524,7 +524,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                     <div className="space-y-4">
                       {/* 1. Award Name */}
                       <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                        <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
                           Award Name
                         </div>
                         <h3 className="font-display font-extrabold text-lg sm:text-xl text-slate-900 leading-snug">
@@ -535,7 +535,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                       {/* 2 & 4. Awarded Year and Award Granted Year Structured Table */}
                       <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3.5">
                         <div>
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
                             <Calendar className="h-3 w-3 text-amber-600" />
                             <span>Awarded Year</span>
                           </div>
@@ -544,7 +544,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                           </div>
                         </div>
                         <div className="border-l border-slate-200/80 pl-3">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
                             <CalendarCheck className="h-3 w-3 text-emerald-600" />
                             <span>Award Granted Year</span>
                           </div>
@@ -556,7 +556,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
 
                       {/* 5. Award Description */}
                       <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1">
+                        <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1">
                           <FileText className="h-3 w-3 text-slate-400" />
                           <span>Award Description</span>
                         </div>
@@ -676,7 +676,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                 />
                 {/* Quick Presets */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1">
                     Quick Fill:
                   </span>
                   {quickPresets.map((preset) => (
@@ -684,7 +684,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                       key={preset}
                       type="button"
                       onClick={() => setAwardName(preset)}
-                      className="text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-slate-700 font-medium transition-colors cursor-pointer"
+                      className="text-xs px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-slate-700 font-medium transition-colors cursor-pointer"
                     >
                       {preset}
                     </button>
@@ -709,7 +709,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600"
                     />
                   </div>
-                  <span className="text-[10px] text-slate-500 mt-1 block">
+                  <span className="text-xs text-slate-500 mt-1 block">
                     Year for which the award was announced / conferred
                   </span>
                 </div>
@@ -729,7 +729,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                     />
                   </div>
-                  <span className="text-[10px] text-slate-500 mt-1 block">
+                  <span className="text-xs text-slate-500 mt-1 block">
                     Year the award ceremony / scroll was officially granted
                   </span>
                 </div>
@@ -741,7 +741,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
                     3. Award Photos <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[11px] font-mono text-slate-500">
+                  <span className="text-xs font-mono text-slate-500">
                     {awardPhotos.length} photo{awardPhotos.length === 1 ? '' : 's'} selected
                   </span>
                 </div>
@@ -769,13 +769,13 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                       </span>
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Upload one or more photos of your trophy, medal, certificate scroll, or award ceremony.
                   </p>
 
                   {/* Sample Award Photo Packs */}
                   <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-center gap-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
                       Or Load Sample Photos:
                     </span>
                     {SAMPLE_AWARD_PHOTO_PACKS.map((pack) => (
@@ -786,7 +786,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                           setAwardPhotos(pack.photos);
                           showToast(`Loaded ${pack.label}`);
                         }}
-                        className="text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-amber-50 hover:border-amber-300 text-slate-700 font-medium transition-colors cursor-pointer"
+                        className="text-xs px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-amber-50 hover:border-amber-300 text-slate-700 font-medium transition-colors cursor-pointer"
                       >
                         {pack.label}
                       </button>
@@ -808,7 +808,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                           className="h-full w-full object-cover"
                         />
                         {idx === 0 && (
-                          <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-extrabold uppercase">
+                          <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-xs font-extrabold uppercase">
                             Cover
                           </span>
                         )}
@@ -878,7 +878,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
             <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase">
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold uppercase">
                     Award Photo {lightboxState.photoIndex + 1} of{' '}
                     {lightboxState.award.awardPhotos.length}
                   </span>

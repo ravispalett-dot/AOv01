@@ -149,7 +149,7 @@ const HeroInfographicNode: React.FC<{
           </span>
           <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]/80 group-hover:text-[#FFFFFF] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
         </div>
-        <p className="mt-0.5 text-[11px] xl:text-xs text-[#BFDBFE]/90 truncate leading-tight">
+        <p className="mt-0.5 text-xs xl:text-xs text-[#BFDBFE]/90 truncate leading-tight">
           {node.need}
         </p>
       </div>
@@ -278,10 +278,10 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
           <div className="lg:col-span-7 w-full">
             <div className="w-full rounded-3xl border border-[#93C5FD]/20 bg-[#06163C]/60 backdrop-blur-md p-5 sm:p-6 xl:p-8 shadow-[0_24px_60px_rgba(3,10,30,0.45)]">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#93C5FD]/15">
-                <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7DD3FC]">
+                <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#7DD3FC]">
                   The Artist Ocean Ecosystem
                 </span>
-                <span className="font-mono text-[11px] font-semibold text-[#BFDBFE] tabular-nums">
+                <span className="font-mono text-xs font-semibold text-[#BFDBFE] tabular-nums">
                   7 Connected Pillars · Click to Explore
                 </span>
               </div>
@@ -430,10 +430,10 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
                         alt="Artist Ocean Hub"
                         className="h-10 w-12 object-contain drop-shadow-xs"
                       />
-                      <span className="mt-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#FFFFFF] onboarding-white-text leading-tight">
+                      <span className="mt-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[#FFFFFF] onboarding-white-text leading-tight">
                         Artist Ocean
                       </span>
-                      <span className="mt-0.5 text-[10px] font-medium text-[#BFDBFE] leading-tight">
+                      <span className="mt-0.5 text-xs font-medium text-[#BFDBFE] leading-tight">
                         All-in-One Hub
                       </span>
                     </div>
@@ -471,7 +471,7 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
                       <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#FFFFFF] onboarding-white-text">
                         Artist Ocean
                       </p>
-                      <p className="text-[11px] text-[#BFDBFE]">All-in-One Ecosystem</p>
+                      <p className="text-xs text-[#BFDBFE]">All-in-One Ecosystem</p>
                     </div>
                   </div>
                   <div className="h-4 w-0.5 bg-[#93C5FD]/40" aria-hidden="true" />

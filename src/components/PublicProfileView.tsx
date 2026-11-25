@@ -12,6 +12,7 @@ import {
   Award,
   Users,
   MessageSquare,
+  MessageCircle,
   FileText,
   Play,
   Pause,
@@ -139,7 +140,16 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   const [postLikeCounts, setPostLikeCounts] = useState<{ [id: string]: number }>({});
 
   // Context for logged-in user level & auth modals
-  const { activeProfile, currentUser, socialLinks: appSocialLinks, setActiveModal, upgradeToPrime } = useApp();
+  const {
+    activeProfile,
+    currentUser,
+    socialLinks: appSocialLinks,
+    setActiveModal,
+    upgradeToPrime,
+    isViewerPrimeForChat,
+    openDirectChatInbox,
+    openDirectChatWithUser,
+  } = useApp();
 
   // Direct Studio Contact & Communication State
   const [contactForm, setContactForm] = useState({
@@ -700,6 +710,33 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       <span>WhatsApp Studio</span>
                     </button>
 
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isOwnProfile) {
+                          openDirectChatInbox();
+                        } else {
+                          openDirectChatWithUser(creator.id);
+                        }
+                      }}
+                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-md transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0 ${
+                        isViewerPrimeForChat
+                          ? 'bg-sky-400 hover:bg-sky-300 text-slate-950'
+                          : 'bg-white/15 hover:bg-white/25 text-white onboarding-white-text border border-white/30'
+                      }`}
+                      title={
+                        isViewerPrimeForChat
+                          ? isOwnProfile
+                            ? 'Open your Direct Chat Inbox'
+                            : `Chat directly with ${creator.artistName || creator.name}`
+                          : 'Prime Feature: Upgrade to Prime to initiate or participate in Direct Chat'
+                      }
+                    >
+                      <MessageCircle className="h-4 w-4 shrink-0" />
+                      <span>{isOwnProfile ? 'Chat Inbox' : 'Chat'}</span>
+                      {!isViewerPrimeForChat && <Lock className="h-3.5 w-3.5 shrink-0 opacity-85" />}
+                    </button>
+
                     {isOwnProfile && onReturnToDetails && (
                       <button
                         type="button"
@@ -758,7 +795,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                             <span className="text-xs font-extrabold text-white block truncate">
                               {registeredUserType} {isPrime ? 'Prime Seal' : 'Basic Seal'}
                             </span>
-                            <span className="text-[11px] text-cyan-200 block truncate">
+                            <span className="text-xs text-cyan-200 block truncate">
                               {isVerifiedAccount ? 'Verified Member · ArtistOcean' : 'Verification in Progress'}
                             </span>
                           </div>
@@ -1225,7 +1262,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-cyan-400/30 flex items-center justify-between text-[11px] text-cyan-100">
+                <div className="pt-3 border-t border-cyan-400/30 flex items-center justify-between text-xs text-cyan-100">
                   <span>Ocean ID</span>
                   <span className="font-mono font-black text-white">{artistOceanId}</span>
                 </div>
@@ -1418,7 +1455,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           className="h-12 w-12 rounded-xl object-cover shrink-0 border border-cyan-200 group-hover:scale-105 transition-transform"
                         />
                         <div className="min-w-0 space-y-0.5">
-                          <div className="text-[11px] font-semibold text-cyan-700">
+                          <div className="text-xs font-semibold text-cyan-700">
                             {tierName} · {circle.category}
                           </div>
                           <h3 className="font-display font-bold text-sm text-slate-900 group-hover:text-cyan-700 truncate transition-colors">
@@ -1648,7 +1685,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           ? 'Chat on WhatsApp (Login Required)'
                           : 'Chat on WhatsApp (Prime Feature)'}
                       </span>
-                      <span className="text-[11px] text-cyan-100 font-normal">
+                      <span className="text-xs text-cyan-100 font-normal">
                         {canDirectContactWhatsApp
                           ? 'Direct studio hotline'
                           : isLoggedOut
@@ -1657,7 +1694,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
+                  <div className="flex items-center gap-1.5 font-mono text-xs tabular-nums">
                     <span>{canDirectContactWhatsApp ? fullPhoneDisplay : maskedPhoneDisplay}</span>
                     {canDirectContactWhatsApp ? (
                       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1677,11 +1714,11 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       </div>
                       <div className="min-w-0 text-left">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[11px] font-semibold text-cyan-900">
+                          <span className="text-xs font-semibold text-cyan-900">
                             Mobile Hotline
                           </span>
                           {!canViewFullPhone && (
-                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-800">
+                            <span className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-800">
                               · {isLoggedOut ? 'Login Required' : 'Prime'}
                             </span>
                           )}
@@ -1729,7 +1766,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                             showToast('Please log in to view contact details.');
                             setActiveModal('login');
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-[11px] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-xs transition-colors cursor-pointer"
                         >
                           <Lock className="h-3 w-3" />
                           <span>Login</span>
@@ -1741,7 +1778,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                             setPrimeGateTrigger('phone');
                             setPrimeGateModalOpen(true);
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition-colors cursor-pointer"
                         >
                           <Lock className="h-3 w-3" />
                           <span>Upgrade</span>
@@ -1758,11 +1795,11 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       </div>
                       <div className="min-w-0 text-left">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[11px] font-semibold text-cyan-900">
+                          <span className="text-xs font-semibold text-cyan-900">
                             Studio Email
                           </span>
                           {!canViewFullEmail && (
-                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-800">
+                            <span className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-800">
                               · {isLoggedOut ? 'Login Required' : 'Prime'}
                             </span>
                           )}
@@ -1811,7 +1848,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                             showToast('Please log in to view studio email.');
                             setActiveModal('login');
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-[11px] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-xs transition-colors cursor-pointer"
                         >
                           <Lock className="h-3 w-3" />
                           <span>Login</span>
@@ -1829,7 +1866,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       <strong>Studio Base:</strong> {locationString}
                     </span>
                   </div>
-                  <span className="text-[11px] font-semibold text-cyan-800">
+                  <span className="text-xs font-semibold text-cyan-800">
                     Verified Studio
                   </span>
                 </div>
@@ -1842,7 +1879,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     <span className="text-xs font-bold text-cyan-700 font-mono">
                       06.B · Direct Studio Inquiry
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-xs text-slate-400">
                       * Required fields
                     </span>
                   </div>
@@ -1992,7 +2029,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-                      <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                      <span className="text-xs text-slate-500 flex items-center gap-1">
                         <ShieldCheck className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
                         <span>Delivered straight to verified creator ledger inbox</span>
                       </span>
@@ -2088,7 +2125,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           <span className="text-xs font-bold block truncate group-hover:text-cyan-800">
                             {config.name}
                           </span>
-                          <span className="text-[11px] text-slate-500 font-mono block truncate">
+                          <span className="text-xs text-slate-500 font-mono block truncate">
                             {!canViewSocials ? maskedHandle : item.handle || item.label || config.shortName}
                           </span>
                         </div>
@@ -2205,7 +2242,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   <Crown className="h-6 w-6 text-white" />
                 </div>
                 <div className="text-left">
-                  <span className="text-[10px] font-black uppercase tracking-widest bg-white/20 px-2 py-0.5 rounded-md">
+                  <span className="text-xs font-black uppercase tracking-widest bg-white/20 px-2 py-0.5 rounded-md">
                     Prime Exclusive Access
                   </span>
                   <h3 className="text-lg font-display font-bold mt-1">

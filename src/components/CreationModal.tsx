@@ -91,7 +91,7 @@ export const CreationModal: React.FC = () => {
         <div className="p-6 sm:p-7 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div className="min-w-0">
-              <div className="flex items-center flex-wrap gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#A14B0C] mb-1">
+              <div className="flex items-center flex-wrap gap-1.5 text-xs font-bold uppercase tracking-wider text-[#A14B0C] mb-1">
                 <span>{selectedCreation.category}</span>
                 <span className="text-stone-300">·</span>
                 <span className="text-[#0B556A]">{selectedCreation.style}</span>
@@ -185,7 +185,7 @@ export const CreationModal: React.FC = () => {
                       <ShieldCheck className="h-3.5 w-3.5 text-[#0B556A] shrink-0" />
                     )}
                   </div>
-                  <span className="text-[11px] text-slate-600 block truncate">
+                  <span className="text-xs text-slate-600 block truncate">
                     {author.locality}, {author.region} · {author.primaryCategory}
                   </span>
                 </div>

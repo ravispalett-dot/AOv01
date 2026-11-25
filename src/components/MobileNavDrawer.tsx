@@ -291,7 +291,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                   </h3>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span
-                      className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                      className="text-xs font-bold px-2 py-0.5 rounded-full border"
                       style={{
                         backgroundColor: '#ffffff',
                         color: activePersona.mainColor,
@@ -300,7 +300,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                     >
                       {activePersona.title}
                     </span>
-                    <span className="text-[10px] text-slate-500 truncate">
+                    <span className="text-xs text-slate-500 truncate">
                       {activeProfile.locality || 'India'}
                     </span>
                   </div>
@@ -395,7 +395,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
 
           {/* Primary Navigation Links */}
           <div className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 block">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 px-2 block">
               Navigation
             </span>
 
@@ -520,7 +520,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                     <span className="font-bold text-xs text-slate-900 block leading-tight">
                       My Profile
                     </span>
-                    <span className="text-[10px] text-slate-500 font-normal">
+                    <span className="text-xs text-slate-500 font-normal">
                       {`${isExplorer ? 'Art Explorer Hub' : isStudent ? 'Art Student Studio' : 'Artist Portfolio'} · ${profileTabs.length} Tabs`}
                     </span>
                   </div>
@@ -546,9 +546,9 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
               {/* Sub-tabs List directly under My Profile in Main Menu */}
               {isProfileTabsExpanded && (
                 <div className="px-2 pb-2 pt-1 border-t border-slate-200/60 space-y-0.5 bg-white">
-                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                  <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
                     <span>Tabs under My Profile</span>
-                    <span className="text-[9px] font-mono font-semibold text-slate-400">1-click direct link</span>
+                    <span className="text-xs font-mono font-semibold text-slate-400">1-click direct link</span>
                   </div>
                   {profileTabs.map((tab) => {
                     const Icon = tab.icon;
@@ -600,7 +600,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                         <div className="flex items-center gap-1.5 shrink-0">
                           {tab.count !== undefined && (
                             <span
-                              className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full"
+                              className="text-xs font-mono font-bold px-1.5 py-0.2 rounded-full"
                               style={
                                 isTabActive
                                   ? { backgroundColor: activePersona.badgeBg, color: activePersona.badgeText }
@@ -611,7 +611,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                             </span>
                           )}
                           {tab.badge && (
-                            <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                            <span className="text-xs font-mono font-bold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
                               {tab.badge}
                             </span>
                           )}
@@ -701,7 +701,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                 </div>
                 <div className="flex items-center gap-1.5">
                   {unreadAlertsCount > 0 && (
-                    <span className="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white tabular-nums">
+                    <span className="font-mono text-xs font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white tabular-nums">
                       {unreadAlertsCount > 99 ? '99+' : unreadAlertsCount}
                     </span>
                   )}
@@ -748,7 +748,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                 </div>
                 <div className="flex items-center gap-1.5">
                   {martCartCount > 0 && (
-                    <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white tabular-nums">
+                    <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white tabular-nums">
                       {martCartCount > 99 ? '99+' : martCartCount}
                     </span>
                   )}
@@ -793,10 +793,10 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                         className="flex w-full items-center justify-between p-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-left text-xs transition-colors"
                       >
                         <div className="min-w-0 pr-1">
-                          <p className="font-semibold text-slate-900 truncate text-[11px]">
+                          <p className="font-semibold text-slate-900 truncate text-xs">
                             {profile.artistName || profile.name}
                           </p>
-                          <p className="text-[10px] text-slate-500 truncate">
+                          <p className="text-xs text-slate-500 truncate">
                             {profile.profileType || 'Individual'} · {profile.primaryCategory}
                           </p>
                         </div>
@@ -837,10 +837,10 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
 
         {/* Drawer Footer */}
         <div className="shrink-0 p-3 sm:p-4 border-t border-slate-200/90 bg-slate-50/90 text-center">
-          <p className="text-[11px] text-slate-500 font-medium">
+          <p className="text-xs text-slate-500 font-medium">
             Artistocean · Universal Creative Identity
           </p>
-          <p className="text-[10px] text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-400 mt-0.5">
             Mobile-Optimized Experience
           </p>
         </div>

@@ -10,18 +10,18 @@
 }
 
 @theme {
-  --font-sans: 'Arimo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Arimo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-condensed: 'Roboto Condensed', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-logo: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-condensed: 'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-logo: 'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-fredericka: 'Fredericka the Great', cursive, serif;
 }
 
 @layer base {
   :root {
-    --font-display: 'Arimo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-sans: 'Arimo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-condensed: 'Roboto Condensed', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-sans: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-condensed: 'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --canvas-bg: #ffffff;
     --persona-main: #ee653f;
     --persona-hover: #d8532f;
@@ -37,8 +37,12 @@
   }
 
   /* -------------------------------------------------------------
-     1. Standardise Body, Headlines, Labels, and Paragraphs to ARIMO
+     1. Standardise Body, Paragraphs, Inputs, and Prose to ROBOTO REGULAR
      ------------------------------------------------------------- */
+  html {
+    font-size: 16px;
+  }
+
   html,
   body,
   p,
@@ -49,6 +53,24 @@
   input,
   textarea,
   label,
+  li,
+  td,
+  .font-sans:not(.fredericka-the-great-regular):not(.font-fredericka):not(.fredericka-user-name):not(.band-section-page-headline):not(.band-page-headline):not(.band-headline),
+  .font-serif:not(.fredericka-the-great-regular):not(.font-fredericka),
+  .font-arimo,
+  .font-roboto {
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  }
+
+  body {
+    font-weight: 400;
+    line-height: 1.55;
+  }
+
+  /* -------------------------------------------------------------
+     2. Standardise Headings (non-Fredericka), Menus, Tabs, Navigation,
+        Buttons, Badges, Table Headers, Numeric IDs & Dropdowns to ROBOTO CONDENSED
+     ------------------------------------------------------------- */
   h1:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.business-card-user-name):not(.id-card-user-name):not(.band-section-page-headline):not(.band-page-headline):not(.band-headline),
   h2:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.business-card-user-name):not(.id-card-user-name):not(.band-section-page-headline):not(.band-page-headline):not(.band-headline),
   h3:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.business-card-user-name):not(.id-card-user-name):not(.band-section-page-headline):not(.band-page-headline):not(.band-headline),
@@ -56,14 +78,6 @@
   h5,
   h6,
   .font-display:not(.fredericka-the-great-regular):not(.hero-banner-title):not(.font-fredericka):not(.fredericka-user-name):not(.business-card-user-name):not(.id-card-user-name):not(.band-section-page-headline):not(.band-page-headline):not(.band-headline),
-  .font-sans:not(.fredericka-the-great-regular):not(.font-fredericka):not(.fredericka-user-name):not(.band-section-page-headline):not(.band-page-headline):not(.band-headline),
-  .font-arimo {
-    font-family: 'Arimo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-  }
-
-  /* -------------------------------------------------------------
-     2. Standardise Menus, Tabs, Navigation, Buttons, Badges, and Dropdowns to ROBOTO CONDENSED
-     ------------------------------------------------------------- */
   nav,
   nav *,
   button,
@@ -76,36 +90,40 @@
   [role="menuitem"],
   select,
   option,
+  th,
   .badge-condensed {
-    font-family: 'Roboto Condensed', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-    letter-spacing: -0.01em;
+    font-family: 'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    letter-spacing: -0.005em;
   }
 
+  /* Tabular numerals & IDs cleanly aligned in Roboto Condensed */
   .font-mono,
   code,
   kbd,
   pre {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace !important;
+    font-family: 'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
   }
 }
 
 /* =========================================================
-   Header Logo Brand Typography (Bold across application)
+   Header Logo Brand Typography (Roboto Condensed Bold)
    ========================================================= */
 .header-logo-text,
 .artist-ocean-logo-text,
 .brand-logo-text {
-  font-family: 'Montserrat', 'Arimo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-  font-weight: 800 !important;
+  font-family: 'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  font-weight: 700 !important;
   font-style: normal !important;
-  letter-spacing: -0.015em !important;
+  letter-spacing: 0.01em !important;
   text-transform: uppercase !important;
   -webkit-font-smoothing: antialiased !important;
   -moz-osx-font-smoothing: grayscale !important;
 }
 
 /* =========================================================
-   Hero Banner Typography (Fredericka the Great across application)
+   3. Hero & Masthead Display Typography (Fredericka the Great)
    ========================================================= */
 .fredericka-the-great-regular,
 .fredericka-the-great-regular *,
@@ -153,11 +171,11 @@ select,
   padding-left: 0.875rem !important;
   padding-top: 0.5rem !important;
   padding-bottom: 0.5rem !important;
-  font-family: 'Roboto Condensed', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family: 'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
   font-weight: 600 !important;
-  font-size: 0.8125rem !important;
-  line-height: 1.25rem !important;
-  letter-spacing: -0.01em !important;
+  font-size: 0.875rem !important;
+  line-height: 1.35rem !important;
+  letter-spacing: -0.005em !important;
   border: 1px solid #d6d3cd !important;
   border-radius: 0.75rem !important; /* Standard 12px rounded-xl */
   background-color: #ffffff !important;
@@ -205,8 +223,8 @@ select:disabled,
   align-items: center;
   width: 100%;
   padding: 0.5rem 0.75rem;
-  font-family: 'Roboto Condensed', sans-serif !important;
-  font-size: 0.75rem;
+  font-family: 'Roboto Condensed', 'Roboto', sans-serif !important;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: #334155;
   border-radius: 0.625rem;
@@ -246,10 +264,10 @@ button:focus-visible {
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   border-radius: 0.75rem; /* rounded-xl */
-  font-family: 'Roboto Condensed', sans-serif !important;
-  font-size: 0.75rem;
+  font-family: 'Roboto Condensed', 'Roboto', sans-serif !important;
+  font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: 0em;
   color: #ffffff !important;
   background-color: #0b1e38;
   border: 1px solid rgba(11, 30, 56, 0.9);
@@ -287,10 +305,10 @@ button:focus-visible {
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   border-radius: 0.75rem;
-  font-family: 'Roboto Condensed', sans-serif !important;
-  font-size: 0.75rem;
+  font-family: 'Roboto Condensed', 'Roboto', sans-serif !important;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0em;
   color: #1e293b;
   background-color: rgba(255, 255, 255, 0.96);
   border: 1px solid rgba(214, 211, 205, 0.95);
@@ -331,10 +349,10 @@ button:focus-visible {
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   border-radius: 0.75rem;
-  font-family: 'Roboto Condensed', sans-serif !important;
-  font-size: 0.75rem;
+  font-family: 'Roboto Condensed', 'Roboto', sans-serif !important;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0em;
   color: #0b556a;
   background-color: #ffffff;
   border: 1px solid rgba(14, 116, 144, 0.45);
@@ -357,10 +375,10 @@ button:focus-visible {
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
   border-radius: 0.75rem;
-  font-family: 'Roboto Condensed', sans-serif !important;
-  font-size: 0.75rem;
+  font-family: 'Roboto Condensed', 'Roboto', sans-serif !important;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0em;
   color: #475569;
   background-color: transparent;
   border: 1px solid transparent;
@@ -398,10 +416,10 @@ button:focus-visible {
   gap: 0.5rem;
   padding: 0.5rem 0.875rem;
   border-radius: 0.625rem;
-  font-family: 'Roboto Condensed', sans-serif !important;
-  font-size: 0.75rem;
+  font-family: 'Roboto Condensed', 'Roboto', sans-serif !important;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0em;
   color: #57534e;
   background-color: transparent;
   border: 1px solid transparent;
@@ -712,9 +730,21 @@ body {
 
 /* Smooth native momentum scrolling for touch containers */
 .no-scrollbar,
+.scrollbar-none,
 .overflow-x-auto,
 .overflow-y-auto {
   -webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar,
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* Safe area support for notched phones */

@@ -263,7 +263,7 @@ export const MartArtworkCropModal: React.FC<MartArtworkCropModalProps> = ({
               <h3 className="font-display font-bold text-sm sm:text-base text-[#FAF9F6] truncate">
                 Edit &amp; Crop Artwork Photo (4:3 Fixed){queuePositionLabel ? ` · ${queuePositionLabel}` : ''}
               </h3>
-              <p className="text-[11px] text-slate-300">
+              <p className="text-xs text-slate-300">
                 Fixed AO Mart gallery size (800 × 600 px) · Drag to pan, zoom, rotate, or fit full artwork
               </p>
             </div>
@@ -288,7 +288,7 @@ export const MartArtworkCropModal: React.FC<MartArtworkCropModalProps> = ({
             {loadError ? (
               <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center text-xs text-slate-600">
                 <p className="font-semibold text-slate-900">Unable to preview image on canvas</p>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-xs text-slate-500">
                   You can still apply this image directly or upload a photo from your device.
                 </p>
               </div>
@@ -308,12 +308,12 @@ export const MartArtworkCropModal: React.FC<MartArtworkCropModalProps> = ({
               />
             )}
 
-            <div className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-black/75 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] text-[#FAF9F6] pointer-events-none">
+            <div className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-black/75 backdrop-blur-xs px-2 py-0.5 rounded text-xs text-[#FAF9F6] pointer-events-none">
               <Move className="h-3 w-3" />
               <span>Drag to Pan</span>
             </div>
 
-            <div className="absolute bottom-2.5 right-2.5 bg-black/75 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] text-[#FAF9F6] font-mono pointer-events-none">
+            <div className="absolute bottom-2.5 right-2.5 bg-black/75 backdrop-blur-xs px-2 py-0.5 rounded text-xs text-[#FAF9F6] font-mono pointer-events-none">
               4:3 · 800×600 px
             </div>
           </div>
@@ -342,7 +342,7 @@ export const MartArtworkCropModal: React.FC<MartArtworkCropModalProps> = ({
                   className="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer"
                   style={{ accentColor }}
                 />
-                <span className="text-[11px] font-mono text-slate-200 w-10 text-right tabular-nums">
+                <span className="text-xs font-mono text-slate-200 w-10 text-right tabular-nums">
                   {zoom.toFixed(1)}x
                 </span>
               </div>
@@ -359,7 +359,7 @@ export const MartArtworkCropModal: React.FC<MartArtworkCropModalProps> = ({
 
             {/* Frame Mode, Rotate, Reset */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="inline-flex rounded-xl border border-slate-700 bg-[#1a2030] p-0.5 text-[11px]">
+              <div className="inline-flex rounded-xl border border-slate-700 bg-[#1a2030] p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => {

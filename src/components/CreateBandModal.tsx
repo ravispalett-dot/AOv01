@@ -408,15 +408,15 @@ export const CreateBandModal: React.FC = () => {
                     </span>
                     <ShieldCheck className="h-3.5 w-3.5 text-cyan-700" />
                   </div>
-                  <div className="text-[11px] text-cyan-800 font-semibold">
+                  <div className="text-xs text-cyan-800 font-semibold">
                     Authorized Band Registrant & Founder · Professional Artist
                   </div>
-                  <div className="text-[10px] text-slate-500">
+                  <div className="text-xs text-slate-500">
                     {registrantArtist.locality || registrantArtist.district}, {registrantArtist.state}
                   </div>
                 </div>
               </div>
-              <div className="text-[11px] font-medium text-slate-600 bg-white/90 border border-cyan-200/60 rounded-xl px-3 py-1.5">
+              <div className="text-xs font-medium text-slate-600 bg-white/90 border border-cyan-200/60 rounded-xl px-3 py-1.5">
                 Will be linked as Band Leader
               </div>
             </div>
@@ -566,7 +566,7 @@ export const CreateBandModal: React.FC = () => {
                       key={preset.label}
                       type="button"
                       onClick={() => setBandLogo(preset.url)}
-                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer border ${
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
                         bandLogo === preset.url
                           ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs'
                           : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
@@ -699,7 +699,7 @@ export const CreateBandModal: React.FC = () => {
               {/* Display custom selected languages not in EXTENDED_LANGUAGES */}
               {selectedLanguages.filter(l => !EXTENDED_LANGUAGES.includes(l)).length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  <span className="text-[11px] font-semibold text-slate-500 self-center mr-1">Custom Added:</span>
+                  <span className="text-xs font-semibold text-slate-500 self-center mr-1">Custom Added:</span>
                   {selectedLanguages.filter(l => !EXTENDED_LANGUAGES.includes(l)).map(customLang => (
                     <span key={customLang} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-100 text-cyan-800 border border-cyan-200">
                       {customLang}
@@ -776,7 +776,7 @@ export const CreateBandModal: React.FC = () => {
                 <span className="text-xs font-bold text-slate-900 block">
                   Available for Live Concerts & Festival Bookings
                 </span>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-xs text-slate-500">
                   Displays live booking status on Band Landing Page and Command Dashboard
                 </span>
               </div>

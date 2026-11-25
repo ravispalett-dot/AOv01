@@ -96,7 +96,7 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
                 <span className="font-medium text-slate-700">{creator.primaryCategory}</span>
               </div>
 
-              <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-slate-500">
+              <p className="mt-1.5 inline-flex items-center gap-1 text-xs text-slate-500">
                 <MapPin className="h-3 w-3 text-[#0E7490] shrink-0" />
                 <span className="truncate">
                   {creator.locality}, {creator.region}
@@ -104,7 +104,7 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
               </p>
 
               {creator.artStyle && (
-                <div className="text-[11px] font-medium text-[#0B556A] mt-1.5 line-clamp-1">
+                <div className="text-xs font-medium text-[#0B556A] mt-1.5 line-clamp-1">
                   {creator.artStyle}
                 </div>
               )}

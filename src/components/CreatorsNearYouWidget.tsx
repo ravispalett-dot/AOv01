@@ -58,13 +58,13 @@ export const CreatorsNearYouWidget: React.FC<CreatorsNearYouWidgetProps> = ({
       <div className="p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-stone-200/80">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#A14B0C]">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#A14B0C]">
               Regional Guild
             </p>
             <h3 className="font-display font-bold text-sm text-[#0B1E38]">
               Creators Near You
             </h3>
-            <p className="text-[11px] mt-0.5 text-slate-500">
+            <p className="text-xs mt-0.5 text-slate-500">
               {userLocality} · {userRegion}
             </p>
           </div>
@@ -104,7 +104,7 @@ export const CreatorsNearYouWidget: React.FC<CreatorsNearYouWidgetProps> = ({
                         className="h-10 w-10 rounded-lg object-cover group-hover:scale-105 transition-transform"
                       />
                       {creator.tier === 'prime' && (
-                        <span className="absolute -bottom-1 -right-1 rounded-full bg-[#B45309] px-1 text-[7px] font-bold text-white onboarding-white-text">
+                        <span className="absolute -bottom-1 -right-1 rounded-full bg-[#B45309] px-1 text-xs font-bold text-white onboarding-white-text">
                           ★
                         </span>
                       )}
@@ -118,7 +118,7 @@ export const CreatorsNearYouWidget: React.FC<CreatorsNearYouWidgetProps> = ({
                           <CheckCircle2 className="h-3 w-3 inline shrink-0 text-[#0B556A]" />
                         )}
                       </div>
-                      <div className="text-[10px] text-slate-500 mt-0.5 truncate">
+                      <div className="text-xs text-slate-500 mt-0.5 truncate">
                         <span className="text-[#0B556A] font-semibold">{creator.primaryCategory}</span>
                         <span className="mx-1 text-stone-300">·</span>
                         <span>{creator.locality}</span>
@@ -132,8 +132,8 @@ export const CreatorsNearYouWidget: React.FC<CreatorsNearYouWidgetProps> = ({
                     onClick={(e) => handleFollowClick(e, creator.id)}
                     className={
                       following
-                        ? 'ao-btn-stone px-2.5 py-1 text-[11px] shrink-0 cursor-pointer'
-                        : 'ao-btn-navy onboarding-white-text px-2.5 py-1 text-[11px] shrink-0 cursor-pointer'
+                        ? 'ao-btn-stone px-2.5 py-1 text-xs shrink-0 cursor-pointer'
+                        : 'ao-btn-navy onboarding-white-text px-2.5 py-1 text-xs shrink-0 cursor-pointer'
                     }
                     title={!currentUser ? 'Sign up to follow' : undefined}
                   >

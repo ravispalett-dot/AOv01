@@ -37,23 +37,23 @@ export const ArtistOceanLogo: React.FC<ArtistOceanLogoProps> = ({
       {showText && (
         <div className="flex items-center tracking-tight leading-none select-none">
           <span
-            className={`header-logo-text font-bold font-black uppercase tracking-tight transition-colors ${
+            className={`header-logo-text font-bold uppercase tracking-tight transition-colors ${
               sizeClasses.text
             } ${isDark ? 'text-[#FAF9F6] onboarding-white-text' : 'text-[#0A2566]'}`}
             style={{
-              fontWeight: 800,
-              fontFamily: "'Montserrat', 'Arimo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+              fontWeight: 700,
+              fontFamily: "'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
             }}
           >
             ARTIST
           </span>
           <span
-            className={`header-logo-text font-bold font-black uppercase tracking-tight ml-1.5 bg-gradient-to-r from-[#0066FF] via-[#00A3FF] to-[#00D2B4] bg-clip-text text-transparent ${
+            className={`header-logo-text font-bold uppercase tracking-tight ml-1.5 bg-gradient-to-r from-[#0066FF] via-[#00A3FF] to-[#00D2B4] bg-clip-text text-transparent ${
               sizeClasses.text
             }`}
             style={{
-              fontWeight: 800,
-              fontFamily: "'Montserrat', 'Arimo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+              fontWeight: 700,
+              fontFamily: "'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
             }}
           >
             OCEAN

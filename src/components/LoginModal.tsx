@@ -306,7 +306,7 @@ export const LoginModal: React.FC = () => {
               <div>
                 <label className="text-xs font-bold text-[#0B1E38] block mb-1.5 flex items-center justify-between">
                   <span>Mobile Number</span>
-                  <span className="text-[11px] font-mono tabular-nums text-slate-500">
+                  <span className="text-xs font-mono tabular-nums text-slate-500">
                     {cleanMobileDigits.length} / 10 digits
                   </span>
                 </label>
@@ -345,7 +345,7 @@ export const LoginModal: React.FC = () => {
                 </div>
 
                 {cleanMobileDigits.length > 0 && cleanMobileDigits.length < 10 && (
-                  <p className="text-[11px] text-[#A14B0C] mt-1.5 font-medium">
+                  <p className="text-xs text-[#A14B0C] mt-1.5 font-medium">
                     Please enter {10 - cleanMobileDigits.length} more digit
                     {10 - cleanMobileDigits.length === 1 ? '' : 's'} to continue.
                   </p>
@@ -366,14 +366,14 @@ export const LoginModal: React.FC = () => {
               <div className="rounded-2xl border border-[#f9d2a6] bg-[#fef7ee]/60 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#c96a1b]">
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-[#c96a1b]">
                       Registered Profiles
                     </p>
-                    <p className="text-[11px] text-slate-600">
+                    <p className="text-xs text-slate-600">
                       Sign in with any profile you registered (Default OTP: <code className="font-mono font-bold text-slate-900">1234</code>)
                     </p>
                   </div>
-                  <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-white text-[#e98d44] border border-[#f9d2a6]">
+                  <span className="shrink-0 text-xs font-bold px-2 py-0.5 rounded-md bg-white text-[#e98d44] border border-[#f9d2a6]">
                     {filteredTestArtists.length} {filteredTestArtists.length === 1 ? 'Profile' : 'Profiles'}
                   </span>
                 </div>
@@ -395,7 +395,7 @@ export const LoginModal: React.FC = () => {
                         key={disc}
                         type="button"
                         onClick={() => setSelectedTestDiscipline(disc)}
-                        className={`shrink-0 px-2 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer ${
+                        className={`shrink-0 px-2 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
                           active
                             ? 'bg-[#e98d44] text-white shadow-2xs'
                             : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
@@ -434,16 +434,16 @@ export const LoginModal: React.FC = () => {
                               <span className="text-xs font-bold text-slate-900 truncate">
                                 {artist.name}
                               </span>
-                              <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6]">
+                              <span className="shrink-0 text-xs font-bold px-1.5 py-0.5 rounded bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6]">
                                 {artist.primaryCategory}
                               </span>
                               {artist.profileType && artist.profileType !== 'Individual' && (
-                                <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                <span className="shrink-0 text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
                                   {artist.profileType}
                                 </span>
                               )}
                             </div>
-                            <div className="text-[10px] text-slate-500 font-mono truncate">
+                            <div className="text-xs text-slate-500 font-mono truncate">
                               +91 {mobile.slice(0, 5)} {mobile.slice(5)} · {artist.locality || artist.state}
                             </div>
                           </div>
@@ -456,7 +456,7 @@ export const LoginModal: React.FC = () => {
                               setMobileNumber(mobile);
                               showToast(`Filled +91 ${mobile} for ${artist.name} (OTP: 1234)`);
                             }}
-                            className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[10px] font-semibold text-slate-700 cursor-pointer"
+                            className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
                             title="Fill mobile number to test OTP flow"
                           >
                             Use Number
@@ -468,7 +468,7 @@ export const LoginModal: React.FC = () => {
                               setActiveModal(null);
                               showToast(`Logged in as ${artist.name} (${artist.primaryCategory})`);
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-[#e98d44] hover:bg-[#d87c35] text-white text-[10px] font-bold shadow-2xs cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-[#e98d44] hover:bg-[#d87c35] text-white text-xs font-bold shadow-2xs cursor-pointer"
                             title="1-click instant test login"
                           >
                             Instant Login
@@ -487,7 +487,7 @@ export const LoginModal: React.FC = () => {
                   <div className="w-full border-t border-slate-200" />
                 </div>
                 <div className="relative flex justify-center text-xs">
-                  <span className="bg-white px-3 text-slate-400 font-medium uppercase tracking-wider text-[10px]">
+                  <span className="bg-white px-3 text-slate-400 font-medium uppercase tracking-wider text-xs">
                     Don't have an account?
                   </span>
                 </div>
@@ -511,7 +511,7 @@ export const LoginModal: React.FC = () => {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="text-base">🇮🇳</span>
                   <div className="min-w-0">
-                    <span className="text-slate-500 text-[10px] block">OTP sent to</span>
+                    <span className="text-slate-500 text-xs block">OTP sent to</span>
                     <span className="font-mono font-bold text-slate-900 text-xs">
                       +91 {formattedDisplayNumber}
                     </span>
@@ -553,7 +553,7 @@ export const LoginModal: React.FC = () => {
                     />
                   ))}
                 </div>
-                <p className="text-[11px] text-center text-slate-400 mt-2 font-mono">
+                <p className="text-xs text-center text-slate-400 mt-2 font-mono">
                   Default OTP: 1234
                 </p>
               </div>
@@ -610,7 +610,7 @@ export const LoginModal: React.FC = () => {
           )}
 
           {/* Secure Assurance */}
-          <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 pt-1">
+          <div className="flex items-center justify-center gap-1.5 text-xs text-slate-400 pt-1">
             <Lock className="h-3.5 w-3.5 text-slate-400" />
             <span>Secure Mobile OTP Authentication</span>
           </div>

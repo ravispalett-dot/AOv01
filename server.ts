@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import { attachDirectChatServer } from './server/directChatService.ts';
 
 dotenv.config();
 
@@ -48,6 +49,9 @@ async function startServer() {
     res.setHeader('Surrogate-Control', 'no-store');
     next();
   });
+
+  // Authoritative User-to-User Direct Chat (REST + WebSockets + Prime Subscription Gate)
+  attachDirectChatServer(app, server);
 
   // Gemini Chat Proxy Endpoint
   app.post('/api/chat', async (req, res) => {

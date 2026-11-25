@@ -339,7 +339,7 @@ export const AdminCreatorsSection: React.FC<AdminCreatorsSectionProps> = ({
       <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500">
+            <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500">
               <tr>
                 <th className="pl-4 pr-2 py-3 w-8">
                   <input
@@ -411,7 +411,7 @@ export const AdminCreatorsSection: React.FC<AdminCreatorsSectionProps> = ({
                                 <Star className="h-3 w-3 text-amber-500 fill-amber-400 shrink-0" />
                               )}
                             </div>
-                            <div className="text-[11px] text-slate-500 truncate max-w-[220px]">
+                            <div className="text-xs text-slate-500 truncate max-w-[220px]">
                               {c.name} · <span className="font-mono text-[#0A2566] tabular-nums">{aoId}</span>
                             </div>
                           </div>
@@ -420,7 +420,7 @@ export const AdminCreatorsSection: React.FC<AdminCreatorsSectionProps> = ({
 
                       <td className="px-3 py-3 align-middle">
                         <div className="font-medium text-slate-800">{c.primaryCategory}</div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-xs text-slate-500">
                           {c.locality}, {c.country}
                         </div>
                       </td>
@@ -435,7 +435,7 @@ export const AdminCreatorsSection: React.FC<AdminCreatorsSectionProps> = ({
                               `${c.artistName} switched to ${nextTier === 'prime' ? 'Prime' : 'Basic'} tier.`
                             );
                           }}
-                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                             c.tier === 'prime'
                               ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
                               : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
@@ -458,7 +458,7 @@ export const AdminCreatorsSection: React.FC<AdminCreatorsSectionProps> = ({
                           ) : (
                             <span className="font-semibold text-amber-700">In Progress</span>
                           )}
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-xs text-slate-400">
                             {c.userType || c.profileType || 'Member'}
                           </span>
                         </div>
@@ -467,7 +467,7 @@ export const AdminCreatorsSection: React.FC<AdminCreatorsSectionProps> = ({
                       <td className="px-4 py-3 align-middle text-right">
                         {isConfirmingDelete ? (
                           <div className="inline-flex items-center gap-1.5">
-                            <span className="text-[11px] font-semibold text-rose-700">
+                            <span className="text-xs font-semibold text-rose-700">
                               Erase profile?
                             </span>
                             <button
@@ -476,14 +476,14 @@ export const AdminCreatorsSection: React.FC<AdminCreatorsSectionProps> = ({
                                 deleteUserProfile(c.id, 'Removed via Admin Console');
                                 setConfirmDeleteId(null);
                               }}
-                              className="rounded-md bg-rose-600 hover:bg-rose-700 px-2.5 py-1 text-[11px] font-bold text-[#ffffff] cursor-pointer"
+                              className="rounded-md bg-rose-600 hover:bg-rose-700 px-2.5 py-1 text-xs font-bold text-[#ffffff] cursor-pointer"
                             >
                               Confirm
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                              className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -498,7 +498,7 @@ export const AdminCreatorsSection: React.FC<AdminCreatorsSectionProps> = ({
                                     c.verificationStatus === 'verified' ? 'pending' : 'verified',
                                 })
                               }
-                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                                 c.verificationStatus === 'verified'
                                   ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                                   : 'border-[#0A2566]/25 bg-[#EFF6FF] text-[#0A2566] hover:bg-blue-100'
@@ -516,7 +516,7 @@ export const AdminCreatorsSection: React.FC<AdminCreatorsSectionProps> = ({
                             <button
                               type="button"
                               onClick={() => openEditor(c)}
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 cursor-pointer"
                               title="Edit profile details"
                             >
                               <Edit3 className="h-3 w-3" />

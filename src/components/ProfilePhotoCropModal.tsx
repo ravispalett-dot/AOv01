@@ -232,7 +232,7 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
               <h3 className="font-display font-bold text-sm sm:text-base text-white">
                 Crop Profile Photo (1:1 Ratio)
               </h3>
-              <p className="text-[11px] text-neutral-400">
+              <p className="text-xs text-neutral-400">
                 Drag to reposition · Scroll or use slider to zoom
               </p>
             </div>
@@ -269,14 +269,14 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
 
             {/* Helper overlay hints */}
             <div
-              className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-black/75 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] pointer-events-none"
+              className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-black/75 backdrop-blur-xs px-2 py-0.5 rounded text-xs pointer-events-none"
               style={{ color: accentColor }}
             >
               <Move className="h-3 w-3" />
               <span>Drag to Pan</span>
             </div>
 
-            <div className="absolute bottom-2.5 right-2.5 bg-black/70 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] text-neutral-300 font-mono pointer-events-none">
+            <div className="absolute bottom-2.5 right-2.5 bg-black/70 backdrop-blur-xs px-2 py-0.5 rounded text-xs text-neutral-300 font-mono pointer-events-none">
               1:1 Fixed Square
             </div>
           </div>
@@ -305,7 +305,7 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
                   className="w-full h-1.5 bg-neutral-800 rounded-lg cursor-pointer"
                   style={{ accentColor: accentColor }}
                 />
-                <span className="text-[11px] font-mono text-neutral-400 w-10 text-right">
+                <span className="text-xs font-mono text-neutral-400 w-10 text-right">
                   {zoom.toFixed(1)}x
                 </span>
               </div>

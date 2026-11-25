@@ -54,7 +54,7 @@ export const CreateCreationModal: React.FC = () => {
         <div className="p-6 sm:p-7">
           <div className="flex items-start justify-between border-b border-stone-200/80 pb-4 mb-5">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-0.5">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-0.5">
                 Portfolio Entry
               </p>
               <h2
@@ -78,7 +78,7 @@ export const CreateCreationModal: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                 Creation Title <span className="text-rose-500">*</span>
               </label>
               <input
@@ -93,7 +93,7 @@ export const CreateCreationModal: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                   Category
                 </label>
                 <select
@@ -113,7 +113,7 @@ export const CreateCreationModal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                   Year
                 </label>
                 <input
@@ -126,7 +126,7 @@ export const CreateCreationModal: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                 Style / Sub-genre Tag
               </label>
               <input
@@ -139,7 +139,7 @@ export const CreateCreationModal: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                 Description / Artistic Context <span className="text-rose-500">*</span>
               </label>
               <textarea
@@ -153,7 +153,7 @@ export const CreateCreationModal: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                 Media Image / Cover Art URL
               </label>
               <input
@@ -168,7 +168,7 @@ export const CreateCreationModal: React.FC = () => {
                     key={idx}
                     type="button"
                     onClick={() => setMediaUrl(item.url)}
-                    className="rounded-lg bg-[#FAF8F4] hover:bg-stone-100 border border-stone-200/90 px-2.5 py-1 text-[10px] font-medium text-slate-700 hover:text-[#0B556A] whitespace-nowrap cursor-pointer transition-colors"
+                    className="rounded-lg bg-[#FAF8F4] hover:bg-stone-100 border border-stone-200/90 px-2.5 py-1 text-xs font-medium text-slate-700 hover:text-[#0B556A] whitespace-nowrap cursor-pointer transition-colors"
                   >
                     Preset: {item.label}
                   </button>
@@ -177,7 +177,7 @@ export const CreateCreationModal: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                 External Stream or Purchase Link (Optional)
               </label>
               <input

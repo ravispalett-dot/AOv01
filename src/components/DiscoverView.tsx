@@ -28,13 +28,20 @@ import {
   Check,
   Sparkles,
   MessageSquare,
+  MessageCircle,
+  Lock,
 } from 'lucide-react';
 import { getUserPersona } from '../utils/userPersona';
 import { getArtistOceanId } from '../utils/artistOceanId';
 
 const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.81 2.42a8.204 8.204 0 0 1 2.41 5.82c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.39-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.216 8.216 0 0 1-1.23-4.38c0-4.54 3.7-8.24 8.24-8.24m-4.51 2.99c-.16 0-.35.06-.54.22-.2.17-.75.73-.75 1.78 0 1.07.77 2.1 88 2.25.12.16 1.48 2.25 3.58 3.16.5.22.89.36 1.2.46.5.17.96.14 1.32.08.4-.07 1.26-.51 1.44-1 .18-.5.18-.93.13-1.02-.05-.09-.18-.14-.38-.24s-1.26-.62-1.45-.69c-.2-.07-.34-.11-.48.11-.14.22-.56.69-.69.84-.13.15-.26.17-.46.07-.2-.1-.84-.31-1.6-1.0-.59-.53-1-1.18-1.12-1.38-.12-.2-.01-.31.09-.41.1-.1.22-.26.33-.39.11-.13.15-.22.22-.37.07-.15.03-.28-.02-.39-.06-.11-.48-1.16-.66-1.59-.17-.42-.35-.36-.48-.37h-.41z" />
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
   </svg>
 );
 
@@ -60,6 +67,8 @@ export const DiscoverView: React.FC = () => {
     isArtExplorer,
     showToast,
     switchUserPersona,
+    isViewerPrimeForChat,
+    openDirectChatWithUser,
   } = useApp();
 
   const persona = getUserPersona(activeProfile?.userType || (isArtExplorer ? 'Art Explorer' : (currentUser ? 'Professional Artist' : null)));
@@ -77,8 +86,8 @@ export const DiscoverView: React.FC = () => {
     );
   }, [creators]);
 
-  const totalArtExplorersCount = useMemo(() => {
-    return creators.filter((c) => c.userType === 'Art Explorer').length;
+  const aoFamilyCount = useMemo(() => {
+    return creators.length;
   }, [creators]);
 
   // Search & Filters State directly mapped to Onboarding data
@@ -162,8 +171,11 @@ export const DiscoverView: React.FC = () => {
       showToast('Please sign in or create an account to chat with artists.');
       return;
     }
-    navigateToPublicProfile(creator.id);
-    showToast(`Opening chat with ${creator.artistName}`);
+    if (activeProfile?.id === creator.id) {
+      showToast('This is your own profile.');
+      return;
+    }
+    openDirectChatWithUser(creator.id);
   };
 
   const handleCardWhatsAppClick = (creator: CreatorProfile, e: React.MouseEvent) => {
@@ -180,9 +192,12 @@ export const DiscoverView: React.FC = () => {
       showToast('Prime Feature: Direct WhatsApp contact requires upgrading to Prime.');
       return;
     }
-    const mobile = creator.mobileNumber || '9876543210';
-    const text = encodeURIComponent(`Hi ${creator.artistName}, I found your profile on Artistocean and would love to connect!`);
-    window.open(`https://wa.me/91${mobile}?text=${text}`, '_blank');
+    const digitsOnly = (creator.mobileNumber || '9876543210').replace(/\D/g, '');
+    const cleanMobile = digitsOnly.length >= 10 ? digitsOnly.slice(-10) : '9876543210';
+    const text = encodeURIComponent(
+      `Hi ${creator.artistName || creator.name}, I found your profile on Artistocean and would love to connect!`
+    );
+    window.open(`https://wa.me/91${cleanMobile}?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   const hasActiveFilters =
@@ -368,35 +383,29 @@ export const DiscoverView: React.FC = () => {
   // Reusable Filter Panel Content grounded in Onboarding Data
   const filterPanelContent = (
     <div className="space-y-4 text-xs">
-      {/* Total Art Explorers Count (Shown above filter "ART DISCIPLINE") */}
-      <div
-        className="p-2.5 rounded-xl border flex items-center justify-between gap-2 shadow-2xs"
-        style={{
-          backgroundColor: '#fff5f2',
-          borderColor: '#fed7aa',
-        }}
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#ee653f]/15 text-[#ee653f]">
-            <Users className="h-3.5 w-3.5" />
+      {/* AO Family Count (Entire registered users across the application, shown above "ART DISCIPLINE") */}
+      <div className="ao-sub-panel p-3 flex items-center justify-between gap-2.5 border-stone-200/90">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B556A]/10 text-[#0B556A] border border-[#0B556A]/20">
+            <Users className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-800 leading-tight">
-              Total Art Explorers
+            <div className="text-xs font-bold uppercase tracking-wider text-[#0B1E38] leading-tight">
+              AO Family Count
             </div>
-            <div className="text-[10px] text-slate-500 leading-tight truncate">
-              Registered Explorers &amp; Patrons
+            <div className="text-xs text-slate-500 leading-tight truncate">
+              All Users Across Artist Ocean
             </div>
           </div>
         </div>
-        <span className="font-mono font-extrabold text-sm px-2.5 py-1 rounded-lg bg-white border border-orange-200 text-[#ee653f] tabular-nums shrink-0 shadow-2xs">
-          {totalArtExplorersCount}
+        <span className="font-mono font-bold text-sm px-2.5 py-1 rounded-lg bg-white border border-stone-200/90 text-[#0B556A] tabular-nums shrink-0 shadow-2xs">
+          {aoFamilyCount.toLocaleString()}
         </span>
       </div>
 
       {/* 2. Creative Disciplines (from Onboarding ART_DISCIPLINES - all 14 disciplines) */}
       <div className="space-y-1">
-        <label className="text-[11px] font-bold uppercase tracking-wider flex items-center justify-between text-slate-600">
+        <label className="text-xs font-bold uppercase tracking-wider flex items-center justify-between text-slate-600">
           <span className="flex items-center gap-1.5">
             <Compass className="h-3 w-3" style={{ color: persona.mainColor }} />
             <span>Art Discipline ({ART_DISCIPLINES.length})</span>
@@ -404,7 +413,7 @@ export const DiscoverView: React.FC = () => {
           {selectedCategory !== 'All' && (
             <button
               onClick={() => setSelectedCategory('All')}
-              className="text-[10px] font-medium hover:underline cursor-pointer"
+              className="text-xs font-medium hover:underline cursor-pointer"
               style={{ color: persona.mainColor }}
             >
               Reset
@@ -433,7 +442,7 @@ export const DiscoverView: React.FC = () => {
           >
             <span>All Disciplines</span>
             <span
-              className={`font-mono text-[10px] px-1.5 py-0.2 rounded ${
+              className={`font-mono text-xs px-1.5 py-0.2 rounded ${
                 selectedCategory === 'All'
                   ? 'font-bold'
                   : 'text-slate-400'
@@ -486,7 +495,7 @@ export const DiscoverView: React.FC = () => {
                   <span className="truncate">{disc.name}</span>
                 </div>
                 <span
-                  className="font-mono text-[10px] px-1.5 py-0.2 rounded ml-1.5 shrink-0"
+                  className="font-mono text-xs px-1.5 py-0.2 rounded ml-1.5 shrink-0"
                   style={
                     isSelected
                       ? { backgroundColor: persona.badgeBorder, color: persona.badgeText, fontWeight: 700 }
@@ -503,7 +512,7 @@ export const DiscoverView: React.FC = () => {
 
       {/* 4. Profile Entity Type (from Onboarding PROFILE_TYPES) */}
       <div className="space-y-1 pt-2.5 border-t border-inherit">
-        <label className="text-[11px] font-bold uppercase tracking-wider flex items-center justify-between text-slate-600">
+        <label className="text-xs font-bold uppercase tracking-wider flex items-center justify-between text-slate-600">
           <span className="flex items-center gap-1.5">
             <Building2 className="h-3 w-3" style={{ color: persona.mainColor }} />
             <span>Entity Type</span>
@@ -511,7 +520,7 @@ export const DiscoverView: React.FC = () => {
           {selectedProfileType !== 'All' && (
             <button
               onClick={() => setSelectedProfileType('All')}
-              className="text-[10px] font-medium hover:underline cursor-pointer"
+              className="text-xs font-medium hover:underline cursor-pointer"
               style={{ color: persona.mainColor }}
             >
               Reset
@@ -585,7 +594,7 @@ export const DiscoverView: React.FC = () => {
                   </span>
                 </div>
                 <span
-                  className="font-mono text-[10px] px-1.5 py-0.2 rounded ml-1.5 shrink-0"
+                  className="font-mono text-xs px-1.5 py-0.2 rounded ml-1.5 shrink-0"
                   style={
                     isSelected
                       ? { backgroundColor: persona.badgeBorder, color: persona.badgeText, fontWeight: 700 }
@@ -603,7 +612,7 @@ export const DiscoverView: React.FC = () => {
       {/* 5. Geographic Location (Onboarding Stage 3 - India) */}
       <div className="space-y-1.5 pt-2.5 border-t border-inherit">
         <div className="flex items-center justify-between">
-          <label className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${
+          <label className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${
             isLightMode ? 'text-slate-600' : 'text-neutral-400'
           }`}>
             <MapPin className={`h-3 w-3 ${isLightMode ? 'text-cyan-700' : 'text-cyan-400'}`} />
@@ -617,7 +626,7 @@ export const DiscoverView: React.FC = () => {
                   setSelectedState('All States');
                   setSelectedDistrict('All Districts');
                 }}
-                className={`text-[10px] font-medium hover:underline ${
+                className={`text-xs font-medium hover:underline ${
                   isLightMode ? 'text-cyan-700' : 'text-cyan-400'
                 }`}
               >
@@ -627,7 +636,7 @@ export const DiscoverView: React.FC = () => {
             <button
               type="button"
               onClick={applyNearMeFilter}
-              className={`text-[10px] font-semibold hover:underline ${
+              className={`text-xs font-semibold hover:underline ${
                 isLightMode ? 'text-cyan-700' : 'text-cyan-400'
               }`}
             >
@@ -677,7 +686,7 @@ export const DiscoverView: React.FC = () => {
       {/* 6. Gender Filter (Onboarding Stage 1) */}
       <div className="space-y-1 pt-2.5 border-t border-inherit">
         <div className="flex items-center justify-between">
-          <label className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+          <label className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1 ${
             isLightMode ? 'text-slate-600' : 'text-neutral-400'
           }`}>
             <span>Gender (Stage 1)</span>
@@ -685,7 +694,7 @@ export const DiscoverView: React.FC = () => {
           {selectedGender !== 'All' && (
             <button
               onClick={() => setSelectedGender('All')}
-              className={`text-[10px] font-medium hover:underline ${
+              className={`text-xs font-medium hover:underline ${
                 isLightMode ? 'text-cyan-700' : 'text-cyan-400'
               }`}
             >
@@ -708,7 +717,7 @@ export const DiscoverView: React.FC = () => {
 
       {/* 7. Verification Badges */}
       <div className="space-y-2 pt-2.5 border-t border-inherit">
-        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
+        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1 block">
           Directory Badges
         </label>
 
@@ -794,7 +803,7 @@ export const DiscoverView: React.FC = () => {
         {/* ================================================================= */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-stone-200/80">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-0.5">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-0.5">
               Verified Artist Directory
             </p>
             <div className="flex items-baseline gap-2.5 flex-wrap">
@@ -832,7 +841,7 @@ export const DiscoverView: React.FC = () => {
               <span>Filters</span>
               {activeFilterCount > 0 && (
                 <span
-                  className="h-4 w-4 rounded-full text-white font-mono text-[10px] flex items-center justify-center font-bold"
+                  className="h-4 w-4 rounded-full text-white font-mono text-xs flex items-center justify-center font-bold"
                   style={{ backgroundColor: persona.mainColor }}
                 >
                   {activeFilterCount}
@@ -951,7 +960,7 @@ export const DiscoverView: React.FC = () => {
                   <SlidersHorizontal className="h-4 w-4 text-[#0B556A]" />
                   <span className="font-display font-bold text-sm text-[#0B1E38]">Directory Filters</span>
                   {activeFilterCount > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums bg-[#0B1E38] text-white onboarding-white-text font-bold">
+                    <span className="px-1.5 py-0.5 rounded-full text-xs font-mono tabular-nums bg-[#0B1E38] text-white onboarding-white-text font-bold">
                       {activeFilterCount}
                     </span>
                   )}
@@ -986,7 +995,7 @@ export const DiscoverView: React.FC = () => {
                       Directory Filters
                     </span>
                     {activeFilterCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums bg-[#0B1E38] text-white onboarding-white-text font-bold">
+                      <span className="px-1.5 py-0.5 rounded-full text-xs font-mono tabular-nums bg-[#0B1E38] text-white onboarding-white-text font-bold">
                         {activeFilterCount}
                       </span>
                     )}
@@ -995,7 +1004,7 @@ export const DiscoverView: React.FC = () => {
                     <button
                       type="button"
                       onClick={resetAllFilters}
-                      className="text-[11px] font-semibold text-[#0B556A] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#0B556A] hover:underline cursor-pointer"
                     >
                       Reset
                     </button>
@@ -1014,9 +1023,9 @@ export const DiscoverView: React.FC = () => {
             {/* Active Filter Chips Strip (Compact single row) */}
             {hasActiveFilters && (
               <div className="flex items-center gap-1.5 flex-wrap text-xs">
-                <span className={`text-[11px] font-medium ${isLightMode ? 'text-slate-500' : 'text-neutral-400'}`}>Active:</span>
+                <span className={`text-xs font-medium ${isLightMode ? 'text-slate-500' : 'text-neutral-400'}`}>Active:</span>
                 {searchQuery && (
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
                     isLightMode
                       ? 'bg-cyan-50 text-cyan-950 border-cyan-200'
                       : 'bg-cyan-950/60 text-cyan-200 border-cyan-800/80'
@@ -1028,7 +1037,7 @@ export const DiscoverView: React.FC = () => {
                   </span>
                 )}
                 {selectedCategory !== 'All' && (
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
                     isLightMode
                       ? 'bg-sky-50 text-sky-950 border-sky-200'
                       : 'bg-sky-950/60 text-sky-200 border-sky-800/80'
@@ -1040,7 +1049,7 @@ export const DiscoverView: React.FC = () => {
                   </span>
                 )}
                 {selectedUserType !== 'All' && (
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
                     isLightMode
                       ? 'bg-teal-50 text-teal-950 border-teal-200'
                       : 'bg-teal-950/60 text-teal-200 border-teal-800/80'
@@ -1052,7 +1061,7 @@ export const DiscoverView: React.FC = () => {
                   </span>
                 )}
                 {selectedProfileType !== 'All' && (
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
                     isLightMode
                       ? 'bg-indigo-50 text-indigo-950 border-indigo-200'
                       : 'bg-indigo-950/60 text-indigo-200 border-indigo-800/80'
@@ -1064,7 +1073,7 @@ export const DiscoverView: React.FC = () => {
                   </span>
                 )}
                 {selectedGender !== 'All' && (
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
                     isLightMode
                       ? 'bg-rose-50 text-rose-950 border-rose-200'
                       : 'bg-rose-950/60 text-rose-200 border-rose-800/80'
@@ -1076,7 +1085,7 @@ export const DiscoverView: React.FC = () => {
                   </span>
                 )}
                 {selectedState !== 'All States' && (
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
                     isLightMode
                       ? 'bg-violet-50 text-violet-950 border-violet-200'
                       : 'bg-violet-950/60 text-violet-200 border-violet-800/80'
@@ -1088,7 +1097,7 @@ export const DiscoverView: React.FC = () => {
                   </span>
                 )}
                 {selectedDistrict !== 'All Districts' && (
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
                     isLightMode
                       ? 'bg-amber-50 text-amber-950 border-amber-200'
                       : 'bg-amber-950/60 text-amber-200 border-amber-800/80'
@@ -1100,7 +1109,7 @@ export const DiscoverView: React.FC = () => {
                   </span>
                 )}
                 {verifiedOnly && (
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
                     isLightMode
                       ? 'bg-emerald-50 text-emerald-950 border-emerald-200'
                       : 'bg-emerald-950/60 text-emerald-200 border-emerald-800/80'
@@ -1112,7 +1121,7 @@ export const DiscoverView: React.FC = () => {
                   </span>
                 )}
                 {primeOnly && (
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
                     isLightMode
                       ? 'bg-amber-50 text-amber-950 border-amber-200'
                       : 'bg-amber-950/60 text-amber-200 border-amber-800/80'
@@ -1136,7 +1145,7 @@ export const DiscoverView: React.FC = () => {
                     <Award className="h-6 w-6" />
                   </div>
                   <div className="max-w-md mx-auto space-y-1">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
+                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
                       Strict Directory Restriction Active
                     </p>
                     <h3 className="font-display font-bold text-base text-[#0B1E38] mt-1">
@@ -1219,7 +1228,7 @@ export const DiscoverView: React.FC = () => {
                               />
                               {creator.tier === 'prime' && (
                                 <span
-                                  className="absolute -bottom-1 -right-1 rounded-full bg-[#B45309] px-1.5 py-0.5 text-[8px] font-bold text-white onboarding-white-text shadow-xs"
+                                  className="absolute -bottom-1 -right-1 rounded-full bg-[#B45309] px-1.5 py-0.5 text-xs font-bold text-white onboarding-white-text shadow-xs"
                                   title="AO Prime Member"
                                 >
                                   ★
@@ -1243,17 +1252,17 @@ export const DiscoverView: React.FC = () => {
                                 )}
                               </div>
 
-                              <div className="text-[11px] font-semibold mt-0.5 flex items-center gap-1.5 flex-wrap">
+                              <div className="text-xs font-semibold mt-0.5 flex items-center gap-1.5 flex-wrap">
                                 <span className="text-[#0B556A]">{creator.primaryCategory}</span>
                                 <span className="text-stone-300">|</span>
                                 <span className="text-[#A14B0C]">{creator.userType || 'Professional Artist'}</span>
                               </div>
 
-                              <div className="text-[11px] text-slate-500 mt-1 truncate">
+                              <div className="text-xs text-slate-500 mt-1 truncate">
                                 {creator.locality || creator.cityVillage}, {creator.region || creator.state}
                               </div>
 
-                              <div className="text-[10px] font-mono tabular-nums text-slate-500 mt-1 flex items-center gap-1.5 flex-wrap">
+                              <div className="text-xs font-mono tabular-nums text-slate-500 mt-1 flex items-center gap-1.5 flex-wrap">
                                 <span className="font-semibold text-slate-700">{getCreatorAoId(creator)}</span>
                                 {creator.profileType && (
                                   <>
@@ -1277,8 +1286,8 @@ export const DiscoverView: React.FC = () => {
                           </p>
 
                           {/* Art Style Sub-panel */}
-                          <div className="ao-sub-panel px-3 py-1.5 text-[11px] text-slate-600 truncate">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-1.5">
+                          <div className="ao-sub-panel px-3 py-1.5 text-xs text-slate-600 truncate">
+                            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1.5">
                               Style
                             </span>
                             <span className="font-semibold text-[#0B1E38]">{creator.artStyle}</span>
@@ -1287,7 +1296,7 @@ export const DiscoverView: React.FC = () => {
 
                         {/* Card Footer: Followers + Actions */}
                         <div className="pt-3 border-t border-stone-200/80 flex items-center justify-between gap-2 text-xs">
-                          <span className="font-mono tabular-nums text-[11px] text-slate-500">
+                          <span className="font-mono tabular-nums text-xs text-slate-500">
                             <strong className="text-[#0B1E38]">{creator.stats.followersCount}</strong> followers
                           </span>
 
@@ -1295,17 +1304,35 @@ export const DiscoverView: React.FC = () => {
                             <button
                               type="button"
                               onClick={(e) => handleCardChatClick(creator, e)}
-                              className="p-1.5 rounded-lg border border-stone-200/90 bg-[#FAF8F4] hover:bg-stone-100 text-[#0B556A] transition-colors cursor-pointer"
-                              title="Chat with Artist"
+                              disabled={activeProfile?.id === creator.id}
+                              className={`relative p-1.5 rounded-lg border transition-all ${
+                                activeProfile?.id === creator.id
+                                  ? 'border-stone-200 bg-stone-100 text-slate-400 opacity-50 cursor-not-allowed'
+                                  : isViewerPrimeForChat
+                                  ? 'border-[#BAE6FD] bg-[#F0F9FF] hover:bg-[#E0F2FE] text-[#0B556A] cursor-pointer active:scale-95'
+                                  : 'border-stone-200/90 bg-[#FAF8F4] hover:bg-amber-50 hover:border-amber-300 text-slate-500 hover:text-[#A14B0C] cursor-pointer active:scale-95'
+                              }`}
+                              title={
+                                activeProfile?.id === creator.id
+                                  ? 'Your own profile'
+                                  : isViewerPrimeForChat
+                                  ? `Chat directly with ${creator.artistName || creator.name}`
+                                  : `Prime Feature: Upgrade to Chat with ${creator.artistName || creator.name}`
+                              }
+                              aria-label={`Chat with ${creator.artistName || creator.name}`}
                             >
-                              <MessageSquare className="h-3.5 w-3.5" />
+                              <MessageCircle className="h-3.5 w-3.5" />
+                              {!isViewerPrimeForChat && activeProfile?.id !== creator.id && (
+                                <Lock className="h-2.5 w-2.5 text-[#A14B0C] absolute -top-1 -right-1 bg-white rounded-full p-0.25" />
+                              )}
                             </button>
 
                             <button
                               type="button"
                               onClick={(e) => handleCardWhatsAppClick(creator, e)}
-                              className="p-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer"
-                              title="WhatsApp Contact"
+                              className="p-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer active:scale-95 shrink-0"
+                              title={`WhatsApp ${creator.artistName || creator.name}`}
+                              aria-label={`WhatsApp ${creator.artistName || creator.name}`}
                             >
                               <WhatsAppIcon className="h-3.5 w-3.5 text-emerald-700" />
                             </button>
@@ -1318,8 +1345,8 @@ export const DiscoverView: React.FC = () => {
                               }}
                               className={
                                 following
-                                  ? 'ao-btn-stone px-2.5 py-1 text-[11px] cursor-pointer'
-                                  : 'ao-btn-navy onboarding-white-text px-2.5 py-1 text-[11px] cursor-pointer'
+                                  ? 'ao-btn-stone px-2.5 py-1 text-xs cursor-pointer'
+                                  : 'ao-btn-navy onboarding-white-text px-2.5 py-1 text-xs cursor-pointer'
                               }
                             >
                               {following ? 'Following' : '+ Follow'}
@@ -1331,7 +1358,7 @@ export const DiscoverView: React.FC = () => {
                                 e.stopPropagation();
                                 handleCreatorClick(creator.id);
                               }}
-                              className="ao-btn-stone px-2.5 py-1 text-[11px] text-[#0B556A] cursor-pointer"
+                              className="ao-btn-stone px-2.5 py-1 text-xs text-[#0B556A] cursor-pointer"
                               title={`View ${creator.artistName || creator.name}'s complete Public Profile`}
                             >
                               Profile →
@@ -1373,7 +1400,7 @@ export const DiscoverView: React.FC = () => {
                               className="h-12 w-12 rounded-lg object-cover group-hover:scale-105 transition-transform"
                             />
                             {creator.tier === 'prime' && (
-                              <span className="absolute -bottom-1 -right-1 rounded-full bg-[#B45309] px-1 text-[7px] font-bold text-white onboarding-white-text">
+                              <span className="absolute -bottom-1 -right-1 rounded-full bg-[#B45309] px-1 text-xs font-bold text-white onboarding-white-text">
                                 ★
                               </span>
                             )}
@@ -1392,16 +1419,16 @@ export const DiscoverView: React.FC = () => {
                                 {creator.primaryCategory}
                               </span>
                               <span className="text-stone-300">·</span>
-                              <span className="text-[11px] font-semibold text-[#A14B0C]">
+                              <span className="text-xs font-semibold text-[#A14B0C]">
                                 {creator.userType || 'Professional Artist'}
                               </span>
                               <span className="text-stone-300">·</span>
-                              <span className="text-[10px] font-mono tabular-nums text-slate-500">
+                              <span className="text-xs font-mono tabular-nums text-slate-500">
                                 {getCreatorAoId(creator)}
                               </span>
                             </div>
 
-                            <div className="flex items-center gap-2 text-[11px] text-slate-600 mt-0.5 flex-wrap">
+                            <div className="flex items-center gap-2 text-xs text-slate-600 mt-0.5 flex-wrap">
                               <span>
                                 {creator.locality || creator.cityVillage}, {creator.region || creator.state}
                               </span>
@@ -1415,6 +1442,42 @@ export const DiscoverView: React.FC = () => {
 
                         {/* Right Actions */}
                         <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                          <button
+                            type="button"
+                            onClick={(e) => handleCardChatClick(creator, e)}
+                            disabled={activeProfile?.id === creator.id}
+                            className={`relative p-1.5 rounded-lg border transition-all ${
+                              activeProfile?.id === creator.id
+                                ? 'border-stone-200 bg-stone-100 text-slate-400 opacity-50 cursor-not-allowed'
+                                : isViewerPrimeForChat
+                                ? 'border-[#BAE6FD] bg-[#F0F9FF] hover:bg-[#E0F2FE] text-[#0B556A] cursor-pointer active:scale-95'
+                                : 'border-stone-200/90 bg-[#FAF8F4] hover:bg-amber-50 hover:border-amber-300 text-slate-500 hover:text-[#A14B0C] cursor-pointer active:scale-95'
+                            }`}
+                            title={
+                              activeProfile?.id === creator.id
+                                ? 'Your own profile'
+                                : isViewerPrimeForChat
+                                ? `Chat directly with ${creator.artistName || creator.name}`
+                                : `Prime Feature: Upgrade to Chat with ${creator.artistName || creator.name}`
+                            }
+                            aria-label={`Chat with ${creator.artistName || creator.name}`}
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            {!isViewerPrimeForChat && activeProfile?.id !== creator.id && (
+                              <Lock className="h-2.5 w-2.5 text-[#A14B0C] absolute -top-1 -right-1 bg-white rounded-full p-0.25" />
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => handleCardWhatsAppClick(creator, e)}
+                            className="p-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer active:scale-95 shrink-0"
+                            title={`WhatsApp ${creator.artistName || creator.name}`}
+                            aria-label={`WhatsApp ${creator.artistName || creator.name}`}
+                          >
+                            <WhatsAppIcon className="h-3.5 w-3.5 text-emerald-700" />
+                          </button>
+
                           <button
                             type="button"
                             onClick={(e) => {

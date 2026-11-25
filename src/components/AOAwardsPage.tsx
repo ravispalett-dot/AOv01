@@ -1002,7 +1002,7 @@ export const AOAwardsPage: React.FC = () => {
 
                       <div className="rounded-xl bg-[#26040C]/65 border border-[#F7DCE2]/18 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                         <div>
-                          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FDE68A]">
+                          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FDE68A]">
                             Discipline Scope
                           </p>
                           <p className="mt-1 text-[#FFFFFF]/95 onboarding-white-text leading-relaxed">
@@ -1010,7 +1010,7 @@ export const AOAwardsPage: React.FC = () => {
                           </p>
                         </div>
                         <div>
-                          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FDE68A]">
+                          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FDE68A]">
                             Nomination Requirement
                           </p>
                           <p className="mt-1 text-[#FFFFFF]/95 onboarding-white-text leading-relaxed">
@@ -1022,7 +1022,7 @@ export const AOAwardsPage: React.FC = () => {
 
                     <div className="lg:col-span-4 flex flex-col gap-3 lg:items-stretch lg:border-l lg:border-[#F7DCE2]/18 lg:pl-7">
                       <div className="space-y-1 mb-1">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#FDE68A]">
+                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#FDE68A]">
                           Official 2026 Call
                         </p>
                         <p className="text-xs text-[#F7DCE2]/90 leading-relaxed">
@@ -1057,7 +1057,7 @@ export const AOAwardsPage: React.FC = () => {
                         )}
                       </button>
 
-                      <p className="text-[11px] text-[#F7DCE2]/75 text-center">
+                      <p className="text-xs text-[#F7DCE2]/75 text-center">
                         Confidential jury review · Official signed archival certificate
                       </p>
                     </div>
@@ -1271,7 +1271,7 @@ export const AOAwardsPage: React.FC = () => {
                         )}
 
                         {photoCount > 0 && (
-                          <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-[#2A040D]/85 px-2 py-0.5 text-[11px] font-semibold text-[#FFFFFF] onboarding-white-text">
+                          <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-[#2A040D]/85 px-2 py-0.5 text-xs font-semibold text-[#FFFFFF] onboarding-white-text">
                             <Images className="h-3 w-3 text-[#FDE68A]" />
                             <span>
                               {photoCount} {photoCount === 1 ? 'Photo' : 'Photos'}
@@ -1282,7 +1282,7 @@ export const AOAwardsPage: React.FC = () => {
 
                       <div className="p-4 flex-1 flex flex-col justify-between gap-2.5">
                         <div className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <div className="flex items-center justify-between gap-2 text-xs">
                             <span className="font-mono font-bold text-[#8E142B] tabular-nums">
                               {ev.date || ev.year}
                             </span>
@@ -1365,7 +1365,7 @@ export const AOAwardsPage: React.FC = () => {
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <figcaption className="px-3 py-2 text-[11px] text-[#F7DCE2]">
+                <figcaption className="px-3 py-2 text-xs text-[#F7DCE2]">
                   Courtyard Painting Festival · Watercolors &amp; Folk Art
                 </figcaption>
               </figure>
@@ -1379,7 +1379,7 @@ export const AOAwardsPage: React.FC = () => {
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <figcaption className="px-3 py-2 text-[11px] text-[#F7DCE2]">
+                <figcaption className="px-3 py-2 text-xs text-[#F7DCE2]">
                   Junior Certificate of Achievement · Stage Recognition
                 </figcaption>
               </figure>
@@ -1438,7 +1438,7 @@ export const AOAwardsPage: React.FC = () => {
                   >
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-bold text-[#FDE68A] uppercase tracking-wider text-[11px]">
+                        <span className="font-bold text-[#FDE68A] uppercase tracking-wider text-xs">
                           {ev.ageGroup} · {ev.discipline}
                         </span>
                         <span className="text-[#F7DCE2]/90 tabular-nums font-medium">
@@ -1579,7 +1579,7 @@ export const AOAwardsPage: React.FC = () => {
 
                     <dl className="mt-3 pt-3 border-t border-[#F0DCE1] text-xs">
                       <div>
-                        <dt className="text-[10px] font-bold uppercase tracking-wider text-[#8E142B]">
+                        <dt className="text-xs font-bold uppercase tracking-wider text-[#8E142B]">
                           Eligibility
                         </dt>
                         <dd className="mt-0.5 text-[#4A1723]">{item.eligibility}</dd>
@@ -1807,7 +1807,7 @@ export const AOAwardsPage: React.FC = () => {
             >
               <div className="px-5 py-3.5 border-b border-[#F7DCE2]/12 flex items-center justify-between gap-4 shrink-0">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#FDE68A] truncate">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#FDE68A] truncate">
                     {viewingGalleryPost.date || viewingGalleryPost.year}
                     {locationText ? ` · ${locationText}` : ''}
                   </p>
@@ -1911,7 +1911,7 @@ export const AOAwardsPage: React.FC = () => {
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <div className="h-full w-full bg-[#5A0B1C] flex items-center justify-center text-[9px] font-bold text-[#F7DCE2]">
+                          <div className="h-full w-full bg-[#5A0B1C] flex items-center justify-center text-xs font-bold text-[#F7DCE2]">
                             Plate
                           </div>
                         )}
@@ -1939,7 +1939,7 @@ export const AOAwardsPage: React.FC = () => {
           >
             <div className="bg-gradient-to-r from-[#8E142B] via-[#660D20] to-[#3A0612] px-6 py-5 flex items-start justify-between gap-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FDE68A]">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FDE68A]">
                   Amar Ramesh Junior · Kids Event Registration
                 </p>
                 <h3 className="text-lg font-extrabold text-[#FFFFFF] onboarding-white-text mt-0.5">
@@ -2051,7 +2051,7 @@ export const AOAwardsPage: React.FC = () => {
             {/* Header */}
             <div className="bg-gradient-to-r from-[#8E142B] via-[#660D20] to-[#3A0612] px-6 py-5 flex items-start justify-between gap-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FDE68A]">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FDE68A]">
                   Amar Ramesh Awards · 2026
                 </p>
                 <h3 className="text-lg font-extrabold text-[#FFFFFF] onboarding-white-text mt-0.5">
@@ -2091,7 +2091,7 @@ export const AOAwardsPage: React.FC = () => {
                 <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-2.5 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <span className="block text-[11px] text-slate-500">
+                      <span className="block text-xs text-slate-500">
                         AO Professional Artist ID
                       </span>
                       <span className="font-mono font-bold text-slate-950">
@@ -2099,7 +2099,7 @@ export const AOAwardsPage: React.FC = () => {
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[11px] text-slate-500">
+                      <span className="block text-xs text-slate-500">
                         Nominee Name / Ensemble / Academy
                       </span>
                       <span className="font-bold text-slate-950">
@@ -2107,7 +2107,7 @@ export const AOAwardsPage: React.FC = () => {
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[11px] text-slate-500">
+                      <span className="block text-xs text-slate-500">
                         Field of Achievement
                       </span>
                       <span className="font-semibold text-[#7A1126]">
@@ -2115,14 +2115,14 @@ export const AOAwardsPage: React.FC = () => {
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[11px] text-slate-500">City / State</span>
+                      <span className="block text-xs text-slate-500">City / State</span>
                       <span className="font-semibold text-slate-800">
                         {submittedNomination.location}
                       </span>
                     </div>
                   </div>
                   <div className="pt-2 border-t border-stone-200">
-                    <span className="block text-[11px] text-slate-500 mb-0.5">
+                    <span className="block text-xs text-slate-500 mb-0.5">
                       Citation &amp; Body of Work
                     </span>
                     <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">
@@ -2217,7 +2217,7 @@ export const AOAwardsPage: React.FC = () => {
                               setNomineeAoId(myId);
                               setNominationError('');
                             }}
-                            className="text-[11px] font-bold text-[#7A1126] hover:underline cursor-pointer"
+                            className="text-xs font-bold text-[#7A1126] hover:underline cursor-pointer"
                           >
                             Use my AO ID (
                             {(
@@ -2244,7 +2244,7 @@ export const AOAwardsPage: React.FC = () => {
                         required
                       />
                       {!cleanedNomineeAoId && registeredProfessionalArtists.length > 0 && (
-                        <p className="mt-1.5 text-[11px] text-slate-500">
+                        <p className="mt-1.5 text-xs text-slate-500">
                           Registered AO Professional Artist IDs on platform:{' '}
                           {registeredProfessionalArtists.slice(0, 3).map((artist, idx) => {
                             const id = (artist.aoId || getArtistOceanId(artist)).toUpperCase();
@@ -2284,7 +2284,7 @@ export const AOAwardsPage: React.FC = () => {
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800">
+                            <p className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800">
                               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                               <span>Artist Details Fetched from Artistocean</span>
                             </p>
@@ -2296,7 +2296,7 @@ export const AOAwardsPage: React.FC = () => {
 
                         <div className="space-y-2.5 text-xs">
                           <div className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5">
-                            <span className="block text-[11px] font-semibold text-slate-500">
+                            <span className="block text-xs font-semibold text-slate-500">
                               Nominee Name / Ensemble / Academy{' '}
                               <span className="text-[#7A1126]">*</span>
                             </span>
@@ -2307,21 +2307,21 @@ export const AOAwardsPage: React.FC = () => {
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5">
-                              <span className="block text-[11px] font-semibold text-slate-500">
+                              <span className="block text-xs font-semibold text-slate-500">
                                 Field of Achievement
                               </span>
                               <span className="mt-0.5 block text-sm font-bold text-[#7A1126]">
                                 {fetchedArtistDetails.fieldOfAchievement}
                               </span>
                               {fetchedArtistDetails.primaryCategory && (
-                                <span className="block text-[11px] text-slate-500">
+                                <span className="block text-xs text-slate-500">
                                   Category: {fetchedArtistDetails.primaryCategory}
                                 </span>
                               )}
                             </div>
 
                             <div className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5">
-                              <span className="block text-[11px] font-semibold text-slate-500">
+                              <span className="block text-xs font-semibold text-slate-500">
                                 City / State
                               </span>
                               <span className="mt-0.5 block text-sm font-bold text-slate-900">
@@ -2346,7 +2346,7 @@ export const AOAwardsPage: React.FC = () => {
                         <strong className="font-mono">{cleanedNomineeAoId}</strong>. Please verify the 8-character AO ID from the artist&apos;s Artistocean profile.
                       </div>
                     ) : (
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs text-slate-500">
                         Enter the full 8-character AO Professional Artist ID (e.g. AOKAB102) to automatically fetch Nominee Name, Field of Achievement, and City / State.
                       </p>
                     )}
@@ -2407,7 +2407,7 @@ export const AOAwardsPage: React.FC = () => {
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                           <div>
-                            <span className="block text-[11px] text-slate-500">
+                            <span className="block text-xs text-slate-500">
                               AO Professional Artist ID
                             </span>
                             <span className="font-mono font-bold text-slate-950">
@@ -2415,7 +2415,7 @@ export const AOAwardsPage: React.FC = () => {
                             </span>
                           </div>
                           <div>
-                            <span className="block text-[11px] text-slate-500">
+                            <span className="block text-xs text-slate-500">
                               Nominee Name / Ensemble / Academy
                             </span>
                             <span className="font-bold text-slate-950">
@@ -2423,7 +2423,7 @@ export const AOAwardsPage: React.FC = () => {
                             </span>
                           </div>
                           <div>
-                            <span className="block text-[11px] text-slate-500">
+                            <span className="block text-xs text-slate-500">
                               Field of Achievement
                             </span>
                             <span className="font-semibold text-[#7A1126]">
@@ -2431,7 +2431,7 @@ export const AOAwardsPage: React.FC = () => {
                             </span>
                           </div>
                           <div>
-                            <span className="block text-[11px] text-slate-500">City / State</span>
+                            <span className="block text-xs text-slate-500">City / State</span>
                             <span className="font-semibold text-slate-900">
                               {fetchedArtistDetails.cityState}
                             </span>
@@ -2448,7 +2448,7 @@ export const AOAwardsPage: React.FC = () => {
                         >
                           Citation &amp; Body of Work <span className="text-[#7A1126]">*</span>
                         </label>
-                        <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                        <span className="font-mono text-xs text-slate-500 tabular-nums">
                           {nomineeRationale.length} / 1000
                         </span>
                       </div>
@@ -2531,7 +2531,7 @@ export const AOAwardsPage: React.FC = () => {
                   <Mail className="h-4 w-4 text-[#FDE68A]" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#FDE68A]">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#FDE68A]">
                     Amar Ramesh Awards
                   </p>
                   <h3 className="fredericka-the-great-regular font-fredericka text-xl text-[#FFFFFF] onboarding-white-text leading-tight">

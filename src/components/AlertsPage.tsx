@@ -193,7 +193,7 @@ export const AlertsPage: React.FC = () => {
           <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-8 sm:pb-10">
             <StandaloneHeroHeader theme="light" />
             <div className="max-w-2xl space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
                 Personal Notifications &amp; Advisories
               </p>
               <h1
@@ -257,7 +257,7 @@ export const AlertsPage: React.FC = () => {
           <StandaloneHeroHeader theme="light" />
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
                 Personal Notifications &amp; Advisories
               </p>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -315,7 +315,7 @@ export const AlertsPage: React.FC = () => {
                   : 'border-stone-200/90 bg-[#FAF8F4] hover:bg-stone-100 text-slate-800'
               }`}
             >
-              <span className={`text-[11px] font-semibold block ${activeTab === 'all' ? 'text-slate-300' : 'text-slate-500'}`}>
+              <span className={`text-xs font-semibold block ${activeTab === 'all' ? 'text-slate-300' : 'text-slate-500'}`}>
                 All Active Alerts
               </span>
               <span className="font-mono text-xl font-extrabold tabular-nums mt-0.5 block">
@@ -332,7 +332,7 @@ export const AlertsPage: React.FC = () => {
                   : 'border-rose-200/80 bg-rose-50/60 hover:bg-rose-50 text-rose-900'
               }`}
             >
-              <span className={`text-[11px] font-semibold block ${activeTab === 'unread' ? 'text-rose-100' : 'text-rose-700'}`}>
+              <span className={`text-xs font-semibold block ${activeTab === 'unread' ? 'text-rose-100' : 'text-rose-700'}`}>
                 Unread
               </span>
               <span className="font-mono text-xl font-extrabold tabular-nums mt-0.5 block">
@@ -349,7 +349,7 @@ export const AlertsPage: React.FC = () => {
                   : 'border-emerald-200/80 bg-emerald-50/60 hover:bg-emerald-50 text-emerald-900'
               }`}
             >
-              <span className={`text-[11px] font-semibold block ${activeTab === 'read' ? 'text-emerald-100' : 'text-emerald-700'}`}>
+              <span className={`text-xs font-semibold block ${activeTab === 'read' ? 'text-emerald-100' : 'text-emerald-700'}`}>
                 Read
               </span>
               <span className="font-mono text-xl font-extrabold tabular-nums mt-0.5 block">
@@ -366,7 +366,7 @@ export const AlertsPage: React.FC = () => {
                   : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100 text-slate-700'
               }`}
             >
-              <span className={`text-[11px] font-semibold block ${activeTab === 'deleted' ? 'text-slate-200' : 'text-slate-500'}`}>
+              <span className={`text-xs font-semibold block ${activeTab === 'deleted' ? 'text-slate-200' : 'text-slate-500'}`}>
                 Deleted
               </span>
               <span className="font-mono text-xl font-extrabold tabular-nums mt-0.5 block">
@@ -404,7 +404,7 @@ export const AlertsPage: React.FC = () => {
                   >
                     <span>{tab.label}</span>
                     <span
-                      className={`font-mono text-[10px] px-1.5 py-0.2 rounded-full ${
+                      className={`font-mono text-xs px-1.5 py-0.2 rounded-full ${
                         isSelected ? 'bg-white/20 text-white' : 'bg-white text-slate-600'
                       }`}
                     >
@@ -520,34 +520,34 @@ export const AlertsPage: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-2">
                           {isUnreadActive && (
                             <span
-                              className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200"
+                              className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200"
                             >
                               <span className="h-1.5 w-1.5 rounded-full bg-rose-600" />
                               Unread
                             </span>
                           )}
                           {alert.isRead && !alert.isDeleted && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                               <Check className="h-2.5 w-2.5" />
                               Read
                             </span>
                           )}
                           {alert.isDeleted && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                            <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
                               <Trash2 className="h-2.5 w-2.5" />
                               Deleted
                             </span>
                           )}
 
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${catMeta.colorClass}`}
+                            className={`text-xs font-bold px-2 py-0.5 rounded-full border ${catMeta.colorClass}`}
                           >
                             {catMeta.label}
                           </span>
 
                           {alert.priority !== 'normal' && (
                             <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${prioMeta.className}`}
+                              className={`text-xs font-bold px-2 py-0.5 rounded-full border ${prioMeta.className}`}
                             >
                               {prioMeta.label}
                             </span>
@@ -566,22 +566,22 @@ export const AlertsPage: React.FC = () => {
                           {alert.message}
                         </p>
 
-                        <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400 font-medium">
+                        <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 font-medium">
                           <span className="inline-flex items-center gap-1">
                             <ShieldAlert className="h-3 w-3 text-amber-500" />
                             <span>Published by {alert.publishedBy}</span>
                           </span>
-                          <span className="inline-flex items-center gap-1 font-mono text-[10px]">
+                          <span className="inline-flex items-center gap-1 font-mono text-xs">
                             <Clock className="h-3 w-3" />
                             <span>{formatAlertTimestamp(alert.createdAt)}</span>
                           </span>
                           {alert.readAt && !alert.isDeleted && (
-                            <span className="font-mono text-[10px] text-emerald-600">
+                            <span className="font-mono text-xs text-emerald-600">
                               Read {formatAlertTimestamp(alert.readAt)}
                             </span>
                           )}
                           {alert.deletedAt && alert.isDeleted && (
-                            <span className="font-mono text-[10px] text-slate-500">
+                            <span className="font-mono text-xs text-slate-500">
                               Deleted {formatAlertTimestamp(alert.deletedAt)}
                             </span>
                           )}

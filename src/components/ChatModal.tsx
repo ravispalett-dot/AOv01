@@ -1,96 +1,125 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useApp } from '../context/AppContext';
+import { useApp, PRIME_ANNUAL_PRICE } from '../context/AppContext';
+import { MembershipSeal } from './seals/MembershipSeal';
+import { getArtistOceanId } from '../utils/artistOceanId';
 import {
   X,
   Send,
   MessageCircle,
-  ShieldCheck,
-  Sparkles,
   Search,
-  Bot,
-  User,
   ArrowLeft,
   ExternalLink,
-  Palette,
-  GraduationCap,
-  Compass,
   Users,
-  Radio,
   MapPin,
+  Check,
   CheckCheck,
+  Crown,
+  Lock,
+  Plus,
+  RefreshCw,
+  AlertCircle,
+  Ticket,
 } from 'lucide-react';
-import { CreatorProfile } from '../types';
+import { CreatorProfile, DirectConversation } from '../types';
+
+function formatMessageTime(iso: string): string {
+  try {
+    const d = new Date(iso);
+    const now = new Date();
+    const sameDay =
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate();
+    if (sameDay) {
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  } catch {
+    return '';
+  }
+}
 
 export const ChatModal: React.FC = () => {
   const {
     isChatOpen,
     setIsChatOpen,
     activeConversationId,
-    setActiveConversationId,
-    chatMessages,
-    isChatLoading,
-    sendChatMessage,
     creators,
-    followedCreatorIds,
     activeProfile,
-    navigateToProfile,
+    currentUser,
+    navigateToPublicProfile,
+    setActiveModal,
+    isViewerPrimeForChat,
+    directConversations,
+    directMessagesByConv,
+    activeDirectRecipientId,
+    setActiveDirectRecipientId,
+    directChatOnlineIds,
+    directChatUnreadTotal,
+    directChatLoading,
+    directChatSending,
+    directChatError,
+    primeChatPromptOpen,
+    primeChatPromptTargetName,
+    closePrimeChatPrompt,
+    selectDirectConversation,
+    sendDirectMessage,
+    markDirectConversationRead,
   } = useApp();
 
   const [inputText, setInputText] = useState('');
+  const [sidebarMode, setSidebarMode] = useState<'conversations' | 'directory'>('conversations');
   const [searchFilter, setSearchFilter] = useState('');
-  const [userTypeFilter, setUserTypeFilter] = useState<'all' | 'artist' | 'student' | 'explorer' | 'admin'>('all');
-  const [mobileTab, setMobileTab] = useState<'list' | 'chat'>('list');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'artist' | 'student' | 'explorer'>('all');
+  const [mobilePane, setMobilePane] = useState<'list' | 'thread'>('list');
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Auto scroll to bottom of chat
+  const myProfileId = activeProfile?.id || currentUser?.profileId || '';
+
+  // Resolve the active conversation messages
+  const currentMessages = useMemo(() => {
+    if (!activeConversationId) return [];
+    return directMessagesByConv[activeConversationId] || [];
+  }, [directMessagesByConv, activeConversationId]);
+
+  // Auto-scroll to latest message
   useEffect(() => {
-    if (isChatOpen) {
+    if (isChatOpen && activeDirectRecipientId) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [chatMessages, isChatOpen, isChatLoading, activeConversationId]);
+  }, [currentMessages.length, isChatOpen, activeDirectRecipientId]);
 
-  // When activeConversationId changes, switch to chat tab on mobile
+  // Switch to thread pane on mobile whenever a recipient is selected
   useEffect(() => {
-    if (activeConversationId) {
-      setMobileTab('chat');
+    if (activeDirectRecipientId) {
+      setMobilePane('thread');
     }
-  }, [activeConversationId]);
+  }, [activeDirectRecipientId]);
 
-  // Compute live people directory
-  // Exclude only the currently logged in active profile from the list so user doesn't chat with themselves
-  const onlineCreators = useMemo(() => {
-    return creators.filter((c) => c.id !== activeProfile?.id);
-  }, [creators, activeProfile?.id]);
+  // Mark active conversation read when new messages arrive while viewing it
+  useEffect(() => {
+    if (!isChatOpen || !activeConversationId || !myProfileId) return;
+    const conv = directConversations.find((c) => c.id === activeConversationId);
+    if (conv && (conv.unreadCount || 0) > 0) {
+      markDirectConversationRead(activeConversationId);
+    }
+  }, [isChatOpen, activeConversationId, currentMessages.length, directConversations, myProfileId]);
 
-  const proArtists = useMemo(() => {
-    return onlineCreators.filter(
-      (c) => c.userType === 'Professional Artist' || (c.userType as string) === 'Art Professional'
-    );
-  }, [onlineCreators]);
-
-  const artStudents = useMemo(() => {
-    return onlineCreators.filter((c) => c.userType === 'Art Student');
-  }, [onlineCreators]);
-
-  const artExplorers = useMemo(() => {
-    return onlineCreators.filter((c) => c.userType === 'Art Explorer');
-  }, [onlineCreators]);
-
-  // Filter list by user type tab & search string
-  const filteredPeople = useMemo(() => {
-    let list = onlineCreators;
-    if (userTypeFilter === 'artist') {
-      list = proArtists;
-    } else if (userTypeFilter === 'student') {
-      list = artStudents;
-    } else if (userTypeFilter === 'explorer') {
-      list = artExplorers;
-    } else if (userTypeFilter === 'admin') {
-      list = [];
+  // All other platform users (regardless of userType) for starting 1-to-1 chats
+  const directoryMembers = useMemo(() => {
+    let list = creators.filter((c) => c.id !== myProfileId);
+    if (roleFilter === 'artist') {
+      list = list.filter(
+        (c) => c.userType === 'Professional Artist' || (c.userType as string) === 'Art Professional'
+      );
+    } else if (roleFilter === 'student') {
+      list = list.filter((c) => c.userType === 'Art Student');
+    } else if (roleFilter === 'explorer') {
+      list = list.filter((c) => c.userType === 'Art Explorer');
     }
 
     if (searchFilter.trim()) {
-      const q = searchFilter.toLowerCase();
+      const q = searchFilter.trim().toLowerCase();
       list = list.filter(
         (c) =>
           c.name.toLowerCase().includes(q) ||
@@ -98,734 +127,804 @@ export const ChatModal: React.FC = () => {
           (c.userType && c.userType.toLowerCase().includes(q)) ||
           (c.primaryCategory && c.primaryCategory.toLowerCase().includes(q)) ||
           (c.locality && c.locality.toLowerCase().includes(q)) ||
-          (c.artStyle && c.artStyle.toLowerCase().includes(q))
+          getArtistOceanId(c).toLowerCase().includes(q)
       );
     }
     return list;
-  }, [onlineCreators, proArtists, artStudents, artExplorers, userTypeFilter, searchFilter]);
+  }, [creators, myProfileId, roleFilter, searchFilter]);
 
-  if (!isChatOpen) return null;
+  // Helper to resolve the other participant of a conversation
+  const getOtherParticipant = (conv: DirectConversation) => {
+    const otherId = conv.participantIds.find((id) => id !== myProfileId) || conv.participantIds[0];
+    const liveCreator = creators.find((c) => c.id === otherId);
+    const meta = conv.participants[otherId];
+    return {
+      profileId: otherId,
+      name: liveCreator?.artistName || liveCreator?.name || meta?.artistName || meta?.name || 'Member',
+      avatar: liveCreator?.avatar || meta?.avatar || '',
+      userType: liveCreator?.userType || meta?.userType || 'Member',
+      primaryCategory: liveCreator?.primaryCategory || '',
+      locality: liveCreator?.locality || liveCreator?.cityVillage || liveCreator?.region || '',
+      tier: liveCreator?.tier || meta?.tier || 'basic',
+      creatorObj: liveCreator,
+    };
+  };
 
-  const activeCreator = creators.find((c) => c.id === activeConversationId);
-  const isChattingWithAdmin = activeConversationId === 'admin';
+  // Conversations filtered by search string
+  const filteredConversations = useMemo(() => {
+    const mine = directConversations.filter((c) => c.participantIds.includes(myProfileId));
+    if (!searchFilter.trim()) return mine;
+    const q = searchFilter.trim().toLowerCase();
+    return mine.filter((conv) => {
+      const other = getOtherParticipant(conv);
+      return (
+        other.name.toLowerCase().includes(q) ||
+        other.userType.toLowerCase().includes(q) ||
+        (conv.lastMessage?.text || '').toLowerCase().includes(q)
+      );
+    });
+  }, [directConversations, myProfileId, searchFilter, creators]);
 
-  // Current active conversation messages
-  const currentMessages = chatMessages.filter(
-    (m) => m.conversationId === activeConversationId
+  // Resolve currently active recipient details
+  const activeRecipient: CreatorProfile | null = useMemo(() => {
+    if (!activeDirectRecipientId) return null;
+    return creators.find((c) => c.id === activeDirectRecipientId) || null;
+  }, [creators, activeDirectRecipientId]);
+
+  const activeConvObj = useMemo(() => {
+    if (!activeConversationId) return null;
+    return directConversations.find((c) => c.id === activeConversationId) || null;
+  }, [directConversations, activeConversationId]);
+
+  const activeRecipientFallback = useMemo(() => {
+    if (!activeDirectRecipientId) return null;
+    if (activeRecipient) {
+      return {
+        profileId: activeRecipient.id,
+        name: activeRecipient.artistName || activeRecipient.name,
+        avatar: activeRecipient.avatar,
+        userType: activeRecipient.userType || 'Member',
+        primaryCategory: activeRecipient.primaryCategory || '',
+        locality: activeRecipient.locality || activeRecipient.cityVillage || activeRecipient.region || '',
+        tier: activeRecipient.tier || 'basic',
+      };
+    }
+    if (activeConvObj && activeConvObj.participants[activeDirectRecipientId]) {
+      const p = activeConvObj.participants[activeDirectRecipientId];
+      return {
+        profileId: p.profileId,
+        name: p.artistName || p.name,
+        avatar: p.avatar || '',
+        userType: p.userType || 'Member',
+        primaryCategory: '',
+        locality: '',
+        tier: p.tier || 'basic',
+      };
+    }
+    return null;
+  }, [activeDirectRecipientId, activeRecipient, activeConvObj]);
+
+  const isRecipientOnline = Boolean(
+    activeDirectRecipientId && directChatOnlineIds.includes(activeDirectRecipientId)
   );
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim() || isChatLoading) return;
-    const textToSend = inputText;
+    if (!activeDirectRecipientId || !inputText.trim() || directChatSending) return;
+    const draft = inputText;
     setInputText('');
-    sendChatMessage(activeConversationId, textToSend);
+    const ok = await sendDirectMessage(activeDirectRecipientId, draft);
+    if (!ok) {
+      // Restore draft if sending failed
+      setInputText(draft);
+    }
   };
 
-  const sendSuggestedPrompt = (prompt: string) => {
-    if (isChatLoading) return;
-    sendChatMessage(activeConversationId, prompt);
-  };
-
-  // Helper badge renderer for user types
-  const renderUserTypePill = (userType?: string, compact: boolean = false) => {
-    const isPro = userType === 'Professional Artist' || userType === 'Art Professional';
-    const isStu = userType === 'Art Student';
-    const isExp = userType === 'Art Explorer';
-
-    if (isPro) {
-      return (
-        <span
-          className={`inline-flex items-center gap-1 font-bold rounded-full border shadow-2xs ${
-            compact ? 'text-[10px] px-2 py-0.5' : 'text-xs px-2.5 py-0.5'
-          } bg-amber-500/15 text-amber-300 border-amber-500/30`}
-        >
-          <Sparkles className="h-3 w-3 text-amber-400 shrink-0" />
-          <span>Professional Artist</span>
-        </span>
-      );
-    }
-    if (isStu) {
-      return (
-        <span
-          className={`inline-flex items-center gap-1 font-bold rounded-full border shadow-2xs ${
-            compact ? 'text-[10px] px-2 py-0.5' : 'text-xs px-2.5 py-0.5'
-          } bg-sky-500/15 text-sky-300 border-sky-500/30`}
-        >
-          <GraduationCap className="h-3 w-3 text-sky-400 shrink-0" />
-          <span>Art Student</span>
-        </span>
-      );
-    }
-    if (isExp) {
-      return (
-        <span
-          className={`inline-flex items-center gap-1 font-bold rounded-full border shadow-2xs ${
-            compact ? 'text-[10px] px-2 py-0.5' : 'text-xs px-2.5 py-0.5'
-          } bg-orange-500/15 text-orange-300 border-orange-500/30`}
-        >
-          <Compass className="h-3 w-3 text-orange-400 shrink-0" />
-          <span>Art Explorer</span>
-        </span>
-      );
-    }
+  // =========================================================================
+  // 1. PRIME SUBSCRIPTION UPGRADE PROMPT (FOR BASIC SEAL USERS)
+  // =========================================================================
+  if (primeChatPromptOpen) {
+    const myRoleLabel = activeProfile?.userType || 'Member';
     return (
-      <span
-        className={`inline-flex items-center gap-1 font-bold rounded-full border ${
-          compact ? 'text-[10px] px-2 py-0.5' : 'text-xs px-2.5 py-0.5'
-        } bg-neutral-800 text-neutral-300 border-neutral-700`}
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1E38]/75 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) closePrimeChatPrompt();
+        }}
       >
-        <User className="h-3 w-3" />
-        <span>{userType || 'Creator'}</span>
-      </span>
-    );
-  };
-
-  const totalOnlineCount = onlineCreators.length + 1; // All creators + Admin
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-5xl h-[92vh] md:h-[88vh] max-h-[820px] rounded-3xl border border-neutral-800 bg-neutral-900 shadow-2xl flex flex-col md:flex-row overflow-hidden">
-        {/* ========================================================================= */}
-        {/* LEFT COLUMN: LIVE PEOPLE DIRECTORY & ONLINE USERS LIST                   */}
-        {/* ========================================================================= */}
-        <div
-          className={`w-full md:w-[360px] lg:w-[380px] shrink-0 border-b md:border-b-0 md:border-r border-neutral-800 bg-neutral-950 flex-col ${
-            mobileTab === 'list' ? 'flex flex-1' : 'hidden md:flex'
-          }`}
-        >
-          {/* Header & Online Counter */}
-          <div className="p-4 border-b border-neutral-850 flex items-center justify-between bg-neutral-950/95 sticky top-0 z-10">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-                  <MessageCircle className="h-4.5 w-4.5" />
+        <div className="ao-modal-card w-full max-w-lg text-slate-900 my-6 animate-in zoom-in-95 duration-150">
+          <div className="ao-card-ribbon" aria-hidden="true" />
+          <div className="p-5 sm:p-7 space-y-5">
+            <div className="flex items-start justify-between gap-4 border-b border-stone-200/80 pb-4">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-none">
+                  <h2 className="fredericka-the-great-regular font-fredericka text-2xl sm:text-[26px] font-normal text-[#0B556A]">
+                    Prime Direct Chat
+                  </h2>
+                  <span className="text-stone-300 font-extralight" aria-hidden="true">|</span>
+                  <span className="text-sm font-semibold text-[#A14B0C]">Prime Feature</span>
                 </div>
-                <div>
-                  <h2 className="font-display font-bold text-white text-base leading-tight">Live Chat & People</h2>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                    </span>
-                    <span className="text-[11px] font-bold text-emerald-400">
-                      {totalOnlineCount} People Online
-                    </span>
-                    <span className="text-[10px] text-neutral-500">· All Users Active</span>
-                  </div>
+                <p className="text-xs text-slate-600 mt-1.5">
+                  Direct one-to-one messaging is reserved for active Artistocean Prime members.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closePrimeChatPrompt}
+                className="rounded-xl p-2 text-slate-500 hover:bg-[#FAF8F4] hover:text-[#0B1E38] border border-transparent hover:border-stone-200 transition-colors cursor-pointer shrink-0"
+                aria-label="Close upgrade prompt"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="ao-sub-panel p-4 flex items-center gap-4">
+              <div className="shrink-0 bg-transparent">
+                <MembershipSeal
+                  tier="prime"
+                  profileType={activeProfile?.profileType}
+                  userType={myRoleLabel}
+                  isExplorer={myRoleLabel === 'Art Explorer'}
+                  size="lg"
+                />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#A14B0C]">
+                  <Lock className="h-3.5 w-3.5 shrink-0" />
+                  <span>Basic Seal Account Restricted</span>
                 </div>
+                <p className="text-xs text-slate-700 leading-relaxed">
+                  {primeChatPromptTargetName ? (
+                    <>
+                      Upgrade to <strong className="text-[#0B1E38]">Artistocean Prime</strong> to start a direct one-to-one conversation with{' '}
+                      <strong className="text-[#0B1E38]">{primeChatPromptTargetName}</strong> and connect with creators across the community.
+                    </>
+                  ) : (
+                    <>
+                      Upgrade to <strong className="text-[#0B1E38]">Artistocean Prime</strong> to initiate and participate in direct one-to-one chats with artists, students, and art explorers.
+                    </>
+                  )}
+                </p>
               </div>
             </div>
 
-            <button
-              onClick={() => setIsChatOpen(false)}
-              className="md:hidden rounded-xl p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors cursor-pointer"
-              title="Close chat"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          {/* Search Box */}
-          <div className="p-3 border-b border-neutral-850 bg-neutral-950">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-500" />
-              <input
-                type="text"
-                value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
-                placeholder="Search by name, user type, discipline..."
-                className="w-full rounded-xl border border-neutral-800 bg-neutral-900/90 pl-9 pr-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
-              />
-              {searchFilter && (
-                <button
-                  type="button"
-                  onClick={() => setSearchFilter('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white text-xs"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
+            <div className="ao-sub-panel p-4 space-y-2 text-xs text-slate-700">
+              <div className="font-bold text-[#0B1E38] mb-1">Included with Artistocean Prime (₹{PRIME_ANNUAL_PRICE}/year):</div>
+              <div className="flex items-center gap-2">
+                <Check className="h-3.5 w-3.5 text-[#0E7490] shrink-0" />
+                <span>Direct 1-to-1 messaging with any member across all user types</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Check className="h-3.5 w-3.5 text-[#0E7490] shrink-0" />
+                <span>Official {myRoleLabel} Prime Seal, WhatsApp &amp; unmasked telephone contact</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Ticket className="h-3.5 w-3.5 text-[#A14B0C] shrink-0" />
+                <span>Event &amp; Personal Coupon Codes supported at checkout</span>
+              </div>
             </div>
-          </div>
 
-          {/* User Type Category Tabs */}
-          <div className="px-3 py-2 border-b border-neutral-850 flex items-center gap-1 overflow-x-auto no-scrollbar bg-neutral-950/80 text-xs">
-            <button
-              type="button"
-              onClick={() => setUserTypeFilter('all')}
-              className={`px-2.5 py-1 rounded-lg font-bold text-[11px] whitespace-nowrap transition-all cursor-pointer ${
-                userTypeFilter === 'all'
-                  ? 'bg-neutral-800 text-white border border-neutral-700 shadow-2xs'
-                  : 'text-neutral-400 hover:text-white hover:bg-neutral-900'
-              }`}
-            >
-              All Live ({totalOnlineCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setUserTypeFilter('artist')}
-              className={`px-2.5 py-1 rounded-lg font-bold text-[11px] whitespace-nowrap transition-all cursor-pointer ${
-                userTypeFilter === 'artist'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                  : 'text-neutral-400 hover:text-amber-300 hover:bg-neutral-900'
-              }`}
-            >
-              ✨ Artists ({proArtists.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setUserTypeFilter('student')}
-              className={`px-2.5 py-1 rounded-lg font-bold text-[11px] whitespace-nowrap transition-all cursor-pointer ${
-                userTypeFilter === 'student'
-                  ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                  : 'text-neutral-400 hover:text-sky-300 hover:bg-neutral-900'
-              }`}
-            >
-              🎓 Students ({artStudents.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setUserTypeFilter('explorer')}
-              className={`px-2.5 py-1 rounded-lg font-bold text-[11px] whitespace-nowrap transition-all cursor-pointer ${
-                userTypeFilter === 'explorer'
-                  ? 'bg-orange-500/20 text-orange-300 border border-orange-500/40'
-                  : 'text-neutral-400 hover:text-orange-300 hover:bg-neutral-900'
-              }`}
-            >
-              🎨 Explorers ({artExplorers.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setUserTypeFilter('admin')}
-              className={`px-2.5 py-1 rounded-lg font-bold text-[11px] whitespace-nowrap transition-all cursor-pointer ${
-                userTypeFilter === 'admin'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                  : 'text-neutral-400 hover:text-emerald-300 hover:bg-neutral-900'
-              }`}
-            >
-              🛡️ Support (1)
-            </button>
-          </div>
-
-          {/* Live Online People Directory */}
-          <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5 divide-y divide-neutral-900/60">
-            {/* 1. Admin Concierge (Shown if 'all' or 'admin' selected) */}
-            {(userTypeFilter === 'all' || userTypeFilter === 'admin') && (
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={closePrimeChatPrompt}
+                className="ao-btn-stone px-4 py-2.5 text-xs font-semibold"
+              >
+                Maybe Later
+              </button>
               <button
                 type="button"
                 onClick={() => {
-                  setActiveConversationId('admin');
-                  setMobileTab('chat');
+                  closePrimeChatPrompt();
+                  setActiveModal('prime');
                 }}
-                className={`w-full flex items-start gap-3 p-3 rounded-2xl text-left transition-all cursor-pointer ${
-                  isChattingWithAdmin
-                    ? 'bg-neutral-800/90 border border-neutral-700 shadow-md ring-1 ring-cyan-500/30'
-                    : 'hover:bg-neutral-900/80 border border-transparent'
-                }`}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:brightness-105 text-slate-950 text-xs font-extrabold shadow-md transition-all cursor-pointer"
               >
-                <div className="relative shrink-0">
-                  <div className="h-12 w-12 rounded-2xl bg-amber-500/10 border-2 border-amber-500/40 text-amber-400 flex items-center justify-center shadow-md">
-                    <ShieldCheck className="h-6 w-6" />
-                  </div>
-                  <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-neutral-950" />
-                  </span>
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-bold text-white text-xs truncate">Artistocean Concierge</span>
-                    <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-                      STAFF
-                    </span>
-                  </div>
-                  <div className="mt-1 flex items-center gap-1.5">
-                    <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      Online 24/7
-                    </span>
-                    <span className="text-neutral-600">·</span>
-                    <span className="text-[11px] text-neutral-400 truncate">Platform Support & Verification</span>
-                  </div>
-                </div>
+                <Crown className="h-4 w-4 fill-slate-950 shrink-0" />
+                <span>Upgrade to Prime</span>
               </button>
-            )}
-
-            {/* Section Header: Live Community People */}
-            {userTypeFilter !== 'admin' && (
-              <div className="pt-2 px-2 pb-1 flex items-center justify-between">
-                <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider flex items-center gap-1">
-                  <Radio className="h-3 w-3 text-emerald-400 animate-pulse" />
-                  Live People ({filteredPeople.length})
-                </span>
-                <span className="text-[10px] text-neutral-500">Click to start chatting</span>
-              </div>
-            )}
-
-            {/* List of Online Creators */}
-            {filteredPeople.map((creator) => {
-              const isSelected = activeConversationId === creator.id;
-              const isFollowed = followedCreatorIds.includes(creator.id);
-              const hasMessages = chatMessages.some((m) => m.conversationId === creator.id);
-
-              return (
-                <button
-                  key={creator.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveConversationId(creator.id);
-                    setMobileTab('chat');
-                  }}
-                  className={`w-full flex items-start gap-3 p-2.5 rounded-2xl text-left transition-all cursor-pointer group ${
-                    isSelected
-                      ? 'bg-neutral-800/90 border border-neutral-700 shadow-md ring-1 ring-cyan-500/30'
-                      : 'hover:bg-neutral-900 border border-transparent'
-                  }`}
-                >
-                  {/* Avatar + Live Online Indicator */}
-                  <div className="relative shrink-0">
-                    <img
-                      src={creator.avatar}
-                      alt={creator.name}
-                      className="h-12 w-12 rounded-2xl object-cover border-2 border-neutral-700/80 shadow-md group-hover:scale-105 transition-transform"
-                    />
-                    <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-neutral-950" />
-                    </span>
-                  </div>
-
-                  {/* Identity & Metadata */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-display font-bold text-white text-xs truncate">
-                          {creator.artistName || creator.name}
-                        </span>
-                        {creator.verificationStatus === 'verified' && (
-                          <span className="text-cyan-400 text-xs shrink-0" title="Verified Artist 🔵">
-                            🔵
-                          </span>
-                        )}
-                      </div>
-                      {isFollowed && (
-                        <span className="text-[9px] font-bold text-cyan-300 bg-cyan-950 px-1.5 py-0.2 rounded border border-cyan-800 shrink-0">
-                          Followed
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Prominent User Type Pill */}
-                    <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-                      {renderUserTypePill(creator.userType, true)}
-                    </div>
-
-                    {/* Discipline & Location */}
-                    <div className="mt-1 flex items-center gap-1 text-[11px] text-neutral-400 truncate">
-                      <span className="text-neutral-300 font-medium truncate">
-                        {creator.primaryCategory}
-                      </span>
-                      <span>·</span>
-                      <span className="truncate flex items-center gap-0.5 text-neutral-400">
-                        <MapPin className="h-2.5 w-2.5 shrink-0 text-neutral-500" />
-                        {creator.locality || creator.region || 'India'}
-                      </span>
-                      {hasMessages && (
-                        <span className="ml-auto text-[10px] text-emerald-400 font-bold shrink-0">
-                          Active thread
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-
-            {filteredPeople.length === 0 && userTypeFilter !== 'admin' && (
-              <div className="p-6 text-center text-xs text-neutral-500 space-y-1">
-                <Users className="h-7 w-7 text-neutral-600 mx-auto mb-1" />
-                <p className="font-semibold text-neutral-400">No people found matching "{searchFilter}"</p>
-                <p className="text-[11px]">Try clearing search or choosing another user type tab.</p>
-              </div>
-            )}
+            </div>
           </div>
         </div>
+      </div>
+    );
+  }
 
-        {/* ========================================================================= */}
-        {/* RIGHT COLUMN: INTERACTIVE CHAT THREAD                                     */}
-        {/* ========================================================================= */}
-        <div
-          className={`flex-1 flex-col bg-neutral-900 ${
-            mobileTab === 'chat' ? 'flex flex-1' : 'hidden md:flex'
-          }`}
-        >
-          {/* Thread Header */}
-          <div className="p-3.5 sm:p-4 border-b border-neutral-800 bg-neutral-900/95 flex items-center justify-between gap-3 sticky top-0 z-10">
-            <div className="flex items-center gap-3 min-w-0">
-              {/* Mobile Back Button to People Directory */}
-              <button
-                type="button"
-                onClick={() => setMobileTab('list')}
-                className="md:hidden flex items-center justify-center p-2 rounded-xl bg-neutral-800 border border-neutral-700 text-neutral-300 hover:text-white cursor-pointer shrink-0"
-                title="Back to live people list"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
+  // =========================================================================
+  // 2. PRIME DIRECT USER-TO-USER CHAT WORKSPACE
+  // =========================================================================
+  if (!isChatOpen || !isViewerPrimeForChat) return null;
 
-              {/* Avatar */}
-              {isChattingWithAdmin ? (
-                <div className="h-12 w-12 rounded-2xl bg-amber-500/10 border-2 border-amber-500/40 text-amber-400 flex items-center justify-center shrink-0 shadow-md">
-                  <ShieldCheck className="h-6 w-6" />
-                </div>
-              ) : (
-                <div className="relative shrink-0">
-                  <img
-                    src={
-                      activeCreator?.avatar ||
-                      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=100&q=80'
-                    }
-                    alt={activeCreator?.name || 'User'}
-                    className="h-12 w-12 rounded-2xl object-cover border-2 border-neutral-700 shadow-md"
-                  />
-                  <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-neutral-950" />
-                  </span>
-                </div>
-              )}
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#0B1E38]/75 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setIsChatOpen(false);
+      }}
+    >
+      <div className="ao-modal-card w-full max-w-5xl h-[90vh] md:h-[85vh] max-h-[780px] flex flex-col overflow-hidden text-slate-900">
+        {/* Signature Atelier Top Accent Ribbon */}
+        <div className="ao-card-ribbon shrink-0" aria-hidden="true" />
 
-              {/* Title & User Type Badging */}
+        <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+          {/* =============================================================== */}
+          {/* LEFT SIDEBAR: PARTICIPANT CONVERSATIONS & NEW CHAT DIRECTORY    */}
+          {/* =============================================================== */}
+          <aside
+            className={`w-full md:w-[340px] lg:w-[360px] shrink-0 border-b md:border-b-0 md:border-r border-stone-200/90 bg-[#FDFCFA] flex-col min-h-0 ${
+              mobilePane === 'list' ? 'flex flex-1' : 'hidden md:flex'
+            }`}
+          >
+            {/* Sidebar Masthead */}
+            <div className="px-4 py-3.5 border-b border-stone-200/80 bg-white/95 flex items-center justify-between gap-2 shrink-0">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-display font-bold text-white text-sm sm:text-base truncate">
-                    {isChattingWithAdmin
-                      ? 'Artistocean Concierge & Admin'
-                      : activeCreator?.artistName || activeCreator?.name || 'Creator'}
-                  </h3>
-                  {activeCreator?.verificationStatus === 'verified' && (
-                    <span className="text-cyan-400 text-xs shrink-0" title="Verified Creator">
-                      🔵
+                <div className="flex items-center gap-2">
+                  <MessageCircle className="h-4.5 w-4.5 text-[#0E7490] shrink-0" />
+                  <h2 className="fredericka-the-great-regular font-fredericka text-xl font-normal text-[#0B556A] leading-none">
+                    Direct Chat
+                  </h2>
+                  {directChatUnreadTotal > 0 && (
+                    <span className="px-2 py-0.5 rounded-lg bg-[#0B1E38] text-[#FFFFFF] onboarding-white-text text-xs font-mono font-bold tabular-nums">
+                      {directChatUnreadTotal}
                     </span>
                   )}
-                  {!isChattingWithAdmin && renderUserTypePill(activeCreator?.userType, true)}
                 </div>
-
-                <div className="flex items-center gap-2 text-[11px] text-neutral-400 mt-0.5">
-                  <span className="flex items-center gap-1 text-emerald-400 font-bold">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Online Now
-                  </span>
-                  <span>·</span>
-                  <span className="text-neutral-400 truncate">
-                    {isChattingWithAdmin
-                      ? 'Official Support Desk'
-                      : `${activeCreator?.primaryCategory || 'Creative'} · ${activeCreator?.locality || 'Bengaluru'}`}
-                  </span>
-                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  One-to-one Prime member messaging
+                </p>
               </div>
-            </div>
 
-            {/* Actions: View Profile & Close */}
-            <div className="flex items-center gap-2 shrink-0">
-              {!isChattingWithAdmin && activeCreator && (
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
-                    setIsChatOpen(false);
-                    navigateToProfile(activeCreator.id);
+                    setSidebarMode((m) => (m === 'conversations' ? 'directory' : 'conversations'));
+                    setSearchFilter('');
                   }}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-800 hover:bg-neutral-700/80 px-3 py-1.5 text-xs font-semibold text-neutral-200 hover:text-white transition-all shadow-xs cursor-pointer"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                    sidebarMode === 'directory'
+                      ? 'bg-[#0B1E38] text-[#FFFFFF] onboarding-white-text border-[#0B1E38]'
+                      : 'bg-[#FAF8F4] hover:bg-stone-100 text-[#0B556A] border-stone-200/90'
+                  }`}
+                  title={sidebarMode === 'directory' ? 'Back to Conversations' : 'Start New Chat'}
                 >
-                  <span>Profile Card</span>
-                  <ExternalLink className="h-3 w-3" />
+                  {sidebarMode === 'directory' ? (
+                    <>
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      <span>Chats</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>New</span>
+                    </>
+                  )}
                 </button>
-              )}
 
-              <button
-                type="button"
-                onClick={() => setIsChatOpen(false)}
-                className="rounded-xl p-2 text-neutral-400 hover:bg-neutral-800 hover:text-white transition-colors cursor-pointer"
-                title="Close chat window"
-              >
-                <X className="h-5 w-5" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setIsChatOpen(false)}
+                  className="md:hidden rounded-xl p-1.5 text-slate-500 hover:text-[#0B1E38] hover:bg-[#FAF8F4] cursor-pointer"
+                  aria-label="Close chat"
+                >
+                  <X className="h-4.5 w-4.5" />
+                </button>
+              </div>
             </div>
-          </div>
 
-          {/* Scrollable Messages Thread */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
-            {/* If empty thread: show rich intro card matching their user type */}
-            {currentMessages.length === 0 ? (
-              <div className="max-w-md mx-auto my-6 p-6 rounded-3xl border border-neutral-800 bg-neutral-950/70 text-center space-y-3.5 shadow-xl">
-                <div className="relative mx-auto w-16 h-16">
-                  {isChattingWithAdmin ? (
-                    <div className="h-16 w-16 rounded-2xl bg-amber-500/10 border-2 border-amber-500/40 text-amber-400 flex items-center justify-center shadow-md">
-                      <ShieldCheck className="h-8 w-8" />
+            {/* Search Input */}
+            <div className="p-3 border-b border-stone-200/80 bg-[#FDFCFA] shrink-0 space-y-2">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchFilter}
+                  onChange={(e) => setSearchFilter(e.target.value)}
+                  placeholder={
+                    sidebarMode === 'directory'
+                      ? 'Search any member by name, AO ID, discipline...'
+                      : 'Search your conversations...'
+                  }
+                  className="w-full rounded-xl border border-stone-200/95 bg-white pl-9 pr-8 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0E7490] transition-colors"
+                />
+                {searchFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchFilter('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {sidebarMode === 'directory' && (
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  {(
+                    [
+                      { id: 'all', label: 'All' },
+                      { id: 'artist', label: 'Artists' },
+                      { id: 'student', label: 'Students' },
+                      { id: 'explorer', label: 'Explorers' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setRoleFilter(tab.id)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer border ${
+                        roleFilter === tab.id
+                          ? 'bg-[#0B1E38] text-[#FFFFFF] onboarding-white-text border-[#0B1E38]'
+                          : 'bg-white text-slate-600 border-stone-200 hover:bg-[#FAF8F4]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Sidebar Scrollable List */}
+            <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+              {sidebarMode === 'conversations' ? (
+                filteredConversations.length === 0 ? (
+                  <div className="p-6 text-center space-y-3">
+                    <div className="mx-auto h-11 w-11 rounded-2xl bg-[#FAF8F4] border border-stone-200/90 flex items-center justify-center text-[#0E7490]">
+                      <MessageCircle className="h-5 w-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-[#0B1E38]">
+                        {searchFilter ? 'No matching conversations' : 'No conversations yet'}
+                      </p>
+                      <p className="text-xs text-slate-500 leading-relaxed">
+                        {searchFilter
+                          ? 'Try another search term or browse members to start a new chat.'
+                          : 'Start a direct one-to-one chat with any Artist Ocean member.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSidebarMode('directory');
+                        setSearchFilter('');
+                      }}
+                      className="ao-btn-navy onboarding-white-text px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5"
+                    >
+                      <Users className="h-3.5 w-3.5" />
+                      <span>Browse Members</span>
+                    </button>
+                  </div>
+                ) : (
+                  filteredConversations.map((conv) => {
+                    const other = getOtherParticipant(conv);
+                    const isSelected = activeDirectRecipientId === other.profileId;
+                    const isOnline = directChatOnlineIds.includes(other.profileId);
+                    const unread = conv.unreadCount || 0;
+
+                    return (
+                      <button
+                        key={conv.id}
+                        type="button"
+                        onClick={() => {
+                          selectDirectConversation(other.profileId);
+                          setMobilePane('thread');
+                        }}
+                        className={`w-full flex items-start gap-3 p-2.5 rounded-2xl text-left transition-all cursor-pointer border ${
+                          isSelected
+                            ? 'bg-sky-50/80 border-[#0E7490]/50 shadow-2xs'
+                            : 'bg-white hover:bg-[#FAF8F4] border-stone-200/70'
+                        }`}
+                      >
+                        <div className="relative shrink-0">
+                          {other.avatar ? (
+                            <img
+                              src={other.avatar}
+                              alt={other.name}
+                              className="h-11 w-11 rounded-xl object-cover border border-stone-200"
+                            />
+                          ) : (
+                            <div className="h-11 w-11 rounded-xl bg-[#0B1E38] text-[#FFFFFF] onboarding-white-text flex items-center justify-center text-xs font-bold">
+                              {other.name.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          {isOnline && (
+                            <span
+                              className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 border-2 border-white"
+                              title="Online now"
+                            />
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[#0B1E38] truncate">
+                              {other.name}
+                            </span>
+                            {conv.lastMessage?.createdAt && (
+                              <span className="text-xs text-slate-400 font-mono shrink-0">
+                                {formatMessageTime(conv.lastMessage.createdAt)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs font-medium text-[#A14B0C] truncate">
+                            {other.userType}
+                          </div>
+                          <div className="mt-1 flex items-center justify-between gap-2">
+                            <span className="text-xs text-slate-600 truncate">
+                              {conv.lastMessage
+                                ? `${conv.lastMessage.senderProfileId === myProfileId ? 'You: ' : ''}${conv.lastMessage.text}`
+                                : 'Direct conversation'}
+                            </span>
+                            {unread > 0 && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-[#0E7490] text-[#FFFFFF] onboarding-white-text text-xs font-mono font-bold shrink-0">
+                                {unread}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })
+                )
+              ) : (
+                /* Directory Mode: Pick ANY member regardless of userType */
+                directoryMembers.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-slate-500 space-y-1">
+                    <Users className="h-6 w-6 text-slate-400 mx-auto mb-1" />
+                    <p className="font-semibold text-slate-700">No members found</p>
+                    <p>Adjust your search or user type filter.</p>
+                  </div>
+                ) : (
+                  directoryMembers.map((member) => {
+                    const isSelected = activeDirectRecipientId === member.id;
+                    const isOnline = directChatOnlineIds.includes(member.id);
+                    const hasExisting = directConversations.some((c) =>
+                      c.participantIds.includes(member.id)
+                    );
+
+                    return (
+                      <button
+                        key={member.id}
+                        type="button"
+                        onClick={() => {
+                          selectDirectConversation(member.id);
+                          setSidebarMode('conversations');
+                          setMobilePane('thread');
+                        }}
+                        className={`w-full flex items-start gap-3 p-2.5 rounded-2xl text-left transition-all cursor-pointer border ${
+                          isSelected
+                            ? 'bg-sky-50/80 border-[#0E7490]/50 shadow-2xs'
+                            : 'bg-white hover:bg-[#FAF8F4] border-stone-200/70'
+                        }`}
+                      >
+                        <div className="relative shrink-0">
+                          <img
+                            src={member.avatar}
+                            alt={member.name}
+                            className="h-11 w-11 rounded-xl object-cover border border-stone-200"
+                          />
+                          {isOnline && (
+                            <span
+                              className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 border-2 border-white"
+                              title="Online now"
+                            />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-xs font-bold text-[#0B1E38] truncate">
+                              {member.artistName || member.name}
+                            </span>
+                            {hasExisting && (
+                              <span className="text-xs font-semibold text-[#0B556A] shrink-0">
+                                Open
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs font-semibold text-[#A14B0C] truncate">
+                            {member.userType || 'Member'}
+                          </div>
+                          <div className="text-xs text-slate-500 truncate mt-0.5">
+                            {member.primaryCategory}
+                            {member.locality ? ` · ${member.locality}` : ''}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })
+                )
+              )}
+            </div>
+          </aside>
+
+          {/* =============================================================== */}
+          {/* RIGHT PANE: ACTIVE ONE-TO-ONE CONVERSATION THREAD               */}
+          {/* =============================================================== */}
+          <section
+            className={`flex-1 flex-col bg-[#F8F6F1]/70 min-w-0 min-h-0 ${
+              mobilePane === 'thread' ? 'flex flex-1' : 'hidden md:flex'
+            }`}
+          >
+            {!activeRecipientFallback ? (
+              <div className="flex-1 flex flex-col">
+                <div className="px-4 py-3.5 border-b border-stone-200/80 bg-white/95 flex items-center justify-between shrink-0">
+                  <span className="text-xs font-bold text-slate-500">
+                    Artist Ocean Direct Messages
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsChatOpen(false)}
+                    className="rounded-xl p-1.5 text-slate-500 hover:bg-[#FAF8F4] hover:text-[#0B1E38] transition-colors cursor-pointer"
+                    aria-label="Close chat"
+                  >
+                    <X className="h-4.5 w-4.5" />
+                  </button>
+                </div>
+
+                <div className="flex-1 flex items-center justify-center p-6">
+                  <div className="ao-sub-panel max-w-md w-full p-6 text-center space-y-3 bg-white">
+                    <div className="mx-auto h-12 w-12 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center text-[#0E7490]">
+                      <MessageCircle className="h-6 w-6" />
+                    </div>
+                    <h3 className="fredericka-the-great-regular font-fredericka text-2xl font-normal text-[#0B556A]">
+                      Select a Conversation
+                    </h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Choose an existing thread from your inbox or click <strong className="text-[#0B1E38]">+ New</strong> to start a direct one-to-one chat with any Artist, Student, or Explorer on Artist Ocean.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSidebarMode('directory');
+                        setMobilePane('list');
+                      }}
+                      className="ao-btn-navy onboarding-white-text px-5 py-2.5 text-xs font-bold inline-flex items-center gap-1.5"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Start a New Chat</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Active Thread Header */}
+                <div className="px-4 py-3 border-b border-stone-200/80 bg-white/95 flex items-center justify-between gap-3 shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobilePane('list');
+                        setActiveDirectRecipientId(null);
+                      }}
+                      className="md:hidden rounded-xl p-2 bg-[#FAF8F4] border border-stone-200 text-slate-700 hover:text-[#0B1E38] cursor-pointer shrink-0"
+                      aria-label="Back to conversations"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                    </button>
+
+                    <div className="relative shrink-0">
+                      {activeRecipientFallback.avatar ? (
+                        <img
+                          src={activeRecipientFallback.avatar}
+                          alt={activeRecipientFallback.name}
+                          className="h-11 w-11 rounded-xl object-cover border border-stone-200"
+                        />
+                      ) : (
+                        <div className="h-11 w-11 rounded-xl bg-[#0B1E38] text-[#FFFFFF] onboarding-white-text flex items-center justify-center text-xs font-bold">
+                          {activeRecipientFallback.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      {isRecipientOnline && (
+                        <span
+                          className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 border-2 border-white"
+                          title="Online now"
+                        />
+                      )}
+                    </div>
+
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm font-bold text-[#0B1E38] truncate">
+                          {activeRecipientFallback.name}
+                        </h3>
+                        <span className="text-stone-300" aria-hidden="true">|</span>
+                        <span className="text-xs font-semibold text-[#A14B0C] truncate">
+                          {activeRecipientFallback.userType}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5 truncate">
+                        <span
+                          className={`inline-flex items-center gap-1 font-semibold ${
+                            isRecipientOnline ? 'text-emerald-700' : 'text-slate-500'
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              isRecipientOnline ? 'bg-emerald-500' : 'bg-slate-400'
+                            }`}
+                          />
+                          {isRecipientOnline ? 'Online' : 'Direct Thread'}
+                        </span>
+                        {activeRecipientFallback.primaryCategory && (
+                          <>
+                            <span>·</span>
+                            <span className="truncate">{activeRecipientFallback.primaryCategory}</span>
+                          </>
+                        )}
+                        {activeRecipientFallback.locality && (
+                          <>
+                            <span>·</span>
+                            <span className="inline-flex items-center gap-0.5 truncate">
+                              <MapPin className="h-3 w-3 shrink-0" />
+                              {activeRecipientFallback.locality}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {activeRecipient && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsChatOpen(false);
+                          navigateToPublicProfile(activeRecipient.id);
+                        }}
+                        className="hidden sm:inline-flex items-center gap-1.5 ao-btn-stone px-3 py-1.5 text-xs font-semibold text-[#0B556A]"
+                      >
+                        <span>View Profile</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setIsChatOpen(false)}
+                      className="rounded-xl p-2 text-slate-500 hover:bg-[#FAF8F4] hover:text-[#0B1E38] border border-transparent hover:border-stone-200 transition-colors cursor-pointer"
+                      aria-label="Close chat window"
+                    >
+                      <X className="h-4.5 w-4.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Error Banner */}
+                {directChatError && (
+                  <div className="mx-4 mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 flex items-center gap-2 shrink-0">
+                    <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+                    <span>{directChatError}</span>
+                  </div>
+                )}
+
+                {/* Messages Scroll Container */}
+                <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 min-h-0">
+                  {directChatLoading ? (
+                    <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
+                      <RefreshCw className="h-5 w-5 animate-spin text-[#0E7490]" />
+                      <span>Loading conversation...</span>
+                    </div>
+                  ) : currentMessages.length === 0 ? (
+                    <div className="max-w-md mx-auto my-8 ao-sub-panel bg-white p-6 text-center space-y-3">
+                      <div className="mx-auto w-14 h-14">
+                        {activeRecipientFallback.avatar ? (
+                          <img
+                            src={activeRecipientFallback.avatar}
+                            alt={activeRecipientFallback.name}
+                            className="h-14 w-14 rounded-2xl object-cover border border-stone-200 shadow-xs"
+                          />
+                        ) : (
+                          <div className="h-14 w-14 rounded-2xl bg-[#0B1E38] text-[#FFFFFF] onboarding-white-text flex items-center justify-center text-sm font-bold">
+                            {activeRecipientFallback.name.slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-[#0B1E38]">
+                          Start chatting with {activeRecipientFallback.name}
+                        </h4>
+                        <p className="text-xs font-semibold text-[#A14B0C] mt-0.5">
+                          {activeRecipientFallback.userType}
+                        </p>
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Send your first message below to create a private one-to-one conversation. Only you and {activeRecipientFallback.name} can view this thread.
+                      </p>
                     </div>
                   ) : (
-                    <img
-                      src={activeCreator?.avatar}
-                      alt={activeCreator?.name}
-                      className="h-16 w-16 rounded-2xl object-cover border-2 border-neutral-700 shadow-lg"
-                    />
+                    currentMessages.map((msg) => {
+                      const isMine = msg.senderProfileId === myProfileId;
+                      const isReadByOther = msg.readByProfileIds.some((id) => id !== myProfileId);
+
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex items-end gap-2.5 ${
+                            isMine ? 'flex-row-reverse' : 'flex-row'
+                          } animate-in fade-in duration-150`}
+                        >
+                          {!isMine && (
+                            activeRecipientFallback.avatar ? (
+                              <img
+                                src={activeRecipientFallback.avatar}
+                                alt={msg.senderName}
+                                className="h-7 w-7 rounded-lg object-cover border border-stone-200 shrink-0 mb-5"
+                              />
+                            ) : (
+                              <div className="h-7 w-7 rounded-lg bg-[#0B556A] text-[#FFFFFF] onboarding-white-text flex items-center justify-center text-xs font-bold shrink-0 mb-5">
+                                {msg.senderName.slice(0, 2).toUpperCase()}
+                              </div>
+                            )
+                          )}
+
+                          <div
+                            className={`max-w-[82%] sm:max-w-[74%] flex flex-col ${
+                              isMine ? 'items-end' : 'items-start'
+                            }`}
+                          >
+                            <div
+                              className={`rounded-2xl px-4 py-2.5 text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words shadow-2xs ${
+                                isMine
+                                  ? 'bg-[#0B1E38] text-[#FFFFFF] onboarding-white-text rounded-br-sm'
+                                  : 'bg-white border border-stone-200/90 text-slate-800 rounded-bl-sm'
+                              }`}
+                            >
+                              {msg.text}
+                            </div>
+                            <div
+                              className={`mt-1 px-1 flex items-center gap-1 text-xs text-slate-400 ${
+                                isMine ? 'justify-end' : 'justify-start'
+                              }`}
+                            >
+                              <span>{formatMessageTime(msg.createdAt)}</span>
+                              {isMine &&
+                                (isReadByOther ? (
+                                  <CheckCheck className="h-3.5 w-3.5 text-[#0E7490]" />
+                                ) : (
+                                  <Check className="h-3.5 w-3.5 text-slate-400" />
+                                ))}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
                   )}
-                  <span className="absolute -bottom-1 -right-1 flex h-4 w-4">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-neutral-950" />
-                  </span>
+                  <div ref={messagesEndRef} />
                 </div>
 
-                <div>
-                  <h4 className="font-display font-extrabold text-white text-base">
-                    {isChattingWithAdmin
-                      ? 'Welcome to Artistocean Concierge'
-                      : `Chat with ${activeCreator?.artistName || activeCreator?.name}`}
-                  </h4>
-                  <div className="mt-1 flex items-center justify-center">
-                    {isChattingWithAdmin ? (
-                      <span className="text-xs text-amber-300 font-bold">24/7 Platform Verification & Member Support</span>
-                    ) : (
-                      renderUserTypePill(activeCreator?.userType, false)
-                    )}
-                  </div>
-                </div>
-
-                <p className="text-xs text-neutral-400 leading-relaxed max-w-sm mx-auto">
-                  {isChattingWithAdmin
-                    ? 'Ask about applying for the blue verified badge 🔵, Prime artist tier privileges, or setting up regional Circles.'
-                    : activeCreator?.userType === 'Art Student'
-                    ? `Connect with ${activeCreator?.artistName} about Chitrakala Parishath fine arts training, apprentice coursework, and pigment experimentation.`
-                    : activeCreator?.userType === 'Art Explorer'
-                    ? `Discuss art heritage patronage, Karnataka gallery events, and favorite contemporary collection discoveries with ${activeCreator?.artistName}.`
-                    : `Engage with ${activeCreator?.artistName} on ${activeCreator?.artStyle || 'creative compositions'}, studio techniques, commissions, and artistic collaborations.`}
-                </p>
-
-                <div className="pt-2 text-[11px] text-neutral-500 flex items-center justify-center gap-1.5 font-medium">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Real-time AI-assisted interaction enabled</span>
-                </div>
-              </div>
-            ) : (
-              currentMessages.map((msg) => {
-                const isUser = msg.role === 'user';
-                return (
-                  <div
-                    key={msg.id}
-                    className={`flex items-start gap-2.5 ${isUser ? 'flex-row-reverse' : 'flex-row'} animate-in fade-in duration-150`}
+                {/* Message Composer */}
+                <form
+                  onSubmit={handleSend}
+                  className="p-3 sm:p-4 border-t border-stone-200/80 bg-white flex items-center gap-2.5 shrink-0"
+                >
+                  <input
+                    type="text"
+                    value={inputText}
+                    onChange={(e) => setInputText(e.target.value)}
+                    maxLength={2000}
+                    placeholder={`Write a message to ${activeRecipientFallback.name}...`}
+                    className="flex-1 rounded-xl border border-stone-300 bg-[#FDFCFA] px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:border-[#0E7490] focus:bg-white focus:outline-none transition-colors"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!inputText.trim() || directChatSending}
+                    className="ao-btn-navy onboarding-white-text px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
                   >
-                    {!isUser && (
-                      <img
-                        src={
-                          msg.senderAvatar ||
-                          (isChattingWithAdmin
-                            ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'
-                            : activeCreator?.avatar)
-                        }
-                        alt={msg.senderName}
-                        className="h-8 w-8 rounded-xl object-cover mt-0.5 border border-neutral-700 shrink-0"
-                      />
+                    {directChatSending ? (
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
                     )}
-
-                    <div className={`max-w-[82%] sm:max-w-[75%] space-y-1 ${isUser ? 'items-end' : 'items-start'}`}>
-                      <div
-                        className={`rounded-2xl px-4 py-2.5 text-xs sm:text-[13px] leading-relaxed shadow-sm ${
-                          isUser
-                            ? 'bg-cyan-500 text-slate-950 font-medium rounded-tr-xs'
-                            : 'bg-neutral-950 border border-neutral-800 text-neutral-100 rounded-tl-xs'
-                        }`}
-                      >
-                        {msg.text}
-                      </div>
-
-                      <div
-                        className={`text-[10px] text-neutral-500 px-1.5 flex items-center gap-1 ${
-                          isUser ? 'justify-end' : 'justify-start'
-                        }`}
-                      >
-                        <span>
-                          {new Date(msg.timestamp).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </span>
-                        {isUser && <CheckCheck className="h-3 w-3 text-cyan-400" />}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-
-            {/* Typing Indicator */}
-            {isChatLoading && (
-              <div className="flex items-center gap-2.5 text-xs text-neutral-400 pl-1 animate-in fade-in">
-                <img
-                  src={
-                    isChattingWithAdmin
-                      ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'
-                      : activeCreator?.avatar
-                  }
-                  alt="Typing avatar"
-                  className="h-7 w-7 rounded-xl object-cover border border-neutral-700"
-                />
-                <div className="flex items-center gap-1.5 bg-neutral-950 border border-neutral-800 rounded-2xl px-3.5 py-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-bounce" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-bounce [animation-delay:0.2s]" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-bounce [animation-delay:0.4s]" />
-                  <span className="text-[11px] text-neutral-400 ml-1.5 font-medium">
-                    {isChattingWithAdmin
-                      ? 'Concierge is writing...'
-                      : `${activeCreator?.artistName || 'Creator'} is typing...`}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Quick Context Prompt Chips customized per userType */}
-          <div className="px-4 py-2 bg-neutral-950/80 border-t border-neutral-850 flex items-center gap-2 overflow-x-auto no-scrollbar text-[11px]">
-            <span className="text-neutral-500 font-semibold shrink-0">Quick prompts:</span>
-            {isChattingWithAdmin ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => sendSuggestedPrompt('How do I apply for the verified artist badge on Artistocean?')}
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:border-cyan-500/50 whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  How to get Verified 🔵?
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendSuggestedPrompt('What benefits come with the Prime Artist tier for ₹499/year?')}
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:border-amber-500/50 whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  Prime Tier details
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendSuggestedPrompt('How do pre-seeded regional Circles work for my discipline?')}
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:border-sky-500/50 whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  Regional Circles
-                </button>
-              </>
-            ) : activeCreator?.userType === 'Art Student' ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => sendSuggestedPrompt(`How is your fine arts apprentice journey going at your academy?`)}
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-sky-200 hover:text-white hover:border-sky-500 whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  🎓 Academy & apprentice studies
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendSuggestedPrompt(`What techniques or pigment studies are you experimenting with right now?`)}
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:border-sky-500 whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  🎨 Creative experiments
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendSuggestedPrompt(`Who are your biggest artistic inspirations and mentors?`)}
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:border-sky-500 whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  🌟 Influences & mentors
-                </button>
-              </>
-            ) : activeCreator?.userType === 'Art Explorer' ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => sendSuggestedPrompt(`What are your favorite regional art traditions or recent exhibitions you visited?`)}
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-orange-200 hover:text-white hover:border-orange-500 whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  🎨 Heritage art traditions
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendSuggestedPrompt(`What kind of art creations do you look for when curating your personal collection?`)}
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:border-orange-500 whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  🖼️ Collection recommendations
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendSuggestedPrompt(`Are there any upcoming cultural festivals or circle exhibitions you recommend?`)}
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:border-orange-500 whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  🏛️ Gallery & Circle events
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    sendSuggestedPrompt(
-                      `Loved your work! What inspired your latest creation in ${activeCreator?.locality || 'your studio'}?`
-                    )
-                  }
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-amber-200 hover:text-white hover:border-amber-500 whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  ✨ Studio inspiration
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    sendSuggestedPrompt(
-                      `What advice would you give an independent artist working in ${activeCreator?.primaryCategory || 'the arts'}?`
-                    )
-                  }
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:border-amber-500 whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  💡 Master advice
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    sendSuggestedPrompt(
-                      'Are you open to collaborative commissions or creative sessions?'
-                    )
-                  }
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:border-amber-500 whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  🤝 Collaborations
-                </button>
+                    <span className="hidden sm:inline">Send</span>
+                  </button>
+                </form>
               </>
             )}
-          </div>
-
-          {/* Composer Input Form */}
-          <form
-            onSubmit={handleSend}
-            className="p-3 sm:p-4 border-t border-neutral-800 bg-neutral-950 flex items-center gap-2.5"
-          >
-            <input
-              type="text"
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              placeholder={
-                isChattingWithAdmin
-                  ? 'Message Admin Support...'
-                  : `Message ${activeCreator?.artistName || activeCreator?.name || 'artist'}...`
-              }
-              className="flex-1 rounded-2xl border border-neutral-800 bg-neutral-900 px-4 py-3 text-xs sm:text-sm text-white placeholder-neutral-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 transition-all"
-            />
-
-            <button
-              type="submit"
-              disabled={!inputText.trim() || isChatLoading}
-              className="inline-flex items-center justify-center rounded-2xl bg-cyan-500 px-4 py-3 text-black font-bold hover:bg-cyan-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0 shadow-md"
-            >
-              <Send className="h-4 w-4 mr-1" />
-              <span className="text-xs hidden sm:inline">Send</span>
-            </button>
-          </form>
+          </section>
         </div>
       </div>
     </div>

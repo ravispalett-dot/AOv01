@@ -32,6 +32,7 @@ import { PostComposerModal } from './components/PostComposerModal';
 import { ShareProfileModal } from './components/ShareProfileModal';
 import { LoginModal } from './components/LoginModal';
 import { CreateBandModal } from './components/CreateBandModal';
+import { ChatModal } from './components/ChatModal';
 
 import { getUserPersona } from './utils/userPersona';
 
@@ -178,6 +179,7 @@ const AppContent: React.FC = () => {
       <ShareProfileModal />
       <LoginModal />
       <CreateBandModal />
+      <ChatModal />
 
       {/* Toast Notification (Maritime Navy Folio Standard) */}
       {toastMessage && (

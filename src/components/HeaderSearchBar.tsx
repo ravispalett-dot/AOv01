@@ -205,7 +205,7 @@ export const HeaderSearchBar: React.FC = () => {
         )}
 
         {/* Keyboard shortcut indicator */}
-        <kbd className="hidden xl:inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-mono tracking-tight shrink-0 border select-none border-slate-200 bg-slate-50 text-slate-500">
+        <kbd className="hidden xl:inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-xs font-mono tracking-tight shrink-0 border select-none border-slate-200 bg-slate-50 text-slate-500">
           ⌘K
         </kbd>
       </div>
@@ -229,7 +229,7 @@ export const HeaderSearchBar: React.FC = () => {
                   Search AO Wall for <span className="font-bold underline">"{inputValue}"</span>
                 </span>
               </div>
-              <div className="flex items-center gap-1 shrink-0 text-[11px] font-mono opacity-80">
+              <div className="flex items-center gap-1 shrink-0 text-xs font-mono opacity-80">
                 <span>Enter</span>
                 <CornerDownLeft className="h-3 w-3" />
               </div>
@@ -242,7 +242,7 @@ export const HeaderSearchBar: React.FC = () => {
               {/* Disciplines Category */}
               {matchedDisciplines.length > 0 && (
                 <div>
-                  <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-400">
                     Disciplines
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 mt-1">
@@ -260,7 +260,7 @@ export const HeaderSearchBar: React.FC = () => {
                           </div>
                           <div className="min-w-0">
                             <div className="text-xs font-semibold truncate">{d.label}</div>
-                            <div className="text-[10px] text-slate-400">{d.count} creators</div>
+                            <div className="text-xs text-slate-400">{d.count} creators</div>
                           </div>
                         </button>
                       );
@@ -272,7 +272,7 @@ export const HeaderSearchBar: React.FC = () => {
               {/* Artists Category */}
               {matchedArtists.length > 0 && (
                 <div>
-                  <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-400">
                     Artists & Creators
                   </div>
                   <div className="space-y-1 mt-1">
@@ -299,7 +299,7 @@ export const HeaderSearchBar: React.FC = () => {
                                 <CheckCircle className="h-3 w-3 shrink-0" style={{ color: artistPersona.mainColor }} />
                               )}
                             </div>
-                            <div className="flex items-center gap-2 text-[10px] text-slate-400 truncate">
+                            <div className="flex items-center gap-2 text-xs text-slate-400 truncate">
                               <span className="font-semibold" style={{ color: artistPersona.accentText }}>{artist.primaryCategory}</span>
                               <span>•</span>
                               <span className="flex items-center gap-0.5 truncate">
@@ -311,7 +311,7 @@ export const HeaderSearchBar: React.FC = () => {
                         </div>
 
                         <div className="shrink-0 pl-2">
-                          <span className="text-[10px] px-2 py-0.5 rounded-full border bg-slate-50 border-slate-200 text-slate-600">
+                          <span className="text-xs px-2 py-0.5 rounded-full border bg-slate-50 border-slate-200 text-slate-600">
                             View
                           </span>
                         </div>
@@ -325,7 +325,7 @@ export const HeaderSearchBar: React.FC = () => {
               {/* AO Wall Posts Content */}
               {matchedPosts.length > 0 && (
                 <div>
-                  <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-400">
                     Content on AO Wall
                   </div>
                   <div className="space-y-1 mt-1">
@@ -343,10 +343,10 @@ export const HeaderSearchBar: React.FC = () => {
                             <FileText className="h-3.5 w-3.5" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="text-[11px] font-medium line-clamp-2 leading-snug">
+                            <div className="text-xs font-medium line-clamp-2 leading-snug">
                               "{post.text}"
                             </div>
-                            <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
+                            <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5">
                               <span>By {creator?.artistName || 'Artist'}</span>
                               {linkedCreation && (
                                 <>
@@ -375,7 +375,7 @@ export const HeaderSearchBar: React.FC = () => {
               </div>
               <div>
                 <p className="text-xs font-semibold text-slate-800">No direct matches for "{inputValue}"</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-400 mt-0.5">
                   Try searching for a discipline like Music or Visual Art, an artist name, or explore the full AO Wall.
                 </p>
               </div>
@@ -394,7 +394,7 @@ export const HeaderSearchBar: React.FC = () => {
           {!cleanQuery && (
             <div className="p-4 space-y-3">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
                   Browse by Discipline
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -416,7 +416,7 @@ export const HeaderSearchBar: React.FC = () => {
               </div>
 
               <div className="border-t border-slate-100 pt-3">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
                   Suggested Artists
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -434,7 +434,7 @@ export const HeaderSearchBar: React.FC = () => {
                       />
                       <div className="min-w-0">
                         <div className="text-xs font-semibold truncate">{creator.artistName}</div>
-                        <div className="text-[10px] text-slate-400 truncate">
+                        <div className="text-xs text-slate-400 truncate">
                           {creator.primaryCategory}
                         </div>
                       </div>

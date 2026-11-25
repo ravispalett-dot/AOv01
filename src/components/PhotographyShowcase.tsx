@@ -680,11 +680,11 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
           {/* Portfolio Information & Metadata in Grey */}
           <div className="flex-1 text-center md:text-left space-y-3 min-w-0">
             <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
-              <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
+              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
                 ● Official Photography Showcase
               </span>
               <span
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                className="px-2.5 py-0.5 rounded-full text-xs font-bold border"
                 style={{
                   backgroundColor: persona.badgeBg,
                   color: persona.badgeText,
@@ -697,7 +697,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                   ? 'Curated Photography Collections'
                   : 'Master Photography Showcase'}
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono text-xs font-semibold">
                 <Camera className="h-3 w-3 text-cyan-400" />
                 <span>Single Shots · Photo Galleries · EXIF</span>
               </span>
@@ -741,14 +741,14 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
 
             {/* Pre-seeded Circles Attribution Bar in Grey */}
             <div className="pt-1 flex items-center justify-center md:justify-start gap-2 flex-wrap text-xs">
-              <span className="text-slate-400 text-[11px] flex items-center gap-1 font-display">
+              <span className="text-slate-400 text-xs flex items-center gap-1 font-display">
                 <Globe2 className="h-3.5 w-3.5 text-cyan-400" />
                 <span>Showcased In:</span>
               </span>
               {primaryCircles.slice(0, 3).map((circle) => (
                 <span
                   key={circle.id}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700 text-[10px] font-bold shadow-2xs font-display"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700 text-xs font-bold shadow-2xs font-display"
                   title={`Showcased in pre-seeded circle: ${circle.name}`}
                 >
                   <span className="text-cyan-400">⭕</span>
@@ -765,10 +765,10 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
             <span className="px-3 py-1 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-200 font-bold font-mono shadow-2xs">
               {allPhotos.length} Total Works
             </span>
-            <span className="px-2.5 py-1 rounded-xl bg-cyan-950/50 border border-cyan-800/60 text-cyan-300 font-semibold font-display text-[11px]">
+            <span className="px-2.5 py-1 rounded-xl bg-cyan-950/50 border border-cyan-800/60 text-cyan-300 font-semibold font-display text-xs">
               📷 {singleShotsCount} Single Shots
             </span>
-            <span className="px-2.5 py-1 rounded-xl bg-violet-950/50 border border-violet-800/60 text-violet-300 font-semibold font-display text-[11px]">
+            <span className="px-2.5 py-1 rounded-xl bg-violet-950/50 border border-violet-800/60 text-violet-300 font-semibold font-display text-xs">
               📚 {galleryCount} Photo Series / Galleries
             </span>
           </div>
@@ -951,19 +951,19 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                   {/* Top Badges: Entry Type (Individual vs Gallery) */}
                   <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
                     {isGallery ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/80 backdrop-blur-md text-cyan-300 border border-cyan-500/30 text-[10px] font-bold tracking-wide shadow-md font-mono">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/80 backdrop-blur-md text-cyan-300 border border-cyan-500/30 text-xs font-bold tracking-wide shadow-md font-mono">
                         <Images className="h-3 w-3" />
                         <span>Gallery ({galleryCountNum} Photos)</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/80 backdrop-blur-md text-slate-200 border border-white/20 text-[10px] font-bold tracking-wide shadow-md font-mono">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/80 backdrop-blur-md text-slate-200 border border-white/20 text-xs font-bold tracking-wide shadow-md font-mono">
                         <Camera className="h-3 w-3 text-cyan-400" />
                         <span>Single Shot</span>
                       </span>
                     )}
 
                     {/* Pre-seeded Circle tag */}
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-md text-slate-300 border border-white/10 text-[10px] font-medium font-display">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-md text-slate-300 border border-white/10 text-xs font-medium font-display">
                       <Globe2 className="h-3 w-3 text-cyan-400" />
                       <span className="truncate max-w-[120px]">{photo.circleName || 'Photography Circle'}</span>
                     </span>
@@ -985,7 +985,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                         </div>
                       ))}
                       {photo.galleryPhotos.length > 4 && (
-                        <span className="text-[10px] font-bold text-white px-1.5 font-mono">
+                        <span className="text-xs font-bold text-white px-1.5 font-mono">
                           +{photo.galleryPhotos.length - 4}
                         </span>
                       )}
@@ -999,7 +999,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                     {/* Concept Badge */}
                     {photo.concept && (
                       <div className="mb-1.5 flex items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-800 border border-cyan-200/80 text-[10px] font-extrabold uppercase tracking-wider font-mono">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-800 border border-cyan-200/80 text-xs font-extrabold uppercase tracking-wider font-mono">
                           <Sparkles className="h-2.5 w-2.5 text-cyan-600" />
                           <span>Concept: {photo.concept}</span>
                         </span>
@@ -1013,7 +1013,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
 
                     {/* Camera Gear & EXIF Badges */}
                     {(photo.camera || photo.lens || photo.aperture || photo.shutterSpeed) && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 font-mono">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-600 font-mono">
                         {photo.camera && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
                             <Camera className="h-2.5 w-2.5 text-slate-500" />
@@ -1026,7 +1026,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                           </span>
                         )}
                         {(photo.aperture || photo.shutterSpeed || photo.iso) && (
-                          <span className="text-[10px] text-slate-500 font-semibold">
+                          <span className="text-xs text-slate-500 font-semibold">
                             {[photo.aperture, photo.shutterSpeed, photo.iso].filter(Boolean).join(' · ')}
                           </span>
                         )}
@@ -1035,7 +1035,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
 
                     {/* Location & Year */}
                     {photo.location && (
-                      <div className="mt-1 flex items-center gap-1 text-[11px] text-slate-500 font-display">
+                      <div className="mt-1 flex items-center gap-1 text-xs text-slate-500 font-display">
                         <MapPin className="h-3 w-3 text-rose-500 shrink-0" />
                         <span className="truncate">{photo.location}</span>
                         {photo.year && <span className="text-slate-400">· {photo.year}</span>}
@@ -1065,7 +1065,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                         title={isLiked ? 'Liked' : 'Like photograph'}
                       >
                         <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-rose-600' : ''}`} />
-                        <span className="font-mono text-[11px] font-bold">
+                        <span className="font-mono text-xs font-bold">
                           {photo.likesCount + (isLiked ? 1 : 0)}
                         </span>
                       </button>
@@ -1121,7 +1121,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
       ) : (
         /* TABLE / LIST VIEW: Technical Photography Catalog with EXIF Details */
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
-          <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 font-display">
+          <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 font-display">
             <div className="col-span-4">Photograph & Concept</div>
             <div className="col-span-2">Type & Format</div>
             <div className="col-span-3">Camera, Lens & Exposure</div>
@@ -1154,10 +1154,10 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                       <div className="font-display font-bold text-slate-900 truncate">
                         {photo.title}
                       </div>
-                      <div className="text-[11px] text-cyan-700 font-semibold truncate">
+                      <div className="text-xs text-cyan-700 font-semibold truncate">
                         {photo.concept || 'Photography'}
                       </div>
-                      <div className="text-[10px] text-slate-400 font-mono">
+                      <div className="text-xs text-slate-400 font-mono">
                         {photo.year || 2024}
                       </div>
                     </div>
@@ -1168,18 +1168,18 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                     <span className="font-bold text-slate-700">
                       {isGallery ? `Gallery (${photo.galleryPhotos?.length || 3} Photos)` : 'Single Shot'}
                     </span>
-                    <span className="text-[10px] text-slate-400">.jpg / .png</span>
+                    <span className="text-xs text-slate-400">.jpg / .png</span>
                   </div>
 
                   {/* Camera, Lens & Exposure */}
-                  <div className="col-span-1 md:col-span-3 flex flex-col gap-0.5 font-mono text-[11px]">
+                  <div className="col-span-1 md:col-span-3 flex flex-col gap-0.5 font-mono text-xs">
                     <span className="text-slate-800 font-semibold truncate">
                       {photo.camera || 'Digital Camera'}
                     </span>
                     <span className="text-slate-500 truncate">
                       {photo.lens || 'Prime / Zoom Lens'}
                     </span>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-xs text-slate-400">
                       {[photo.aperture, photo.shutterSpeed, photo.iso].filter(Boolean).join(' · ') ||
                         'Manual Exposure'}
                     </span>
@@ -1190,7 +1190,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                     <span className="text-slate-700 font-medium truncate">
                       {photo.location || 'India'}
                     </span>
-                    <span className="text-[10px] text-slate-400 truncate">
+                    <span className="text-xs text-slate-400 truncate">
                       {photo.circleName || 'Photography Circle'}
                     </span>
                   </div>
@@ -1250,7 +1250,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                   <div className="flex items-center gap-2 text-xs text-slate-400">
                     <span>{creator.artistName || creator.name}</span>
                     <span>•</span>
-                    <span className="text-cyan-400 font-semibold font-mono text-[11px]">
+                    <span className="text-cyan-400 font-semibold font-mono text-xs">
                       {selectedLightboxPhoto.concept || 'Photography'}
                     </span>
                   </div>
@@ -1386,21 +1386,21 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                     </h4>
                     <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                       <div className="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
-                        <div className="text-[10px] text-slate-400 uppercase font-bold">Camera Body</div>
+                        <div className="text-xs text-slate-400 uppercase font-bold">Camera Body</div>
                         <div className="font-semibold text-slate-200 truncate">
                           {selectedLightboxPhoto.camera || 'Digital Camera'}
                         </div>
                       </div>
 
                       <div className="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
-                        <div className="text-[10px] text-slate-400 uppercase font-bold">Lens & Optics</div>
+                        <div className="text-xs text-slate-400 uppercase font-bold">Lens & Optics</div>
                         <div className="font-semibold text-slate-200 truncate">
                           {selectedLightboxPhoto.lens || selectedLightboxPhoto.focalLength || 'Standard Optics'}
                         </div>
                       </div>
 
                       <div className="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
-                        <div className="text-[10px] text-slate-400 uppercase font-bold">Aperture / Shutter</div>
+                        <div className="text-xs text-slate-400 uppercase font-bold">Aperture / Shutter</div>
                         <div className="font-semibold text-slate-200 truncate">
                           {[selectedLightboxPhoto.aperture, selectedLightboxPhoto.shutterSpeed]
                             .filter(Boolean)
@@ -1409,7 +1409,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                       </div>
 
                       <div className="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
-                        <div className="text-[10px] text-slate-400 uppercase font-bold">ISO & Lighting</div>
+                        <div className="text-xs text-slate-400 uppercase font-bold">ISO & Lighting</div>
                         <div className="font-semibold text-slate-200 truncate">
                           {[selectedLightboxPhoto.iso, selectedLightboxPhoto.lighting]
                             .filter(Boolean)
@@ -1489,7 +1489,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                   <h3 className="font-display font-extrabold text-sm sm:text-base text-slate-900 leading-tight">
                     Post Photograph / Gallery
                   </h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Art Student & Professional Artist Photography Showcase
                   </p>
                 </div>
@@ -1536,7 +1536,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
               {/* Title & Concept */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
                     {postEntryType === 'gallery' ? 'Gallery Series Title *' : 'Photograph Title *'}
                   </label>
                   <input
@@ -1554,7 +1554,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
                     Concept of Photography *
                   </label>
                   <input
@@ -1572,7 +1572,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
               {postEntryType === 'individual' ? (
                 /* Single Image Upload (.jpg, .jpeg, .png) */
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-bold text-slate-700">
+                  <label className="block text-xs font-bold text-slate-700">
                     Upload Photograph (.jpg, .jpeg, .png allowed) *
                   </label>
                   <div className="flex items-center gap-2">
@@ -1591,7 +1591,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                       <Upload className="h-3.5 w-3.5 text-cyan-600" />
                       <span>{singleImageUrl ? 'Change File' : 'Browse File (.jpg, .png)'}</span>
                     </button>
-                    <span className="text-[11px] text-slate-500 truncate flex-1">
+                    <span className="text-xs text-slate-500 truncate flex-1">
                       {uploadedFileName || (singleImageUrl ? 'Custom Image URL' : 'No file selected')}
                     </span>
                   </div>
@@ -1602,15 +1602,15 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                     value={singleImageUrl}
                     onChange={(e) => setSingleImageUrl(e.target.value)}
                     placeholder="Or paste direct image URL (https://...)"
-                    className="w-full h-8 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none text-[11px]"
+                    className="w-full h-8 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none text-xs"
                   />
-                  {fileError && <p className="text-[11px] text-rose-600 font-semibold">{fileError}</p>}
+                  {fileError && <p className="text-xs text-rose-600 font-semibold">{fileError}</p>}
                 </div>
               ) : (
                 /* Gallery Entry: Multiple Photos Set */
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-slate-700">
+                    <label className="text-xs font-bold text-slate-700">
                       Gallery Photos in Set ({galleryImagesList.length} photos added) *
                     </label>
                     <input
@@ -1624,7 +1624,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                     <button
                       type="button"
                       onClick={() => galleryMultipleInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-800 font-bold text-[11px] border border-cyan-200 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-800 font-bold text-xs border border-cyan-200 cursor-pointer"
                     >
                       <Upload className="h-3 w-3" />
                       <span>Upload Photos</span>
@@ -1638,12 +1638,12 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                       value={additionalGalleryUrlInput}
                       onChange={(e) => setAdditionalGalleryUrlInput(e.target.value)}
                       placeholder="Paste photo URL to add to gallery set..."
-                      className="flex-1 h-8 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder:text-slate-400 text-[11px] focus:outline-none focus:border-cyan-500"
+                      className="flex-1 h-8 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder:text-slate-400 text-xs focus:outline-none focus:border-cyan-500"
                     />
                     <button
                       type="button"
                       onClick={handleAddGalleryUrl}
-                      className="h-8 px-3 rounded-xl bg-slate-800 text-white font-bold text-[11px] hover:bg-slate-700 cursor-pointer"
+                      className="h-8 px-3 rounded-xl bg-slate-800 text-white font-bold text-xs hover:bg-slate-700 cursor-pointer"
                     >
                       Add URL
                     </button>
@@ -1679,14 +1679,14 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
 
               {/* Camera Gear & Technical Exposure Grid (Photographer Specifics) */}
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
                   <Sliders className="h-3 w-3 text-cyan-600" />
                   <span>Photographer Technical Details (EXIF & Gear)</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                    <label className="block text-xs font-semibold text-slate-500 mb-0.5">
                       Camera Body
                     </label>
                     <input
@@ -1694,12 +1694,12 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                       value={postCamera}
                       onChange={(e) => setPostCamera(e.target.value)}
                       placeholder="e.g. Sony A7 IV / Nikon Z8"
-                      className="w-full h-7.5 px-2 rounded-lg border border-slate-200 bg-white text-[11px] focus:outline-none"
+                      className="w-full h-7.5 px-2 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                    <label className="block text-xs font-semibold text-slate-500 mb-0.5">
                       Lens & Optics
                     </label>
                     <input
@@ -1707,12 +1707,12 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                       value={postLens}
                       onChange={(e) => setPostLens(e.target.value)}
                       placeholder="e.g. 35mm f/1.4 GM"
-                      className="w-full h-7.5 px-2 rounded-lg border border-slate-200 bg-white text-[11px] focus:outline-none"
+                      className="w-full h-7.5 px-2 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                    <label className="block text-xs font-semibold text-slate-500 mb-0.5">
                       Aperture
                     </label>
                     <input
@@ -1720,12 +1720,12 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                       value={postAperture}
                       onChange={(e) => setPostAperture(e.target.value)}
                       placeholder="e.g. f/1.8"
-                      className="w-full h-7.5 px-2 rounded-lg border border-slate-200 bg-white text-[11px] focus:outline-none"
+                      className="w-full h-7.5 px-2 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                    <label className="block text-xs font-semibold text-slate-500 mb-0.5">
                       Shutter Speed
                     </label>
                     <input
@@ -1733,12 +1733,12 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                       value={postShutterSpeed}
                       onChange={(e) => setPostShutterSpeed(e.target.value)}
                       placeholder="e.g. 1/500s"
-                      className="w-full h-7.5 px-2 rounded-lg border border-slate-200 bg-white text-[11px] focus:outline-none"
+                      className="w-full h-7.5 px-2 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                    <label className="block text-xs font-semibold text-slate-500 mb-0.5">
                       ISO Sensitivity
                     </label>
                     <input
@@ -1746,12 +1746,12 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                       value={postIso}
                       onChange={(e) => setPostIso(e.target.value)}
                       placeholder="e.g. ISO 100"
-                      className="w-full h-7.5 px-2 rounded-lg border border-slate-200 bg-white text-[11px] focus:outline-none"
+                      className="w-full h-7.5 px-2 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                    <label className="block text-xs font-semibold text-slate-500 mb-0.5">
                       Location / Geotag
                     </label>
                     <input
@@ -1759,7 +1759,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                       value={postLocation}
                       onChange={(e) => setPostLocation(e.target.value)}
                       placeholder="e.g. Hampi, Karnataka"
-                      className="w-full h-7.5 px-2 rounded-lg border border-slate-200 bg-white text-[11px] focus:outline-none"
+                      className="w-full h-7.5 px-2 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1767,7 +1767,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
 
               {/* Description & Story */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
                   Description / Curatorial Story
                 </label>
                 <textarea
@@ -1775,12 +1775,12 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                   value={postDescription}
                   onChange={(e) => setPostDescription(e.target.value)}
                   placeholder="Tell the visual story, atmospheric conditions, or cultural context..."
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none resize-none text-[11px]"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none resize-none text-xs"
                 />
               </div>
 
               {/* Simplified Circles Reflection Strip */}
-              <div className="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 flex items-center justify-between text-[11px]">
+              <div className="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5 truncate">
                   <Globe2 className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
                   <span className="font-semibold truncate">
@@ -1788,7 +1788,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                     Photography Circles
                   </span>
                 </div>
-                <span className="text-[10px] text-cyan-400 font-mono shrink-0">Auto-Reflected</span>
+                <span className="text-xs text-cyan-400 font-mono shrink-0">Auto-Reflected</span>
               </div>
 
               {/* Modal Actions */}
@@ -1837,7 +1837,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
 
             <form onSubmit={handleSaveEdit} className="space-y-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Title</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Title</label>
                 <input
                   type="text"
                   required
@@ -1848,7 +1848,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
                   Concept of Photography
                 </label>
                 <input
@@ -1861,27 +1861,27 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
 
               <div className="grid grid-cols-2 gap-2 font-mono">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Camera</label>
+                  <label className="block text-xs font-bold text-slate-500 mb-0.5">Camera</label>
                   <input
                     type="text"
                     value={editCamera}
                     onChange={(e) => setEditCamera(e.target.value)}
-                    className="w-full h-7.5 px-2 rounded-lg border border-slate-200 focus:outline-none text-[11px]"
+                    className="w-full h-7.5 px-2 rounded-lg border border-slate-200 focus:outline-none text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Lens</label>
+                  <label className="block text-xs font-bold text-slate-500 mb-0.5">Lens</label>
                   <input
                     type="text"
                     value={editLens}
                     onChange={(e) => setEditLens(e.target.value)}
-                    className="w-full h-7.5 px-2 rounded-lg border border-slate-200 focus:outline-none text-[11px]"
+                    className="w-full h-7.5 px-2 rounded-lg border border-slate-200 focus:outline-none text-xs"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Location</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Location</label>
                 <input
                   type="text"
                   value={editLocation}
@@ -1891,7 +1891,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Description</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Description</label>
                 <textarea
                   rows={2}
                   value={editDescription}

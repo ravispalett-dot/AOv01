@@ -871,7 +871,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
               className="h-full w-full object-cover rounded-2xl transition-transform duration-500 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-3">
-              <span className="text-[11px] font-mono font-medium text-amber-200/90 flex items-center gap-1.5 backdrop-blur-xs px-2 py-0.5 rounded-md bg-black/40">
+              <span className="text-xs font-mono font-medium text-amber-200/90 flex items-center gap-1.5 backdrop-blur-xs px-2 py-0.5 rounded-md bg-black/40">
                 <Scroll className="h-3 w-3 text-amber-400" />
                 Featured Author Folio
               </span>
@@ -881,11 +881,11 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
           {/* Folio Information & Metadata in Grey */}
           <div className="flex-1 text-center md:text-left space-y-3 min-w-0">
             <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
-              <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
+              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
                 ● Official Literary Showcase
               </span>
               <span
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                className="px-2.5 py-0.5 rounded-full text-xs font-bold border"
                 style={{
                   backgroundColor: persona.badgeBg,
                   color: persona.badgeText,
@@ -898,7 +898,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                   ? 'Curated Literary Anthology'
                   : 'Master Author & Literary Showcase'}
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono text-xs font-semibold">
                 <BookMarked className="h-3 w-3 text-amber-400" />
                 <span>Physical Books · Online Editions · Literary Works</span>
               </span>
@@ -946,7 +946,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
               {primaryCircles.map((circle, idx) => (
                 <span
                   key={circle.id || idx}
-                  className="px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/80 text-[11px] font-mono"
+                  className="px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/80 text-xs font-mono"
                 >
                   {circle.name}
                 </span>
@@ -1117,7 +1117,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                 <h3 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
                   Author's Published Books & Releases
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   Physical books and online editions with verified purchase links
                 </p>
               </div>
@@ -1167,7 +1167,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                         {/* 3D Book Spine Shadow overlay */}
                         <div className="absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/40 via-white/10 to-transparent pointer-events-none" />
                         <div className="absolute bottom-2 left-2 right-2 flex justify-center">
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-black/70 backdrop-blur-xs text-amber-300 border border-white/20">
+                          <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-black/70 backdrop-blur-xs text-amber-300 border border-white/20">
                             {pub.year || 2024}
                           </span>
                         </div>
@@ -1178,7 +1178,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                         {/* Type Badge: Physical Book vs Online */}
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1 shadow-2xs ${
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold border flex items-center gap-1 shadow-2xs ${
                               isPhysical
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                 : 'bg-indigo-50 text-indigo-800 border-indigo-200'
@@ -1192,7 +1192,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                             <span>{pub.publicationType || 'Physical Book'}</span>
                           </span>
 
-                          <span className="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                          <span className="text-xs font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
                             {words} words
                           </span>
                         </div>
@@ -1211,7 +1211,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                         )}
 
                         {pub.concept && (
-                          <div className="inline-block px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 text-[11px] font-medium border border-amber-200/60 line-clamp-1">
+                          <div className="inline-block px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 text-xs font-medium border border-amber-200/60 line-clamp-1">
                             💡 {pub.concept}
                           </div>
                         )}
@@ -1222,7 +1222,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                     {pub.description && (
                       <div className="space-y-1.5 pt-1">
                         <div
-                          className={`text-xs text-slate-600 leading-relaxed font-serif ${
+                          className={`text-xs text-slate-600 leading-relaxed font-sans ${
                             isExpanded ? '' : 'line-clamp-4'
                           }`}
                         >
@@ -1232,7 +1232,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                           <button
                             type="button"
                             onClick={() => toggleExpandPub(pub.id)}
-                            className="text-[11px] font-bold text-amber-700 hover:text-amber-800 hover:underline cursor-pointer"
+                            className="text-xs font-bold text-amber-700 hover:text-amber-800 hover:underline cursor-pointer"
                           >
                             {isExpanded ? 'Show less' : 'Read full book synopsis...'}
                           </button>
@@ -1241,7 +1241,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                     )}
 
                     {/* Pre-seeded Circle Tag */}
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 pt-1">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 pt-1">
                       <Globe2 className="h-3 w-3 text-amber-500 shrink-0" />
                       <span className="truncate font-mono">
                         Showcased in: {pub.circleName || primaryCircles[0]?.name}
@@ -1250,9 +1250,9 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
 
                     {/* USER REQUIREMENT: PURCHASE LINK 1 & PURCHASE LINK 2 LINKED BUTTONS */}
                     <div className="pt-2 border-t border-slate-100 space-y-2">
-                      <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
+                      <div className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
                         <span>Purchase & Ordering Options</span>
-                        <span className="text-[10px] font-mono text-emerald-600 font-semibold flex items-center gap-1">
+                        <span className="text-xs font-mono text-emerald-600 font-semibold flex items-center gap-1">
                           <CheckCircle2 className="h-3 w-3" />
                           Verified
                         </span>
@@ -1388,7 +1388,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                 <h3 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
                   Literary Pieces & Manuscripts ({filteredWritings.length})
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   Poems, short stories, essays, and creative writings
                 </p>
               </div>
@@ -1461,25 +1461,25 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
 
                         {/* Badge Chips */}
                         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/60 backdrop-blur-md text-amber-300 border border-amber-300/30 shadow-xs flex items-center gap-1">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-black/60 backdrop-blur-md text-amber-300 border border-amber-300/30 shadow-xs flex items-center gap-1">
                             <Feather className="h-3 w-3 text-amber-400" />
                             {piece.writingType || piece.style || 'Literature'}
                           </span>
 
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-black/50 backdrop-blur-md text-slate-200 border border-white/20 flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-mono font-medium bg-black/50 backdrop-blur-md text-slate-200 border border-white/20 flex items-center gap-1">
                             <Clock className="h-3 w-3 text-slate-300" />
                             {readTime} min read · {words}w
                           </span>
                         </div>
 
                         {/* Pre-seeded Circle tag at bottom of cover */}
-                        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] text-slate-200">
-                          <span className="inline-flex items-center gap-1 font-mono text-[10px] bg-slate-900/80 backdrop-blur-xs px-2 py-0.5 rounded-md text-amber-200/90 border border-slate-700">
+                        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs text-slate-200">
+                          <span className="inline-flex items-center gap-1 font-mono text-xs bg-slate-900/80 backdrop-blur-xs px-2 py-0.5 rounded-md text-amber-200/90 border border-slate-700">
                             <Globe2 className="h-3 w-3 text-amber-400" />
                             {piece.circleName || primaryCircles[0]?.name || 'Pre-seeded Circle'}
                           </span>
                           {piece.year && (
-                            <span className="text-[10px] font-mono text-slate-300 bg-black/40 px-1.5 py-0.5 rounded">
+                            <span className="text-xs font-mono text-slate-300 bg-black/40 px-1.5 py-0.5 rounded">
                               {piece.year}
                             </span>
                           )}
@@ -1490,7 +1490,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                       <div className="p-4 sm:p-5 space-y-3">
                         {/* Concept */}
                         {piece.concept && (
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50/80 text-amber-800 text-[11px] font-medium border border-amber-200/70">
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50/80 text-amber-800 text-xs font-medium border border-amber-200/70">
                             <Sparkles className="h-3 w-3 text-amber-600 shrink-0" />
                             <span className="line-clamp-1 font-semibold">
                               Concept: {piece.concept}
@@ -1504,7 +1504,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                         </h3>
 
                         {/* Excerpt with literary quote styling */}
-                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600 italic font-serif leading-relaxed line-clamp-3">
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600 italic font-sans leading-relaxed line-clamp-3">
                           "
                           {piece.content
                             ? piece.content.slice(0, 200).trim() + '...'
@@ -1513,13 +1513,13 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                         </div>
 
                         {/* Metadata line */}
-                        <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                        <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
                           <span className="flex items-center gap-1">
                             <Languages className="h-3 w-3 text-slate-400" />
                             {piece.language || 'English'}
                           </span>
                           {piece.publishedIn && (
-                            <span className="text-[10px] text-slate-400 truncate max-w-[180px]">
+                            <span className="text-xs text-slate-400 truncate max-w-[180px]">
                               Pub: {piece.publishedIn}
                             </span>
                           )}
@@ -1600,7 +1600,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
             <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-mono text-[11px] uppercase tracking-wider">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-mono text-xs uppercase tracking-wider">
                     <tr>
                       <th className="py-3 px-4">Title & Concept</th>
                       <th className="py-3 px-3">Form</th>
@@ -1628,13 +1628,13 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                               {piece.title}
                             </div>
                             {piece.concept && (
-                              <div className="text-[11px] text-amber-700/90 line-clamp-1 font-mono">
+                              <div className="text-xs text-amber-700/90 line-clamp-1 font-mono">
                                 Concept: {piece.concept}
                               </div>
                             )}
                           </td>
                           <td className="py-3 px-3">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100/70 text-amber-800 border border-amber-200">
+                            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100/70 text-amber-800 border border-amber-200">
                               {piece.writingType || piece.style || 'Poetry'}
                             </span>
                           </td>
@@ -1645,7 +1645,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                             {piece.language || 'English'}
                           </td>
                           <td className="py-3 px-3">
-                            <span className="text-[11px] text-slate-600 font-mono">
+                            <span className="text-xs text-slate-600 font-mono">
                               {piece.circleName || primaryCircles[0]?.name}
                             </span>
                           </td>
@@ -1717,7 +1717,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
             >
               {/* Left: Metadata badges */}
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-600 text-white shadow-xs">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-600 text-white shadow-xs">
                   {readingPiece.writingType || readingPiece.style || 'Literature'}
                 </span>
                 <span className="text-xs font-mono opacity-70">
@@ -1780,7 +1780,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                     onClick={() => setReaderFont('serif')}
                     className={`px-2 py-1 rounded-lg text-xs cursor-pointer ${
                       readerFont === 'serif'
-                        ? 'bg-white/90 text-slate-900 font-bold shadow-xs font-serif'
+                        ? 'bg-white/90 text-slate-900 font-bold shadow-xs font-sans'
                         : 'opacity-60'
                     }`}
                   >
@@ -1845,7 +1845,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                 <h1
                   className={`text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight ${
                     readerFont === 'serif'
-                      ? 'font-serif'
+                      ? 'font-sans'
                       : readerFont === 'mono'
                       ? 'font-mono'
                       : 'font-sans'
@@ -1869,7 +1869,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
               <div
                 className={`max-w-xl mx-auto leading-relaxed whitespace-pre-line ${
                   readerFont === 'serif'
-                    ? 'font-serif'
+                    ? 'font-sans'
                     : readerFont === 'mono'
                     ? 'font-mono'
                     : 'font-sans'
@@ -2047,7 +2047,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                   <label className="text-xs font-bold text-slate-700">
                     Full Literary Content / Stanzas <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[11px] font-mono text-slate-500">
+                  <span className="text-xs font-mono text-slate-500">
                     {postContent.trim().split(/\s+/).filter(Boolean).length} words · ~
                     {Math.max(
                       1,
@@ -2064,7 +2064,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                   value={postContent}
                   onChange={(e) => setPostContent(e.target.value)}
                   placeholder="Paste or write your poem stanzas, story paragraphs, or essay here..."
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-amber-500 font-serif leading-relaxed"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-amber-500 font-sans leading-relaxed"
                 />
               </div>
 
@@ -2112,7 +2112,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                     <Book className="h-3.5 w-3.5 text-amber-600" />
                     Cover / Manuscript Texture (Optional .jpg, .jpeg, .png)
                   </label>
-                  <span className="text-[10px] text-slate-500 font-mono">Max 10MB</span>
+                  <span className="text-xs text-slate-500 font-mono">Max 10MB</span>
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -2150,7 +2150,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                       alt="Cover Preview"
                       className="h-10 w-10 object-cover rounded-lg border border-slate-300"
                     />
-                    <span className="text-[11px] text-emerald-600 font-medium">
+                    <span className="text-xs text-emerald-600 font-medium">
                       Cover image attached
                     </span>
                   </div>
@@ -2163,7 +2163,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                   <Globe2 className="h-4 w-4 text-amber-600" />
                   Automatic Pre-seeded Circles Distribution
                 </div>
-                <p className="text-[11px] text-amber-800/90 leading-relaxed">
+                <p className="text-xs text-amber-800/90 leading-relaxed">
                   Upon publishing, this literary piece will instantly be showcased in your 3
                   pre-seeded regional writing circles:
                 </p>
@@ -2171,7 +2171,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                   {primaryCircles.map((circle, idx) => (
                     <span
                       key={circle.id || idx}
-                      className="px-2 py-0.5 rounded-md bg-white text-amber-900 text-[10px] font-mono border border-amber-200 shadow-xs"
+                      className="px-2 py-0.5 rounded-md bg-white text-amber-900 text-xs font-mono border border-amber-200 shadow-xs"
                     >
                       {circle.name}
                     </span>
@@ -2269,7 +2269,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                     </div>
                     <div>
                       <div className="font-bold text-sm">Physical Book</div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         Hardcover, paperback, or printed chapbook
                       </div>
                     </div>
@@ -2309,7 +2309,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                     </div>
                     <div>
                       <div className="font-bold text-sm">Online Publication</div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         E-book, digital monograph, or Kindle edition
                       </div>
                     </div>
@@ -2354,7 +2354,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                     <Book className="h-3.5 w-3.5 text-amber-700" />
                     Upload Book Cover <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[10px] text-slate-500 font-mono">
+                  <span className="text-xs text-slate-500 font-mono">
                     .jpg, .jpeg, .png (Max 10MB)
                   </span>
                 </div>
@@ -2398,7 +2398,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                       <div className="font-bold text-emerald-700 flex items-center gap-1">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Book Cover Attached
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         Will be formatted in 3D bookshelf portrait aspect ratio
                       </div>
                     </div>
@@ -2430,7 +2430,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                   value={pubDescription}
                   onChange={(e) => setPubDescription(e.target.value)}
                   placeholder="Enter book synopsis, critical blurbs, overview, or author note (strictly up to 600 words)..."
-                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border focus:outline-hidden focus:ring-2 font-serif leading-relaxed ${
+                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border focus:outline-hidden focus:ring-2 font-sans leading-relaxed ${
                     pubDescriptionWordCount > 600
                       ? 'border-rose-400 focus:ring-rose-500 bg-rose-50/20'
                       : 'border-slate-200 focus:ring-amber-500'
@@ -2444,7 +2444,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                     limit.
                   </div>
                 ) : (
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs text-slate-400">
                     Provide context, synopsis, reviews, or ISBN details. Strict limit: 600 words.
                   </p>
                 )}
@@ -2457,7 +2457,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                     <ShoppingCart className="h-3.5 w-3.5 text-amber-600" />
                     Purchase Links (Linked Buttons)
                   </div>
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-xs text-slate-500">
                     Rendered as clickable buttons for readers
                   </span>
                 </div>
@@ -2465,7 +2465,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                 {/* Purchase Link 1 */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-700">
+                    <label className="text-xs font-bold text-slate-700">
                       Purchase Link 1 URL
                     </label>
                     <input
@@ -2477,7 +2477,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-700">
+                    <label className="text-xs font-bold text-slate-700">
                       Button 1 Label
                     </label>
                     <input
@@ -2493,7 +2493,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                 {/* Purchase Link 2 */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-700">
+                    <label className="text-xs font-bold text-slate-700">
                       Purchase Link 2 URL
                     </label>
                     <input
@@ -2505,7 +2505,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-700">
+                    <label className="text-xs font-bold text-slate-700">
                       Button 2 Label
                     </label>
                     <input
@@ -2549,14 +2549,14 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                   <Globe2 className="h-4 w-4 text-amber-600" />
                   Showcased in Your 3 Pre-seeded Circles
                 </div>
-                <p className="text-[11px] text-amber-800/90 leading-relaxed">
+                <p className="text-xs text-amber-800/90 leading-relaxed">
                   Your book will be published to your bookshelf and announced in:
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {primaryCircles.map((circle, idx) => (
                     <span
                       key={circle.id || idx}
-                      className="px-2 py-0.5 rounded-md bg-white text-amber-900 text-[10px] font-mono border border-amber-200 shadow-xs"
+                      className="px-2 py-0.5 rounded-md bg-white text-amber-900 text-xs font-mono border border-amber-200 shadow-xs"
                     >
                       {circle.name}
                     </span>
@@ -2675,7 +2675,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                   rows={4}
                   value={editPubDescription}
                   onChange={(e) => setEditPubDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-amber-500 font-serif"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-amber-500 font-sans"
                 />
               </div>
 
@@ -2788,7 +2788,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                   rows={6}
                   value={editContent}
                   onChange={(e) => setEditContent(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-amber-500 font-serif leading-relaxed"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-amber-500 font-sans leading-relaxed"
                 />
               </div>
 

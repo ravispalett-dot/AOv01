@@ -524,11 +524,11 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
           {/* Gallery Information & Metadata in Grey */}
           <div className="flex-1 text-center md:text-left space-y-3 min-w-0">
             <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
-              <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
+              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
                 ● Official Visual Art Gallery
               </span>
               <span
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                className="px-2.5 py-0.5 rounded-full text-xs font-bold border"
                 style={{
                   backgroundColor: persona.badgeBg,
                   color: persona.badgeText,
@@ -541,7 +541,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                   ? 'Art Explorer Collections'
                   : 'Master Studio Gallery & Visual Art Showcase'}
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono text-xs font-semibold">
                 <Palette className="h-3 w-3 text-rose-400" />
                 <span>Paintings · Sculptures · Sketching</span>
               </span>
@@ -583,14 +583,14 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
 
             {/* Pre-seeded Circles Attribution Bar in Grey */}
             <div className="pt-1 flex items-center justify-center md:justify-start gap-2 flex-wrap text-xs">
-              <span className="text-slate-400 text-[11px] flex items-center gap-1 font-display">
+              <span className="text-slate-400 text-xs flex items-center gap-1 font-display">
                 <Globe2 className="h-3.5 w-3.5 text-rose-400" />
                 <span>Showcased In:</span>
               </span>
               {primaryCircles.slice(0, 3).map((circle) => (
                 <span
                   key={circle.id}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700 text-[10px] font-bold shadow-2xs font-display"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700 text-xs font-bold shadow-2xs font-display"
                   title={`Showcased in pre-seeded circle: ${circle.name}`}
                 >
                   <span className="text-rose-400">⭕</span>
@@ -607,13 +607,13 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
             <span className="px-3 py-1 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-200 font-bold font-mono shadow-2xs">
               {allArtworks.length} Total Works
             </span>
-            <span className="px-2.5 py-1 rounded-xl bg-rose-950/50 border border-rose-800/60 text-rose-300 font-semibold font-display text-[11px]">
+            <span className="px-2.5 py-1 rounded-xl bg-rose-950/50 border border-rose-800/60 text-rose-300 font-semibold font-display text-xs">
               🎨 {paintingsCount} Paintings
             </span>
-            <span className="px-2.5 py-1 rounded-xl bg-amber-950/50 border border-amber-800/60 text-amber-300 font-semibold font-display text-[11px]">
+            <span className="px-2.5 py-1 rounded-xl bg-amber-950/50 border border-amber-800/60 text-amber-300 font-semibold font-display text-xs">
               🗿 {sculpturesCount} Sculptures
             </span>
-            <span className="px-2.5 py-1 rounded-xl bg-indigo-950/50 border border-indigo-800/60 text-indigo-300 font-semibold font-display text-[11px]">
+            <span className="px-2.5 py-1 rounded-xl bg-indigo-950/50 border border-indigo-800/60 text-indigo-300 font-semibold font-display text-xs">
               ✏️ {sketchesCount} Sketches
             </span>
           </div>
@@ -677,7 +677,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                 <Icon className="h-3.5 w-3.5" />
                 <span>{tab.label}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                  className={`text-xs px-1.5 py-0.2 rounded-full font-mono ${
                     isSelected ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'
                   }`}
                 >
@@ -794,13 +794,13 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
 
                   {/* Artwork Category Badge */}
                   <span
-                    className={`absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-md shadow-2xs font-mono uppercase ${badgeColor}`}
+                    className={`absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-xs font-bold border backdrop-blur-md shadow-2xs font-mono uppercase ${badgeColor}`}
                   >
                     {art.artworkType || 'Painting'}
                   </span>
 
                   {/* Pre-seeded Circle Tag */}
-                  <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur-md border border-white/20">
+                  <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-slate-900/80 text-white backdrop-blur-md border border-white/20">
                     <span className="text-rose-400">⭕</span>
                     <span className="truncate max-w-[120px]">{art.circleName || 'Visual Art Circle'}</span>
                   </span>
@@ -820,7 +820,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                   </div>
 
                   {art.description && (
-                    <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
                       {art.description}
                     </p>
                   )}
@@ -893,7 +893,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
       ) : (
         /* TABLE / LIST VIEW: Analogous to Music tracklist table */
         <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
-          <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-2.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 font-display bg-slate-50/50">
+          <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-2.5 text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 font-display bg-slate-50/50">
             <div className="col-span-1 text-center">#</div>
             <div className="col-span-4">Artwork & Medium</div>
             <div className="col-span-2">Discipline Type</div>
@@ -924,7 +924,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                       <h4 className="font-display font-bold text-xs sm:text-sm text-slate-900 truncate">
                         {art.title}
                       </h4>
-                      <p className="text-[11px] text-slate-500 font-display truncate">
+                      <p className="text-xs text-slate-500 font-display truncate">
                         {art.medium || art.style}
                       </p>
                     </div>
@@ -932,14 +932,14 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
 
                   {/* Discipline Type */}
                   <div className="col-span-1 md:col-span-2 text-xs">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 font-mono">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 font-mono">
                       {art.artworkType || 'Painting'}
                     </span>
                   </div>
 
                   {/* Pre-seeded Circle */}
                   <div className="col-span-1 md:col-span-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-600 font-medium truncate max-w-full">
+                    <span className="inline-flex items-center gap-1 text-xs text-slate-600 font-medium truncate max-w-full">
                       <span className="text-rose-500">⭕</span>
                       <span className="truncate">{art.circleName || 'Visual Art Circle'}</span>
                     </span>
@@ -1022,11 +1022,11 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                     <h2 className="font-display font-bold text-slate-900 text-base leading-tight">
                       Post New Artwork
                     </h2>
-                    <span className="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200/60 text-rose-800 text-[10px] font-bold font-mono tracking-wider">
+                    <span className="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200/60 text-rose-800 text-xs font-bold font-mono tracking-wider">
                       VISUAL ART
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 font-display">
+                  <p className="text-xs text-slate-500 font-display">
                     Paintings, Sculptures, Sketching & pre-seeded Circles reflection
                   </p>
                 </div>
@@ -1045,7 +1045,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
               {/* Artwork Title & Medium Type Selector */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                     Artwork Title <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -1059,7 +1059,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                     Art Category <span className="text-rose-500">*</span>
                   </label>
                   <select
@@ -1078,7 +1078,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
               {/* Specific Medium & Dimensions */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                     Specific Medium
                   </label>
                   <input
@@ -1097,7 +1097,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                     Dimensions <span className="text-slate-400 font-normal lowercase">(optional)</span>
                   </label>
                   <input
@@ -1140,14 +1140,14 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[11px] font-bold text-slate-700 font-display flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-700 font-display flex items-center gap-1.5">
                       <span>Artwork Image (.jpg, .jpeg, .png)</span>
                       {artworkImageUrl ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded font-mono">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded font-mono">
                           <Check className="h-2.5 w-2.5" /> Selected
                         </span>
                       ) : (
-                        <span className="text-[10px] font-normal text-slate-400">Allowed: .jpg, .jpeg, .png</span>
+                        <span className="text-xs font-normal text-slate-400">Allowed: .jpg, .jpeg, .png</span>
                       )}
                     </span>
                     {artworkImageUrl && (
@@ -1157,7 +1157,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                           setArtworkImageUrl('');
                           setUploadedArtworkFileName('');
                         }}
-                        className="text-[10px] text-rose-600 hover:text-rose-700 font-medium cursor-pointer"
+                        className="text-xs text-rose-600 hover:text-rose-700 font-medium cursor-pointer"
                       >
                         Remove
                       </button>
@@ -1168,7 +1168,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                     <button
                       type="button"
                       onClick={() => artworkFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 shadow-2xs transition-colors cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 shadow-2xs transition-colors cursor-pointer shrink-0"
                     >
                       <Upload className="h-3 w-3 text-rose-600" />
                       <span>{artworkImageUrl ? 'Change' : 'Browse File'}</span>
@@ -1181,7 +1181,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                         setUploadedArtworkFileName('URL Image');
                       }}
                       placeholder="Or paste .jpg/.png image URL..."
-                      className="flex-1 min-w-0 h-7 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-rose-500 focus:outline-none font-mono"
+                      className="flex-1 min-w-0 h-7 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-rose-500 focus:outline-none font-mono"
                     />
                   </div>
                 </div>
@@ -1197,7 +1197,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
               {/* Creation Year & Artistic Notes */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div className="sm:col-span-1">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                     Creation Year
                   </label>
                   <input
@@ -1210,7 +1210,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                     Artistic Notes / Concept
                   </label>
                   <input
@@ -1224,7 +1224,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
               </div>
 
               {/* Simplified Pre-seeded Circles Note (Clean Modernism Strip - Low Height) */}
-              <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-50/90 border border-slate-200/70 text-[11px]">
+              <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-50/90 border border-slate-200/70 text-xs">
                 <div className="flex items-center gap-1.5 min-w-0 text-slate-600">
                   <Globe2 className="h-3.5 w-3.5 text-rose-600 shrink-0" />
                   <span className="truncate">
@@ -1236,7 +1236,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                     </strong>
                   </span>
                 </div>
-                <span className="shrink-0 text-[10px] font-bold text-rose-800 bg-rose-100/70 border border-rose-200 px-2 py-0.5 rounded-full font-mono">
+                <span className="shrink-0 text-xs font-bold text-rose-800 bg-rose-100/70 border border-rose-200 px-2 py-0.5 rounded-full font-mono">
                   AO Wall
                 </span>
               </div>
@@ -1286,7 +1286,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                   <h2 className="font-display font-bold text-slate-900 text-base leading-tight">
                     Edit Artwork Details
                   </h2>
-                  <p className="text-[11px] text-slate-500 font-display">
+                  <p className="text-xs text-slate-500 font-display">
                     Update title, medium, dimensions, or artwork image
                   </p>
                 </div>
@@ -1304,7 +1304,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
             <form onSubmit={handleSaveEdit} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                     Artwork Title <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -1317,7 +1317,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                     Art Category
                   </label>
                   <select
@@ -1335,7 +1335,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                     Specific Medium
                   </label>
                   <input
@@ -1347,7 +1347,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                     Dimensions
                   </label>
                   <input
@@ -1376,7 +1376,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                     <button
                       type="button"
                       onClick={() => editFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 shadow-2xs transition-colors cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 shadow-2xs transition-colors cursor-pointer shrink-0"
                     >
                       <Upload className="h-3 w-3 text-rose-600" />
                       <span>Change File (.jpg/.png)</span>
@@ -1386,14 +1386,14 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                       value={editImageUrl}
                       onChange={(e) => setEditImageUrl(e.target.value)}
                       placeholder="Or paste image URL..."
-                      className="flex-1 min-w-0 h-7 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] text-slate-800 focus:border-rose-500 focus:outline-none font-mono"
+                      className="flex-1 min-w-0 h-7 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 focus:border-rose-500 focus:outline-none font-mono"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                   Description / Artistic Notes
                 </label>
                 <textarea
@@ -1448,7 +1448,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
             {/* Top Bar */}
             <div className="flex items-center justify-between px-5 py-3 border-b border-white/10 bg-slate-950/60">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-rose-500/90 text-white text-[10px] font-bold font-mono uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 rounded-full bg-rose-500/90 text-white text-xs font-bold font-mono uppercase tracking-wider">
                   {selectedLightboxArtwork.artworkType || 'Visual Art'}
                 </span>
                 <span className="text-xs text-slate-300 font-display">
@@ -1525,7 +1525,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
 
               {/* Lightbox Footer Actions */}
               <div className="pt-2 flex items-center justify-between gap-2 border-t border-white/10">
-                <div className="text-[11px] text-slate-400 font-mono">
+                <div className="text-xs text-slate-400 font-mono">
                   Reflected across Pan-India Visual Art Circles
                 </div>
 
@@ -1622,7 +1622,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                 <p className="text-xs text-slate-500 font-display truncate">
                   {paintingsCount} Paintings · {sculpturesCount} Sculptures · {sketchesCount} Sketches
                 </p>
-                <p className="text-[11px] text-rose-600 font-semibold font-mono mt-0.5">
+                <p className="text-xs text-rose-600 font-semibold font-mono mt-0.5">
                   ⭕ Reflected in {primaryCircles[0]?.name || 'India Visual Art Circle'}
                 </p>
               </div>

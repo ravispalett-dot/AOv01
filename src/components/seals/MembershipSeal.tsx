@@ -281,7 +281,7 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
               {isPrime ? '🔵 Prime Seal' : '🟢 Basic Seal'}
             </span>
             <span
-              className={`text-[9px] font-mono uppercase font-bold px-1.5 py-0.2 rounded ${
+              className={`text-xs font-mono uppercase font-bold px-1.5 py-0.2 rounded ${
                 isPrime
                   ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30'
                   : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -290,7 +290,7 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
               {isPrime ? 'Verified' : 'Initial Plan'}
             </span>
           </div>
-          <span className="text-[10px] text-neutral-400 font-medium mt-0.5">
+          <span className="text-xs text-neutral-400 font-medium mt-0.5">
             {isPrime ? 'Direct WhatsApp & Phone Active' : 'Upgrade to Prime available'}
           </span>
         </div>
@@ -316,7 +316,7 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
           <h4 className="text-sm font-black font-display tracking-wide uppercase">
             {isPrime ? 'Artistocean Prime Seal' : 'Artistocean Basic Seal'}
           </h4>
-          <p className="text-[11px] opacity-80 max-w-xs">
+          <p className="text-xs opacity-80 max-w-xs">
             {isPrime
               ? 'Verified Prime Plan · 0% Commission · Direct Contacts Active'
               : 'Registered Basic Plan · Eligible for Instant Prime Upgrade'}
@@ -349,7 +349,7 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
         >
           {isPrime ? 'Prime Seal' : 'Basic Seal'}
         </span>
-        <span className="text-[10px] text-neutral-500 font-medium">
+        <span className="text-xs text-neutral-500 font-medium">
           {isPrime ? 'Verified Prime Tier' : 'Standard Member Plan'}
         </span>
       </div>

@@ -2310,7 +2310,7 @@ export const OnboardingModal: React.FC = () => {
                     style={isCurrent ? { color: '#ffffff' } : undefined}
                   >
                     <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold leading-none ${
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold leading-none ${
                         isPast
                           ? 'bg-emerald-600 text-white onboarding-white-text'
                           : isCurrent
@@ -2405,7 +2405,7 @@ export const OnboardingModal: React.FC = () => {
                   style={isCurrent ? { color: '#ffffff' } : undefined}
                 >
                   <span
-                    className={`flex h-4 w-4 sm:h-5 sm:w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold leading-none ${
+                    className={`flex h-4 w-4 sm:h-5 sm:w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold leading-none ${
                       isPast
                         ? 'bg-emerald-600 text-white onboarding-white-text'
                         : isCurrent
@@ -2421,7 +2421,7 @@ export const OnboardingModal: React.FC = () => {
                     )}
                   </span>
                   <span
-                    className={`text-[9px] sm:text-[11px] leading-tight truncate max-w-full ${
+                    className={`text-xs sm:text-xs leading-tight truncate max-w-full ${
                       isCurrent
                         ? 'text-white onboarding-white-text font-bold'
                         : isPast
@@ -2771,7 +2771,7 @@ export const OnboardingModal: React.FC = () => {
                           </span>
                         </div>
                         <p
-                          className={`text-[10px] line-clamp-1 ${
+                          className={`text-xs line-clamp-1 ${
                             isSelected ? 'text-slate-700 font-normal' : 'text-slate-500'
                           }`}
                         >
@@ -2855,7 +2855,7 @@ export const OnboardingModal: React.FC = () => {
                               </span>
                             </div>
                             <p
-                              className={`text-[11px] leading-snug ${
+                              className={`text-xs leading-snug ${
                                 isSelected ? 'text-slate-700 font-normal' : 'text-slate-500'
                               }`}
                             >
@@ -2863,7 +2863,7 @@ export const OnboardingModal: React.FC = () => {
                             </p>
                           </div>
                           <div
-                            className={`mt-2.5 pt-2 border-t flex items-center gap-1.5 text-[10px] font-semibold ${
+                            className={`mt-2.5 pt-2 border-t flex items-center gap-1.5 text-xs font-semibold ${
                               isSelected
                                 ? 'border-cyan-200/80 text-cyan-800'
                                 : 'border-slate-200/60 text-slate-600'
@@ -2890,7 +2890,7 @@ export const OnboardingModal: React.FC = () => {
                 {/* Section 1 Header + Preselected Profile Type */}
                 <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                    <div className="text-xs font-bold uppercase tracking-wider text-cyan-800">
                       Section 1 · Foundation Info
                     </div>
                     <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
@@ -2900,7 +2900,7 @@ export const OnboardingModal: React.FC = () => {
                   <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-cyan-300 shadow-2xs shrink-0">
                     <span className="text-sm">🎭</span>
                     <div className="text-left">
-                      <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-400 leading-none">
                         Profile Type
                       </div>
                       <div className="text-xs font-extrabold text-cyan-950 leading-tight mt-0.5">
@@ -2916,7 +2916,7 @@ export const OnboardingModal: React.FC = () => {
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
                       Group Portrait (1:1 Square Ratio) <span className="text-rose-500">*</span>
                     </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                    <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
                       Required
                     </span>
                   </div>
@@ -2941,13 +2941,13 @@ export const OnboardingModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={handleOpenCropForCollective}
-                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs font-bold gap-1 cursor-pointer"
                             title="Crop / Adjust 1:1"
                           >
                             <Crop className="h-4 w-4 text-cyan-400" />
                             <span>Crop 1:1</span>
                           </button>
-                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-[9px] font-bold px-1.5 py-0.2 rounded-full shadow-xs">
+                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-xs font-bold px-1.5 py-0.2 rounded-full shadow-xs">
                             1:1
                           </span>
                         </>
@@ -2959,7 +2959,7 @@ export const OnboardingModal: React.FC = () => {
                           title="Click to upload group portrait"
                         >
                           <Users className="h-7 w-7 opacity-60" />
-                          <span className="text-[9px] font-bold uppercase tracking-wider text-center px-1">
+                          <span className="text-xs font-bold uppercase tracking-wider text-center px-1">
                             Group Photo
                           </span>
                         </button>
@@ -2995,13 +2995,13 @@ export const OnboardingModal: React.FC = () => {
                         </button>
 
                         {isCustomCollectivePortrait && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
                             <Check className="h-3 w-3 stroke-[3] text-emerald-600" />
                             Group Portrait Ready
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] leading-relaxed text-slate-500">
+                      <p className="text-xs leading-relaxed text-slate-500">
                         Upload a clear group photograph or stage ensemble image (cropped to 1:1 square).
                       </p>
                     </div>
@@ -3182,7 +3182,7 @@ export const OnboardingModal: React.FC = () => {
                 {/* Section 1 Header + Preselected Profile Type */}
                 <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                    <div className="text-xs font-bold uppercase tracking-wider text-cyan-800">
                       Stage 1 · Institution Profile
                     </div>
                     <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
@@ -3192,7 +3192,7 @@ export const OnboardingModal: React.FC = () => {
                   <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-cyan-300 shadow-2xs shrink-0">
                     <span className="text-sm">🏫</span>
                     <div className="text-left">
-                      <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-400 leading-none">
                         Profile Type
                       </div>
                       <div className="text-xs font-extrabold text-cyan-950 leading-tight mt-0.5">
@@ -3208,7 +3208,7 @@ export const OnboardingModal: React.FC = () => {
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
                       Institution Logo (1:1 Square Ratio) <span className="text-rose-500">*</span>
                     </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                    <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
                       Required
                     </span>
                   </div>
@@ -3225,13 +3225,13 @@ export const OnboardingModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={handleOpenCropForSchool}
-                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs font-bold gap-1 cursor-pointer"
                             title="Crop / Adjust 1:1"
                           >
                             <Crop className="h-4 w-4 text-cyan-400" />
                             <span>Crop 1:1</span>
                           </button>
-                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-[9px] font-bold px-1.5 py-0.2 rounded-full shadow-xs">
+                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-xs font-bold px-1.5 py-0.2 rounded-full shadow-xs">
                             1:1
                           </span>
                         </>
@@ -3243,7 +3243,7 @@ export const OnboardingModal: React.FC = () => {
                           title="Click to upload institution logo"
                         >
                           <GraduationCap className="h-7 w-7 opacity-60" />
-                          <span className="text-[9px] font-bold uppercase tracking-wider text-center px-1">
+                          <span className="text-xs font-bold uppercase tracking-wider text-center px-1">
                             School Logo
                           </span>
                         </button>
@@ -3279,13 +3279,13 @@ export const OnboardingModal: React.FC = () => {
                         </button>
 
                         {isCustomSchoolLogo && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
                             <Check className="h-3 w-3 stroke-[3] text-emerald-600" />
                             Institution Logo Ready
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] leading-relaxed text-slate-500">
+                      <p className="text-xs leading-relaxed text-slate-500">
                         Upload your official school emblem, academy crest, or campus insignia (cropped cleanly to 1:1 square).
                       </p>
                     </div>
@@ -3501,7 +3501,7 @@ export const OnboardingModal: React.FC = () => {
                 {/* Section 1 Banner + Preselected Profile Type */}
                 <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                    <div className="text-xs font-bold uppercase tracking-wider text-cyan-800">
                       Section 1 · Institutional Identity
                     </div>
                     <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
@@ -3511,7 +3511,7 @@ export const OnboardingModal: React.FC = () => {
                   <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-cyan-300 shadow-2xs shrink-0">
                     <span className="text-sm">🏢</span>
                     <div className="text-left">
-                      <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-400 leading-none">
                         Profile Type
                       </div>
                       <div className="text-xs font-extrabold text-cyan-950 leading-tight mt-0.5">
@@ -3527,7 +3527,7 @@ export const OnboardingModal: React.FC = () => {
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
                       Organization Logo / Profile Portrait (1:1 Square Ratio) <span className="text-rose-500">*</span>
                     </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                    <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
                       Required
                     </span>
                   </div>
@@ -3544,13 +3544,13 @@ export const OnboardingModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={handleOpenCropForOrg}
-                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs font-bold gap-1 cursor-pointer"
                             title="Crop / Adjust 1:1"
                           >
                             <Crop className="h-4 w-4 text-cyan-400" />
                             <span>Crop 1:1</span>
                           </button>
-                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-[9px] font-bold px-1.5 py-0.2 rounded-full shadow-xs">
+                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-xs font-bold px-1.5 py-0.2 rounded-full shadow-xs">
                             1:1
                           </span>
                         </>
@@ -3562,7 +3562,7 @@ export const OnboardingModal: React.FC = () => {
                           title="Click to upload organization logo"
                         >
                           <Building2 className="h-7 w-7 opacity-60" />
-                          <span className="text-[9px] font-bold uppercase tracking-wider text-center px-1">
+                          <span className="text-xs font-bold uppercase tracking-wider text-center px-1">
                             Org Logo
                           </span>
                         </button>
@@ -3598,13 +3598,13 @@ export const OnboardingModal: React.FC = () => {
                         </button>
 
                         {isCustomOrgLogo && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
                             <Check className="h-3 w-3 stroke-[3] text-emerald-600" />
                             Organization Logo Ready
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] leading-relaxed text-slate-500">
+                      <p className="text-xs leading-relaxed text-slate-500">
                         Your official organization logo serves as your profile portrait across ArtistOcean.
                       </p>
                     </div>
@@ -3624,7 +3624,7 @@ export const OnboardingModal: React.FC = () => {
                             setOrgCoverImage('');
                             setIsCustomOrgCover(false);
                           }}
-                          className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                          className="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
                         >
                           Remove Cover
                         </button>
@@ -3877,7 +3877,7 @@ export const OnboardingModal: React.FC = () => {
                 {/* Section 1 Banner + Preselected Profile Type */}
                 <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                    <div className="text-xs font-bold uppercase tracking-wider text-cyan-800">
                       Section 1 · Personal Identity
                     </div>
                     <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
@@ -3887,7 +3887,7 @@ export const OnboardingModal: React.FC = () => {
                   <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-cyan-300 shadow-2xs shrink-0">
                     <span className="text-sm">🌟</span>
                     <div className="text-left">
-                      <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-400 leading-none">
                         Profile Type
                       </div>
                       <div className="text-xs font-extrabold text-cyan-950 leading-tight mt-0.5">
@@ -3903,7 +3903,7 @@ export const OnboardingModal: React.FC = () => {
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
                       Profile Portrait (Professional Individual Photograph · 1:1 Ratio) <span className="text-rose-500">*</span>
                     </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                    <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
                       Required
                     </span>
                   </div>
@@ -3920,13 +3920,13 @@ export const OnboardingModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={handleOpenCropForPubFig}
-                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs font-bold gap-1 cursor-pointer"
                             title="Crop / Adjust 1:1"
                           >
                             <Crop className="h-4 w-4 text-cyan-400" />
                             <span>Crop 1:1</span>
                           </button>
-                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-[9px] font-bold px-1.5 py-0.2 rounded-full shadow-xs">
+                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-xs font-bold px-1.5 py-0.2 rounded-full shadow-xs">
                             1:1
                           </span>
                         </>
@@ -3938,7 +3938,7 @@ export const OnboardingModal: React.FC = () => {
                           title="Click to upload professional portrait"
                         >
                           <Star className="h-7 w-7 opacity-60" />
-                          <span className="text-[9px] font-bold uppercase tracking-wider text-center px-1">
+                          <span className="text-xs font-bold uppercase tracking-wider text-center px-1">
                             Portrait
                           </span>
                         </button>
@@ -3974,13 +3974,13 @@ export const OnboardingModal: React.FC = () => {
                         </button>
 
                         {isCustomPubFigPortrait && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
                             <Check className="h-3 w-3 stroke-[3] text-emerald-600" />
                             Portrait Ready
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] leading-relaxed text-slate-500">
+                      <p className="text-xs leading-relaxed text-slate-500">
                         Use a clear, high-resolution individual photograph. Your professional/stage name will serve as the primary display name.
                       </p>
                     </div>
@@ -3991,7 +3991,7 @@ export const OnboardingModal: React.FC = () => {
                     {/* Cover / Banner Image (Optional) */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
                           Cover / Banner Image <span className="text-slate-400 font-normal normal-case">(Optional)</span>
                         </label>
                         {isCustomPubFigCover && (
@@ -4001,7 +4001,7 @@ export const OnboardingModal: React.FC = () => {
                               setPubFigCoverImage('');
                               setIsCustomPubFigCover(false);
                             }}
-                            className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                            className="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
                           >
                             Remove
                           </button>
@@ -4024,7 +4024,7 @@ export const OnboardingModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => pubFigCoverInputRef.current?.click()}
-                            className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-white/95 hover:bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm cursor-pointer"
+                            className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-white/95 hover:bg-white px-2.5 py-1 text-xs font-bold text-slate-800 shadow-sm cursor-pointer"
                           >
                             <Upload className="h-3 w-3 text-cyan-600" />
                             <span>Change</span>
@@ -4038,7 +4038,7 @@ export const OnboardingModal: React.FC = () => {
                         >
                           <Upload className="h-4 w-4 text-cyan-600" />
                           <span>Upload Cover / Banner Image</span>
-                          <span className="text-[10px] font-normal text-slate-400">Wide hero banner for public profile</span>
+                          <span className="text-xs font-normal text-slate-400">Wide hero banner for public profile</span>
                         </button>
                       )}
                     </div>
@@ -4046,7 +4046,7 @@ export const OnboardingModal: React.FC = () => {
                     {/* Professional Press Photograph (Optional) */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
                           Professional Press Photo <span className="text-slate-400 font-normal normal-case">(Optional)</span>
                         </label>
                         {isCustomPubFigPressPhoto && (
@@ -4056,7 +4056,7 @@ export const OnboardingModal: React.FC = () => {
                               setPubFigPressPhoto('');
                               setIsCustomPubFigPressPhoto(false);
                             }}
-                            className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                            className="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
                           >
                             Remove
                           </button>
@@ -4079,7 +4079,7 @@ export const OnboardingModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => pubFigPressPhotoInputRef.current?.click()}
-                            className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-white/95 hover:bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm cursor-pointer"
+                            className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-white/95 hover:bg-white px-2.5 py-1 text-xs font-bold text-slate-800 shadow-sm cursor-pointer"
                           >
                             <Upload className="h-3 w-3 text-cyan-600" />
                             <span>Change</span>
@@ -4093,7 +4093,7 @@ export const OnboardingModal: React.FC = () => {
                         >
                           <Camera className="h-4 w-4 text-cyan-600" />
                           <span>Upload Press Photograph</span>
-                          <span className="text-[10px] font-normal text-slate-400">Editorial / media kit photo</span>
+                          <span className="text-xs font-normal text-slate-400">Editorial / media kit photo</span>
                         </button>
                       )}
                     </div>
@@ -4136,7 +4136,7 @@ export const OnboardingModal: React.FC = () => {
                         className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
                       />
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-1">
+                    <p className="text-xs text-slate-500 mt-1">
                       Displayed as your primary public profile name.
                     </p>
                   </div>
@@ -4154,7 +4154,7 @@ export const OnboardingModal: React.FC = () => {
                       className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
                     />
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
                         Examples:
                       </span>
                       {PUBLIC_FIGURE_HEADLINE_EXAMPLES.map((example) => (
@@ -4162,7 +4162,7 @@ export const OnboardingModal: React.FC = () => {
                           key={example}
                           type="button"
                           onClick={() => setPubFigHeadline(example)}
-                          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-cyan-50 hover:border-cyan-300 text-[11px] font-medium text-slate-600 hover:text-cyan-900 transition-colors cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-cyan-50 hover:border-cyan-300 text-xs font-medium text-slate-600 hover:text-cyan-900 transition-colors cursor-pointer"
                         >
                           {example}
                         </button>
@@ -4357,13 +4357,13 @@ export const OnboardingModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={handleOpenCropForCurrent}
-                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                            className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs font-bold gap-1 cursor-pointer"
                             title="Crop / Adjust 1:1"
                           >
                             <Crop className="h-4 w-4 text-cyan-400" />
                             <span>Crop 1:1</span>
                           </button>
-                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-[9px] font-bold px-1.5 py-0.2 rounded-full shadow-xs">
+                          <span className="absolute -bottom-1 -right-1 bg-cyan-500 text-neutral-950 text-xs font-bold px-1.5 py-0.2 rounded-full shadow-xs">
                             1:1
                           </span>
                         </>
@@ -4375,7 +4375,7 @@ export const OnboardingModal: React.FC = () => {
                           title="Click to browse and upload photo"
                         >
                           <User className="h-7 w-7 opacity-60" />
-                          <span className="text-[9px] font-bold uppercase tracking-wider">
+                          <span className="text-xs font-bold uppercase tracking-wider">
                             Upload
                           </span>
                         </button>
@@ -4411,14 +4411,14 @@ export const OnboardingModal: React.FC = () => {
                         </button>
 
                         {isCustomPhoto && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
                             <Check className="h-3 w-3 stroke-[3] text-emerald-600" />
                             1:1 Photo Ready
                           </span>
                         )}
                       </div>
 
-                      <p className="text-[11px] leading-relaxed text-slate-500">
+                      <p className="text-xs leading-relaxed text-slate-500">
                         {isCustomPhoto
                           ? 'Custom photo uploaded. Click Crop (1:1 Ratio) anytime to adjust the zoom or rotation.'
                           : 'Upload your portrait photo and crop it into a clean 1:1 square for your artist credentials.'}
@@ -4789,7 +4789,7 @@ export const OnboardingModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleOpenCropForCurrent}
-                        className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                        className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs font-bold gap-1 cursor-pointer"
                         title="Crop / Adjust 1:1"
                       >
                         <Crop className="h-4 w-4 text-cyan-400" />
@@ -4804,7 +4804,7 @@ export const OnboardingModal: React.FC = () => {
                       title="Click to browse and upload photo"
                     >
                       <User className="h-7 w-7 opacity-60" />
-                      <span className="text-[9px] font-bold uppercase tracking-wider">
+                      <span className="text-xs font-bold uppercase tracking-wider">
                         Upload
                       </span>
                     </button>
@@ -4838,7 +4838,7 @@ export const OnboardingModal: React.FC = () => {
                       <span>Crop (1:1 Ratio)</span>
                     </button>
                   </div>
-                  <p className="text-[11px] leading-relaxed text-slate-500">
+                  <p className="text-xs leading-relaxed text-slate-500">
                     Upload your portrait photo and crop it into a clean 1:1 square for your professional artist credentials.
                   </p>
                 </div>
@@ -4949,7 +4949,7 @@ export const OnboardingModal: React.FC = () => {
                           )}
                         </div>
                         <div className="text-sm font-bold text-slate-900">{d.name}</div>
-                        <p className="text-[11px] text-slate-600 font-normal mt-0.5">{d.subtitle}</p>
+                        <p className="text-xs text-slate-600 font-normal mt-0.5">{d.subtitle}</p>
                       </button>
                     );
                   })}
@@ -5025,7 +5025,7 @@ export const OnboardingModal: React.FC = () => {
                     <Users className="h-4 w-4 text-cyan-700" />
                     <span>3 Pre-Seeded Music Circles Automatically Unlocked</span>
                   </div>
-                  <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200 inline-flex items-center gap-1">
+                  <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200 inline-flex items-center gap-1">
                     <Check className="h-3 w-3 text-emerald-600 stroke-[3]" />
                     Auto-Enrolled Default
                   </span>
@@ -5033,15 +5033,15 @@ export const OnboardingModal: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-700 pt-1">
                   <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs font-medium space-y-0.5">
-                    <div className="text-[10px] font-bold uppercase text-slate-400">National Level</div>
+                    <div className="text-xs font-bold uppercase text-slate-400">National Level</div>
                     <div className="text-slate-900 font-semibold truncate">India → Music Circle</div>
                   </div>
                   <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs font-medium space-y-0.5">
-                    <div className="text-[10px] font-bold uppercase text-slate-400">State Level</div>
+                    <div className="text-xs font-bold uppercase text-slate-400">State Level</div>
                     <div className="text-slate-900 font-semibold truncate">{state} → Music Circle</div>
                   </div>
                   <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs font-medium space-y-0.5">
-                    <div className="text-[10px] font-bold uppercase text-slate-400">District Level</div>
+                    <div className="text-xs font-bold uppercase text-slate-400">District Level</div>
                     <div className="text-slate-900 font-semibold truncate">{district} → Music Chapter</div>
                   </div>
                 </div>
@@ -5109,7 +5109,7 @@ export const OnboardingModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleOpenCropForBand}
-                        className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-[10px] font-bold gap-1 cursor-pointer"
+                        className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs font-bold gap-1 cursor-pointer"
                         title="Crop / Adjust 1:1"
                       >
                         <Crop className="h-4 w-4 text-cyan-400" />
@@ -5124,7 +5124,7 @@ export const OnboardingModal: React.FC = () => {
                       title="Click to browse and upload band logo"
                     >
                       <Music className="h-7 w-7 opacity-60" />
-                      <span className="text-[9px] font-bold uppercase tracking-wider">
+                      <span className="text-xs font-bold uppercase tracking-wider">
                         Band Logo
                       </span>
                     </button>
@@ -5157,7 +5157,7 @@ export const OnboardingModal: React.FC = () => {
                       <span>Crop (1:1 Ratio)</span>
                     </button>
                   </div>
-                  <p className="text-[11px] leading-relaxed text-slate-500">
+                  <p className="text-xs leading-relaxed text-slate-500">
                     Upload your official band emblem, album cover, or ensemble photograph in a 1:1 square ratio.
                   </p>
                 </div>
@@ -5301,7 +5301,7 @@ export const OnboardingModal: React.FC = () => {
                     <Sparkles className="h-3.5 w-3.5 text-cyan-600" />
                     <span>Auto-draft Bio</span>
                   </button>
-                  <span className="text-[11px] font-semibold text-slate-500 font-mono">
+                  <span className="text-xs font-semibold text-slate-500 font-mono">
                     {bandIntro.length}/300 characters
                   </span>
                 </div>
@@ -5371,7 +5371,7 @@ export const OnboardingModal: React.FC = () => {
             <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-3.5">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center justify-between">
                 <span>Languages Performed <span className="text-rose-500">*</span></span>
-                <span className="text-[11px] text-slate-500 font-normal">Select all that apply</span>
+                <span className="text-xs text-slate-500 font-normal">Select all that apply</span>
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -5453,7 +5453,7 @@ export const OnboardingModal: React.FC = () => {
               {/* Added Languages Display List / Chips */}
               {bandLanguages.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-2">
-                  <span className="text-[11px] font-bold text-slate-500 mr-1">Added Languages:</span>
+                  <span className="text-xs font-bold text-slate-500 mr-1">Added Languages:</span>
                   {bandLanguages.map((l) => (
                     <span
                       key={l}
@@ -5651,7 +5651,7 @@ export const OnboardingModal: React.FC = () => {
             {/* Section Header Banner */}
             <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                <div className="text-xs font-bold uppercase tracking-wider text-cyan-800">
                   Section 1 · Artistic Classification
                 </div>
                 <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
@@ -5659,7 +5659,7 @@ export const OnboardingModal: React.FC = () => {
                 </h2>
               </div>
               <div className="px-3.5 py-2 rounded-xl bg-white border border-cyan-200 shadow-2xs text-right shrink-0">
-                <div className="text-[10px] font-bold uppercase text-slate-400">Primary Focus</div>
+                <div className="text-xs font-bold uppercase text-slate-400">Primary Focus</div>
                 <div className="text-xs font-extrabold text-cyan-900">
                   {collectivePrimaryDiscipline === 'Other' && collectivePrimaryDisciplineOther.trim()
                     ? collectivePrimaryDisciplineOther.trim()
@@ -5721,7 +5721,7 @@ export const OnboardingModal: React.FC = () => {
                   Art Forms <span className="text-rose-500">*</span>{' '}
                   <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
                 </label>
-                <span className="text-[11px] font-bold text-cyan-800">
+                <span className="text-xs font-bold text-cyan-800">
                   {collectiveArtForms.length} selected
                 </span>
               </div>
@@ -5793,7 +5793,7 @@ export const OnboardingModal: React.FC = () => {
                   Performance Categories <span className="text-rose-500">*</span>{' '}
                   <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
                 </label>
-                <span className="text-[11px] font-bold text-cyan-800">
+                <span className="text-xs font-bold text-cyan-800">
                   {collectivePerformanceCategories.length} selected
                 </span>
               </div>
@@ -5865,7 +5865,7 @@ export const OnboardingModal: React.FC = () => {
                   Languages Performed <span className="text-rose-500">*</span>{' '}
                   <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
                 </label>
-                <span className="text-[11px] font-bold text-cyan-800">
+                <span className="text-xs font-bold text-cyan-800">
                   {collectiveLanguages.length} selected
                 </span>
               </div>
@@ -6022,7 +6022,7 @@ export const OnboardingModal: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   Combined active performing years of the troupe or collective.
                 </p>
               </div>
@@ -6034,7 +6034,7 @@ export const OnboardingModal: React.FC = () => {
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
                   Portfolio <span className="text-slate-400 font-normal normal-case">(Media upload · Optional)</span>
                 </label>
-                <span className="text-[11px] font-medium text-slate-500">
+                <span className="text-xs font-medium text-slate-500">
                   Images, videos, or audio clips (up to 6 files)
                 </span>
               </div>
@@ -6084,8 +6084,8 @@ export const OnboardingModal: React.FC = () => {
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="text-[11px] font-bold text-slate-800 truncate">{media.name}</div>
-                        <div className="text-[10px] uppercase text-slate-400 font-semibold">{media.mediaType}</div>
+                        <div className="text-xs font-bold text-slate-800 truncate">{media.name}</div>
+                        <div className="text-xs uppercase text-slate-400 font-semibold">{media.mediaType}</div>
                       </div>
                       <button
                         type="button"
@@ -6166,7 +6166,7 @@ export const OnboardingModal: React.FC = () => {
             {/* Section Banner */}
             <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                <div className="text-xs font-bold uppercase tracking-wider text-cyan-800">
                   Stage 2 · Academic Classification
                 </div>
                 <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
@@ -6177,7 +6177,7 @@ export const OnboardingModal: React.FC = () => {
                 </p>
               </div>
               <div className="px-3.5 py-2 rounded-xl bg-white border border-cyan-200 shadow-2xs text-right shrink-0">
-                <div className="text-[10px] font-bold uppercase text-slate-400">Disciplines Active</div>
+                <div className="text-xs font-bold uppercase text-slate-400">Disciplines Active</div>
                 <div className="text-xs font-extrabold text-cyan-900">
                   {1 + schoolSecondaryDisciplines.length} Selected · {(1 + schoolSecondaryDisciplines.length) * 3} Circles
                 </div>
@@ -6283,7 +6283,7 @@ export const OnboardingModal: React.FC = () => {
                   Art Forms Taught <span className="text-rose-500">*</span>{' '}
                   <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
                 </label>
-                <span className="text-[11px] font-bold text-cyan-800">{schoolArtForms.length} selected</span>
+                <span className="text-xs font-bold text-cyan-800">{schoolArtForms.length} selected</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {Array.from(new Set([...ART_SCHOOL_ART_FORMS, ...schoolArtForms])).map((form) => {
@@ -6353,7 +6353,7 @@ export const OnboardingModal: React.FC = () => {
                   Courses Offered <span className="text-rose-500">*</span>{' '}
                   <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
                 </label>
-                <span className="text-[11px] font-bold text-cyan-800">{schoolCourses.length} selected</span>
+                <span className="text-xs font-bold text-cyan-800">{schoolCourses.length} selected</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {Array.from(new Set([...ART_SCHOOL_COURSES, ...schoolCourses])).map((course) => {
@@ -6575,7 +6575,7 @@ export const OnboardingModal: React.FC = () => {
                         key={range}
                         type="button"
                         onClick={() => setSchoolTotalStudents(active ? '' : range)}
-                        className={`px-2.5 py-1 rounded-xl border text-[11px] font-semibold transition-all cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                           active
                             ? 'bg-cyan-600 border-cyan-600 text-white shadow-2xs'
                             : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
@@ -6628,7 +6628,7 @@ export const OnboardingModal: React.FC = () => {
                     <span>No Certification</span>
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   Indicate if diplomas, grade certificates, or completion credentials are awarded.
                 </p>
               </div>
@@ -6707,7 +6707,7 @@ export const OnboardingModal: React.FC = () => {
             {/* Section Banner */}
             <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                <div className="text-xs font-bold uppercase tracking-wider text-cyan-800">
                   Stage 2 · Mission &amp; Activities
                 </div>
                 <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
@@ -6715,7 +6715,7 @@ export const OnboardingModal: React.FC = () => {
                 </h2>
               </div>
               <div className="px-3.5 py-2 rounded-xl bg-white border border-cyan-200 shadow-2xs text-right shrink-0">
-                <div className="text-[10px] font-bold uppercase text-slate-400">Primary Focus</div>
+                <div className="text-xs font-bold uppercase text-slate-400">Primary Focus</div>
                 <div className="text-xs font-extrabold text-cyan-900">{orgPrimaryFocusArea}</div>
               </div>
             </div>
@@ -6798,7 +6798,7 @@ export const OnboardingModal: React.FC = () => {
                   Art Forms Supported <span className="text-rose-500">*</span>{' '}
                   <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
                 </label>
-                <span className="text-[11px] font-bold text-cyan-800">{orgArtForms.length} selected</span>
+                <span className="text-xs font-bold text-cyan-800">{orgArtForms.length} selected</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {Array.from(new Set([...ORG_ART_FORMS_SUPPORTED, ...orgArtForms])).map((form) => {
@@ -6868,7 +6868,7 @@ export const OnboardingModal: React.FC = () => {
                   Organization Activities <span className="text-rose-500">*</span>{' '}
                   <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
                 </label>
-                <span className="text-[11px] font-bold text-cyan-800">{orgActivities.length} selected</span>
+                <span className="text-xs font-bold text-cyan-800">{orgActivities.length} selected</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {Array.from(new Set([...ORG_ACTIVITIES, ...orgActivities])).map((activity) => {
@@ -7071,7 +7071,7 @@ export const OnboardingModal: React.FC = () => {
                         key={range}
                         type="button"
                         onClick={() => setOrgBeneficiariesCount(active ? '' : range)}
-                        className={`px-2.5 py-1 rounded-xl border text-[11px] font-semibold transition-all cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                           active
                             ? 'bg-cyan-600 border-cyan-600 text-white shadow-2xs'
                             : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
@@ -7184,7 +7184,7 @@ export const OnboardingModal: React.FC = () => {
             {/* Section Banner */}
             <div className="p-4 sm:p-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-800">
+                <div className="text-xs font-bold uppercase tracking-wider text-cyan-800">
                   Stage 2 · Professional Classification
                 </div>
                 <h2 className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
@@ -7192,7 +7192,7 @@ export const OnboardingModal: React.FC = () => {
                 </h2>
               </div>
               <div className="px-3.5 py-2 rounded-xl bg-white border border-cyan-200 shadow-2xs text-right shrink-0">
-                <div className="text-[10px] font-bold uppercase text-slate-400">Primary Profession</div>
+                <div className="text-xs font-bold uppercase text-slate-400">Primary Profession</div>
                 <div className="text-xs font-extrabold text-cyan-900">
                   {pubFigPrimaryProfession === 'Other' && pubFigPrimaryProfessionOther.trim()
                     ? pubFigPrimaryProfessionOther.trim()
@@ -7289,7 +7289,7 @@ export const OnboardingModal: React.FC = () => {
                   Artistic Disciplines <span className="text-rose-500">*</span>{' '}
                   <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
                 </label>
-                <span className="text-[11px] font-bold text-cyan-800">
+                <span className="text-xs font-bold text-cyan-800">
                   {pubFigArtisticDisciplines.length} selected
                 </span>
               </div>
@@ -7363,13 +7363,13 @@ export const OnboardingModal: React.FC = () => {
                   Professional Categories <span className="text-rose-500">*</span>{' '}
                   <span className="text-slate-400 font-normal normal-case">(Multi-select)</span>
                 </label>
-                <span className="text-[11px] font-bold text-cyan-800">{pubFigCategories.length} selected</span>
+                <span className="text-xs font-bold text-cyan-800">{pubFigCategories.length} selected</span>
               </div>
 
               <div className="space-y-3.5">
                 {PUBLIC_FIGURE_CLASSIFICATION_GROUPS.map((grp) => (
                   <div key={grp.group} className="space-y-1.5">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
                       {grp.group}
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -7596,7 +7596,7 @@ export const OnboardingModal: React.FC = () => {
                     Awards &amp; Recognition{' '}
                     <span className="text-slate-400 font-normal normal-case">(Repeatable entries · Optional)</span>
                   </label>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Add structured honours to render a verified achievements timeline on your public profile.
                   </p>
                 </div>
@@ -7630,7 +7630,7 @@ export const OnboardingModal: React.FC = () => {
                       className="p-4 rounded-xl bg-white border border-amber-200/90 shadow-2xs space-y-3"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
+                        <span className="text-xs font-bold uppercase tracking-wider text-amber-800">
                           Award #{idx + 1}
                         </span>
                         <button
@@ -7638,7 +7638,7 @@ export const OnboardingModal: React.FC = () => {
                           onClick={() =>
                             setPubFigAwards((prev) => prev.filter((item) => item.id !== entry.id))
                           }
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Remove</span>
@@ -7738,7 +7738,7 @@ export const OnboardingModal: React.FC = () => {
                     Notable Works{' '}
                     <span className="text-slate-400 font-normal normal-case">(Repeatable entries · Optional)</span>
                   </label>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     List landmark films, albums, books, productions, exhibitions, or major cultural works.
                   </p>
                 </div>
@@ -7771,7 +7771,7 @@ export const OnboardingModal: React.FC = () => {
                       className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-3"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
                           Work #{idx + 1}
                         </span>
                         <button
@@ -7779,7 +7779,7 @@ export const OnboardingModal: React.FC = () => {
                           onClick={() =>
                             setPubFigNotableWorks((prev) => prev.filter((item) => item.id !== work.id))
                           }
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Remove</span>
@@ -7956,7 +7956,7 @@ export const OnboardingModal: React.FC = () => {
 
               <div className="shrink-0 flex items-center gap-2.5">
                 <div className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 shadow-2xs text-center min-w-[90px]">
-                  <div className="text-[10px] uppercase font-bold text-slate-500">Disciplines</div>
+                  <div className="text-xs uppercase font-bold text-slate-500">Disciplines</div>
                   <div className="text-sm font-black text-slate-900">
                     {userType === 'Art Explorer' ? selectedDisciplines.length : 1}
                   </div>
@@ -7965,7 +7965,7 @@ export const OnboardingModal: React.FC = () => {
                   className="px-4 py-2 rounded-xl shadow-xs text-center font-bold min-w-[100px] text-white"
                   style={{ backgroundColor: persona.mainColor }}
                 >
-                  <div className="text-[10px] uppercase opacity-90">Default Circles</div>
+                  <div className="text-xs uppercase opacity-90">Default Circles</div>
                   <div className="text-sm font-black">
                     {userType === 'Art Explorer' ? selectedDisciplines.length * 3 : 3} Circles
                   </div>
@@ -8032,7 +8032,7 @@ export const OnboardingModal: React.FC = () => {
                         <div className="flex items-center gap-1">
                           {userType === 'Art Explorer' && selectedDisciplines.length > 1 && (
                             <span
-                              className="text-[10px] font-bold px-1.5 py-0.5 rounded-md border"
+                              className="text-xs font-bold px-1.5 py-0.5 rounded-md border"
                               style={{
                                 backgroundColor: '#ffffff',
                                 color: persona.mainColor,
@@ -8052,8 +8052,8 @@ export const OnboardingModal: React.FC = () => {
                       )}
                     </div>
                     <div className="text-xs font-bold text-slate-900 leading-tight">{d.name}</div>
-                    <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{d.subtitle}</p>
-                    <div className="mt-2 text-[10px] font-semibold" style={{ color: persona.mainColor }}>
+                    <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{d.subtitle}</p>
+                    <div className="mt-2 text-xs font-semibold" style={{ color: persona.mainColor }}>
                       +3 Circles (Country, State, District)
                     </div>
                   </button>
@@ -8087,11 +8087,11 @@ export const OnboardingModal: React.FC = () => {
                 <div className="min-w-0 flex-1">
                   <div className="font-bold flex items-center gap-1.5 text-rose-900">
                     <span>Visual Art Showcase Activated</span>
-                    <span className="text-[10px] font-mono uppercase bg-rose-200/70 text-rose-900 px-1.5 py-0.2 rounded font-bold">
+                    <span className="text-xs font-mono uppercase bg-rose-200/70 text-rose-900 px-1.5 py-0.2 rounded font-bold">
                       .jpg · .jpeg · .png
                     </span>
                   </div>
-                  <p className="text-[11px] text-rose-800/90 mt-0.5 leading-relaxed">
+                  <p className="text-xs text-rose-800/90 mt-0.5 leading-relaxed">
                     Your "My Showcase" tab will be equipped to post and view Paintings, Sculptures, and Sketches with automated reflection in your pre-seeded cultural Circles.
                   </p>
                 </div>
@@ -8227,7 +8227,7 @@ export const OnboardingModal: React.FC = () => {
                       : `3 Circles Automatically Unlocked for ${selectedDiscipline}`}
                   </span>
                 </div>
-                <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200 inline-flex items-center gap-1">
+                <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200 inline-flex items-center gap-1">
                   <Check className="h-3 w-3 text-emerald-600 stroke-[3]" />
                   Auto-Enrolled Default
                 </span>
@@ -8252,19 +8252,19 @@ export const OnboardingModal: React.FC = () => {
                               </div>
                               <span>{discName}</span>
                             </div>
-                            <span className="text-[11px] text-cyan-700 font-semibold font-mono">+3 Circles</span>
+                            <span className="text-xs text-cyan-700 font-semibold font-mono">+3 Circles</span>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-700">
                             <div className="p-2 rounded-lg bg-slate-50 border border-slate-200/80 font-medium flex items-center gap-1.5">
-                              <span className="text-[10px] font-bold text-slate-400">1.</span>
+                              <span className="text-xs font-bold text-slate-400">1.</span>
                               <span className="truncate">India → {discName} Circle</span>
                             </div>
                             <div className="p-2 rounded-lg bg-slate-50 border border-slate-200/80 font-medium flex items-center gap-1.5">
-                              <span className="text-[10px] font-bold text-slate-400">2.</span>
+                              <span className="text-xs font-bold text-slate-400">2.</span>
                               <span className="truncate">{state} → {discName} Circle</span>
                             </div>
                             <div className="p-2 rounded-lg bg-slate-50 border border-slate-200/80 font-medium flex items-center gap-1.5">
-                              <span className="text-[10px] font-bold text-slate-400">3.</span>
+                              <span className="text-xs font-bold text-slate-400">3.</span>
                               <span className="truncate">{district} → {discName} Chapter</span>
                             </div>
                           </div>
@@ -8281,15 +8281,15 @@ export const OnboardingModal: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-700 pt-1">
                     <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs font-medium space-y-0.5">
-                      <div className="text-[10px] font-bold uppercase text-slate-400">National Level</div>
+                      <div className="text-xs font-bold uppercase text-slate-400">National Level</div>
                       <div className="text-slate-900 font-semibold truncate">India → {selectedDiscipline} Circle</div>
                     </div>
                     <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs font-medium space-y-0.5">
-                      <div className="text-[10px] font-bold uppercase text-slate-400">State Level</div>
+                      <div className="text-xs font-bold uppercase text-slate-400">State Level</div>
                       <div className="text-slate-900 font-semibold truncate">{state} → {selectedDiscipline} Circle</div>
                     </div>
                     <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs font-medium space-y-0.5">
-                      <div className="text-[10px] font-bold uppercase text-slate-400">District Level</div>
+                      <div className="text-xs font-bold uppercase text-slate-400">District Level</div>
                       <div className="text-slate-900 font-semibold truncate">{district} → {selectedDiscipline} Chapter</div>
                     </div>
                   </div>
@@ -8394,7 +8394,7 @@ export const OnboardingModal: React.FC = () => {
                         setOtpCode(code);
                         handleVerifyOtp(code);
                       }}
-                      className="text-[11px] font-bold hover:underline cursor-pointer"
+                      className="text-xs font-bold hover:underline cursor-pointer"
                       style={{ color: persona.mainColor }}
                     >
                       Auto-fill Demo Code
@@ -8442,7 +8442,7 @@ export const OnboardingModal: React.FC = () => {
                       setIsMobileVerified(false);
                       setOtpSent(false);
                     }}
-                    className="text-[11px] text-slate-500 hover:underline cursor-pointer"
+                    className="text-xs text-slate-500 hover:underline cursor-pointer"
                   >
                     Change Number
                   </button>
@@ -8500,7 +8500,7 @@ export const OnboardingModal: React.FC = () => {
           <div className="text-center space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs border border-emerald-300/85 bg-emerald-50 text-emerald-900 shadow-sm">
               <span className="h-2 w-2 rounded-full animate-pulse bg-emerald-600" />
-              <span className="font-bold uppercase tracking-wider text-[11px]">
+              <span className="font-bold uppercase tracking-wider text-xs">
                 {profileType === 'Music Band / Ensemble'
                   ? 'Band Registration Confirmed'
                   : profileType === 'Collective / Troupe'
@@ -8567,7 +8567,7 @@ export const OnboardingModal: React.FC = () => {
                 className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-slate-200 shadow-sm bg-slate-100 shrink-0"
               />
               <div className="space-y-1 min-w-0">
-                <div className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
                   <ShieldCheck className="h-3 w-3 text-emerald-600" />
                   <span>OTP Verified Pass</span>
                 </div>

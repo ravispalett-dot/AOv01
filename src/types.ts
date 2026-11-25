@@ -486,6 +486,9 @@ export interface CreatorProfile {
   publicFigureDetails?: PublicFigureProfileDetails;
   createdBandId?: string;
   tier: CreatorTier;
+  primeActivatedAt?: string;
+  primeExpiresAt?: string;
+  primeExpiredAt?: string;
   verificationStatus: VerificationStatus;
   isSuspended?: boolean;
   isFeatured?: boolean;
@@ -902,5 +905,70 @@ export interface AwardPanelContact {
   submittedAt: string;
 }
 
+export type PrimeCouponScope = 'event' | 'individual';
+export type PrimeCouponDiscountType = 'flat' | 'percent';
 
+export interface PrimeCoupon {
+  id: string;
+  code: string;
+  scope: PrimeCouponScope;
+  title: string;
+  description?: string;
+  discountType: PrimeCouponDiscountType;
+  discountValue: number;
+  targetProfileId?: string;
+  targetAoId?: string;
+  targetMemberName?: string;
+  maxUses?: number;
+  usedCount: number;
+  usedByProfileIds: string[];
+  expiresAt?: string;
+  isActive: boolean;
+  createdAt: string;
+  createdBy?: string;
+}
 
+export interface PrimeCouponValidationResult {
+  valid: boolean;
+  message: string;
+  coupon?: PrimeCoupon;
+  basePrice: number;
+  discountAmount: number;
+  finalPrice: number;
+}
+
+export interface DirectChatParticipant {
+  profileId: string;
+  name: string;
+  artistName?: string;
+  avatar?: string;
+  userType?: string;
+  tier?: 'basic' | 'prime';
+}
+
+export interface DirectChatMessage {
+  id: string;
+  conversationId: string;
+  senderProfileId: string;
+  recipientProfileId: string;
+  senderName: string;
+  senderAvatar?: string;
+  text: string;
+  createdAt: string;
+  readByProfileIds: string[];
+}
+
+export interface DirectConversation {
+  id: string;
+  participantIds: [string, string];
+  participants: Record<string, DirectChatParticipant>;
+  createdAt: string;
+  updatedAt: string;
+  lastMessage?: {
+    id: string;
+    senderProfileId: string;
+    text: string;
+    createdAt: string;
+  };
+  unreadCount?: number;
+}

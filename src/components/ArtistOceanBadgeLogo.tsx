@@ -53,7 +53,7 @@ export const ArtistOceanBadgeLogo: React.FC<ArtistOceanBadgeLogoProps> = ({
 
         {showTagline && (
           <p
-            className={`text-[9px] sm:text-[10px] tracking-wider uppercase mt-0.5 ${
+            className={`text-xs sm:text-xs tracking-wider uppercase mt-0.5 ${
               isLightText ? 'text-cyan-200/90' : 'text-slate-600 font-semibold'
             }`}
           >

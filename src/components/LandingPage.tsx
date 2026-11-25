@@ -187,7 +187,7 @@ export const LandingPage: React.FC = () => {
             className="pt-6 sm:pt-8 flex flex-col items-center justify-center mx-auto text-slate-400 hover:text-cyan-600 transition-colors cursor-pointer group"
             title="Scroll down to explore disciplines"
           >
-            <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-slate-500 group-hover:text-cyan-600 transition-colors">
+            <span className="text-xs uppercase font-bold tracking-[0.2em] text-slate-500 group-hover:text-cyan-600 transition-colors">
               Explore Disciplines
             </span>
             <ChevronDown className="h-4 w-4 animate-bounce mt-1 text-cyan-600" />
@@ -200,7 +200,7 @@ export const LandingPage: React.FC = () => {
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1.5">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1.5">
                 Diverse Disciplines
               </p>
               <h2
@@ -242,11 +242,11 @@ export const LandingPage: React.FC = () => {
                       {cat.name}
                     </h3>
 
-                    <p className="text-[11px] mt-1 leading-snug line-clamp-2 flex-1 text-slate-600">
+                    <p className="text-xs mt-1 leading-snug line-clamp-2 flex-1 text-slate-600">
                       {cat.subtitle}
                     </p>
 
-                    <div className="mt-3.5 pt-2.5 border-t border-stone-200/80 flex items-center justify-between text-[11px] font-semibold transition-colors text-slate-700 group-hover:text-[#0B556A]">
+                    <div className="mt-3.5 pt-2.5 border-t border-stone-200/80 flex items-center justify-between text-xs font-semibold transition-colors text-slate-700 group-hover:text-[#0B556A]">
                       <span>Explore</span>
                       <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
                     </div>
@@ -266,7 +266,7 @@ export const LandingPage: React.FC = () => {
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
                 Community Spotlight
               </p>
               <h2
@@ -324,7 +324,7 @@ export const LandingPage: React.FC = () => {
           <div className="ao-main-card">
             <div className="ao-card-ribbon" />
             <div className="p-8 sm:p-12 text-center">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-2">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-2">
                 Guided Onboarding
               </p>
               <h2

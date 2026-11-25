@@ -407,7 +407,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
           <div className="flex flex-wrap items-center gap-3">
             <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-center">
               <div className="text-lg font-bold text-amber-300">{craftItems.length}</div>
-              <div className="text-[11px] font-medium tracking-wider text-stone-400 uppercase">
+              <div className="text-xs font-medium tracking-wider text-stone-400 uppercase">
                 Craft Works
               </div>
             </div>
@@ -473,7 +473,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                     {idx + 1}. {cat}
                   </span>
                   {count > 0 && (
-                    <span className="rounded bg-black/30 px-1.5 py-0.2 text-[10px] font-bold">
+                    <span className="rounded bg-black/30 px-1.5 py-0.2 text-xs font-bold">
                       {count}
                     </span>
                   )}
@@ -557,7 +557,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
 
                   {/* Bottom Title overlay */}
                   <div className="absolute bottom-3 left-4 right-4">
-                    <div className="text-[11px] font-semibold tracking-wider text-amber-300 uppercase">
+                    <div className="text-xs font-semibold tracking-wider text-amber-300 uppercase">
                       Craft Name
                     </div>
                     <h3 className="text-lg font-bold text-white sm:text-xl">
@@ -606,7 +606,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                     {/* Structured Spec Grid */}
                     <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-white/10 bg-stone-950/70 p-3.5 sm:grid-cols-2">
                       <div>
-                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-stone-400 uppercase">
+                        <div className="flex items-center gap-1 text-xs font-semibold tracking-wider text-stone-400 uppercase">
                           <Palette className="h-3 w-3 text-amber-400" />
                           Main Craft Category
                         </div>
@@ -616,7 +616,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                       </div>
 
                       <div>
-                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-stone-400 uppercase">
+                        <div className="flex items-center gap-1 text-xs font-semibold tracking-wider text-stone-400 uppercase">
                           <Sparkles className="h-3 w-3 text-orange-400" />
                           Craft Name
                         </div>
@@ -626,7 +626,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                       </div>
 
                       <div className="sm:col-span-2">
-                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-stone-400 uppercase">
+                        <div className="flex items-center gap-1 text-xs font-semibold tracking-wider text-stone-400 uppercase">
                           <Layers className="h-3 w-3 text-emerald-400" />
                           Craft Material
                         </div>
@@ -638,7 +638,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
 
                     {/* Craft Discription */}
                     <div className="rounded-xl border border-white/5 bg-stone-950/40 p-3.5">
-                      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-stone-400 uppercase">
+                      <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-stone-400 uppercase">
                         <FileText className="h-3 w-3 text-amber-400" />
                         Craft Discription
                       </div>
@@ -803,7 +803,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                       key={sample}
                       type="button"
                       onClick={() => setCraftName(sample)}
-                      className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-stone-300 hover:border-amber-500/40 hover:text-amber-200"
+                      className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-stone-300 hover:border-amber-500/40 hover:text-amber-200"
                     >
                       + {sample}
                     </button>
@@ -870,7 +870,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                           Array.from(new Set([...prev, ...pack.images]))
                         )
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/20"
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-200 hover:bg-amber-500/20"
                     >
                       <Sparkles className="h-3 w-3 text-amber-400" />
                       {pack.label}
@@ -923,7 +923,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                       key={mat}
                       type="button"
                       onClick={() => setCraftMaterial(mat)}
-                      className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-stone-300 hover:border-amber-500/40 hover:text-amber-200"
+                      className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-stone-300 hover:border-amber-500/40 hover:text-amber-200"
                     >
                       + {mat}
                     </button>
@@ -954,7 +954,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                     <div className="text-xs font-semibold text-white">
                       Post Craft Showcase in Circles
                     </div>
-                    <div className="text-[11px] text-stone-300">
+                    <div className="text-xs text-stone-300">
                       Automatically share this craft work with regional & Craft Circles
                     </div>
                   </div>
@@ -1057,7 +1057,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                 </div>
 
                 <div>
-                  <div className="text-[11px] font-semibold tracking-wider text-stone-400 uppercase">
+                  <div className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
                     Craft Name
                   </div>
                   <h3 className="text-xl font-bold text-white">
@@ -1081,7 +1081,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                 </div>
 
                 <div>
-                  <div className="text-[11px] font-semibold tracking-wider text-stone-400 uppercase">
+                  <div className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
                     Craft Discription
                   </div>
                   <p className="mt-1 text-sm leading-relaxed text-stone-300">

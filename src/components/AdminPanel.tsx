@@ -8,6 +8,7 @@ import { AdminCommerceSection } from './admin/AdminCommerceSection';
 import { AdminPublishingSection } from './admin/AdminPublishingSection';
 import { AdminCommunitySection } from './admin/AdminCommunitySection';
 import { AdminAwardsEventsSection } from './admin/AdminAwardsEventsSection';
+import { AdminCouponsSection } from './admin/AdminCouponsSection';
 import {
   Award,
   Bell,
@@ -24,6 +25,7 @@ import {
   Search,
   ShieldCheck,
   ShoppingBag,
+  Ticket,
   Users,
   X,
 } from 'lucide-react';
@@ -54,6 +56,7 @@ export const AdminPanel: React.FC = () => {
     creations,
     circles,
     deletedProfiles,
+    primeCoupons,
     navigateToProfile,
     openNewsRoom,
   } = useApp();
@@ -139,6 +142,12 @@ export const AdminPanel: React.FC = () => {
           count: pendingOrdersCount > 0 ? pendingOrdersCount : martItems.length,
           highlight: pendingOrdersCount > 0,
         },
+        {
+          id: 'coupons',
+          label: 'Prime Coupons',
+          icon: Ticket,
+          count: primeCoupons.filter((c) => c.isActive).length,
+        },
       ],
     },
     {
@@ -183,6 +192,7 @@ export const AdminPanel: React.FC = () => {
     newsroom: 'AO News Rooms',
     ticker: 'Breaking Ticker',
     commerce: 'AO Mart & Orders',
+    coupons: 'Prime Coupons',
     alerts: 'Account Alerts',
     feedback: 'Suggestions & Feedback',
     moderation: 'Content & Circles',
@@ -355,7 +365,7 @@ export const AdminPanel: React.FC = () => {
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
         {navGroups.map((group) => (
           <div key={group.title} className="space-y-1">
-            <div className="px-2.5 pb-1 text-[11px] font-bold text-slate-400">
+            <div className="px-2.5 pb-1 text-xs font-bold text-slate-400">
               {group.title}
             </div>
             {group.items.map((item) => {
@@ -383,7 +393,7 @@ export const AdminPanel: React.FC = () => {
 
                   {typeof item.count === 'number' && (
                     <span
-                      className={`font-mono text-[11px] tabular-nums shrink-0 ${
+                      className={`font-mono text-xs tabular-nums shrink-0 ${
                         isActive
                           ? 'text-[#D8E7FF] font-bold'
                           : item.highlight
@@ -402,7 +412,7 @@ export const AdminPanel: React.FC = () => {
       </nav>
 
       {/* Sidebar Footer Summary */}
-      <div className="px-5 py-4 border-t border-slate-200 bg-slate-50/70 text-[11px] text-slate-500 space-y-1">
+      <div className="px-5 py-4 border-t border-slate-200 bg-slate-50/70 text-xs text-slate-500 space-y-1">
         <div className="flex items-center justify-between">
           <span>Active Members</span>
           <span className="font-mono font-bold text-slate-700 tabular-nums">
@@ -519,11 +529,11 @@ export const AdminPanel: React.FC = () => {
                               <span className="text-xs font-bold text-slate-900 truncate">
                                 {res.title}
                               </span>
-                              <span className="text-[10px] font-bold text-[#0A2566] shrink-0">
+                              <span className="text-xs font-bold text-[#0A2566] shrink-0">
                                 {res.kind}
                               </span>
                             </div>
-                            <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                            <div className="text-xs text-slate-500 truncate mt-0.5">
                               {res.subtitle}
                             </div>
                           </button>
@@ -568,6 +578,8 @@ export const AdminPanel: React.FC = () => {
             )}
 
             {activeSection === 'commerce' && <AdminCommerceSection />}
+
+            {activeSection === 'coupons' && <AdminCouponsSection />}
 
             {activeSection === 'awards-events' && (
               <AdminAwardsEventsSection initialSubTab="past-events" />

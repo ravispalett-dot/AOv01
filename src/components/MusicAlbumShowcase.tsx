@@ -579,11 +579,11 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
           {/* Album Information & Metadata */}
           <div className="flex-1 text-center md:text-left space-y-3 min-w-0">
             <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
-              <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
+              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase bg-white/10 text-slate-300 border border-white/15">
                 ● Official Studio Playlist
               </span>
               <span
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                className="px-2.5 py-0.5 rounded-full text-xs font-bold border"
                 style={{
                   backgroundColor: persona.badgeBg,
                   color: persona.badgeText,
@@ -639,14 +639,14 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
 
             {/* Pre-seeded Circles Attribution Bar */}
             <div className="pt-1 flex items-center justify-center md:justify-start gap-2 flex-wrap text-xs">
-              <span className="text-slate-400 text-[11px] flex items-center gap-1 font-display">
+              <span className="text-slate-400 text-xs flex items-center gap-1 font-display">
                 <Globe2 className="h-3.5 w-3.5 text-cyan-400" />
                 <span>Showcased In:</span>
               </span>
               {explorerCircles.slice(0, 3).map((circle) => (
                 <span
                   key={circle.id}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700 text-[10px] font-bold shadow-2xs font-display"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700 text-xs font-bold shadow-2xs font-display"
                   title={`Showcased in pre-seeded circle: ${circle.name}`}
                 >
                   <span className="text-cyan-400">⭕</span>
@@ -735,7 +735,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                   <h3 className="font-display font-bold text-sm text-slate-200">
                     Now Playing from YouTube: {activeTrack.title}
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full bg-red-950 text-red-300 border border-red-800 text-[10px] font-mono font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-red-950 text-red-300 border border-red-800 text-xs font-mono font-bold">
                     LIVE STREAM
                   </span>
                 </div>
@@ -798,14 +798,14 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
               <h2 className="font-display font-bold text-base sm:text-lg text-slate-900">
                 Album Tracklist & Songs
               </h2>
-              <p className="text-[11px] text-slate-500 font-display">
+              <p className="text-xs text-slate-500 font-display">
                 Click any track to play instantly via YouTube player. {isOwnProfile ? 'Click the edit icon on any track to modify details.' : ''}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap text-xs">
-            <span className="text-slate-500 font-mono text-[11px] bg-slate-100 px-2.5 py-1 rounded-lg">
+            <span className="text-slate-500 font-mono text-xs bg-slate-100 px-2.5 py-1 rounded-lg">
               {playlistTracks.length} Tracks Available
             </span>
 
@@ -835,7 +835,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
         </div>
 
         {/* Playlist Table Headers */}
-        <div className="hidden md:grid grid-cols-12 gap-3 px-3 py-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 font-display">
+        <div className="hidden md:grid grid-cols-12 gap-3 px-3 py-2 text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 font-display">
           <div className="col-span-1 text-center">#</div>
           <div className="col-span-3">Track Title & Credits</div>
           <div className="col-span-2">Album Name</div>
@@ -920,7 +920,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                     >
                       {track.title}
                     </h3>
-                    <p className={`text-[11px] truncate mt-0.5 font-display ${isThisTrackPlaying ? 'text-slate-400' : 'text-slate-500'}`}>
+                    <p className={`text-xs truncate mt-0.5 font-display ${isThisTrackPlaying ? 'text-slate-400' : 'text-slate-500'}`}>
                       {creator.artistName || creator.name} ·{' '}
                       <span className={isThisTrackPlaying ? 'text-cyan-300 font-semibold' : 'text-cyan-600 font-semibold'}>
                         {track.style}
@@ -931,7 +931,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
 
                 {/* Album Name (Styled in Hero Banner font for crisp readability) */}
                 <div className="col-span-1 md:col-span-2 text-xs truncate">
-                  <span className="md:hidden text-slate-400 text-[10px] uppercase font-bold mr-1 font-display">
+                  <span className="md:hidden text-slate-400 text-xs uppercase font-bold mr-1 font-display">
                     Album:
                   </span>
                   <span
@@ -946,7 +946,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
 
                 {/* Pre-seeded Circle Tag */}
                 <div className="col-span-1 md:col-span-2">
-                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold max-w-full truncate font-display ${
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold max-w-full truncate font-display ${
                     isThisTrackPlaying
                       ? 'bg-slate-800 text-slate-300 border border-slate-700'
                       : 'bg-slate-100 group-hover:bg-cyan-50 border border-slate-200 text-slate-700'
@@ -964,7 +964,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-600 text-white text-[10px] font-bold hover:bg-red-500 transition-colors shadow-2xs"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-600 text-white text-xs font-bold hover:bg-red-500 transition-colors shadow-2xs"
                       title="Watch on official YouTube channel"
                     >
                       <i className="fa-brands fa-youtube" />
@@ -978,7 +978,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#1DB954] text-slate-950 text-[10px] font-bold hover:bg-[#1ed760] transition-colors shadow-2xs"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#1DB954] text-slate-950 text-xs font-bold hover:bg-[#1ed760] transition-colors shadow-2xs"
                       title="Listen on Spotify"
                     >
                       <i className="fa-brands fa-spotify" />
@@ -989,7 +989,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
 
                 {/* Duration & Row Actions: Edit, Delete (Requirement 7), Like, Duration */}
                 <div className="col-span-1 md:col-span-2 flex items-center justify-between md:justify-end gap-1.5 text-xs flex-wrap">
-                  <span className={`font-mono text-[11px] font-semibold ${
+                  <span className={`font-mono text-xs font-semibold ${
                     isThisTrackPlaying ? 'text-slate-300' : 'text-slate-500'
                   }`}>
                     {track.duration || '03:45'}
@@ -1002,7 +1002,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                       e.stopPropagation();
                       handleOpenEditTrack(track);
                     }}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-cyan-500 hover:bg-cyan-50 text-slate-700 hover:text-cyan-800 transition-colors shadow-2xs cursor-pointer font-display text-[11px] font-bold"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-cyan-500 hover:bg-cyan-50 text-slate-700 hover:text-cyan-800 transition-colors shadow-2xs cursor-pointer font-display text-xs font-bold"
                     title="Edit Track Details"
                   >
                     <Pencil className="h-3 w-3 text-cyan-600" />
@@ -1017,7 +1017,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                         e.stopPropagation();
                         setTrackToDelete(track);
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-rose-400 hover:bg-rose-50 text-slate-600 hover:text-rose-600 transition-colors shadow-2xs cursor-pointer font-display text-[11px] font-bold"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-rose-400 hover:bg-rose-50 text-slate-600 hover:text-rose-600 transition-colors shadow-2xs cursor-pointer font-display text-xs font-bold"
                       title="Delete Track from Album"
                     >
                       <Trash2 className="h-3 w-3 text-rose-500" />
@@ -1116,7 +1116,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                     Track / Album Cover Image
                   </label>
                   {editCoverUrl && (
-                    <span className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1 font-display">
+                    <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1 font-display">
                       <Check className="h-3 w-3" /> Image Loaded
                     </span>
                   )}
@@ -1142,7 +1142,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                         <button
                           type="button"
                           onClick={() => trackEditFileInputRef.current?.click()}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-bold text-slate-700 shadow-2xs transition-colors cursor-pointer font-display"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 shadow-2xs transition-colors cursor-pointer font-display"
                         >
                           <Upload className="h-3 w-3 text-cyan-600" />
                           <span>Browse Device Image</span>
@@ -1161,7 +1161,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                     </div>
                   )}
 
-                  <details className="text-[11px] text-slate-500">
+                  <details className="text-xs text-slate-500">
                     <summary className="cursor-pointer hover:text-slate-800 font-medium font-display">
                       Or paste image URL
                     </summary>
@@ -1245,7 +1245,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                     <Globe2 className="h-3.5 w-3.5 text-cyan-600" />
                     <span>Automatically Reflected in Pre-seeded Circles</span>
                   </div>
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 border border-cyan-200">
+                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 border border-cyan-200">
                     Auto-Reflected
                   </span>
                 </div>
@@ -1341,11 +1341,11 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                     <h2 className="font-display font-bold text-slate-900 text-base leading-tight">
                       Post New Track
                     </h2>
-                    <span className="px-2 py-0.5 rounded-full bg-cyan-50 border border-cyan-200/60 text-cyan-800 text-[10px] font-bold font-mono tracking-wider">
+                    <span className="px-2 py-0.5 rounded-full bg-cyan-50 border border-cyan-200/60 text-cyan-800 text-xs font-bold font-mono tracking-wider">
                       MUSIC DISCIPLINE
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 font-display">
+                  <p className="text-xs text-slate-500 font-display">
                     Showcase track in your album & pre-seeded Circles
                   </p>
                 </div>
@@ -1364,7 +1364,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
               {/* Track Title & Album Name */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                     Track Title <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -1378,7 +1378,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display">
                     Album Name <span className="text-slate-400 font-normal lowercase">(optional)</span>
                   </label>
                   <input
@@ -1425,14 +1425,14 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[11px] font-bold text-slate-700 font-display flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-700 font-display flex items-center gap-1.5">
                       <span>Cover Artwork</span>
                       {albumCoverUrl ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded font-mono">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded font-mono">
                           <Check className="h-2.5 w-2.5" /> Selected
                         </span>
                       ) : (
-                        <span className="text-[10px] font-normal text-slate-400">(optional)</span>
+                        <span className="text-xs font-normal text-slate-400">(optional)</span>
                       )}
                     </span>
                     {albumCoverUrl && (
@@ -1442,7 +1442,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                           setAlbumCoverUrl('');
                           setUploadedSongCoverName('');
                         }}
-                        className="text-[10px] text-rose-600 hover:text-rose-700 font-medium cursor-pointer"
+                        className="text-xs text-rose-600 hover:text-rose-700 font-medium cursor-pointer"
                       >
                         Remove
                       </button>
@@ -1453,7 +1453,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                     <button
                       type="button"
                       onClick={() => songCoverFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 shadow-2xs transition-colors cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 shadow-2xs transition-colors cursor-pointer shrink-0"
                     >
                       <Upload className="h-3 w-3 text-cyan-600" />
                       <span>{albumCoverUrl ? 'Change' : 'Browse'}</span>
@@ -1466,7 +1466,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                         setUploadedSongCoverName('URL Cover');
                       }}
                       placeholder="Paste cover image URL..."
-                      className="flex-1 min-w-0 h-7 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none font-mono"
+                      className="flex-1 min-w-0 h-7 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none font-mono"
                     />
                   </div>
                 </div>
@@ -1475,10 +1475,10 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
               {/* YouTube & Spotify URLs */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 flex items-center gap-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 flex items-center gap-1 font-display">
                     <i className="fa-brands fa-youtube text-red-600 text-xs" />
                     <span>YouTube URL</span>
-                    <span className="text-[10px] text-slate-400 font-normal lowercase">(for player)</span>
+                    <span className="text-xs text-slate-400 font-normal lowercase">(for player)</span>
                   </label>
                   <input
                     type="url"
@@ -1490,10 +1490,10 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 flex items-center gap-1 font-display">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 flex items-center gap-1 font-display">
                     <i className="fa-brands fa-spotify text-emerald-600 text-xs" />
                     <span>Spotify URL</span>
-                    <span className="text-[10px] text-slate-400 font-normal lowercase">(optional)</span>
+                    <span className="text-xs text-slate-400 font-normal lowercase">(optional)</span>
                   </label>
                   <input
                     type="url"
@@ -1508,7 +1508,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
               {/* Track Duration & Genre / Discipline */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display flex items-center gap-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display flex items-center gap-1">
                     <Clock className="h-3 w-3 text-slate-400" />
                     <span>Duration</span>
                   </label>
@@ -1522,9 +1522,9 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1 font-display flex items-center justify-between">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-display flex items-center justify-between">
                     <span>Genre / Style</span>
-                    <span className="text-[10px] font-medium text-cyan-700 font-mono">Discipline: Music</span>
+                    <span className="text-xs font-medium text-cyan-700 font-mono">Discipline: Music</span>
                   </label>
                   <input
                     type="text"
@@ -1537,7 +1537,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
               </div>
 
               {/* Simplified Pre-seeded Circles Note (Clean Modernism Strip - Low Height) */}
-              <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-50/90 border border-slate-200/70 text-[11px]">
+              <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-50/90 border border-slate-200/70 text-xs">
                 <div className="flex items-center gap-1.5 min-w-0 text-slate-600">
                   <Globe2 className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
                   <span className="truncate">
@@ -1548,7 +1548,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                     }</strong>
                   </span>
                 </div>
-                <span className="shrink-0 text-[10px] font-bold text-cyan-800 bg-cyan-100/70 border border-cyan-200 px-2 py-0.5 rounded-full font-mono">
+                <span className="shrink-0 text-xs font-bold text-cyan-800 bg-cyan-100/70 border border-cyan-200 px-2 py-0.5 rounded-full font-mono">
                   AO Wall
                 </span>
               </div>
@@ -1624,7 +1624,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 text-cyan-300 text-[10px] font-mono font-bold mb-1">
+                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 text-cyan-300 text-xs font-mono font-bold mb-1">
                   <Music className="h-3 w-3" />
                   <span>Album Playlist</span>
                 </div>
@@ -1700,20 +1700,20 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                 {playlistTracks.map((track, i) => (
                   <div key={track.id} className="py-2 px-2 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono text-[11px] text-slate-400 font-bold w-4 text-center">
+                      <span className="font-mono text-xs text-slate-400 font-bold w-4 text-center">
                         {i + 1}
                       </span>
                       <div className="min-w-0">
                         <p className="font-semibold text-slate-900 truncate">
                           {track.title}
                         </p>
-                        <p className="text-[10px] text-slate-500 font-mono">
+                        <p className="text-xs text-slate-500 font-mono">
                           {track.duration || '03:30'} • {track.circleName || 'Pan-India Music Circle'}
                         </p>
                       </div>
                     </div>
                     {track.youtubeUrl && (
-                      <span className="shrink-0 text-[10px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md flex items-center gap-1">
+                      <span className="shrink-0 text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md flex items-center gap-1">
                         <i className="fa-brands fa-youtube" /> YouTube
                       </span>
                     )}
@@ -1724,7 +1724,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
 
             {/* Native Share button */}
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-              <p className="text-[11px] text-slate-500 font-display">
+              <p className="text-xs text-slate-500 font-display">
                 Includes all songs, streaming links, and artist details
               </p>
               <button
@@ -1794,7 +1794,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                     Album Cover Image <span className="text-rose-500">*</span>
                   </label>
                   {editAlbumCoverInput && (
-                    <span className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1 font-display">
+                    <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1 font-display">
                       <Check className="h-3.5 w-3.5" /> Cover Selected
                     </span>
                   )}
@@ -1826,7 +1826,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                           <button
                             type="button"
                             onClick={() => albumEditFileInputRef.current?.click()}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-bold text-slate-700 shadow-2xs transition-colors cursor-pointer font-display"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 shadow-2xs transition-colors cursor-pointer font-display"
                           >
                             <Upload className="h-3 w-3 text-cyan-600" />
                             <span>Browse Device Image</span>
@@ -1844,14 +1844,14 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                         <p className="text-xs font-bold text-slate-800 font-display">
                           Browse and upload Album Cover image
                         </p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-slate-500">
                           PNG, JPG, or WEBP from your device
                         </p>
                       </div>
                     </div>
                   )}
 
-                  <details className="text-[11px] text-slate-500">
+                  <details className="text-xs text-slate-500">
                     <summary className="cursor-pointer hover:text-slate-800 font-medium font-display">
                       Or paste Image URL
                     </summary>
