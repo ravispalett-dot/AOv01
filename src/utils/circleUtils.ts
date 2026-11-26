@@ -516,9 +516,12 @@ export const generateRegionalCirclesForUser = (params: {
   creatorId?: string;
   creatorName?: string;
 }): RegionalCircle[] => {
-  const effectiveCategories = params.categories && params.categories.length > 0
+  const rawCategories = params.categories && params.categories.length > 0
     ? params.categories
     : ['Visual Art' as CreativeCategory];
+
+  const isExplorerUser = params.userType === 'Art Explorer';
+  const effectiveCategories = isExplorerUser ? rawCategories : [rawCategories[0]];
 
   const allCircles: RegionalCircle[] = [];
   const seenIds = new Set<string>();
@@ -549,7 +552,8 @@ export const generateRegionalCirclesForUser = (params: {
 
 /**
  * Helper to get all regional circles for any creator profile.
- * Supports primary discipline + any additional art disciplines added by user.
+ * - Art Explorer: 3 regional circles per selected discipline.
+ * - Professional Artist / Art Student: strictly 3 regional circles (India, State, District) for primary discipline.
  */
 export const getCreatorRegionalCircles = (creator: CreatorProfile | null): RegionalCircle[] => {
   if (!creator) {
@@ -562,9 +566,12 @@ export const getCreatorRegionalCircles = (creator: CreatorProfile | null): Regio
     });
   }
 
-  const categories = creator.categories && creator.categories.length > 0
-    ? creator.categories
-    : [creator.primaryCategory || 'Music'];
+  const isExplorerUser = creator.userType === 'Art Explorer';
+  const categories = isExplorerUser
+    ? (creator.categories && creator.categories.length > 0
+        ? creator.categories
+        : [creator.primaryCategory || 'Music'])
+    : [creator.primaryCategory || (creator.categories && creator.categories[0]) || 'Music'];
 
   return generateRegionalCirclesForUser({
     categories,

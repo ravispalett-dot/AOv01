@@ -133,55 +133,50 @@ export const CirclesView: React.FC = () => {
     return 'Guest Artist';
   }, [currentUser, activeProfile, creators]);
 
+  const isArtExplorerUser = activeArtist?.userType === 'Art Explorer';
+
   // Active user's disciplines selected during onboarding or added in profile
+  // Professional Artists & Art Students have strictly 1 primary discipline (3 regional circles);
+  // Art Explorers may have multiple selected disciplines (3 regional circles per discipline).
   const userDisciplines = useMemo<CreativeCategory[]>(() => {
-    if (!activeArtist) return ['Visual Art', 'Music'];
+    if (!activeArtist) return ['Music'];
     const cats: CreativeCategory[] = [];
-    if (activeArtist.categories && Array.isArray(activeArtist.categories) && activeArtist.categories.length > 0) {
-      cats.push(...activeArtist.categories);
+    if (isArtExplorerUser) {
+      if (activeArtist.categories && Array.isArray(activeArtist.categories) && activeArtist.categories.length > 0) {
+        cats.push(...activeArtist.categories);
+      } else if (activeArtist.primaryCategory) {
+        cats.push(activeArtist.primaryCategory);
+      }
     } else if (activeArtist.primaryCategory) {
       cats.push(activeArtist.primaryCategory);
+    } else if (activeArtist.categories && Array.isArray(activeArtist.categories) && activeArtist.categories.length > 0) {
+      cats.push(activeArtist.categories[0]);
     }
     const unique = Array.from(new Set(cats.filter(Boolean)));
-    return unique.length > 0 ? unique : ['Visual Art'];
-  }, [activeArtist]);
+    return unique.length > 0 ? unique : ['Music'];
+  }, [activeArtist, isArtExplorerUser]);
 
-  // Compute this artist's circles (preseeded regional circles and any joined/created circles)
-  const artistRegionalCircles = activeArtist ? getCreatorRegionalCircles(activeArtist) : [];
-  const artistOwnCircles = circles.filter(
-    (c) => activeArtist && (c.creatorId === activeArtist.id || c.creatorName === activeArtist.artistName)
+  // Compute strictly this user's assigned preseeded regional circles (India, State, District — 3 per discipline)
+  const artistRegionalCircles = useMemo(
+    () => getCreatorRegionalCircles(activeArtist),
+    [activeArtist]
   );
 
-  // Combined artist circle names for display
-  const artistCircleNames = Array.from(
-    new Set([
-      ...artistRegionalCircles.map((c) => c.name),
-      ...artistOwnCircles.map((c) => c.name),
-      ...(circles.length > 0 ? [circles[0].name] : []),
-    ])
-  );
-
-  // Combined list of circles for directory display:
-  // Shows ONLY circles belonging to disciplines selected in profile during onboarding or added in profile
+  // Strictly show ONLY the user's assigned regional circles (never append unrelated global circles like Mumbai -> Music Circle)
   const combinedCircles = useMemo(() => {
     const map = new Map<string, Circle>();
-    // Artist regional circles first (e.g. Bangalore, Karnataka, India) for user's disciplines
     for (const c of artistRegionalCircles) {
       if (userDisciplines.includes(c.category)) {
         map.set(c.id, c);
       }
     }
-    // Then preseeded context circles that match the user's selected/profile disciplines
-    for (const c of circles) {
-      if (userDisciplines.includes(c.category) && !map.has(c.id)) {
-        map.set(c.id, c);
-      }
-    }
     return Array.from(map.values());
-  }, [artistRegionalCircles, circles, userDisciplines]);
+  }, [artistRegionalCircles, userDisciplines]);
 
-  // If a circle is actively selected, show Circle Detail View
-  const activeCircle = combinedCircles.find((c) => c.id === selectedCircleId);
+  // If a circle is actively selected, show Circle Detail View (fallback to context circles for direct circle navigation)
+  const activeCircle =
+    combinedCircles.find((c) => c.id === selectedCircleId) ||
+    circles.find((c) => c.id === selectedCircleId);
 
   // Filter circles: if category is 'All', show all userDisciplines circles; otherwise filter to selected discipline
   const filteredCircles = combinedCircles.filter(
