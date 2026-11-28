@@ -69,6 +69,7 @@ export const DiscoverView: React.FC = () => {
     switchUserPersona,
     isViewerPrimeForChat,
     openDirectChatWithUser,
+    setCurrentView,
   } = useApp();
 
   const persona = getUserPersona(activeProfile?.userType || (isArtExplorer ? 'Art Explorer' : (currentUser ? 'Professional Artist' : null)));
@@ -384,13 +385,23 @@ export const DiscoverView: React.FC = () => {
   const filterPanelContent = (
     <div className="space-y-4 text-xs">
       {/* AO Family Count (Entire registered users across the application, shown above "ART DISCIPLINE") */}
-      <div className="ao-sub-panel p-3 flex items-center justify-between gap-2.5 border-stone-200/90">
+      <button
+        type="button"
+        onClick={() => {
+          resetAllFilters();
+          setIsMobileFilterOpen(false);
+          setCurrentView('discover');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        title="Explore Artists Directory"
+        className="w-full text-left ao-sub-panel p-3 flex items-center justify-between gap-2.5 border-stone-200/90 hover:bg-white hover:border-[#0B556A]/45 hover:shadow-xs transition-all cursor-pointer active:scale-[0.99] group"
+      >
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B556A]/10 text-[#0B556A] border border-[#0B556A]/20">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B556A]/10 text-[#0B556A] border border-[#0B556A]/20 group-hover:bg-[#0B556A] group-hover:text-[#FFFFFF] transition-colors">
             <Users className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#0B1E38] leading-tight">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#0B1E38] group-hover:text-[#0B556A] leading-tight transition-colors">
               AO Family Count
             </div>
             <div className="text-xs text-slate-500 leading-tight truncate">
@@ -398,10 +409,10 @@ export const DiscoverView: React.FC = () => {
             </div>
           </div>
         </div>
-        <span className="font-mono font-bold text-sm px-2.5 py-1 rounded-lg bg-white border border-stone-200/90 text-[#0B556A] tabular-nums shrink-0 shadow-2xs">
+        <span className="font-mono font-bold text-sm px-2.5 py-1 rounded-lg bg-white border border-stone-200/90 group-hover:border-[#0B556A]/40 text-[#0B556A] tabular-nums shrink-0 shadow-2xs transition-colors">
           {aoFamilyCount.toLocaleString()}
         </span>
-      </div>
+      </button>
 
       {/* 2. Creative Disciplines (from Onboarding ART_DISCIPLINES - all 14 disciplines) */}
       <div className="space-y-1">

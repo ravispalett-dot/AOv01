@@ -228,6 +228,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     directChatUnreadTotal,
     openDirectChatInbox,
     openDirectChatWithUser,
+    loadDemoTestData,
   } = useApp();
 
   const isLoggedOut = !currentUser;
@@ -894,8 +895,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
   useEffect(() => {
     const handleResetSubpage = () => {
+      const nextTab: ExplorerSecondaryTab = !currentUser ? 'public-profile' : 'details';
       setIsFollowingPageOpen(false);
-      setActiveSecondaryTabState(!currentUser ? 'public-profile' : 'details');
+      setActiveSecondaryTabState(nextTab);
+      setActiveProfileTab(nextTab);
     };
     const handleSetProfileTab = (e: any) => {
       const tab = e.detail?.tab as ExplorerSecondaryTab;
@@ -911,6 +914,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           setIsFollowingPageOpen(false);
           setActiveSecondaryTabState(tab);
         }
+        setActiveProfileTab(tab);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     };
@@ -920,7 +924,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       window.removeEventListener('artistocean:reset-profile-subpage', handleResetSubpage);
       window.removeEventListener('artistocean:set-profile-tab', handleSetProfileTab);
     };
-  }, [isExplorer, currentUser, setActiveModal]);
+  }, [isExplorer, currentUser, setActiveModal, setActiveProfileTab]);
 
   // "My Prime" is private to the logged-in owner; "My Showcase" is hidden for Art Explorer; "My Awards" is strictly only for Art Student & Professional Artist
   useEffect(() => {
@@ -1857,7 +1861,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           ? 'min-h-screen w-full text-slate-900 p-0 transition-colors'
           : 'min-h-screen text-slate-900 pb-28 transition-colors'
       }
-      style={{ backgroundColor: activeSecondaryTab === 'public-profile' ? '#F8F6F1' : persona.pageBg }}
+      style={{ backgroundColor: activeSecondaryTab === 'public-profile' ? '#FAF3E0' : persona.pageBg }}
     >
       {/* ========================================================================= */}
       {/* DESKTOP 2-COLUMN LAYOUT: LEFT SIDE PANEL (Sub-Pages) + RIGHT CONTENT AREA */}
@@ -2309,6 +2313,18 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   <Compass className="h-3.5 w-3.5 text-[#0B556A]" />
                   <span>Explore Artists Directory</span>
                 </button>
+
+                {isOwnProfile && (
+                  <button
+                    type="button"
+                    onClick={() => loadDemoTestData({ enrichCurrentProfile: true })}
+                    className="w-full py-2 px-3 rounded-xl border border-amber-300/80 bg-amber-50/75 hover:bg-amber-100/80 text-[#92400E] text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                    title="Populate demo profiles, AO Wall posts, creations, AO Mart items, events, awards, social handles & alerts"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-[#C2651A]" />
+                    <span>Load / Refresh Demo Data</span>
+                  </button>
+                )}
               </div>
               </div>
             </div>
@@ -2375,6 +2391,18 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               districtCircle={districtCircle}
               stateCircle={stateCircle}
               countryCircle={countryCircle}
+              createdBand={createdBand}
+              autoBiographyTitle={bioEditTitle}
+              autoBiographyFullText={autoBiographyFullText}
+              autoBiographyPhilosophy={bioEditPhilosophy}
+              onGoToMusicBand={
+                createdBand
+                  ? () => {
+                      navigateToProfile(createdBand.id);
+                      showToast(`Viewing ${createdBand.artistName || createdBand.name}`);
+                    }
+                  : undefined
+              }
               onReturnToDetails={() => {
                 setActiveSecondaryTab('details');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2741,7 +2769,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </div>
 
                       {/* Panel 2: Editorial Auto Biography Excerpt, Location & Member Since */}
-                      <div className="rounded-2xl border border-stone-200/85 bg-white/95 px-4 py-3 flex flex-col justify-between shadow-[0_1px_3px_rgba(15,23,42,0.02)]">
+                      <div className="rounded-2xl border border-stone-200/85 bg-gradient-to-b from-[#FFFFFF] via-[#FCFBF8] to-[#F6F3EC]/85 px-4 py-3 flex flex-col justify-between shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]">
                         <div>
                           <div className="flex items-center justify-between gap-2">
                             <h2 className="text-[13px] font-bold text-[#065F46] tracking-[-0.01em] leading-snug">
@@ -2766,7 +2794,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           </button>
                         </div>
 
-                        <div className="mt-3 pt-2.5 border-t border-stone-100 space-y-1.5 text-xs text-slate-600">
+                        <div className="mt-3 pt-2.5 border-t border-stone-200/75 space-y-1.5 text-xs text-slate-600">
                           <div className="flex items-start gap-2">
                             <MapPin className="h-3.5 w-3.5 text-[#B45309] shrink-0 mt-0.5" />
                             <span className="leading-snug line-clamp-1 font-medium text-slate-700">

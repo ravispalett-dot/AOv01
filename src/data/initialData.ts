@@ -9,11 +9,19 @@ import {
   UserAccount,
 } from '../types';
 
-// True empty-state baseline: no pre-seeded or sample user profiles, creations, posts, or social links
-export const INITIAL_CREATORS: CreatorProfile[] = [];
-export const INITIAL_CREATIONS: Creation[] = [];
-export const INITIAL_POSTS: Post[] = [];
-export const INITIAL_SOCIAL_LINKS: SocialLink[] = [];
+import {
+  buildDemoCreators,
+  buildDemoCreations,
+  buildDemoPosts,
+  buildDemoSocialLinks,
+  buildDemoVerifications,
+} from './demoTestData';
+
+// Rich demo test dataset covering all disciplines, tiers, seals, and AO Wall filters
+export const INITIAL_CREATORS: CreatorProfile[] = buildDemoCreators();
+export const INITIAL_CREATIONS: Creation[] = buildDemoCreations();
+export const INITIAL_POSTS: Post[] = buildDemoPosts();
+export const INITIAL_SOCIAL_LINKS: SocialLink[] = buildDemoSocialLinks();
 export const INITIAL_NETWORKS: NetworkItem[] = [];
 export const INITIAL_CIRCLES: Circle[] = [
   {
@@ -227,5 +235,5 @@ export const INITIAL_CIRCLES: Circle[] = [
     createdAt: '2023-04-14',
   },
 ];
-export const INITIAL_VERIFICATIONS: VerificationApplication[] = [];
+export const INITIAL_VERIFICATIONS: VerificationApplication[] = buildDemoVerifications();
 export const CURRENT_USER: UserAccount | null = null;

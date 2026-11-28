@@ -1,11 +1,11 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import {
-  ArrowUp,
   ArrowUpRight,
   RefreshCw,
   ShieldAlert,
   Trash2,
+  Users,
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 
@@ -15,6 +15,8 @@ export const Footer: React.FC = () => {
     setCurrentView,
     openNewsRoom,
     setIsAdmin,
+    setActiveModal,
+    creators,
     resetToDefaults,
     deleteAllUserData,
     showToast,
@@ -24,10 +26,6 @@ export const Footer: React.FC = () => {
 
   const navigateAndScrollTop = (view: Parameters<typeof setCurrentView>[0]) => {
     setCurrentView(view);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -46,10 +44,6 @@ export const Footer: React.FC = () => {
     : 'text-xs font-bold uppercase tracking-[0.2em] text-[#7DD3FC]';
   const mutedTextClass = isAwardsTheme ? 'text-[#E8C5CE]' : 'text-[#B8D0F2]';
   const subtleTextClass = isAwardsTheme ? 'text-[#C99AA6]' : 'text-[#8AA8D6]';
-
-  const scrollBtnClass = isAwardsTheme
-    ? 'border border-[#F7DCE2]/30 bg-[#FFFFFF]/[0.07] hover:bg-[#FFFFFF]/[0.16] text-[#FFFFFF] onboarding-white-text'
-    : 'border border-[#FFFFFF]/22 bg-[#FFFFFF]/[0.07] hover:bg-[#FFFFFF]/[0.16] text-[#FFFFFF] onboarding-white-text';
 
   const navLinkClass = (active = false) =>
     `group inline-flex items-center gap-1 text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
@@ -100,17 +94,6 @@ export const Footer: React.FC = () => {
                 aria-label="Artistocean Home"
               >
                 <ArtistOceanLogo isDark={true} size="md" showText={true} />
-              </button>
-
-              {/* Mobile Scroll-Up Button */}
-              <button
-                type="button"
-                onClick={scrollToTop}
-                className={`md:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors cursor-pointer shrink-0 ${scrollBtnClass}`}
-                title="Back to top"
-                aria-label="Scroll back to top"
-              >
-                <ArrowUp className="h-4 w-4" />
               </button>
             </div>
 
@@ -224,41 +207,59 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Column 3: Platform Controls + Scroll-Up Button (3 cols) */}
+          {/* Column 3: Platform Controls (3 cols) */}
           <div className="md:col-span-3 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className={kickerClass}>Platform Controls</h3>
+            <h3 className={kickerClass}>Platform Controls</h3>
+
+            <div className="space-y-2">
               <button
                 type="button"
-                onClick={scrollToTop}
-                className={`hidden md:inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors cursor-pointer shrink-0 ${scrollBtnClass}`}
-                title="Back to top"
-                aria-label="Scroll back to top"
+                onClick={() => setActiveModal('demo-profiles')}
+                className={`group w-full flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                  isAwardsTheme
+                    ? 'border-[#F7DCE2]/30 bg-[#FFFFFF]/[0.08] hover:bg-[#FFFFFF]/[0.15]'
+                    : 'border-[#38BDF8]/35 bg-[#38BDF8]/[0.10] hover:bg-[#38BDF8]/[0.18]'
+                }`}
+                title="Switch between Demo & Registered Profiles or refresh demo test data"
               >
-                <ArrowUp className="h-3.5 w-3.5" />
+                <div className="flex items-center gap-2 min-w-0">
+                  <Users
+                    className={`h-4 w-4 shrink-0 ${
+                      isAwardsTheme ? 'text-[#FDE68A]' : 'text-[#7DD3FC]'
+                    }`}
+                  />
+                  <span className="text-xs sm:text-[13px] font-bold text-[#FFFFFF] onboarding-white-text truncate">
+                    Demo Profiles{creators.length > 0 ? ` (${creators.length})` : ''}
+                  </span>
+                </div>
+                <ArrowUpRight
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
+                    isAwardsTheme ? 'text-[#FDE68A]' : 'text-[#7DD3FC]'
+                  }`}
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAdmin(true);
+                  navigateAndScrollTop('admin');
+                }}
+                className={`group w-full flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                  isAwardsTheme
+                    ? 'border-[#FDE68A]/30 bg-[#FDE68A]/[0.08] hover:bg-[#FDE68A]/[0.15]'
+                    : 'border-[#F59E0B]/30 bg-[#F59E0B]/[0.09] hover:bg-[#F59E0B]/[0.16]'
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <ShieldAlert className="h-4 w-4 text-[#FDE68A] shrink-0" />
+                  <span className="text-xs sm:text-[13px] font-bold text-[#FFFFFF] onboarding-white-text truncate">
+                    Admin Console
+                  </span>
+                </div>
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#FDE68A] shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setIsAdmin(true);
-                navigateAndScrollTop('admin');
-              }}
-              className={`group w-full flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
-                isAwardsTheme
-                  ? 'border-[#FDE68A]/30 bg-[#FDE68A]/[0.08] hover:bg-[#FDE68A]/[0.15]'
-                  : 'border-[#F59E0B]/30 bg-[#F59E0B]/[0.09] hover:bg-[#F59E0B]/[0.16]'
-              }`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <ShieldAlert className="h-4 w-4 text-[#FDE68A] shrink-0" />
-                <span className="text-xs sm:text-[13px] font-bold text-[#FFFFFF] onboarding-white-text truncate">
-                  Admin Console
-                </span>
-              </div>
-              <ArrowUpRight className="h-3.5 w-3.5 text-[#FDE68A] shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </button>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
               <button

@@ -116,6 +116,8 @@ export const AOMartPage: React.FC = () => {
     martCart,
     martOrders,
     martCartCount,
+    shouldOpenMartCart,
+    setShouldOpenMartCart,
     addToMartCart,
     updateMartCartQuantity,
     removeFromMartCart,
@@ -186,6 +188,15 @@ export const AOMartPage: React.FC = () => {
   const [isBagOpen, setIsBagOpen] = useState(false);
   const [bagStep, setBagStep] = useState<'cart' | 'checkout' | 'confirmed'>('cart');
   const [confirmedOrder, setConfirmedOrder] = useState<MartOrder | null>(null);
+
+  // Open Cart drawer automatically when redirected from Public Profile Cart button
+  useEffect(() => {
+    if (shouldOpenMartCart) {
+      setBagStep('cart');
+      setIsBagOpen(true);
+      setShouldOpenMartCart(false);
+    }
+  }, [shouldOpenMartCart, setShouldOpenMartCart]);
 
   // My Orders Drawer
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
@@ -624,10 +635,10 @@ export const AOMartPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Center: Single-Line Brand Shopping Navigation */}
+          {/* Center: Single-Line Brand Shopping Navigation (Matches Artist Ocean Menu Font Size) */}
           <nav
             aria-label="AO Mart Shop Navigation"
-            className="hidden lg:flex items-center gap-7 text-xs font-semibold uppercase tracking-[0.15em] text-stone-700"
+            className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-stone-700 shrink-0"
           >
             <button
               type="button"
@@ -666,20 +677,35 @@ export const AOMartPage: React.FC = () => {
                 Studios
               </button>
             )}
-            <span className="h-4 w-px bg-stone-300 shrink-0" aria-hidden="true" />
+            <span className="h-4 w-px bg-stone-200/95 shrink-0" aria-hidden="true" />
             <button
               type="button"
-              onClick={() => setCurrentView('landing')}
-              className="group inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#0A2566] hover:text-[#9A5B32] whitespace-nowrap shrink-0 cursor-pointer transition-colors focus:outline-none"
-              title="Return to Artist Ocean Home Screen"
-              aria-label="AO Home"
+              onClick={() => {
+                setCurrentView('landing');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-[#FAF8F4] hover:bg-white hover:border-[#D4BE8C] px-2.5 py-1 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95 focus:outline-none"
+              title="Visit ArtistOcean Main Platform"
+              aria-label="Go to Artist Ocean"
             >
               <img
                 src={ARTIST_OCEAN_LOGO_ICON_PATH}
-                alt="AO Logo"
-                className="h-5 w-6 object-contain shrink-0"
+                alt=""
+                aria-hidden="true"
+                className="h-4 w-[18px] object-contain shrink-0"
               />
-              <span>AO Home</span>
+              <span
+                className="inline-flex items-center text-xs font-bold uppercase tracking-tight leading-none"
+                style={{
+                  fontFamily:
+                    "'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+                }}
+              >
+                <span className="text-[#0A2566]">ARTIST</span>
+                <span className="ml-1 bg-gradient-to-r from-[#0066FF] via-[#00A3FF] to-[#00D2B4] bg-clip-text text-transparent">
+                  OCEAN
+                </span>
+              </span>
             </button>
           </nav>
 
@@ -707,9 +733,9 @@ export const AOMartPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenSellerStudio}
-                className="hidden xl:inline-flex items-center gap-1.5 border border-stone-300 bg-white hover:border-stone-900 px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-stone-800 transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden xl:inline-flex items-center gap-1.5 border border-stone-300 bg-white hover:border-stone-900 px-3 py-2 text-sm font-semibold text-stone-800 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Store className="h-3.5 w-3.5 text-[#9A5B32]" />
+                <Store className="h-4 w-4 text-[#9A5B32]" />
                 <span>Seller Studio</span>
               </button>
             )}
@@ -717,11 +743,11 @@ export const AOMartPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsWishlistOpen(true)}
-              className="relative flex h-9 items-center gap-1.5 border border-stone-200 bg-white hover:border-stone-400 px-2.5 sm:px-3 text-xs font-semibold text-stone-800 transition-colors cursor-pointer"
+              className="relative flex h-9 items-center gap-1.5 border border-stone-200 bg-white hover:border-stone-400 px-2.5 sm:px-3 text-sm font-medium text-stone-800 transition-colors cursor-pointer"
               title="Saved Collector Works"
             >
               <Heart className={`h-4 w-4 ${savedWishlistItems.length > 0 ? 'fill-[#9A5B32] text-[#9A5B32]' : 'text-stone-700'}`} />
-              <span className="hidden md:inline text-xs uppercase tracking-[0.12em]">Saved</span>
+              <span className="hidden md:inline text-sm">Saved</span>
               {savedWishlistItems.length > 0 && (
                 <span className="text-xs font-bold text-[#9A5B32] tabular-nums">
                   {savedWishlistItems.length}
@@ -732,11 +758,11 @@ export const AOMartPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsOrdersOpen(true)}
-              className="flex h-9 items-center gap-1.5 border border-stone-200 bg-white hover:border-stone-400 px-2.5 sm:px-3 text-xs font-semibold text-stone-800 transition-colors cursor-pointer"
+              className="flex h-9 items-center gap-1.5 border border-stone-200 bg-white hover:border-stone-400 px-2.5 sm:px-3 text-sm font-medium text-stone-800 transition-colors cursor-pointer"
               title="Track My Orders"
             >
               <Receipt className="h-4 w-4 text-stone-700" />
-              <span className="hidden md:inline text-xs uppercase tracking-[0.12em]">Orders</span>
+              <span className="hidden md:inline text-sm">Orders</span>
               {myBuyerOrders.length > 0 && (
                 <span className="text-xs font-bold text-stone-900 tabular-nums">
                   ({myBuyerOrders.length})
@@ -750,9 +776,9 @@ export const AOMartPage: React.FC = () => {
                 setBagStep('cart');
                 setIsBagOpen(true);
               }}
-              className="inline-flex h-9 items-center gap-2 bg-[#121211] hover:bg-stone-800 px-3.5 sm:px-4 text-[#FAF9F6] text-xs font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex h-9 items-center gap-2 bg-[#121211] hover:bg-stone-800 px-3.5 sm:px-4 text-[#FAF9F6] text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
-              <ShoppingBag className="h-3.5 w-3.5" />
+              <ShoppingBag className="h-4 w-4" />
               <span>Bag</span>
               <span className="inline-flex min-w-4 items-center justify-center bg-[#FAF9F6] px-1.5 py-0.2 text-xs font-bold text-[#121211] tabular-nums">
                 {martCartCount}
@@ -812,60 +838,73 @@ export const AOMartPage: React.FC = () => {
 
         {/* Mobile Dropdown Brand Navigation */}
         {isMobileMenuOpen && (
-          <div className="lg:hidden border-t border-stone-200 bg-[#FAF9F6] px-4 py-4 space-y-2">
+          <div className="lg:hidden border-t border-stone-200 bg-[#FAF9F6] px-4 py-4 space-y-1.5">
             <button
               type="button"
               onClick={() => scrollToSection('mart-new-arrivals')}
-              className="block w-full text-left py-2 text-xs font-semibold uppercase tracking-[0.16em] text-stone-800 cursor-pointer"
+              className="block w-full text-left py-2 text-sm font-medium text-stone-800 hover:text-[#9A5B32] cursor-pointer"
             >
               New Arrivals
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('mart-collections')}
-              className="block w-full text-left py-2 text-xs font-semibold uppercase tracking-[0.16em] text-stone-800 cursor-pointer"
+              className="block w-full text-left py-2 text-sm font-medium text-stone-800 hover:text-[#9A5B32] cursor-pointer"
             >
               Curated Collections
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('mart-catalog')}
-              className="block w-full text-left py-2 text-xs font-semibold uppercase tracking-[0.16em] text-stone-800 cursor-pointer"
+              className="block w-full text-left py-2 text-sm font-medium text-stone-800 hover:text-[#9A5B32] cursor-pointer"
             >
               Shop All Artworks
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('mart-atelier')}
-              className="block w-full text-left py-2 text-xs font-semibold uppercase tracking-[0.16em] text-stone-800 cursor-pointer"
+              className="block w-full text-left py-2 text-sm font-medium text-stone-800 hover:text-[#9A5B32] cursor-pointer"
             >
               Direct Artist Fulfillment
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                setCurrentView('landing');
-              }}
-              className="flex w-full items-center justify-between pt-3 pb-2 border-t border-stone-200 cursor-pointer hover:opacity-85 transition-opacity"
-              aria-label="AO Home"
-            >
-              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-[#0A2566]">
+            <div className="pt-3 pb-2 border-t border-stone-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setCurrentView('landing');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-[#FAF8F4] hover:bg-white hover:border-[#D4BE8C] px-2.5 py-1.5 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all cursor-pointer active:scale-95"
+                title="Visit ArtistOcean Main Platform"
+                aria-label="Go to Artist Ocean"
+              >
                 <img
                   src={ARTIST_OCEAN_LOGO_ICON_PATH}
-                  alt="AO Logo"
-                  className="h-5 w-6 object-contain shrink-0"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-4 w-[18px] object-contain shrink-0"
                 />
-                <span>AO Home</span>
-              </span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-stone-500" />
-            </button>
+                <span
+                  className="inline-flex items-center text-xs font-bold uppercase tracking-tight leading-none"
+                  style={{
+                    fontFamily:
+                      "'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+                  }}
+                >
+                  <span className="text-[#0A2566]">ARTIST</span>
+                  <span className="ml-1 bg-gradient-to-r from-[#0066FF] via-[#00A3FF] to-[#00D2B4] bg-clip-text text-transparent">
+                    OCEAN
+                  </span>
+                </span>
+              </button>
+            </div>
             <div className="pt-2 border-t border-stone-200 flex items-center justify-between gap-3">
               {isProfessionalArtist ? (
                 <button
                   type="button"
                   onClick={handleOpenSellerStudio}
-                  className="text-xs font-semibold text-[#9A5B32] uppercase tracking-[0.12em] cursor-pointer"
+                  className="text-sm font-semibold text-[#9A5B32] cursor-pointer"
                 >
                   Open Seller Studio →
                 </button>
@@ -873,7 +912,7 @@ export const AOMartPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveModal('onboarding')}
-                  className="text-xs font-semibold text-[#9A5B32] uppercase tracking-[0.12em] cursor-pointer"
+                  className="text-sm font-semibold text-[#9A5B32] cursor-pointer"
                 >
                   Sell as Artist →
                 </button>

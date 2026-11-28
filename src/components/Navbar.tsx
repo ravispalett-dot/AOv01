@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useApp } from '../context/AppContext';
 import {
   Compass,
@@ -7,21 +7,17 @@ import {
   LayoutGrid,
   User,
   ShieldAlert,
-  ChevronDown,
-  PlusCircle,
-  CheckCircle2,
   LogOut,
   UserCheck,
   LogIn,
-  Trash2,
   Menu,
   School,
   Music,
   ArrowLeft,
+  Sparkles,
 } from 'lucide-react';
 import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
 import { NotificationTickerBar } from './NotificationTickerBar';
-import { getUserPersona } from '../utils/userPersona';
 
 export const Navbar: React.FC = () => {
   const {
@@ -35,13 +31,12 @@ export const Navbar: React.FC = () => {
     setIsAdmin,
     setActiveModal,
     navigateToProfile,
+    navigateToPublicProfile,
     showToast,
     t,
     selectedCreatorId,
     setSelectedCircleId,
-    deleteAllUserData,
     creators,
-    loginAsCreator,
     setActiveProfileTab,
     getProfessionalArtistId,
     getMusicBandId,
@@ -50,10 +45,7 @@ export const Navbar: React.FC = () => {
     martCartCount,
   } = useApp();
 
-  const [isPersonaMenuOpen, setIsPersonaMenuOpen] = useState(false);
-
   const isLoggedOut = !currentUser;
-  const activePersona = getUserPersona(activeProfile?.userType || (currentUser ? 'Art Explorer' : null));
   const isBandProfile =
     activeProfile?.profileType === 'Music Band / Ensemble' || Boolean(activeProfile?.bandDetails);
 
@@ -66,6 +58,17 @@ export const Navbar: React.FC = () => {
     currentCreator?.profileType === 'Art School' ||
     activeProfile?.profileType === 'Art School'
   );
+  const rawDisplayName = (
+    activeProfile?.name ||
+    activeProfile?.artistName ||
+    currentUser?.name ||
+    'Artist'
+  ).trim();
+  const userFirstName = isAdmin
+    ? 'Admin'
+    : rawDisplayName.split(/\s+/)[0] || rawDisplayName;
+  const publicProfileTargetId =
+    activeProfile?.id || currentCreator?.id || getProfessionalArtistId();
   // Main Menu item "Academia" appears only to users who sign up as "Art School" or login as "Art School",
   // and also appears to Logged out state users. For all other logged-in users, it does not appear.
   const showAcademia = isLoggedOut || isArtSchool;
@@ -288,22 +291,25 @@ export const Navbar: React.FC = () => {
               </>
             )}
 
-            {/* Independent AO Mart Storefront Item (Last item after My Circles) */}
-            <span className="h-5 w-px bg-stone-200/90 shrink-0" aria-hidden="true" />
+            {/* Independent AO Mart Storefront Item (Matches Compact Public Profile & AO Mart Menu Button Style) */}
+            <span className="h-4 w-px bg-stone-200/95 shrink-0" aria-hidden="true" />
             <button
               type="button"
-              onClick={() => setCurrentView('mart')}
-              className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-[#FAF8F4] hover:bg-white hover:border-stone-300 px-2.5 py-1 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
+              onClick={() => {
+                setCurrentView('mart');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-[#FAF8F4] hover:bg-white hover:border-[#D4BE8C] px-2.5 py-1 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
               title="Enter AO Mart Shopping Storefront"
               aria-label="AO Mart"
             >
               <img
                 src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
                 alt="AO Mart"
-                className="h-5 sm:h-6 w-auto object-contain block transition-opacity group-hover:opacity-90"
+                className="h-[18px] w-auto object-contain block transition-opacity group-hover:opacity-90"
               />
               {martCartCount > 0 && (
-                <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-[#0B1E38] px-1 text-xs font-bold text-[#FFFFFF] onboarding-white-text tabular-nums">
+                <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-[#0B1E38] px-1 text-[10px] font-bold text-[#FFFFFF] onboarding-white-text tabular-nums">
                   {martCartCount > 99 ? '99+' : martCartCount}
                 </span>
               )}
@@ -316,8 +322,19 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center gap-2 sm:gap-2.5">
           {/* Logged Out State Actions vs Logged In State Actions (Desktop md+ only; mobile uses sandwich menu) */}
           {isLoggedOut ? (
-            /* Logged Out State: Desktop Login and Sign Up (hidden on mobile — accessible inside sandwich menu) */
+            /* Logged Out State: Desktop Demo Profiles, Login and Sign Up (hidden on mobile — accessible inside sandwich menu) */
             <div className="hidden md:flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveModal('demo-profiles')}
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-amber-300/90 bg-amber-50/90 hover:bg-amber-100 hover:border-amber-400 text-amber-950 shadow-[0_1px_2px_rgba(11,30,56,0.04)] px-3 py-1.5 text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                title="Open Demo & Registered Profiles Switcher"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#A14B0C]" />
+                <span className="hidden xl:inline">Demo Profiles</span>
+                <span className="xl:hidden">Demo</span>
+              </button>
+
               <button
                 onClick={() => setActiveModal('login')}
                 className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] hover:border-stone-300 text-slate-800 shadow-[0_1px_2px_rgba(11,30,56,0.04)] px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
@@ -335,163 +352,65 @@ export const Navbar: React.FC = () => {
               </button>
             </div>
           ) : (
-            /* Logged In State: Desktop Logout & Persona switcher (hidden on mobile — accessible inside sandwich menu) */
-            <div className="hidden md:flex items-center gap-2">
-              {/* Logout Button in warm porcelain theme (Desktop) */}
+            /* Logged In State: Demo Profiles, User First Name (Public Profile link), and Logout at right extreme end */
+            <div className="hidden md:flex items-center gap-2 shrink-0">
               <button
+                type="button"
+                onClick={() => setActiveModal('demo-profiles')}
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-amber-300/90 bg-amber-50/90 hover:bg-amber-100 hover:border-amber-400 text-amber-950 shadow-[0_1px_2px_rgba(11,30,56,0.04)] px-2.5 py-1.5 text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                title="Open Demo & Registered Profiles Switcher"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#A14B0C]" />
+                <span className="hidden xl:inline">Demo Profiles</span>
+                <span className="xl:hidden">Demo</span>
+              </button>
+
+              {/* User First Name — Direct Link to Public Profile */}
+              <a
+                href="#public-profile"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (isAdmin && !publicProfileTargetId) {
+                    setCurrentView('admin');
+                    return;
+                  }
+                  if (publicProfileTargetId) {
+                    navigateToPublicProfile(publicProfileTargetId);
+                  }
+                }}
+                className="inline-flex items-center gap-2 rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] hover:border-[#0E7490]/40 hover:text-[#0B556A] p-1 pr-3 text-xs font-semibold text-slate-800 transition-colors shadow-[0_1px_2px_rgba(11,30,56,0.04)] cursor-pointer whitespace-nowrap"
+                title={isAdmin && !publicProfileTargetId ? 'Open Admin Console' : `View ${userFirstName}'s Public Profile`}
+              >
+                {activeProfile ? (
+                  <img
+                    src={activeProfile.avatar}
+                    alt={userFirstName}
+                    className="h-6 w-6 rounded-lg object-cover border border-stone-300 shadow-2xs shrink-0"
+                  />
+                ) : (
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-stone-100 border border-stone-200 shrink-0">
+                    <User className="h-3.5 w-3.5 text-slate-600" />
+                  </span>
+                )}
+                <span className="max-w-[110px] truncate text-left font-semibold">
+                  {userFirstName}
+                </span>
+              </a>
+
+              {/* Logout Button at the right extreme end */}
+              <button
+                type="button"
                 onClick={() => {
                   switchUserPersona('guest');
                   setCurrentView('landing');
                   showToast('Logged out to guest view');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-slate-800 shadow-[0_1px_2px_rgba(11,30,56,0.04)] px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-slate-800 shadow-[0_1px_2px_rgba(11,30,56,0.04)] px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
                 title="Log out to guest view"
               >
                 <LogOut className="h-3.5 w-3.5 text-rose-600" />
                 <span>{t('nav_logout')}</span>
               </button>
-
-              {/* Persona Switcher on Desktop (Dropdown) */}
-              <div className="relative">
-                <button
-                  onClick={() => setIsPersonaMenuOpen(!isPersonaMenuOpen)}
-                  className="flex items-center gap-2 rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] hover:border-stone-300 p-1 pr-2.5 text-xs font-semibold text-slate-800 transition-colors shadow-[0_1px_2px_rgba(11,30,56,0.04)] cursor-pointer"
-                  title={`Active Persona: ${activePersona.title} (Click to switch)`}
-                >
-                  {activeProfile ? (
-                    <img
-                      src={activeProfile.avatar}
-                      alt={activeProfile.name}
-                      className="h-6 w-6 rounded-lg object-cover border border-stone-300 shadow-2xs"
-                    />
-                  ) : (
-                    <User className="h-4 w-4 text-slate-600" />
-                  )}
-                  <span className="hidden sm:inline max-w-[95px] truncate text-left font-semibold">
-                    {isAdmin
-                      ? 'Admin Mode'
-                      : activeProfile
-                      ? activeProfile.artistName
-                      : 'Persona'}
-                  </span>
-                  <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
-                </button>
-
-                {isPersonaMenuOpen && (
-                  <div
-                    className="ao-modal-card absolute right-0 mt-2 w-68 z-50 animate-in fade-in zoom-in-95 duration-150 text-slate-900"
-                    onClick={() => setIsPersonaMenuOpen(false)}
-                  >
-                    <div className="ao-card-ribbon" aria-hidden="true" />
-                    <div className="p-2">
-                    <div className="px-2.5 py-2 border-b border-stone-200/80">
-                      <p className="text-xs font-semibold text-[#A14B0C] tracking-wide">
-                        Account &amp; Profile Switcher
-                      </p>
-                      <p className="text-xs text-slate-600 mt-0.5">
-                        {creators.length > 0
-                          ? `Switch among ${creators.length} registered profile${creators.length === 1 ? '' : 's'}`
-                          : 'No registered profiles yet'}
-                      </p>
-                    </div>
-
-                    <div className="py-1">
-                      {creators.length > 0 && (
-                        <div className="pb-1.5 mb-1.5 border-b border-slate-100">
-                          <div className="px-2.5 py-1 flex items-center justify-between">
-                            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                              Registered Profiles ({creators.length})
-                            </span>
-                          </div>
-                          <div className="max-h-56 overflow-y-auto space-y-0.5 pr-1">
-                            {creators.map((profile) => (
-                              <button
-                                key={profile.id}
-                                onClick={() => loginAsCreator(profile.id)}
-                                className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-slate-800 hover:bg-slate-100 transition-colors text-left cursor-pointer"
-                              >
-                                <div className="min-w-0 pr-2">
-                                  <div className="font-semibold text-slate-900 truncate flex items-center gap-1">
-                                    <span className="truncate">{profile.artistName || profile.name}</span>
-                                    {activeProfile?.id === profile.id && !isAdmin && (
-                                      <CheckCircle2 className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
-                                    )}
-                                  </div>
-                                  <div className="text-xs text-slate-500 truncate">
-                                    {profile.profileType || 'Individual'} · {profile.primaryCategory}
-                                  </div>
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      <button
-                        onClick={() => setActiveModal('onboarding')}
-                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-slate-800 hover:bg-slate-100 transition-colors text-left"
-                      >
-                        <div>
-                          <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                            <PlusCircle className="h-3.5 w-3.5 text-emerald-600" />
-                            Create New Artist Profile
-                          </div>
-                          <div className="text-xs text-slate-500">Walk through onboarding</div>
-                        </div>
-                      </button>
-
-                      <button
-                        onClick={() => switchUserPersona('admin')}
-                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-slate-800 hover:bg-slate-100 transition-colors text-left"
-                      >
-                        <div>
-                          <div className="font-semibold text-amber-700 flex items-center gap-1.5">
-                            <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
-                            Platform Admin
-                          </div>
-                          <div className="text-xs text-slate-500">Verify artists, moderate, view stats</div>
-                        </div>
-                        {isAdmin && <CheckCircle2 className="h-4 w-4 text-[#e98d44]" />}
-                      </button>
-
-                      <button
-                        onClick={() => switchUserPersona('guest')}
-                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-slate-800 hover:bg-slate-100 transition-colors text-left"
-                      >
-                        <div>
-                          <div className="font-medium text-slate-700 flex items-center gap-1.5">
-                            <LogOut className="h-3.5 w-3.5 text-slate-500" />
-                            Browse as Logged-Out Guest
-                          </div>
-                          <div className="text-xs text-slate-400">View public landing & profiles</div>
-                        </div>
-                      </button>
-
-                      <div className="pt-1 mt-1 border-t border-slate-100">
-                        <button
-                          onClick={() => {
-                            deleteAllUserData();
-                            setIsPersonaMenuOpen(false);
-                            showToast('All user data deleted. Clean baseline ready.');
-                          }}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-rose-700 hover:bg-rose-50 transition-colors text-left cursor-pointer"
-                          title="Delete all user data and clear storage"
-                        >
-                          <div>
-                            <div className="font-semibold text-rose-600 flex items-center gap-1.5">
-                              <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-                              Delete All User Data
-                            </div>
-                            <div className="text-xs text-rose-400">Clear cache, storage & all records</div>
-                          </div>
-                        </button>
-                      </div>
-                    </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
             </div>
           )}
 

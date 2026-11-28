@@ -88,6 +88,22 @@ import {
 import { INITIAL_EVENTS } from '../data/initialEvents';
 import { INITIAL_COLLECTIONS } from '../data/initialCollections';
 import { INITIAL_PUSH_NOTIFICATIONS } from '../data/initialNotifications';
+import {
+  DEMO_PRIMARY_ARTIST_ID,
+  buildDemoCreators,
+  buildDemoCreations,
+  buildDemoPosts,
+  buildDemoSocialLinks,
+  buildDemoEvents,
+  buildDemoMartItems,
+  buildDemoMartOrders,
+  buildDemoCollections,
+  buildDemoAlertsForProfile,
+  buildDemoVerifications,
+  buildDemoAwardNominations,
+  buildDemoPlatformFeedback,
+  buildDemoEnrichmentForActiveProfile,
+} from '../data/demoTestData';
 import { getTranslation, SUPPORTED_LANGUAGES } from '../translations/languages';
 import {
   generate3RegionalCircles,
@@ -123,7 +139,8 @@ export type ModalType =
   | 'create-circle'
   | 'analytics'
   | 'view-creation'
-  | 'create-band';
+  | 'create-band'
+  | 'demo-profiles';
 
 export type ProfileSecondaryTab =
   | 'public-profile'
@@ -356,6 +373,11 @@ interface AppContextType {
   getRegionalCirclesForCreator: (creator: CreatorProfile | null) => RegionalCircle[];
   resetToDefaults: () => void;
   deleteAllUserData: () => void;
+  loadDemoTestData: (options?: {
+    loginProfileId?: string;
+    enrichCurrentProfile?: boolean;
+    silent?: boolean;
+  }) => void;
 
   // Real-Time User-to-User Direct Chat (Prime Feature, Server-Authoritative)
   isChatOpen: boolean;
@@ -504,6 +526,9 @@ interface AppContextType {
   martCart: MartCartItem[];
   martOrders: MartOrder[];
   martCartCount: number;
+  shouldOpenMartCart: boolean;
+  setShouldOpenMartCart: (open: boolean) => void;
+  openAOMartCart: () => void;
   addMartItem: (
     data: {
       title: string;
@@ -1799,6 +1824,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     safeStorage.setItem('artistocean_mart_orders', JSON.stringify(martOrders));
   }, [martOrders]);
+
+  const [shouldOpenMartCart, setShouldOpenMartCart] = useState(false);
+
+  const openAOMartCart = () => {
+    setShouldOpenMartCart(true);
+    setCurrentView('mart');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const martCartCount = React.useMemo(
     () =>
@@ -4759,6 +4792,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       sessionStorage.clear();
     } catch {}
     safeStorage.setItem('artistocean_empty_state_v11', 'true');
+    safeStorage.setItem('artistocean_demo_pack_v1', 'skipped');
 
     setCreators([]);
     setCreations([]);
@@ -4799,6 +4833,256 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const resetToDefaults = () => {
     deleteAllUserData();
   };
+
+  const mergeById = <T extends { id: string }>(existing: T[], incoming: T[]): T[] => {
+    const map = new Map<string, T>();
+    existing.forEach((item) => map.set(item.id, item));
+    incoming.forEach((item) => {
+      if (!map.has(item.id)) {
+        map.set(item.id, item);
+      }
+    });
+    return Array.from(map.values());
+  };
+
+  const loadDemoTestData = (options?: {
+    loginProfileId?: string;
+    enrichCurrentProfile?: boolean;
+    silent?: boolean;
+  }) => {
+    const { loginProfileId, enrichCurrentProfile = true, silent = false } = options || {};
+
+    const demoCreators = buildDemoCreators();
+    const demoCreations = buildDemoCreations();
+    const demoPosts = buildDemoPosts();
+    const demoSocials = buildDemoSocialLinks();
+    const demoEvents = buildDemoEvents();
+    const demoMartItems = buildDemoMartItems();
+    const demoAaravOrders = buildDemoMartOrders(
+      DEMO_PRIMARY_ARTIST_ID,
+      'Aarav Kulkarni',
+      'Malleswaram, Bengaluru, Karnataka',
+      'demo-mart-aarav'
+    );
+    const demoCollections = buildDemoCollections();
+    const demoVerifications = buildDemoVerifications();
+    const demoNominations = buildDemoAwardNominations();
+    const demoFeedback = buildDemoPlatformFeedback();
+    const aaravProfile = demoCreators.find((c) => c.id === DEMO_PRIMARY_ARTIST_ID) || demoCreators[0];
+    const demoAaravAlerts = aaravProfile ? buildDemoAlertsForProfile(aaravProfile) : [];
+
+    // Determine if we have an existing non-demo logged-in profile to enrich directly
+    const currentExistingProfile =
+      activeProfile && !demoCreators.some((d) => d.id === activeProfile.id)
+        ? activeProfile
+        : null;
+
+    const enrichment =
+      enrichCurrentProfile && currentExistingProfile
+        ? buildDemoEnrichmentForActiveProfile(currentExistingProfile)
+        : null;
+
+    // 1. Creators (preserve user's existing profiles + enrich active profile + add all demo profiles)
+    let finalCreatorsSnapshot: CreatorProfile[] = [];
+    setCreators((prev) => {
+      const updatedPrev =
+        enrichment && currentExistingProfile
+          ? prev.map((c) =>
+              c.id === currentExistingProfile.id ? { ...c, ...enrichment.profilePatch } : c
+            )
+          : prev;
+      const merged = mergeById(updatedPrev, demoCreators).map(
+        (c) => normalizeCreatorPrimeExpiry(c).creator
+      );
+      finalCreatorsSnapshot = merged;
+      safeStorage.setItem('artistocean_creators', JSON.stringify(merged));
+      return merged;
+    });
+
+    // 2. Creations
+    setCreations((prev) => {
+      const incoming = enrichment
+        ? [...enrichment.creations, ...demoCreations]
+        : demoCreations;
+      const merged = mergeById(prev, incoming);
+      safeStorage.setItem('artistocean_creations', JSON.stringify(merged));
+      return merged;
+    });
+
+    // 3. AO Wall Posts (put user's enriched posts + demo posts at top so AO Wall is rich immediately)
+    setPosts((prev) => {
+      const incoming = enrichment ? [...enrichment.posts, ...demoPosts] : demoPosts;
+      const merged = mergeById(prev, incoming);
+      safeStorage.setItem('artistocean_posts', JSON.stringify(merged));
+      return merged;
+    });
+
+    // 4. Social Links
+    setSocialLinks((prev) => {
+      const incoming = enrichment
+        ? [...enrichment.socialLinks, ...demoSocials]
+        : demoSocials;
+      const merged = mergeById(prev, incoming);
+      safeStorage.setItem('artistocean_social_links', JSON.stringify(merged));
+      return merged;
+    });
+
+    // 5. Circles (ensure INITIAL_CIRCLES exist for discovery/circles view)
+    setCircles((prev) => {
+      const merged = mergeById(prev, INITIAL_CIRCLES);
+      safeStorage.setItem('artistocean_circles', JSON.stringify(merged));
+      return merged;
+    });
+
+    // 6. Events & Attending Event Passes
+    setEvents((prev) => {
+      const incoming = enrichment ? [...enrichment.events, ...demoEvents] : demoEvents;
+      const merged = mergeById(prev, incoming);
+      safeStorage.setItem('artistocean_events', JSON.stringify(merged));
+      return merged;
+    });
+    setAttendingEventIds((prev) => {
+      const defaultAttend = ['demo-ev-1', 'demo-ev-2', 'demo-ev-3', 'demo-ev-5'];
+      const merged = Array.from(new Set([...prev, ...defaultAttend]));
+      safeStorage.setItem('artistocean_attending_events', JSON.stringify(merged));
+      return merged;
+    });
+
+    // 7. AO Mart Listings & Orders
+    setMartItems((prev) => {
+      const incoming = enrichment
+        ? [...enrichment.martItems, ...demoMartItems]
+        : demoMartItems;
+      const merged = mergeById(prev, incoming);
+      safeStorage.setItem('artistocean_mart_items', JSON.stringify(merged));
+      return merged;
+    });
+    setMartOrders((prev) => {
+      const incoming = enrichment
+        ? [...enrichment.martOrders, ...demoAaravOrders]
+        : demoAaravOrders;
+      const merged = mergeById(prev, incoming);
+      safeStorage.setItem('artistocean_mart_orders', JSON.stringify(merged));
+      return merged;
+    });
+
+    // 8. Curated Collections, Saved Creations, Bookmarked Posts, Followed Creators
+    setUserCollections((prev) => {
+      const merged = mergeById(prev, demoCollections);
+      safeStorage.setItem('artistocean_collections', JSON.stringify(merged));
+      return merged;
+    });
+    setSavedCreationIds((prev) => {
+      const merged = Array.from(
+        new Set([...prev, 'demo-cr-aarav-1', 'demo-cr-meera-1', 'demo-cr-kabir-1', 'demo-cr-devendra-1'])
+      );
+      safeStorage.setItem('artistocean_saved_creations', JSON.stringify(merged));
+      return merged;
+    });
+    setBookmarkedPostIds((prev) => {
+      const merged = Array.from(
+        new Set([...prev, 'demo-post-1', 'demo-post-2', 'demo-post-4', 'demo-post-6'])
+      );
+      safeStorage.setItem('artistocean_bookmarked_posts', JSON.stringify(merged));
+      return merged;
+    });
+    setFollowedCreatorIds((prev) => {
+      const selfId = loginProfileId || currentExistingProfile?.id || DEMO_PRIMARY_ARTIST_ID;
+      const candidates = [
+        DEMO_PRIMARY_ARTIST_ID,
+        'demo-meera-nair',
+        'demo-kabir-deshmukh',
+        'demo-ananya-subramanian',
+        'demo-devendra-joshi',
+        'demo-ranga-taranga',
+        'demo-chitrakala-academy',
+      ].filter((id) => id !== selfId);
+      const merged = Array.from(new Set([...prev, ...candidates]));
+      safeStorage.setItem('artistocean_followed', JSON.stringify(merged));
+      return merged;
+    });
+
+    // 9. Alerts, Verifications, Award Nominations, Platform Feedback
+    setUserAlerts((prev) => {
+      const incoming = enrichment
+        ? [...enrichment.alerts, ...demoAaravAlerts]
+        : demoAaravAlerts;
+      const merged = mergeById(prev, incoming);
+      safeStorage.setItem('artistocean_user_alerts', JSON.stringify(merged));
+      return merged;
+    });
+    setVerifications((prev) => {
+      const merged = mergeById(prev, demoVerifications);
+      safeStorage.setItem('artistocean_verifications', JSON.stringify(merged));
+      return merged;
+    });
+    setAwardNominations((prev) => {
+      const merged = mergeById(prev, demoNominations);
+      safeStorage.setItem('artistocean_award_nominations', JSON.stringify(merged));
+      return merged;
+    });
+    setPlatformFeedback((prev) => {
+      const merged = mergeById(prev, demoFeedback);
+      safeStorage.setItem('artistocean_platform_feedback', JSON.stringify(merged));
+      return merged;
+    });
+
+    safeStorage.setItem('artistocean_demo_pack_v1', 'loaded');
+
+    // Optional instant login into a chosen demo profile
+    if (loginProfileId) {
+      const target =
+        finalCreatorsSnapshot.find((c) => c.id === loginProfileId) ||
+        demoCreators.find((c) => c.id === loginProfileId);
+      if (target) {
+        const nextUser: UserAccount = {
+          id: target.userId,
+          name: target.name,
+          email: target.email || `${target.id}@artistocean.demo`,
+          phone: target.mobileNumber,
+          avatar: target.avatar,
+          profileId: target.id,
+          profileType: target.profileType,
+        };
+        setCurrentUser(nextUser);
+        safeStorage.setItem('artistocean_current_user', JSON.stringify(nextUser));
+        setSelectedCreatorId(target.id);
+        setActiveProfileTab('details');
+        setCurrentView('profile');
+        setActiveModal(null);
+        setIsAdmin(false);
+        if (!silent) {
+          showToast(`Loaded full demo data & signed in as ${target.artistName || target.name}`);
+        }
+        return;
+      }
+    }
+
+    if (!silent) {
+      showToast(
+        enrichment && currentExistingProfile
+          ? `Full demo profiles, 20+ AO Wall posts & all internal page content populated for ${currentExistingProfile.artistName || currentExistingProfile.name}!`
+          : 'Full demo profiles, 20+ AO Wall posts & all internal page test content loaded!'
+      );
+    }
+  };
+
+  // One-time non-destructive demo dataset bootstrap on initial app load
+  const hasAutoSeededDemoRef = useRef(false);
+  useEffect(() => {
+    if (hasAutoSeededDemoRef.current) return;
+    hasAutoSeededDemoRef.current = true;
+    const status = safeStorage.getItem('artistocean_demo_pack_v1');
+    if (status === 'loaded' || status === 'skipped') return;
+
+    // Seed rich demo ecosystem non-destructively (preserving any existing user profile like "Buddha")
+    loadDemoTestData({
+      loginProfileId: !currentUser ? DEMO_PRIMARY_ARTIST_ID : undefined,
+      enrichCurrentProfile: true,
+      silent: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const isArtExplorer =
     activeProfile?.userType === 'Art Explorer' ||
@@ -4909,6 +5193,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         getRegionalCirclesForCreator,
         resetToDefaults,
         deleteAllUserData,
+        loadDemoTestData,
         loginAsCreator,
         isChatOpen,
         setIsChatOpen,
@@ -4988,6 +5273,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         martCart,
         martOrders,
         martCartCount,
+        shouldOpenMartCart,
+        setShouldOpenMartCart,
+        openAOMartCart,
         addMartItem,
         updateMartItem,
         deleteMartItem,
