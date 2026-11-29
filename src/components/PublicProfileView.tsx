@@ -54,6 +54,10 @@ import {
 import { UserPersonaConfig } from '../utils/userPersona';
 import { useApp } from '../context/AppContext';
 import { getArtistOceanId } from '../utils/artistOceanId';
+import {
+  getPublicProfileDisplayUrl,
+  getPublicProfileUrl,
+} from '../utils/publicProfileUrl';
 import { getPrimeSubscriptionStatus } from '../utils/primeSubscription';
 import { getDefaultAwardsForCreator } from './MyAwardsTab';
 import { PlatformBrandIcon, getPlatformConfig } from './MySocialTab';
@@ -490,11 +494,13 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     }
   };
 
+  const publicProfileDisplayUrl = getPublicProfileDisplayUrl(creator);
+  const publicProfileCanonicalUrl = getPublicProfileUrl(creator);
+
   const handleCopyPublicLink = () => {
-    const url = `${window.location.origin}/#public-profile-${creator.id}`;
-    if (navigator.clipboard) navigator.clipboard.writeText(url);
+    if (navigator.clipboard) navigator.clipboard.writeText(publicProfileCanonicalUrl);
     setCopiedLink(true);
-    showToast('Public website link copied to clipboard.');
+    showToast(`Public profile URL copied: ${publicProfileDisplayUrl}`);
     setTimeout(() => setCopiedLink(false), 2400);
   };
 
@@ -2858,6 +2864,20 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               <span className="font-bold text-[#FCE28E]">{displayName}</span>
               <span className="text-[#E8B844]/60" aria-hidden="true">·</span>
               <span>Official ArtistOcean Portfolio</span>
+              <span className="text-[#E8B844]/60" aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={handleCopyPublicLink}
+                title={`Copy ${publicProfileCanonicalUrl}`}
+                className="inline-flex items-center gap-1.5 font-mono text-[#FCE28E] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+              >
+                <span>{publicProfileDisplayUrl}</span>
+                {copiedLink ? (
+                  <Check className="h-3 w-3 text-emerald-300" />
+                ) : (
+                  <Copy className="h-3 w-3 opacity-80" />
+                )}
+              </button>
               <span className="text-[#E8B844]/60" aria-hidden="true">·</span>
               <span className="font-mono text-[#B7C7F5]">{artistOceanId}</span>
             </div>

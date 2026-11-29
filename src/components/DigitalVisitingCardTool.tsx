@@ -20,6 +20,10 @@ import { UserPersonaConfig } from '../utils/userPersona';
 import { ArtistOceanBadgeLogo } from './ArtistOceanBadgeLogo';
 import { getArtistOceanId, isProfessionalArtist } from '../utils/artistOceanId';
 import {
+  getPublicProfileDisplayUrl,
+  getPublicProfileUrl,
+} from '../utils/publicProfileUrl';
+import {
   getVerificationSealSrc,
   getIndividualTierSealSrc,
   isIndividualProfileForSeal,
@@ -118,15 +122,9 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
   const nation = 'India';
   const fullAddress = [locality, district, state, nation].filter(Boolean).join(', ');
 
-  // 8. Artist Ocean profile link & QR Code
-  const usernameHandle = (creator.artistName || creator.name || 'artist')
-    .toLowerCase()
-    .replace(/\s+/g, '');
-  const displayProfileLink = `artistocean.art/@${usernameHandle}`;
-  const canonicalProfileUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/#profile-${creator.id || 'user'}`
-      : `https://${displayProfileLink}`;
+  // 8. Artist Ocean profile link & QR Code (canonical artistocean.art/username)
+  const displayProfileLink = getPublicProfileDisplayUrl(creator);
+  const canonicalProfileUrl = getPublicProfileUrl(creator);
 
   // 9. Circles belonged: Nation, State, District
   const nationalCircleName = `National Circle: ${nation}`;

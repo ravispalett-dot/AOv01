@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import {
+  getPublicProfileDisplayUrl,
+  getPublicProfileUrl,
+} from '../utils/publicProfileUrl';
+import {
   X,
   Copy,
   Check,
@@ -18,7 +22,8 @@ export const ShareProfileModal: React.FC = () => {
 
   const creator = creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
   if (!creator) return null;
-  const profileUrl = `https://artistocean.com/@${creator.artistName.toLowerCase().replace(/\s+/g, '')}`;
+  const profileUrl = getPublicProfileUrl(creator);
+  const displayProfileUrl = getPublicProfileDisplayUrl(creator);
 
   const handleCopy = () => {
     if (navigator.clipboard) {
@@ -95,7 +100,7 @@ export const ShareProfileModal: React.FC = () => {
                   {creator.primaryCategory} · {creator.locality}
                 </p>
                 <div className="text-xs text-[#0B556A] font-mono mt-1 truncate">
-                  artistocean.com/@{creator.artistName.toLowerCase().replace(/\s+/g, '')}
+                  {displayProfileUrl}
                 </div>
               </div>
             </div>

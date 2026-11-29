@@ -16,6 +16,7 @@ import { getUserPersona } from '../utils/userPersona';
 import { MySocialTab, SocialIconsStrip } from './MySocialTab';
 import { DigitalVisitingCardTool } from './DigitalVisitingCardTool';
 import { getArtistOceanId } from '../utils/artistOceanId';
+import { getPublicProfileDisplayUrl } from '../utils/publicProfileUrl';
 import {
   formatNextPrimeExpiryForYears,
   getPrimeSubscriptionStatus,
@@ -2838,8 +2839,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 <span className="font-display font-bold text-[12px] text-slate-900 block leading-tight truncate">
                                   Public Profile
                                 </span>
-                                <span className="text-xs block leading-tight truncate text-slate-500 mt-0.5">
-                                  Complete System View
+                                <span className="text-xs font-mono block leading-tight truncate text-[#0B6E8C] mt-0.5">
+                                  {getPublicProfileDisplayUrl(creator)}
                                 </span>
                               </div>
                             </div>

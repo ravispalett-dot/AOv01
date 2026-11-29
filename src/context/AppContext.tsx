@@ -66,6 +66,10 @@ import {
 import { getArtistOceanId } from '../utils/artistOceanId';
 import { sanitizeMartImages } from '../utils/imageUtils';
 import {
+  findCreatorFromLocation,
+  getPublicProfilePath,
+} from '../utils/publicProfileUrl';
+import {
   computeNextPrimeExpiryIso,
   formatPrimeDisplayDate,
   formatYmd,
@@ -924,7 +928,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return defaultCoupons;
   });
 
-  // Navigation state - starts on landing / clean state, supports /ao-mart, /art-schools, /alerts URLs
+  const creatorsRef = useRef<CreatorProfile[]>(creators);
+  useEffect(() => {
+    creatorsRef.current = creators;
+  }, [creators]);
+
+  const initialUrlCreator = React.useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    return findCreatorFromLocation(window.location.pathname, window.location.hash, creators);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Navigation state - starts on landing / clean state, supports /ao-mart, /art-schools, /alerts, and /username public profile URLs
   const [currentView, setCurrentViewState] = useState<ViewType>(() => {
     if (typeof window !== 'undefined') {
       const path = window.location.pathname.toLowerCase();
@@ -957,16 +972,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (path === '/news-rooms' || path.startsWith('/news-rooms') || path === '/ao-news-rooms' || path === '/newsroom') {
         return 'newsroom';
       }
+      if (initialUrlCreator) {
+        return 'profile';
+      }
     }
     return 'landing';
   });
 
   const [viewHistory, setViewHistory] = useState<ViewType[]>([]);
 
-  const applyViewUrl = (view: ViewType) => {
+  const applyViewUrl = (view: ViewType, customPath?: string) => {
     if (typeof window !== 'undefined') {
       const targetPath =
-        view === 'academia'
+        customPath ||
+        (view === 'academia'
           ? '/art-schools'
           : view === 'mart'
           ? '/ao-mart'
@@ -980,8 +999,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? '/news-rooms'
           : view === 'landing'
           ? '/'
-          : `/${view}`;
-      if (window.location.pathname !== targetPath) {
+          : `/${view}`);
+      if (window.location.pathname !== targetPath || window.location.hash) {
         window.history.pushState({ view }, '', targetPath);
       }
     }
@@ -1044,7 +1063,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } else if (path === '/profile' || path.startsWith('/profile')) {
         setCurrentViewState('profile');
       } else {
-        setCurrentViewState('landing');
+        const matchedCreator = findCreatorFromLocation(
+          window.location.pathname,
+          window.location.hash,
+          creatorsRef.current
+        );
+        if (matchedCreator) {
+          setSelectedCreatorId(matchedCreator.id);
+          setActiveProfileTab('public-profile');
+          setCurrentViewState('profile');
+        } else {
+          setCurrentViewState('landing');
+        }
       }
     };
     const handleCrossTabStorage = (e: StorageEvent) => {
@@ -1077,7 +1107,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       window.removeEventListener('storage', handleCrossTabStorage);
     };
   }, []);
-  const [selectedCreatorId, setSelectedCreatorId] = useState<string>('');
+  const [selectedCreatorId, setSelectedCreatorId] = useState<string>(
+    () => initialUrlCreator?.id || ''
+  );
   const [selectedCircleId, setSelectedCircleId] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [selectedCreation, setSelectedCreation] = useState<Creation | null>(null);
@@ -1086,7 +1118,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [wallSearchQuery, setWallSearchQuery] = useState<string>('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const toggleMobileMenu = () => setIsMobileMenuOpen((prev) => !prev);
-  const [activeProfileTab, setActiveProfileTab] = useState<ProfileSecondaryTab>('details');
+  const [activeProfileTab, setActiveProfileTab] = useState<ProfileSecondaryTab>(
+    () => (initialUrlCreator ? 'public-profile' : 'details')
+  );
 
   // Push Notifications state (prioritizing recent pushes)
   const [pushNotifications, setPushNotifications] = useState<PushNotification[]>(() => {
@@ -2303,6 +2337,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [activeProfile?.id]);
 
+  // Keep browser URL cleanly synced to /username (artistocean.art/username) whenever viewing a Public Profile
+  useEffect(() => {
+    if (typeof window === 'undefined' || currentView !== 'profile') return;
+
+    const displayedCreator =
+      creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
+    if (!displayedCreator) return;
+
+    const isPublicProfileView = activeProfileTab === 'public-profile' || !currentUser;
+    const desiredPath = isPublicProfileView
+      ? getPublicProfilePath(displayedCreator)
+      : '/profile';
+
+    if (window.location.pathname !== desiredPath || window.location.hash) {
+      window.history.replaceState(
+        {
+          view: 'profile',
+          tab: isPublicProfileView ? 'public-profile' : activeProfileTab,
+          creatorId: displayedCreator.id,
+        },
+        '',
+        desiredPath
+      );
+    }
+  }, [currentView, activeProfileTab, selectedCreatorId, activeProfile, creators, currentUser]);
+
   const navigateToProfile = (creatorId: string) => {
     setSelectedCreatorId(creatorId);
     setActiveProfileTab('details');
@@ -2315,7 +2375,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const targetId = creatorId || selectedCreatorId || activeProfile?.id || currentUser?.profileId || (creators[0]?.id ?? '');
     if (targetId) setSelectedCreatorId(targetId);
     setActiveProfileTab('public-profile');
-    setCurrentView('profile');
+
+    const targetCreator =
+      creators.find((c) => c.id === targetId) || activeProfile || creators[0];
+    const targetPath = targetCreator ? getPublicProfilePath(targetCreator) : '/profile';
+
+    setCurrentViewState((prev) => {
+      if (prev !== 'profile') {
+        setViewHistory((hist) => [...hist.slice(-19), prev]);
+      }
+      return 'profile';
+    });
+    applyViewUrl('profile', targetPath);
+
     window.dispatchEvent(new CustomEvent('artistocean:set-profile-tab', { detail: { tab: 'public-profile', creatorId: targetId } }));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

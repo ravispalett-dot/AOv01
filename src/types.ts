@@ -454,6 +454,7 @@ export interface CreatorProfile {
   id: string;
   userId: string;
   aoId?: string;
+  username?: string;
   name: string;
   artistName: string;
   avatar: string;
