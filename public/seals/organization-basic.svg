@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <radialGradient id="orgb-outer" cx="35%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#F7F4EF"/>
+      <stop offset="45%" stop-color="#DDD2C2"/>
+      <stop offset="78%" stop-color="#A6917A"/>
+      <stop offset="100%" stop-color="#5C4838"/>
+    </radialGradient>
+    <linearGradient id="orgb-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#735E4C"/>
+      <stop offset="30%" stop-color="#EFEAE1"/>
+      <stop offset="55%" stop-color="#9B8773"/>
+      <stop offset="80%" stop-color="#F4EFE7"/>
+      <stop offset="100%" stop-color="#4F3F30"/>
+    </linearGradient>
+    <radialGradient id="orgb-face" cx="42%" cy="34%" r="68%">
+      <stop offset="0%" stop-color="#FEFEFE"/>
+      <stop offset="62%" stop-color="#EFE9E0"/>
+      <stop offset="100%" stop-color="#D2C0AA"/>
+    </radialGradient>
+    <path id="orgb-top-arc" d="M 30,100 A 70,70 0 1,1 170,100"/>
+    <path id="orgb-bot-arc" d="M 168,104 A 68,68 0 0,1 32,104"/>
+  </defs>
+  <circle cx="100" cy="100" r="95" fill="url(#orgb-outer)" stroke="#5C4838" stroke-width="2.2"/>
+  <circle cx="100" cy="100" r="91" fill="none" stroke="#F8F5EF" stroke-width="1.2" stroke-dasharray="3.2 2.4" opacity="0.85"/>
+  <circle cx="100" cy="100" r="85" fill="url(#orgb-rim)" stroke="#6C5745" stroke-width="1.5"/>
+  <circle cx="100" cy="100" r="81" fill="#F3EDE4" stroke="#9B8773" stroke-width="1.2"/>
+  <circle cx="100" cy="100" r="56" fill="url(#orgb-face)" stroke="url(#orgb-rim)" stroke-width="2.5"/>
+  <circle cx="100" cy="100" r="51" fill="none" stroke="#A6917A" stroke-width="0.9" stroke-dasharray="2 2"/>
+  <polygon points="29,100 32.5,96.5 36,100 32.5,103.5" fill="#735E4C"/>
+  <polygon points="164,100 167.5,96.5 171,100 167.5,103.5" fill="#735E4C"/>
+  <text font-family="Georgia, 'Playfair Display', serif" font-size="10.8" font-weight="700" letter-spacing="1.5" fill="#45372B">
+    <textPath href="#orgb-top-arc" startOffset="50%" text-anchor="middle">ARTISTOCEAN · ORGANIZATION</textPath>
+  </text>
+  <text font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="10.2" font-weight="800" letter-spacing="2.4" fill="#5C4838">
+    <textPath href="#orgb-bot-arc" startOffset="50%" text-anchor="middle">BASIC SEAL</textPath>
+  </text>
+  <!-- Center emblem: Heritage Cultural Shield & Pavilion -->
+  <path d="M 100,66 L 124,75 L 124,99 C 124,113 113,122 100,127 C 87,122 76,113 76,99 L 76,75 Z" fill="none" stroke="#4F3F30" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M 100,74 L 116,80 L 116,98 C 116,108 109,115 100,119 C 91,115 84,108 84,98 L 84,80 Z" fill="#6C5745" opacity="0.16"/>
+  <circle cx="100" cy="95" r="10" fill="none" stroke="#4F3F30" stroke-width="2.2"/>
+  <line x1="90" y1="95" x2="110" y2="95" stroke="#4F3F30" stroke-width="1.8"/>
+  <line x1="100" y1="85" x2="100" y2="105" stroke="#4F3F30" stroke-width="1.8"/>
+  <text x="100" y="140" text-anchor="middle" font-family="Georgia, serif" font-size="8.2" font-weight="700" letter-spacing="1.8" fill="#6C5745">FOUNDATION</text>
+</svg>

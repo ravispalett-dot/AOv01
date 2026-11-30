@@ -69,6 +69,7 @@ import {
   findCreatorFromLocation,
   getPublicProfilePath,
 } from '../utils/publicProfileUrl';
+import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
 import {
   computeNextPrimeExpiryIso,
   formatPrimeDisplayDate,
@@ -149,6 +150,9 @@ export type ModalType =
 export type ProfileSecondaryTab =
   | 'public-profile'
   | 'details'
+  | 'hero-banner'
+  | 'school-circle'
+  | 'school-wall'
   | 'artists'
   | 'ao-mart'
   | 'circles'
@@ -284,6 +288,10 @@ interface AppContextType {
   joinCircle: (circleId: string) => void;
   leaveCircle: (circleId: string) => void;
   createCircle: (data: { name: string; description: string; category: CreativeCategory; coverImage?: string }) => Circle;
+  getSchoolCircleForSchool: (schoolProfileId: string) => Circle | undefined;
+  getSchoolCirclesForStudent: (studentProfileId: string) => Circle[];
+  addStudentToSchoolCircle: (schoolProfileId: string, studentProfileId: string) => void;
+  removeStudentFromSchoolCircle: (schoolProfileId: string, studentProfileId: string) => void;
   applyForVerification: (reasons: string[], evidenceNotes: string, evidenceUrl?: string) => void;
   reviewVerification: (id: string, status: VerificationStatus) => void;
   upgradeToPrime: (
@@ -353,6 +361,7 @@ interface AppContextType {
     organizationDetails?: OrganizationProfileDetails;
     publicFigureDetails?: PublicFigureProfileDetails;
     awards?: ArtistAward[];
+    inviteSchoolProfileId?: string;
     firstCreation?: {
       title: string;
       description: string;
@@ -673,16 +682,78 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const deletedIds = getDeletedProfileIdSet();
     const saved = safeStorage.getItem('artistocean_creators');
     let baseList: CreatorProfile[] = INITIAL_CREATORS.filter((c) => !deletedIds.has(c.id));
+    let mergedNewSeeds = false;
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
           baseList = parsed.filter((c: CreatorProfile) => !deletedIds.has(c.id));
+          // If the live demo dataset is active, hydrate any newly introduced demo Art School / Student profiles once
+          const hasDemoDataset = baseList.some((c) => c.id === 'demo-chitrakala-academy');
+          if (hasDemoDataset) {
+            const existingIds = new Set(baseList.map((c) => c.id));
+            const newDemoIds = new Set([
+              'demo-swarakala-vidyalaya',
+              'demo-kalabhavan-atelier',
+              'demo-kavya-student',
+              'demo-anika-student',
+              'demo-vikram-student',
+              'demo-mehak-student',
+              'demo-aditya-student',
+              'demo-kala-sangama-foundation',
+              'demo-vidushi-shanta-devi',
+            ]);
+            const initialRohan = INITIAL_CREATORS.find((c) => c.id === 'demo-rohan-student');
+            if (initialRohan) {
+              baseList = baseList.map((c) => {
+                if (c.id === 'demo-rohan-student' && c.avatar?.includes('images.unsplash.com')) {
+                  mergedNewSeeds = true;
+                  return { ...c, avatar: initialRohan.avatar, coverPhoto: initialRohan.coverPhoto };
+                }
+                return c;
+              });
+            }
+            // Backfill default themeColor for seeded demo Art Schools if not customized yet
+            const seededThemeMap = new Map(
+              INITIAL_CREATORS.filter((ic) => ic.heroBanner?.themeColor).map((ic) => [
+                ic.id,
+                ic.heroBanner!.themeColor!,
+              ])
+            );
+            baseList = baseList.map((c) => {
+              const defaultTheme = seededThemeMap.get(c.id);
+              if (
+                defaultTheme &&
+                !c.heroBanner?.themeColor &&
+                !c.schoolDetails?.heroBanner?.themeColor
+              ) {
+                mergedNewSeeds = true;
+                return {
+                  ...c,
+                  heroBanner: {
+                    ...(c.heroBanner || {}),
+                    themeColor: defaultTheme,
+                  },
+                };
+              }
+              return c;
+            });
+            for (const initCreator of INITIAL_CREATORS) {
+              if (
+                newDemoIds.has(initCreator.id) &&
+                !existingIds.has(initCreator.id) &&
+                !deletedIds.has(initCreator.id)
+              ) {
+                baseList.push(initCreator);
+                mergedNewSeeds = true;
+              }
+            }
+          }
         }
       } catch (e) {}
     }
 
-    let anyMutated = false;
+    let anyMutated = mergedNewSeeds;
     const normalized = baseList.map((c) => {
       const result = normalizeCreatorPrimeExpiry(c);
       if (result.didExpire || result.didStampExpiry) {
@@ -704,7 +775,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return parsed.filter((c: Creation) => !deletedIds.has(c.creatorId));
+          const filtered: Creation[] = parsed.filter((c: Creation) => !deletedIds.has(c.creatorId));
+          const hasDemoCreations = filtered.some((c) => c.id === 'demo-cr-aarav-1');
+          if (hasDemoCreations) {
+            const existingIds = new Set(filtered.map((c) => c.id));
+            let added = false;
+            for (const initCreation of INITIAL_CREATIONS) {
+              if (
+                (initCreation.id.startsWith('demo-cr-org-') ||
+                  initCreation.id.startsWith('demo-cr-pubfig-')) &&
+                !existingIds.has(initCreation.id) &&
+                !deletedIds.has(initCreation.creatorId)
+              ) {
+                filtered.push(initCreation);
+                added = true;
+              }
+            }
+            if (added) {
+              safeStorage.setItem('artistocean_creations', JSON.stringify(filtered));
+            }
+          }
+          return filtered;
         }
       } catch (e) {}
     }
@@ -718,7 +809,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return parsed.filter((p: Post) => !deletedIds.has(p.creatorId));
+          const filtered: Post[] = parsed.filter((p: Post) => !deletedIds.has(p.creatorId));
+          const hasDemoPosts = filtered.some((p) => p.id === 'demo-post-3' || p.id === 'demo-post-10');
+          if (hasDemoPosts) {
+            const existingPostIds = new Set(filtered.map((p) => p.id));
+            let added = false;
+            for (const initPost of INITIAL_POSTS) {
+              if (
+                (initPost.id.startsWith('demo-post-school-') ||
+                  initPost.id.startsWith('demo-post-org-') ||
+                  initPost.id.startsWith('demo-post-pubfig-')) &&
+                !existingPostIds.has(initPost.id) &&
+                !deletedIds.has(initPost.creatorId)
+              ) {
+                filtered.unshift(initPost);
+                added = true;
+              }
+            }
+            if (added) {
+              safeStorage.setItem('artistocean_posts', JSON.stringify(filtered));
+            }
+          }
+          return filtered;
         }
       } catch (e) {}
     }
@@ -732,7 +844,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return parsed.filter((s: SocialLink) => !deletedIds.has(s.creatorId));
+          const filtered: SocialLink[] = parsed.filter((s: SocialLink) => !deletedIds.has(s.creatorId));
+          const hasDemoSocials = filtered.some((s) => s.id === 'demo-soc-aarav-1');
+          if (hasDemoSocials) {
+            const existingIds = new Set(filtered.map((s) => s.id));
+            let added = false;
+            for (const initSoc of INITIAL_SOCIAL_LINKS) {
+              if (
+                (initSoc.id.startsWith('demo-soc-org-') || initSoc.id.startsWith('demo-soc-pubfig-')) &&
+                !existingIds.has(initSoc.id) &&
+                !deletedIds.has(initSoc.creatorId)
+              ) {
+                filtered.push(initSoc);
+                added = true;
+              }
+            }
+            if (added) {
+              safeStorage.setItem('artistocean_social_links', JSON.stringify(filtered));
+            }
+          }
+          return filtered;
         }
       } catch (e) {}
     }
@@ -744,8 +875,86 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : INITIAL_NETWORKS;
   });
 
+  const DEFAULT_DEMO_SCHOOL_STUDENT_ROSTER: Record<string, string[]> = {
+    'demo-chitrakala-academy': ['demo-student-rohan', 'demo-student-anika', 'demo-student-aditya'],
+    'demo-swarakala-vidyalaya': ['demo-kavya-iyer', 'demo-student-mehak'],
+    'demo-kalabhavan-atelier': ['demo-student-vikram', 'demo-student-rohan'],
+  };
+
+  const buildSchoolCircleForCreator = (
+    school: CreatorProfile,
+    initialStudentIds?: string[]
+  ): Circle => {
+    const schoolName = school.schoolDetails?.institutionName || school.artistName || school.name;
+    const circleId = `school-circle-${school.id}`;
+    const existingStudentIds = Array.from(
+      new Set((initialStudentIds || DEFAULT_DEMO_SCHOOL_STUDENT_ROSTER[school.id] || []).filter(Boolean))
+    );
+    const cityLabel = [school.cityVillage || school.locality, school.state || school.region]
+      .filter(Boolean)
+      .join(', ');
+    return {
+      id: circleId,
+      name: `${schoolName} — School Circle`,
+      description:
+        school.schoolDetails?.aboutInstitution ||
+        `Official School Circle for ${schoolName}${cityLabel ? ` (${cityLabel})` : ''}. Published updates, workshops, exhibitions, and notices appear directly on enrolled students' School Wall.`,
+      category: school.schoolDetails?.primaryDiscipline || school.primaryCategory || 'Visual Art',
+      creatorId: school.id,
+      creatorName: schoolName,
+      memberCount: Math.max(1, 1 + existingStudentIds.length),
+      coverImage:
+        school.coverPhoto ||
+        school.heroBanner?.images?.[0] ||
+        school.avatar ||
+        '/assets/aistudio/art_school_hero_studio_1795929900171.jpg',
+      createdAt: school.joinedAt || new Date().toISOString(),
+      isSchoolCircle: true,
+      schoolProfileId: school.id,
+      studentProfileIds: existingStudentIds,
+    };
+  };
+
+  const ensureSchoolCirclesInList = (
+    existingCircles: Circle[],
+    creatorList: CreatorProfile[]
+  ): { circles: Circle[]; changed: boolean } => {
+    let changed = false;
+    const next = [...existingCircles];
+    const validCreatorIds = new Set(creatorList.map((c) => c.id));
+
+    for (const creator of creatorList) {
+      if (!isArtSchoolProfile(creator)) continue;
+      const expectedId = `school-circle-${creator.id}`;
+      const existingIdx = next.findIndex(
+        (c) => c.id === expectedId || (c.isSchoolCircle && c.schoolProfileId === creator.id)
+      );
+      if (existingIdx === -1) {
+        const seededStudents = (DEFAULT_DEMO_SCHOOL_STUDENT_ROSTER[creator.id] || []).filter((sid) =>
+          validCreatorIds.has(sid)
+        );
+        next.unshift(buildSchoolCircleForCreator(creator, seededStudents));
+        changed = true;
+      } else {
+        const current = next[existingIdx];
+        if (!current.isSchoolCircle || current.schoolProfileId !== creator.id || !Array.isArray(current.studentProfileIds)) {
+          next[existingIdx] = {
+            ...current,
+            isSchoolCircle: true,
+            schoolProfileId: creator.id,
+            studentProfileIds: Array.isArray(current.studentProfileIds) ? current.studentProfileIds : [],
+          };
+          changed = true;
+        }
+      }
+    }
+
+    return { circles: next, changed };
+  };
+
   const [circles, setCircles] = useState<Circle[]>(() => {
     const saved = safeStorage.getItem('artistocean_circles');
+    let baseCircles: Circle[] = INITIAL_CIRCLES;
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -763,12 +972,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               updated.push(initCircle);
             }
           }
-          return updated;
+          baseCircles = updated;
         }
       } catch (e) {}
     }
-    return INITIAL_CIRCLES;
+    const ensured = ensureSchoolCirclesInList(baseCircles, creators);
+    if (ensured.changed) {
+      safeStorage.setItem('artistocean_circles', JSON.stringify(ensured.circles));
+    }
+    return ensured.circles;
   });
+
+  // Automatically ensure every Art School profile has its dedicated School Circle
+  useEffect(() => {
+    setCircles((prev) => {
+      const ensured = ensureSchoolCirclesInList(prev, creators);
+      if (ensured.changed) {
+        safeStorage.setItem('artistocean_circles', JSON.stringify(ensured.circles));
+        return ensured.circles;
+      }
+      return prev;
+    });
+  }, [creators]);
 
   const [verifications, setVerifications] = useState<VerificationApplication[]>(() => {
     const saved = safeStorage.getItem('artistocean_verifications');
@@ -3679,6 +3904,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     organizationDetails?: OrganizationProfileDetails;
     publicFigureDetails?: PublicFigureProfileDetails;
     awards?: ArtistAward[];
+    inviteSchoolProfileId?: string;
     firstCreation?: {
       title: string;
       description: string;
@@ -4026,11 +4252,60 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       creatorName: data.artistName || data.name,
     });
 
-    const newCircleIds = newRegionalCircles.map((c) => c.id);
+    const isNewProfileArtSchool = isArtSchoolProfile(newProfile);
+    const createdSchoolCircle = isNewProfileArtSchool
+      ? buildSchoolCircleForCreator(newProfile, [])
+      : null;
+
+    const invitedSchoolCreator =
+      data.userType === 'Art Student' && data.inviteSchoolProfileId
+        ? creators.find((c) => c.id === data.inviteSchoolProfileId && isArtSchoolProfile(c))
+        : undefined;
+    const invitedSchoolCircleId = invitedSchoolCreator
+      ? `school-circle-${invitedSchoolCreator.id}`
+      : null;
+
+    const newCircleIds = Array.from(
+      new Set([
+        ...newRegionalCircles.map((c) => c.id),
+        ...(createdSchoolCircle ? [createdSchoolCircle.id] : []),
+        ...(invitedSchoolCircleId ? [invitedSchoolCircleId] : []),
+      ])
+    );
 
     setCircles((prev) => {
-      const toAdd = newRegionalCircles.filter((rc) => !prev.some((c) => c.id === rc.id));
-      return toAdd.length > 0 ? [...toAdd, ...prev] : prev;
+      let next = [...prev];
+      const toAdd = newRegionalCircles.filter((rc) => !next.some((c) => c.id === rc.id));
+      if (toAdd.length > 0) {
+        next = [...toAdd, ...next];
+      }
+      if (createdSchoolCircle && !next.some((c) => c.id === createdSchoolCircle.id)) {
+        next = [createdSchoolCircle, ...next];
+      }
+      if (invitedSchoolCreator && invitedSchoolCircleId) {
+        const idx = next.findIndex(
+          (c) =>
+            c.id === invitedSchoolCircleId ||
+            (c.isSchoolCircle && c.schoolProfileId === invitedSchoolCreator.id)
+        );
+        if (idx >= 0) {
+          const existing = next[idx];
+          const updatedIds = Array.from(
+            new Set([...(existing.studentProfileIds || []), newProfileId])
+          );
+          next[idx] = {
+            ...existing,
+            isSchoolCircle: true,
+            schoolProfileId: invitedSchoolCreator.id,
+            studentProfileIds: updatedIds,
+            memberCount: Math.max(existing.memberCount || 1, 1 + updatedIds.length),
+          };
+        } else {
+          next = [buildSchoolCircleForCreator(invitedSchoolCreator, [newProfileId]), ...next];
+        }
+      }
+      safeStorage.setItem('artistocean_circles', JSON.stringify(next));
+      return next;
     });
 
     setJoinedCircleIds(newCircleIds);
@@ -4038,7 +4313,126 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setSelectedCreatorId(newProfileId);
     setCurrentView('profile');
-    showToast(`Welcome to Artistocean, ${data.artistName}!`);
+    if (invitedSchoolCreator) {
+      const schoolLabel =
+        invitedSchoolCreator.schoolDetails?.institutionName ||
+        invitedSchoolCreator.artistName ||
+        invitedSchoolCreator.name;
+      showToast(`Welcome, ${data.artistName || data.name}! Added to ${schoolLabel}'s School Circle.`);
+    } else if (createdSchoolCircle) {
+      showToast(`Welcome, ${data.artistName || data.name}! Your School Circle has been created.`);
+    } else {
+      showToast(`Welcome to Artistocean, ${data.artistName || data.name}!`);
+    }
+  };
+
+  const getSchoolCircleForSchool = (schoolProfileId: string): Circle | undefined => {
+    if (!schoolProfileId) return undefined;
+    const expectedId = `school-circle-${schoolProfileId}`;
+    const found = circles.find(
+      (c) => c.id === expectedId || (c.isSchoolCircle && c.schoolProfileId === schoolProfileId)
+    );
+    if (found) return found;
+    const school = creators.find((c) => c.id === schoolProfileId && isArtSchoolProfile(c));
+    return school ? buildSchoolCircleForCreator(school, []) : undefined;
+  };
+
+  const getSchoolCirclesForStudent = (studentProfileId: string): Circle[] => {
+    if (!studentProfileId) return [];
+    return circles.filter(
+      (c) =>
+        Boolean(c.isSchoolCircle || c.id.startsWith('school-circle-')) &&
+        Array.isArray(c.studentProfileIds) &&
+        c.studentProfileIds.includes(studentProfileId)
+    );
+  };
+
+  const addStudentToSchoolCircle = (schoolProfileId: string, studentProfileId: string) => {
+    if (!schoolProfileId || !studentProfileId) return;
+    const school = creators.find((c) => c.id === schoolProfileId && isArtSchoolProfile(c));
+    const student = creators.find((c) => c.id === studentProfileId);
+    if (!school || !student) {
+      showToast('Could not locate school or student profile');
+      return;
+    }
+
+    const schoolName = school.schoolDetails?.institutionName || school.artistName || school.name;
+    const studentName = student.artistName || student.name;
+    const expectedId = `school-circle-${school.id}`;
+    let alreadyMember = false;
+
+    setCircles((prev) => {
+      const next = [...prev];
+      const idx = next.findIndex(
+        (c) => c.id === expectedId || (c.isSchoolCircle && c.schoolProfileId === school.id)
+      );
+      if (idx >= 0) {
+        const current = next[idx];
+        const currentIds = Array.isArray(current.studentProfileIds) ? current.studentProfileIds : [];
+        if (currentIds.includes(studentProfileId)) {
+          alreadyMember = true;
+          return prev;
+        }
+        const updatedIds = [...currentIds, studentProfileId];
+        next[idx] = {
+          ...current,
+          isSchoolCircle: true,
+          schoolProfileId: school.id,
+          studentProfileIds: updatedIds,
+          memberCount: Math.max((current.memberCount || 1) + 1, 1 + updatedIds.length),
+        };
+      } else {
+        next.unshift(buildSchoolCircleForCreator(school, [studentProfileId]));
+      }
+      safeStorage.setItem('artistocean_circles', JSON.stringify(next));
+      return next;
+    });
+
+    if (alreadyMember) {
+      showToast(`${studentName} is already in ${schoolName}'s School Circle`);
+      return;
+    }
+
+    if (activeProfile?.id === studentProfileId && !joinedCircleIds.includes(expectedId)) {
+      const nextJoined = [...joinedCircleIds, expectedId];
+      setJoinedCircleIds(nextJoined);
+      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(nextJoined));
+    }
+
+    showToast(`${studentName} added to ${schoolName}'s School Circle`);
+  };
+
+  const removeStudentFromSchoolCircle = (schoolProfileId: string, studentProfileId: string) => {
+    if (!schoolProfileId || !studentProfileId) return;
+    const school = creators.find((c) => c.id === schoolProfileId);
+    const student = creators.find((c) => c.id === studentProfileId);
+    const schoolName = school?.schoolDetails?.institutionName || school?.artistName || school?.name || 'School';
+    const studentName = student?.artistName || student?.name || 'Student';
+    const expectedId = `school-circle-${schoolProfileId}`;
+
+    setCircles((prev) => {
+      const next = prev.map((c) => {
+        if (c.id !== expectedId && !(c.isSchoolCircle && c.schoolProfileId === schoolProfileId)) {
+          return c;
+        }
+        const remaining = (c.studentProfileIds || []).filter((id) => id !== studentProfileId);
+        return {
+          ...c,
+          studentProfileIds: remaining,
+          memberCount: Math.max(1, 1 + remaining.length),
+        };
+      });
+      safeStorage.setItem('artistocean_circles', JSON.stringify(next));
+      return next;
+    });
+
+    if (activeProfile?.id === studentProfileId && joinedCircleIds.includes(expectedId)) {
+      const nextJoined = joinedCircleIds.filter((id) => id !== expectedId);
+      setJoinedCircleIds(nextJoined);
+      safeStorage.setItem('artistocean_joined_circles', JSON.stringify(nextJoined));
+    }
+
+    showToast(`${studentName} removed from ${schoolName}'s School Circle`);
   };
 
   const getRegionalCirclesForCreator = (creator: CreatorProfile | null): RegionalCircle[] => {
@@ -4999,11 +5393,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return merged;
     });
 
-    // 5. Circles (ensure INITIAL_CIRCLES exist for discovery/circles view)
+    // 5. Circles (ensure INITIAL_CIRCLES + School Circles exist for discovery/circles view)
     setCircles((prev) => {
       const merged = mergeById(prev, INITIAL_CIRCLES);
-      safeStorage.setItem('artistocean_circles', JSON.stringify(merged));
-      return merged;
+      const ensured = ensureSchoolCirclesInList(merged, [...demoCreators, ...creators]);
+      safeStorage.setItem('artistocean_circles', JSON.stringify(ensured.circles));
+      return ensured.circles;
     });
 
     // 6. Events & Attending Event Passes
@@ -5261,6 +5656,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleSuspendCreator,
         deletePost,
         deleteCircle,
+        getSchoolCircleForSchool,
+        getSchoolCirclesForStudent,
+        addStudentToSchoolCircle,
+        removeStudentFromSchoolCircle,
         getCreatorNetworks,
         getRegionalCirclesForCreator,
         resetToDefaults,

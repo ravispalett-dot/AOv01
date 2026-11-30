@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <radialGradient id="pfb-outer" cx="35%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#F7F4EF"/>
+      <stop offset="45%" stop-color="#DDD2C2"/>
+      <stop offset="78%" stop-color="#A6917A"/>
+      <stop offset="100%" stop-color="#5C4838"/>
+    </radialGradient>
+    <linearGradient id="pfb-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#735E4C"/>
+      <stop offset="30%" stop-color="#EFEAE1"/>
+      <stop offset="55%" stop-color="#9B8773"/>
+      <stop offset="80%" stop-color="#F4EFE7"/>
+      <stop offset="100%" stop-color="#4F3F30"/>
+    </linearGradient>
+    <radialGradient id="pfb-face" cx="42%" cy="34%" r="68%">
+      <stop offset="0%" stop-color="#FEFEFE"/>
+      <stop offset="62%" stop-color="#EFE9E0"/>
+      <stop offset="100%" stop-color="#D2C0AA"/>
+    </radialGradient>
+    <path id="pfb-top-arc" d="M 30,100 A 70,70 0 1,1 170,100"/>
+    <path id="pfb-bot-arc" d="M 168,104 A 68,68 0 0,1 32,104"/>
+  </defs>
+  <circle cx="100" cy="100" r="95" fill="url(#pfb-outer)" stroke="#5C4838" stroke-width="2.2"/>
+  <circle cx="100" cy="100" r="91" fill="none" stroke="#F8F5EF" stroke-width="1.2" stroke-dasharray="3.2 2.4" opacity="0.85"/>
+  <circle cx="100" cy="100" r="85" fill="url(#pfb-rim)" stroke="#6C5745" stroke-width="1.5"/>
+  <circle cx="100" cy="100" r="81" fill="#F3EDE4" stroke="#9B8773" stroke-width="1.2"/>
+  <circle cx="100" cy="100" r="56" fill="url(#pfb-face)" stroke="url(#pfb-rim)" stroke-width="2.5"/>
+  <circle cx="100" cy="100" r="51" fill="none" stroke="#A6917A" stroke-width="0.9" stroke-dasharray="2 2"/>
+  <polygon points="29,100 32.5,96.5 36,100 32.5,103.5" fill="#735E4C"/>
+  <polygon points="164,100 167.5,96.5 171,100 167.5,103.5" fill="#735E4C"/>
+  <text font-family="Georgia, 'Playfair Display', serif" font-size="10.8" font-weight="700" letter-spacing="1.5" fill="#45372B">
+    <textPath href="#pfb-top-arc" startOffset="50%" text-anchor="middle">ARTISTOCEAN · PUBLIC FIGURE</textPath>
+  </text>
+  <text font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="10.2" font-weight="800" letter-spacing="2.4" fill="#5C4838">
+    <textPath href="#pfb-bot-arc" startOffset="50%" text-anchor="middle">BASIC SEAL</textPath>
+  </text>
+  <!-- Center emblem: Faceted Star Medallion -->
+  <polygon points="100,66 107.8,86.8 130,87.8 112.6,101.6 118.6,123 100,110.6 81.4,123 87.4,101.6 70,87.8 92.2,86.8" fill="#5C4838" stroke="#3F3124" stroke-width="1.4" stroke-linejoin="round"/>
+  <polygon points="100,76 104.5,89 118,89.6 107.4,98 111,111 100,103.6 89,111 92.6,98 82,89.6 95.5,89" fill="#EFE9E0"/>
+  <text x="100" y="139" text-anchor="middle" font-family="Georgia, serif" font-size="8.2" font-weight="700" letter-spacing="1.8" fill="#6C5745">LUMINARY</text>
+</svg>

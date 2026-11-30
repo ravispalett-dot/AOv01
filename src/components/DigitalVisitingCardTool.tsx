@@ -107,12 +107,12 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
       : `+91 ${explorerMobile.replace(/\D/g, '').slice(-10)}`
     : '+91 99642 37328';
 
-  // 6. Both Seals: Verification Seal (Verification in Progress -> Verified) + Persona / Membership Tier Seal (Basic -> Prime)
+  // 6. Both Seals: Verification Seal (Verification in Progress -> Verified) + Role / Membership Tier Seal (Basic -> Prime)
   const showIndividualSeals = isIndividualProfileForSeal(creator.profileType, creator.userType);
   const isVerifiedAccount = creator.verificationStatus === 'verified';
   const verifiedSealSrc = showIndividualSeals ? getVerificationSealSrc(creator.verificationStatus) : '';
   const membershipSealSrc = showIndividualSeals
-    ? getIndividualTierSealSrc(isPrime ? 'prime' : 'basic', creator.userType, isExplorer)
+    ? getIndividualTierSealSrc(isPrime ? 'prime' : 'basic', creator.userType, isExplorer, creator.profileType)
     : '';
 
   // 7. Address (Locality, District, State, Nation)

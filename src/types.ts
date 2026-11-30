@@ -351,6 +351,15 @@ export interface CollectiveProfileDetails {
   portfolioUrl?: string;
 }
 
+export interface ArtSchoolHeroBanner {
+  kicker?: string;
+  heading?: string;
+  description?: string;
+  images?: string[];
+  themeColor?: string;
+  updatedAt?: string;
+}
+
 export interface ArtSchoolProfileDetails {
   institutionName: string;
   institutionShortName?: string;
@@ -376,6 +385,7 @@ export interface ArtSchoolProfileDetails {
   totalStudents?: string;
   certificationOffered: boolean;
   courseDuration?: string;
+  heroBanner?: ArtSchoolHeroBanner;
 }
 
 export interface OrganizationProfileDetails {
@@ -480,6 +490,7 @@ export interface CreatorProfile {
   professionalServices?: string;
   artProfessionalServices?: string;
   awards?: ArtistAward[];
+  heroBanner?: ArtSchoolHeroBanner;
   bandDetails?: BandProfileDetails;
   collectiveDetails?: CollectiveProfileDetails;
   schoolDetails?: ArtSchoolProfileDetails;
@@ -525,6 +536,12 @@ export interface Circle {
   coverImage: string;
   rules?: string[];
   createdAt: string;
+  /** True when this Circle is the dedicated School Circle auto-created for an Art School profile */
+  isSchoolCircle?: boolean;
+  /** Profile ID of the owning Art School */
+  schoolProfileId?: string;
+  /** Profile IDs of Art Students linked to this Art School's School Circle */
+  studentProfileIds?: string[];
 }
 
 export interface VerificationApplication {

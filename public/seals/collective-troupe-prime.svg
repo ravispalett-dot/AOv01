@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <radialGradient id="ctp-outer" cx="32%" cy="28%" r="74%">
+      <stop offset="0%" stop-color="#FFF5C4"/>
+      <stop offset="35%" stop-color="#EDC05F"/>
+      <stop offset="72%" stop-color="#B9772A"/>
+      <stop offset="100%" stop-color="#5A2915"/>
+    </radialGradient>
+    <linearGradient id="ctp-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7A3B05"/>
+      <stop offset="26%" stop-color="#FEDF71"/>
+      <stop offset="50%" stop-color="#C9882C"/>
+      <stop offset="76%" stop-color="#FAF2DC"/>
+      <stop offset="100%" stop-color="#56220D"/>
+    </linearGradient>
+    <radialGradient id="ctp-face" cx="44%" cy="34%" r="68%">
+      <stop offset="0%" stop-color="#FFFDF5"/>
+      <stop offset="52%" stop-color="#F4E4C3"/>
+      <stop offset="100%" stop-color="#D59846"/>
+    </radialGradient>
+    <path id="ctp-top-arc" d="M 30,100 A 70,70 0 1,1 170,100"/>
+    <path id="ctp-bot-arc" d="M 168,104 A 68,68 0 0,1 32,104"/>
+  </defs>
+  <circle cx="100" cy="100" r="95" fill="url(#ctp-outer)" stroke="#5A2915" stroke-width="2.4"/>
+  <circle cx="100" cy="100" r="90.5" fill="none" stroke="#FFF8DC" stroke-width="1.6" stroke-dasharray="3 2.5"/>
+  <circle cx="100" cy="100" r="85" fill="url(#ctp-rim)" stroke="#653309" stroke-width="1.6"/>
+  <circle cx="100" cy="100" r="80.5" fill="#FBF4E1" stroke="#B9772A" stroke-width="1.2"/>
+  <circle cx="100" cy="100" r="56" fill="url(#ctp-face)" stroke="url(#ctp-rim)" stroke-width="2.8"/>
+  <circle cx="100" cy="100" r="50.5" fill="none" stroke="#B8731F" stroke-width="1" stroke-dasharray="2.2 2"/>
+  <polygon points="32,96 33.4,99 36.6,99.3 34.1,101.4 34.9,104.5 32,102.8 29.1,104.5 29.9,101.4 27.4,99.3 30.6,99" fill="#9E5E18"/>
+  <polygon points="168,96 169.4,99 172.6,99.3 170.1,101.4 170.9,104.5 168,102.8 165.1,104.5 165.9,101.4 163.4,99.3 166.6,99" fill="#9E5E18"/>
+  <text font-family="Georgia, 'Playfair Display', serif" font-size="11.2" font-weight="700" letter-spacing="1.7" fill="#4C1E0C">
+    <textPath href="#ctp-top-arc" startOffset="50%" text-anchor="middle">ARTISTOCEAN · COLLECTIVE</textPath>
+  </text>
+  <text font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="10.4" font-weight="800" letter-spacing="2.5" fill="#7A3B05">
+    <textPath href="#ctp-bot-arc" startOffset="50%" text-anchor="middle">★ PRIME SEAL ★</textPath>
+  </text>
+  <path d="M 88,67 L 91,59 L 96,64 L 100,57 L 104,64 L 109,59 L 112,67 Z" fill="#B36311" stroke="#5A2915" stroke-width="0.7"/>
+  <!-- Royal Troupe Interlocking Rings -->
+  <g fill="none" stroke="#5A2915" stroke-width="3.2">
+    <circle cx="100" cy="86" r="13.5"/>
+    <circle cx="87.5" cy="107" r="13.5"/>
+    <circle cx="112.5" cy="107" r="13.5"/>
+  </g>
+  <circle cx="100" cy="100" r="4.8" fill="#B36311" stroke="#5A2915" stroke-width="1"/>
+  <text x="100" y="139.5" text-anchor="middle" font-family="Georgia, serif" font-size="8.2" font-weight="700" letter-spacing="1.8" fill="#7A3B05">PRIME TROUPE</text>
+</svg>

@@ -30,10 +30,12 @@ import {
   Bell,
   Store,
   ArrowLeft,
+  Images,
 } from 'lucide-react';
 import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
 import { getUserPersona } from '../utils/userPersona';
 import { ProfileSecondaryTab } from '../context/AppContext';
+import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
 
 interface MobileNavDrawerProps {
   isOpen: boolean;
@@ -52,6 +54,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
     setIsAdmin,
     setActiveModal,
     navigateToProfile,
+    navigateToPublicProfile,
     showToast,
     setSelectedCircleId,
     deleteAllUserData,
@@ -66,6 +69,8 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
     events,
     followedCreatorIds,
     getRegionalCirclesForCreator,
+    getSchoolCircleForSchool,
+    getSchoolCirclesForStudent,
     unreadAlertsCount,
     martItems,
     martCartCount,
@@ -81,13 +86,14 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   }, [isOpen]);
 
   const isLoggedOut = !currentUser;
-  const activePersona = getUserPersona(activeProfile?.userType || (currentUser ? 'Art Explorer' : null));
-
   const profileCreator = activeProfile || creators.find((c) => c.id === currentUser?.profileId) || creators[0];
   const isArtSchool = Boolean(
     currentUser?.profileType === 'Art School' ||
-    profileCreator?.profileType === 'Art School' ||
-    activeProfile?.profileType === 'Art School'
+    isArtSchoolProfile(profileCreator) ||
+    isArtSchoolProfile(activeProfile)
+  );
+  const activePersona = getUserPersona(
+    activeProfile?.userType || (currentUser ? 'Art Explorer' : null)
   );
   // Main Menu item "Academia" appears only to users who sign up as "Art School" or login as "Art School",
   // and also appears to Logged out state users. For all other logged-in users, it does not appear.
@@ -110,6 +116,20 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   const myPostsCount = posts.filter((p) => p.creatorId === profileCreator?.id).length;
   const myCirclesCount = profileCreator ? getRegionalCirclesForCreator(profileCreator).length : 3;
   const followingCount = followedCreatorIds.length;
+  const schoolCircleStudentsCount =
+    isArtSchool && profileCreator
+      ? getSchoolCircleForSchool(profileCreator.id)?.studentProfileIds?.length || 0
+      : 0;
+  const studentSchoolCircles =
+    isStudent && profileCreator ? getSchoolCirclesForStudent(profileCreator.id) : [];
+  const studentSchoolWallCount = isStudent
+    ? posts.filter(
+        (p) =>
+          studentSchoolCircles.some(
+            (c) => (c.schoolProfileId || c.creatorId) === p.creatorId || c.id === p.circleId
+          )
+      ).length
+    : 0;
 
   const profileTabs = [
     {
@@ -126,6 +146,35 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
       count: undefined,
       badge: 'Profile Card',
     },
+    ...(isArtSchool && isOwnProfile && !isLoggedOut
+      ? [
+          {
+            id: 'hero-banner' as ProfileSecondaryTab,
+            label: 'Hero Banner',
+            icon: Images,
+            count: undefined,
+            badge: 'School',
+          },
+          {
+            id: 'school-circle' as ProfileSecondaryTab,
+            label: 'School Circle',
+            icon: School,
+            count: schoolCircleStudentsCount,
+            badge: 'Students',
+          },
+        ]
+      : []),
+    ...(isStudent && isOwnProfile && !isLoggedOut
+      ? [
+          {
+            id: 'school-wall' as ProfileSecondaryTab,
+            label: 'School Wall',
+            icon: School,
+            count: studentSchoolWallCount,
+            badge: 'School Updates',
+          },
+        ]
+      : []),
     ...(!isExplorer
       ? [
           {
@@ -467,16 +516,31 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
             {showAcademia && (
               <button
                 type="button"
-                onClick={() => handleNavigate('academia')}
+                onClick={() => {
+                  if (!isLoggedOut && isArtSchool) {
+                    const targetId = activeProfile?.id || profileCreator?.id || getProfessionalArtistId();
+                    handleNavigate(null, () => {
+                      if (targetId) {
+                        navigateToPublicProfile(targetId);
+                      } else {
+                        navigateToProfileTab('public-profile');
+                      }
+                    });
+                    return;
+                  }
+                  handleNavigate('academia');
+                }}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                  currentView === 'academia'
-                    ? 'bg-slate-100 text-sky-800 font-bold'
+                  (!isLoggedOut && isArtSchool
+                    ? currentView === 'profile' && activeProfileTab === 'public-profile'
+                    : currentView === 'academia')
+                    ? 'bg-slate-100 text-slate-900 font-bold'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <School className="h-4 w-4 text-sky-600" />
-                  <span>Art Schools</span>
+                  <School className="h-4 w-4 text-slate-500" />
+                  <span>{!isLoggedOut && isArtSchool ? 'Art School' : 'Art Schools'}</span>
                 </div>
                 <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
               </button>
@@ -555,7 +619,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                     const isTabActive = currentView === 'profile' && activeProfileTab === tab.id;
                     const isDeleteTab = tab.id === 'delete-profile';
                     const handleTabClick = () => {
-                      if (isLoggedOut && (tab.id === 'prime' || tab.id === 'delete-profile')) {
+                      if (isLoggedOut && (tab.id === 'prime' || tab.id === 'delete-profile' || tab.id === 'hero-banner')) {
                         setActiveModal('login');
                         onClose();
                         return;

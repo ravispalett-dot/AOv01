@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
 import { NotificationTickerBar } from './NotificationTickerBar';
+import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
 
 export const Navbar: React.FC = () => {
   const {
@@ -37,6 +38,7 @@ export const Navbar: React.FC = () => {
     selectedCreatorId,
     setSelectedCircleId,
     creators,
+    activeProfileTab,
     setActiveProfileTab,
     getProfessionalArtistId,
     getMusicBandId,
@@ -55,8 +57,8 @@ export const Navbar: React.FC = () => {
   const createdBandId = currentCreator?.createdBandId || activeProfile?.createdBandId || getMusicBandId();
   const isArtSchool = Boolean(
     currentUser?.profileType === 'Art School' ||
-    currentCreator?.profileType === 'Art School' ||
-    activeProfile?.profileType === 'Art School'
+    isArtSchoolProfile(currentCreator) ||
+    isArtSchoolProfile(activeProfile)
   );
   const rawDisplayName = (
     activeProfile?.name ||
@@ -69,15 +71,26 @@ export const Navbar: React.FC = () => {
     : rawDisplayName.split(/\s+/)[0] || rawDisplayName;
   const publicProfileTargetId =
     activeProfile?.id || currentCreator?.id || getProfessionalArtistId();
-  // Main Menu item "Academia" appears only to users who sign up as "Art School" or login as "Art School",
+  const isViewingArtSchoolPublicProfile = Boolean(
+    !isLoggedOut &&
+    isArtSchool &&
+    currentView === 'profile' &&
+    activeProfileTab === 'public-profile' &&
+    (!selectedCreatorId || selectedCreatorId === publicProfileTargetId)
+  );
+  // Main Menu item "Academia" / "Art School" appears only to users who sign up as "Art School" or login as "Art School",
   // and also appears to Logged out state users. For all other logged-in users, it does not appear.
   const showAcademia = isLoggedOut || isArtSchool;
+  const navActiveColor = '#0B556A';
   const isFocusedProgramPage = currentView === 'awards' || currentView === 'opportunities';
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-stone-200/90 bg-[#FDFCFA]/95 backdrop-blur-md text-slate-800 shadow-[0_6px_24px_-16px_rgba(11,30,56,0.16)] transition-colors duration-200">
+    <header className="sticky top-0 z-40 w-full bg-[#FDFCFA]/95 backdrop-blur-md text-slate-800 border-b border-stone-200/90 shadow-[0_6px_24px_-16px_rgba(11,30,56,0.16)] transition-colors duration-200">
       {/* Signature Atelier Top Accent Ribbon */}
-      <div className="h-[2.5px] w-full bg-gradient-to-r from-[#0B1E38] via-[#0E7490] to-[#B45309]" aria-hidden="true" />
+      <div
+        className="h-[2.5px] w-full bg-gradient-to-r from-[#0B1E38] via-[#0E7490] to-[#B45309]"
+        aria-hidden="true"
+      />
       {/* Header Above Notification Text Running Menu (Prioritizing Recent Push Notifications) */}
       <NotificationTickerBar />
 
@@ -139,12 +152,12 @@ export const Navbar: React.FC = () => {
           <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium shrink-0">
             <button
               onClick={() => setCurrentView('landing')}
-              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 currentView === 'landing'
                   ? 'font-bold text-[#0B556A]'
                   : 'text-slate-600 hover:text-[#0B1E38]'
               }`}
-              style={currentView === 'landing' ? { color: '#0B556A', fontWeight: 700 } : undefined}
+              style={currentView === 'landing' ? { color: navActiveColor, fontWeight: 700 } : undefined}
               title="Reach Main Screen"
             >
               <Home className="h-4 w-4" />
@@ -153,12 +166,12 @@ export const Navbar: React.FC = () => {
 
             <button
               onClick={() => setCurrentView('home')}
-              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 currentView === 'home'
                   ? 'font-bold text-[#0B556A]'
                   : 'text-slate-600 hover:text-[#0B1E38]'
               }`}
-              style={currentView === 'home' ? { color: '#0B556A', fontWeight: 700 } : undefined}
+              style={currentView === 'home' ? { color: navActiveColor, fontWeight: 700 } : undefined}
               title="View AO Wall"
             >
               <LayoutGrid className="h-4 w-4" />
@@ -167,17 +180,37 @@ export const Navbar: React.FC = () => {
 
             {showAcademia && (
               <button
-                onClick={() => setCurrentView('academia')}
-                className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'academia'
+                onClick={() => {
+                  if (!isLoggedOut && isArtSchool) {
+                    if (publicProfileTargetId) {
+                      navigateToPublicProfile(publicProfileTargetId);
+                    } else {
+                      setActiveProfileTab('public-profile');
+                      setCurrentView('profile');
+                    }
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    return;
+                  }
+                  setCurrentView('academia');
+                }}
+                className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                  (!isLoggedOut && isArtSchool ? isViewingArtSchoolPublicProfile : currentView === 'academia')
                     ? 'font-bold text-[#0B556A]'
                     : 'text-slate-600 hover:text-[#0B1E38]'
                 }`}
-                style={currentView === 'academia' ? { color: '#0B556A', fontWeight: 700 } : undefined}
-                title="ArtistOcean Art Schools · Educational Institutions & Art Academies"
+                style={
+                  (!isLoggedOut && isArtSchool ? isViewingArtSchoolPublicProfile : currentView === 'academia')
+                    ? { color: navActiveColor, fontWeight: 700 }
+                    : undefined
+                }
+                title={
+                  !isLoggedOut && isArtSchool
+                    ? `View ${activeProfile?.artistName || activeProfile?.name || 'Art School'} Public Profile`
+                    : 'ArtistOcean Art Schools · Educational Institutions & Art Academies'
+                }
               >
                 <School className="h-4 w-4" />
-                <span>{t('nav_academia')}</span>
+                <span>{!isLoggedOut && isArtSchool ? 'Art School' : t('nav_academia')}</span>
               </button>
             )}
 
@@ -197,14 +230,14 @@ export const Navbar: React.FC = () => {
                   setCurrentView('profile');
                 }
               }}
-              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 isLoggedOut
-                  ? 'text-slate-500 hover:text-[#0B1E38] cursor-pointer'
-                  : currentView === 'profile' && !isAdmin
+                  ? 'text-slate-500 hover:text-[#0B1E38]'
+                  : currentView === 'profile' && !isAdmin && !isViewingArtSchoolPublicProfile
                   ? 'font-bold text-[#0B556A]'
                   : 'text-slate-600 hover:text-[#0B1E38]'
               }`}
-              style={currentView === 'profile' && !isLoggedOut && !isAdmin ? { color: '#0B556A', fontWeight: 700 } : undefined}
+              style={currentView === 'profile' && !isLoggedOut && !isAdmin && !isViewingArtSchoolPublicProfile ? { color: navActiveColor, fontWeight: 700 } : undefined}
               title={
                 isLoggedOut
                   ? 'Please log in or sign up to view profile'
@@ -224,12 +257,12 @@ export const Navbar: React.FC = () => {
                     navigateToProfile(bandId);
                   }
                 }}
-                className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                   currentView === 'profile' && selectedCreatorId === (getMusicBandId() || createdBandId)
                     ? 'font-bold text-[#0B556A]'
                     : 'text-slate-600 hover:text-[#0B1E38]'
                 }`}
-                style={currentView === 'profile' && selectedCreatorId === (getMusicBandId() || createdBandId) ? { color: '#0B556A', fontWeight: 700 } : undefined}
+                style={currentView === 'profile' && selectedCreatorId === (getMusicBandId() || createdBandId) ? { color: navActiveColor, fontWeight: 700 } : undefined}
                 title="View Music Band Page"
               >
                 <Music className="h-4 w-4 text-[#0E7490]" />
@@ -239,12 +272,12 @@ export const Navbar: React.FC = () => {
 
             <button
               onClick={() => setCurrentView('discover')}
-              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 currentView === 'discover'
                   ? 'font-bold text-[#0B556A]'
                   : 'text-slate-600 hover:text-[#0B1E38]'
               }`}
-              style={currentView === 'discover' ? { color: '#0B556A', fontWeight: 700 } : undefined}
+              style={currentView === 'discover' ? { color: navActiveColor, fontWeight: 700 } : undefined}
               title="Explore Artists"
             >
               <Compass className="h-4 w-4" />
@@ -259,12 +292,12 @@ export const Navbar: React.FC = () => {
                       setSelectedCircleId(null);
                       setCurrentView('circles');
                     }}
-                    className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                    className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                       currentView === 'circles' || currentView === 'circle-detail'
                         ? 'font-bold text-[#0B556A]'
                         : 'text-slate-600 hover:text-[#0B1E38]'
                     }`}
-                    style={(currentView === 'circles' || currentView === 'circle-detail') ? { color: '#0B556A', fontWeight: 700 } : undefined}
+                    style={(currentView === 'circles' || currentView === 'circle-detail') ? { color: navActiveColor, fontWeight: 700 } : undefined}
                     title="My Circles"
                   >
                     <Users className="h-4 w-4" />
@@ -292,14 +325,14 @@ export const Navbar: React.FC = () => {
             )}
 
             {/* Independent AO Mart Storefront Item (Matches Compact Public Profile & AO Mart Menu Button Style) */}
-            <span className="h-4 w-px bg-stone-200/95 shrink-0" aria-hidden="true" />
+            <span className="h-4 w-px shrink-0 bg-stone-200/95" aria-hidden="true" />
             <button
               type="button"
               onClick={() => {
                 setCurrentView('mart');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-[#FAF8F4] hover:bg-white hover:border-[#D4BE8C] px-2.5 py-1 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
+              className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 hover:border-[#D4BE8C] bg-[#FAF8F4] hover:bg-white px-2.5 py-1 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
               title="Enter AO Mart Shopping Storefront"
               aria-label="AO Mart"
             >
@@ -365,37 +398,39 @@ export const Navbar: React.FC = () => {
                 <span className="xl:hidden">Demo</span>
               </button>
 
-              {/* User First Name — Direct Link to Public Profile */}
-              <a
-                href="#public-profile"
-                onClick={(e) => {
-                  e.preventDefault();
-                  if (isAdmin && !publicProfileTargetId) {
-                    setCurrentView('admin');
-                    return;
-                  }
-                  if (publicProfileTargetId) {
-                    navigateToPublicProfile(publicProfileTargetId);
-                  }
-                }}
-                className="inline-flex items-center gap-2 rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] hover:border-[#0E7490]/40 hover:text-[#0B556A] p-1 pr-3 text-xs font-semibold text-slate-800 transition-colors shadow-[0_1px_2px_rgba(11,30,56,0.04)] cursor-pointer whitespace-nowrap"
-                title={isAdmin && !publicProfileTargetId ? 'Open Admin Console' : `View ${userFirstName}'s Public Profile`}
-              >
-                {activeProfile ? (
-                  <img
-                    src={activeProfile.avatar}
-                    alt={userFirstName}
-                    className="h-6 w-6 rounded-lg object-cover border border-stone-300 shadow-2xs shrink-0"
-                  />
-                ) : (
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-stone-100 border border-stone-200 shrink-0">
-                    <User className="h-3.5 w-3.5 text-slate-600" />
+              {/* User First Name — Direct Link to Public Profile (Hidden for Art School since Art School menu links directly to Public Profile) */}
+              {!isArtSchool && (
+                <a
+                  href="#public-profile"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (isAdmin && !publicProfileTargetId) {
+                      setCurrentView('admin');
+                      return;
+                    }
+                    if (publicProfileTargetId) {
+                      navigateToPublicProfile(publicProfileTargetId);
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] hover:border-[#0E7490]/40 hover:text-[#0B556A] p-1 pr-3 text-xs font-semibold text-slate-800 transition-colors shadow-[0_1px_2px_rgba(11,30,56,0.04)] cursor-pointer whitespace-nowrap"
+                  title={isAdmin && !publicProfileTargetId ? 'Open Admin Console' : `View ${userFirstName}'s Public Profile`}
+                >
+                  {activeProfile ? (
+                    <img
+                      src={activeProfile.avatar}
+                      alt={userFirstName}
+                      className="h-6 w-6 rounded-lg object-cover border border-stone-300 shadow-2xs shrink-0"
+                    />
+                  ) : (
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-stone-100 border border-stone-200 shrink-0">
+                      <User className="h-3.5 w-3.5 text-slate-600" />
+                    </span>
+                  )}
+                  <span className="max-w-[110px] truncate text-left font-semibold">
+                    {userFirstName}
                   </span>
-                )}
-                <span className="max-w-[110px] truncate text-left font-semibold">
-                  {userFirstName}
-                </span>
-              </a>
+                </a>
+              )}
 
               {/* Logout Button at the right extreme end */}
               <button

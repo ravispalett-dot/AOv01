@@ -7,7 +7,7 @@ import {
   getPrimeSubscriptionStatus,
   MAX_PRIME_RENEWAL_YEARS,
 } from '../utils/primeSubscription';
-import { MembershipSeal } from './seals/MembershipSeal';
+import { MembershipSeal, getSealRoleLabel } from './seals/MembershipSeal';
 import {
   X,
   Check,
@@ -70,7 +70,11 @@ export const PrimeModal: React.FC = () => {
   const isExpiredPrime = primeStatus.isExpiredPrime;
   const isRenewing = isPrime || isExpiredPrime;
   const isArtExplorer = targetCreator?.userType === 'Art Explorer';
-  const roleLabel = isArtExplorer ? 'Art Explorer' : targetCreator?.userType || 'Individual';
+  const roleLabel = getSealRoleLabel(
+    targetCreator?.profileType,
+    targetCreator?.userType,
+    isArtExplorer
+  );
 
   const parsedCustomYears = parseInt(customYearsInput, 10);
   const selectedYears =

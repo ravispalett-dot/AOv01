@@ -121,7 +121,10 @@ export const USER_PERSONA_CONFIGS: Record<UserType, UserPersonaConfig> = {
   },
 };
 
-export const getUserPersona = (userType?: string | null): UserPersonaConfig => {
+export const getUserPersona = (
+  userType?: string | null,
+  _profileOrType?: { profileType?: string; schoolDetails?: unknown } | string | null
+): UserPersonaConfig => {
   if (userType === 'Art Student') {
     return USER_PERSONA_CONFIGS['Art Student'];
   }

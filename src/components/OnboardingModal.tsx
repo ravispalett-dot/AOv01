@@ -1355,13 +1355,31 @@ export const OnboardingModal: React.FC = () => {
   }, [countdown]);
 
   const [showExitConfirm, setShowExitConfirm] = useState(false);
-  const pendingInstitutionalPresetRef = useRef<{ profileType?: ProfileType; userType?: UserType } | null>(null);
+  const pendingInstitutionalPresetRef = useRef<{
+    profileType?: ProfileType;
+    userType?: UserType;
+    schoolProfileId?: string;
+    schoolName?: string;
+  } | null>(null);
+  const [invitedSchoolContext, setInvitedSchoolContext] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   // Whenever the onboarding flow is opened, always reset to Stage 1 and clear exit confirmation
   useEffect(() => {
     if (activeModal === 'onboarding') {
       const preset = pendingInstitutionalPresetRef.current;
       pendingInstitutionalPresetRef.current = null;
+
+      if (preset?.schoolProfileId) {
+        setInvitedSchoolContext({
+          id: preset.schoolProfileId,
+          name: preset.schoolName || 'Art School',
+        });
+      } else {
+        setInvitedSchoolContext(null);
+      }
 
       setShowExitConfirm(false);
       setInBandFlow(false);
@@ -1517,16 +1535,29 @@ export const OnboardingModal: React.FC = () => {
     }
   }, [activeModal]);
 
-  // Listen for institutional onboarding intent from Art Schools landing page
+  // Listen for institutional onboarding intent from Art Schools landing page / School Circle invite
   useEffect(() => {
     const handleInstitutionalOnboarding = (e: Event) => {
-      const customEvent = e as CustomEvent<{ profileType?: ProfileType; userType?: UserType }>;
+      const customEvent = e as CustomEvent<{
+        profileType?: ProfileType;
+        userType?: UserType;
+        schoolProfileId?: string;
+        schoolName?: string;
+      }>;
       pendingInstitutionalPresetRef.current = customEvent.detail || null;
       if (customEvent.detail?.profileType) {
         setProfileType(customEvent.detail.profileType);
       }
       if (customEvent.detail?.userType) {
         setUserType(customEvent.detail.userType);
+      }
+      if (customEvent.detail?.schoolProfileId) {
+        setInvitedSchoolContext({
+          id: customEvent.detail.schoolProfileId,
+          name: customEvent.detail.schoolName || 'Art School',
+        });
+      } else {
+        setInvitedSchoolContext(null);
       }
     };
     window.addEventListener('artistocean:open-institutional-onboarding', handleInstitutionalOnboarding);
@@ -1982,6 +2013,10 @@ export const OnboardingModal: React.FC = () => {
         : undefined,
       socials: collectiveSocials,
       awards: mappedArtistAwards,
+      inviteSchoolProfileId:
+        !isBand && !isCollective && !isSchool && !isOrg && !isPublicFig && userType === 'Art Student' && invitedSchoolContext
+          ? invitedSchoolContext.id
+          : undefined,
       schoolDetails: isSchool
         ? {
             institutionName: schoolName.trim(),
@@ -2279,6 +2314,8 @@ export const OnboardingModal: React.FC = () => {
                 ? 'Organization Registration'
                 : profileType === 'Public Figure'
                 ? 'Public Figure Registration'
+                : invitedSchoolContext && userType === 'Art Student'
+                ? `Joining ${invitedSchoolContext.name} · School Circle`
                 : 'Creator Registration'}
             </span>
           </div>

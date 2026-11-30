@@ -784,4 +784,174 @@ img[src*="professional-artist-prime"] {
   background-color: transparent;
 }
 
+/* =========================================================
+   Art School Public Profile Hero Gallery Scrolling Collage
+   ========================================================= */
+@keyframes ao-school-scroll-up {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes ao-school-scroll-down {
+  0% {
+    transform: translate3d(0, -50%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ao-school-scroll-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ao-marquee-up {
+  animation: ao-school-scroll-up 34s linear infinite;
+  will-change: transform;
+}
+
+.ao-marquee-down {
+  animation: ao-school-scroll-down 40s linear infinite;
+  will-change: transform;
+}
+
+.ao-marquee-left {
+  animation: ao-school-scroll-left 28s linear infinite;
+  will-change: transform;
+}
+
+.ao-school-collage:hover .ao-marquee-track,
+.ao-school-collage[data-paused="true"] .ao-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ao-marquee-up,
+  .ao-marquee-down,
+  .ao-marquee-left {
+    animation: none !important;
+  }
+}
+
+/* =========================================================
+   Art School Public Page Custom Main Theme Colour
+   Scoped strictly to .ao-school-custom-theme (Art School only)
+   while preserving ArtistOcean's signature Golden Gradient.
+   ========================================================= */
+.ao-school-custom-theme .ao-theme-heading {
+  color: var(--ao-school-heading);
+}
+
+.ao-school-custom-theme .ao-theme-icon {
+  color: var(--ao-school-heading);
+}
+
+.ao-school-custom-theme .ao-theme-link {
+  color: var(--ao-school-heading);
+}
+
+.ao-school-custom-theme .ao-theme-link:hover {
+  color: #9E7422;
+}
+
+.ao-school-custom-theme .ao-theme-nav-link:hover {
+  color: var(--ao-school-heading);
+}
+
+.ao-school-custom-theme .ao-theme-nav-active {
+  color: var(--ao-school-heading);
+  background-color: var(--ao-school-soft-bg);
+}
+
+.ao-school-custom-theme .ao-theme-nav-indicator {
+  background-color: var(--ao-school-primary);
+}
+
+.ao-school-custom-theme .ao-theme-btn {
+  background-color: var(--ao-school-primary);
+  color: var(--ao-school-on-primary);
+  box-shadow: 0 10px 22px -10px var(--ao-school-shadow);
+}
+
+.ao-school-custom-theme .ao-theme-btn:hover:not(:disabled) {
+  background-color: var(--ao-school-hover);
+  color: var(--ao-school-on-hover);
+}
+
+.ao-school-custom-theme .ao-theme-btn-outline {
+  color: var(--ao-school-heading);
+  border-color: var(--ao-school-soft-border);
+}
+
+.ao-school-custom-theme .ao-theme-btn-outline:hover:not(:disabled) {
+  background-color: var(--ao-school-soft-bg);
+  border-color: var(--ao-school-primary);
+}
+
+.ao-school-custom-theme .ao-theme-tab-active {
+  background-color: var(--ao-school-primary);
+  color: var(--ao-school-on-primary);
+  border: 1px solid #DFC686;
+}
+
+.ao-school-custom-theme .ao-theme-exit-btn {
+  color: var(--ao-school-heading);
+  border-color: #D8CBB0;
+}
+
+.ao-school-custom-theme .ao-theme-exit-btn svg {
+  color: var(--ao-school-heading);
+}
+
+.ao-school-custom-theme .ao-theme-exit-btn:hover {
+  background-color: var(--ao-school-primary);
+  border-color: var(--ao-school-primary);
+  color: var(--ao-school-on-primary);
+}
+
+.ao-school-custom-theme .ao-theme-exit-btn:hover svg {
+  color: var(--ao-school-on-primary);
+}
+
+.ao-school-custom-theme .ao-theme-badge-surface {
+  background-color: var(--ao-school-primary);
+  color: var(--ao-school-on-primary);
+}
+
+.ao-school-custom-theme .ao-theme-colophon {
+  background-image: linear-gradient(
+    90deg,
+    var(--ao-school-deep) 0%,
+    var(--ao-school-colophon-mid) 50%,
+    var(--ao-school-deep) 100%
+  );
+}
+
+.ao-school-custom-theme .ao-theme-input:focus {
+  border-color: var(--ao-school-primary);
+  box-shadow: 0 0 0 3px var(--ao-school-ring);
+}
+
+.ao-school-custom-theme.ao-school-dir-card {
+  border-color: var(--ao-school-soft-border);
+  background: linear-gradient(180deg, #ffffff 0%, #ffffff 55%, var(--ao-school-soft-bg) 100%);
+}
+
+.ao-school-custom-theme.ao-school-dir-card:hover {
+  border-color: var(--ao-school-primary);
+  box-shadow: 0 18px 34px -18px var(--ao-school-shadow);
+}
+
+
+
+
 

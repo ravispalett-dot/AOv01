@@ -41,6 +41,8 @@ import {
   Clock,
   MessageSquare,
   Menu,
+  Share2,
+  Megaphone,
 } from 'lucide-react';
 import {
   CreatorProfile,
@@ -58,11 +60,15 @@ import {
   getPublicProfileDisplayUrl,
   getPublicProfileUrl,
 } from '../utils/publicProfileUrl';
+import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
+import { resolveArtSchoolTheme } from '../utils/schoolThemeColor';
+import { ArtSchoolHeroBanner } from './ArtSchoolHeroBanner';
 import { getPrimeSubscriptionStatus } from '../utils/primeSubscription';
 import { getDefaultAwardsForCreator } from './MyAwardsTab';
 import { PlatformBrandIcon, getPlatformConfig } from './MySocialTab';
 import {
   getIndividualTierSealSrc,
+  getSealRoleLabel,
   getVerificationSealSrc,
   isIndividualProfileForSeal,
 } from './seals/MembershipSeal';
@@ -119,6 +125,8 @@ interface PublicProfileViewProps {
   autoBiographyPhilosophy?: string;
   onReturnToDetails?: () => void;
   onReturnToExplore?: () => void;
+  onEditHeroBanner?: () => void;
+  onOpenSchoolCircle?: () => void;
   onNavigateToCircle: (id: string, circle: Circle) => void;
   onNavigateToProfile: (id: string) => void;
   onGoToMusicBand?: () => void;
@@ -245,6 +253,8 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   autoBiographyPhilosophy,
   onReturnToDetails,
   onReturnToExplore,
+  onEditHeroBanner,
+  onOpenSchoolCircle,
   onNavigateToCircle,
   onNavigateToProfile,
   onGoToMusicBand,
@@ -256,10 +266,22 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   const [selectedShowcaseFilter, setSelectedShowcaseFilter] = useState<string>('All');
   const [showAllPosts, setShowAllPosts] = useState(false);
   const [lightboxMedia, setLightboxMedia] = useState<LightboxState | null>(null);
+  const [activeAnnouncement, setActiveAnnouncement] = useState<Post | null>(null);
+  const [announcementShared, setAnnouncementShared] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [failedMediaIds, setFailedMediaIds] = useState<Record<string, boolean>>({});
   const [recentlyAddedMartIds, setRecentlyAddedMartIds] = useState<Record<string, boolean>>({});
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('pp-about');
+
+  // Strictly Art School Public Page custom theme resolution (non-Art-School profiles stay untouched)
+  const isArtSchool = isArtSchoolProfile(creator);
+  const artSchoolTheme = useMemo(
+    () => (isArtSchool ? resolveArtSchoolTheme(creator) : null),
+    [isArtSchool, creator]
+  );
+  const hasCustomSchoolTheme = Boolean(isArtSchool && artSchoolTheme?.isCustom);
+  const themeBtnWhiteText = !hasCustomSchoolTheme || artSchoolTheme?.onPrimary === '#FFFFFF';
 
   // Interactive engagement states
   const [followersCount, setFollowersCount] = useState(() => creator.stats?.followersCount || 420);
@@ -273,10 +295,33 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     setSelectedShowcaseFilter('All');
     setShowAllPosts(false);
     setAvatarFailed(false);
+    setActiveSection('pp-about');
   }, [creator.id, creator.stats?.followersCount]);
+
+  // Lightweight scroll spy to keep Public Page menu active indicator in sync
+  useEffect(() => {
+    const sectionIds = ['pp-about', 'pp-works', 'pp-collections', 'pp-mart', 'pp-highlights', 'pp-connect'];
+    const handleScroll = () => {
+      const offset = 150;
+      let current = 'pp-about';
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= offset) {
+            current = id;
+          }
+        }
+      }
+      setActiveSection(current);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [creator.id]);
 
   // Context for viewer auth, Prime permissions & live Studio Hub data (AO Mart, Collections, Events, Follow)
   const {
+    creators,
     activeProfile,
     currentUser,
     socialLinks: appSocialLinks,
@@ -287,18 +332,87 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     openAOMartCart,
     setCurrentView,
     setActiveProfileTab,
+    navigateToProfileTab,
     goBack,
     userCollections,
     toggleAttendEvent,
     isAttendingEvent,
     toggleFollow,
     isFollowing: isFollowingInApp,
+    getSchoolCircleForSchool,
+    addStudentToSchoolCircle,
     setActiveModal,
     upgradeToPrime,
     isViewerPrimeForChat,
     openDirectChatInbox,
     openDirectChatWithUser,
   } = useApp();
+
+  const schoolCircle = useMemo(
+    () => (isArtSchool ? getSchoolCircleForSchool(creator.id) : undefined),
+    [isArtSchool, getSchoolCircleForSchool, creator.id]
+  );
+
+  const enrolledStudentIdSet = useMemo(
+    () => new Set(schoolCircle?.studentProfileIds || []),
+    [schoolCircle]
+  );
+
+  const isViewerArtStudent = Boolean(
+    currentUser && activeProfile && activeProfile.userType === 'Art Student'
+  );
+  const isViewerInThisSchoolCircle = Boolean(
+    isViewerArtStudent && activeProfile && enrolledStudentIdSet.has(activeProfile.id)
+  );
+
+  // Strictly only Art Students added to THIS Art School's School Circle (most recently added first)
+  const artStudentPortraits = useMemo(() => {
+    if (!isArtSchool) return [];
+    const enrolledIds = Array.isArray(schoolCircle?.studentProfileIds)
+      ? [...schoolCircle.studentProfileIds].reverse()
+      : [];
+    if (enrolledIds.length === 0) return [];
+    const creatorById = new Map(creators.map((c) => [c.id, c]));
+    return enrolledIds
+      .map((id) => creatorById.get(id))
+      .filter(
+        (c): c is CreatorProfile =>
+          Boolean(
+            c &&
+              !c.isSuspended &&
+              c.avatar &&
+              c.avatar.trim() &&
+              !failedMediaIds[`student-collage-${c.id}`]
+          )
+      );
+  }, [isArtSchool, schoolCircle, creators, failedMediaIds]);
+
+  const handleAddStudentToSchoolCircle = () => {
+    if (isOwnProfile && onOpenSchoolCircle) {
+      onOpenSchoolCircle();
+      return;
+    }
+    if (isViewerArtStudent && activeProfile) {
+      if (isViewerInThisSchoolCircle) {
+        navigateToProfileTab('school-wall', activeProfile.id);
+        showToast(`Opened your School Wall for ${displayName}`);
+      } else {
+        addStudentToSchoolCircle(creator.id, activeProfile.id);
+      }
+      return;
+    }
+    window.dispatchEvent(
+      new CustomEvent('artistocean:open-institutional-onboarding', {
+        detail: {
+          profileType: 'Individual',
+          userType: 'Art Student',
+          schoolProfileId: creator.id,
+          schoolName: displayName,
+        },
+      })
+    );
+    setActiveModal('onboarding');
+  };
 
   const isFollowing = isFollowingInApp(creator.id);
 
@@ -407,10 +521,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
   const isIndividualSealProfile = isIndividualProfileForSeal(creator.profileType, creator.userType);
   const isVerifiedAccount = creator.verificationStatus === 'verified';
+  const sealRoleLabel = getSealRoleLabel(creator.profileType, creator.userType, isExplorer);
   const verificationSealToUse = getVerificationSealSrc(creator.verificationStatus);
-  const basicSealToUse = getIndividualTierSealSrc('basic', creator.userType, isExplorer);
-  const primeSealToUse = getIndividualTierSealSrc('prime', creator.userType, isExplorer);
+  const basicSealToUse = getIndividualTierSealSrc('basic', creator.userType, isExplorer, creator.profileType);
+  const primeSealToUse = getIndividualTierSealSrc('prime', creator.userType, isExplorer, creator.profileType);
   const activeSealImg = getSealUrl(isPrime ? primeSealToUse : basicSealToUse);
+  const activeVerificationSealImg = getSealUrl(verificationSealToUse);
 
   const currentDisciplines = Array.from(
     new Set(
@@ -463,13 +579,25 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     return firstSentence.length > 160 ? `${firstSentence.slice(0, 157).trim()}…` : firstSentence;
   }, [leadBio]);
 
-  const visiblePosts = showAllPosts ? myPosts : myPosts.slice(0, 3);
+  const visiblePosts = showAllPosts ? myPosts : myPosts.slice(0, isArtSchool ? 5 : 3);
+
+  const formatAnnouncementDate = (rawDate: string) => {
+    if (!rawDate) return '';
+    const parsed = Date.parse(rawDate);
+    if (Number.isNaN(parsed)) return rawDate;
+    return new Date(parsed).toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  };
 
   // Close modals on Escape and navigate lightbox gallery with Arrow keys
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (lightboxMedia) setLightboxMedia(null);
+        if (activeAnnouncement) setActiveAnnouncement(null);
         if (primeGateModalOpen) setPrimeGateModalOpen(false);
       } else if (lightboxMedia?.gallery && lightboxMedia.gallery.length > 1) {
         const len = lightboxMedia.gallery.length;
@@ -485,9 +613,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxMedia, primeGateModalOpen]);
+  }, [lightboxMedia, activeAnnouncement, primeGateModalOpen]);
 
   const scrollToSection = (id: string) => {
+    setActiveSection(id);
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -496,6 +625,34 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
   const publicProfileDisplayUrl = getPublicProfileDisplayUrl(creator);
   const publicProfileCanonicalUrl = getPublicProfileUrl(creator);
+
+  const handleShareAnnouncement = async (announcement: Post) => {
+    const shareTitle = `${displayName} — ${announcement.eventDetails?.title || 'School Announcement'}`;
+    const shareText = `${shareTitle}\n\n${announcement.text}\n\n${publicProfileCanonicalUrl}`;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: announcement.text,
+          url: publicProfileCanonicalUrl,
+        });
+        showToast('School announcement shared.');
+        return;
+      } catch (err) {
+        if ((err as DOMException)?.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareText);
+    } catch {
+      // Clipboard fallback ignored
+    }
+    setAnnouncementShared(true);
+    showToast('School announcement & link copied to clipboard.');
+    window.setTimeout(() => setAnnouncementShared(false), 2200);
+  };
 
   const handleCopyPublicLink = () => {
     if (navigator.clipboard) navigator.clipboard.writeText(publicProfileCanonicalUrl);
@@ -661,11 +818,196 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
       .filter(Boolean);
   }, [creator.professionalServices, creator.artProfessionalServices]);
 
+  const directChannelsContent = (
+    <div className="flex flex-col justify-between gap-6 w-full h-full">
+      <div className="space-y-5">
+        <div className="space-y-1.5">
+          <div className="text-xs font-semibold text-[#9E7422] tracking-wide">Direct Channels</div>
+          <h2
+            style={{ fontFamily: SERIF_FONT }}
+            className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading leading-snug"
+          >
+            Connect with {displayName.split(/\s+/)[0]}
+          </h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Reach the studio directly for bookings, commissions, exhibitions, or collaborations.
+          </p>
+        </div>
+
+        {/* Primary WhatsApp Action */}
+        <button
+          type="button"
+          onClick={handleWhatsAppClick}
+          className={`w-full flex items-center justify-between gap-3 rounded-xl border border-[#DFC686]/80 bg-[#192868] hover:bg-[#131F54] text-white ao-theme-btn ${
+            themeBtnWhiteText ? 'onboarding-white-text' : ''
+          } px-4 py-3.5 text-sm font-semibold transition-colors cursor-pointer`}
+        >
+          <span className="inline-flex items-center gap-2.5">
+            <WhatsAppIcon className={`h-4 w-4 ${themeBtnWhiteText ? 'text-[#F5CE67]' : ''}`} />
+            <span>
+              {canDirectContactWhatsApp
+                ? 'Message on WhatsApp'
+                : isLoggedOut
+                ? 'WhatsApp (Sign In Required)'
+                : 'WhatsApp (Prime Access)'}
+            </span>
+          </span>
+          {canDirectContactWhatsApp ? (
+            <ArrowUpRight className={`h-4 w-4 ${themeBtnWhiteText ? 'text-[#F5CE67]' : ''}`} />
+          ) : (
+            <Lock className={`h-4 w-4 ${themeBtnWhiteText ? 'text-[#F5CE67]' : ''}`} />
+          )}
+        </button>
+
+        {/* Clean Contact Lines */}
+        <div className="divide-y divide-[#F1EBD9]">
+          {/* Phone */}
+          <div className="py-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                Telephone {!canViewFullPhone && `· ${isLoggedOut ? 'Sign In' : 'Prime'}`}
+              </div>
+              <div className="font-mono text-sm font-semibold text-[#192868] ao-theme-heading mt-0.5 tabular-nums truncate">
+                {canViewFullPhone ? fullPhoneDisplay : maskedPhoneDisplay}
+              </div>
+            </div>
+            {canViewFullPhone ? (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <a
+                  href={`tel:+91${rawDigits}`}
+                  className="rounded-lg border border-[#DFD4BC] hover:bg-[#FAF6EA] text-[#192868] ao-theme-btn-outline px-3 py-1.5 text-xs font-semibold transition-colors"
+                >
+                  Call
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopyPhone}
+                  className="rounded-lg p-1.5 text-slate-500 hover:text-[#192868] hover:bg-[#FAF6EA] ao-theme-nav-link transition-colors cursor-pointer"
+                  title="Copy phone number"
+                >
+                  {copiedPhone ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-700" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleCopyPhone}
+                className="rounded-lg border border-[#E5C97B] bg-[#FBF4DF] hover:bg-[#F7E8BE] text-[#7A5710] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+              >
+                {isLoggedOut ? 'Sign In' : 'Unlock'}
+              </button>
+            )}
+          </div>
+
+          {/* Email */}
+          <div className="py-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                Studio Email {!canViewFullEmail && `· ${isLoggedOut ? 'Sign In' : 'Prime'}`}
+              </div>
+              <div className="font-mono text-sm font-semibold text-[#192868] ao-theme-heading mt-0.5 truncate">
+                {canViewFullEmail ? creatorEmail : maskedEmailDisplay}
+              </div>
+            </div>
+            {canViewFullEmail ? (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <a
+                  href={`mailto:${creatorEmail}`}
+                  className="rounded-lg border border-[#DFD4BC] hover:bg-[#FAF6EA] text-[#192868] ao-theme-btn-outline px-3 py-1.5 text-xs font-semibold transition-colors"
+                >
+                  Email
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className="rounded-lg p-1.5 text-slate-500 hover:text-[#192868] hover:bg-[#FAF6EA] ao-theme-nav-link transition-colors cursor-pointer"
+                  title="Copy studio email"
+                >
+                  {copiedEmail ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-700" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="rounded-lg border border-[#E5C97B] bg-[#FBF4DF] hover:bg-[#F7E8BE] text-[#7A5710] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+              >
+                {isLoggedOut ? 'Sign In' : 'Unlock'}
+              </button>
+            )}
+          </div>
+
+          {/* Location */}
+          <div className="py-3">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+              Location
+            </div>
+            <div className="text-sm font-semibold text-[#192868] ao-theme-heading mt-0.5">
+              {locationString}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Official Social Links (Clean quiet grid) */}
+      {effectiveSocialLinks.length > 0 && (
+        <div className="pt-4 border-t border-[#EFE8D8] space-y-2.5">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+            Online Presence
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {effectiveSocialLinks.map((item) => {
+              const config = getPlatformConfig(item.platform);
+              return (
+                <a
+                  key={item.id}
+                  href={canViewSocials ? item.url : '#unlock-social'}
+                  target={canViewSocials ? '_blank' : undefined}
+                  rel={canViewSocials ? 'noopener noreferrer' : undefined}
+                  onClick={(e) => {
+                    if (isLoggedOut) {
+                      e.preventDefault();
+                      showToast('Please log in to open social channels.');
+                      setActiveModal('login');
+                    } else if (!canViewSocials) {
+                      e.preventDefault();
+                      setPrimeGateTrigger('phone');
+                      setPrimeGateModalOpen(true);
+                      showToast('Prime Feature: Direct social links require Prime membership.');
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#E7DEC8] bg-[#FCFBF7] hover:bg-[#FAF3E0] hover:border-[#D4BE8C] px-3 py-2 text-xs font-semibold text-[#192868] ao-theme-btn-outline transition-colors"
+                >
+                  <PlatformBrandIcon platform={item.platform} className="h-3.5 w-3.5" />
+                  <span>{config.name}</span>
+                  {!canViewSocials && <Lock className="h-3 w-3 text-[#9E7422]" />}
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div
       id="public-profile-landing"
-      style={{ fontFamily: SANS_FONT }}
-      className="w-full min-h-screen bg-[#FAF3E0] text-[#1A2238] overflow-x-hidden antialiased"
+      style={{
+        fontFamily: SANS_FONT,
+        ...(hasCustomSchoolTheme && artSchoolTheme ? artSchoolTheme.cssVars : {}),
+      }}
+      className={`w-full min-h-screen bg-[#FAF3E0] text-[#1A2238] overflow-x-hidden antialiased ${
+        hasCustomSchoolTheme ? 'ao-school-custom-theme' : ''
+      }`}
     >
       {/* ========================================================================= */}
       {/* 1. STANDALONE PUBLIC PROFILE HEADER BAR (Sole Top Navigation Menu)        */}
@@ -677,7 +1019,13 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           style={{ backgroundImage: GOLD_DIVIDER_BAR }}
           aria-hidden="true"
         />
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sm:gap-6">
+        <div
+          className={`${
+            isArtSchool
+              ? 'w-full px-4 sm:px-6 lg:px-10 xl:px-12'
+              : 'max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8'
+          } h-16 flex items-center justify-between gap-4 sm:gap-6`}
+        >
           {/* Zone 1: Artist Monogram & Identity */}
           <button
             type="button"
@@ -703,7 +1051,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               </div>
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-bold text-[#1B2B65] truncate leading-tight group-hover:text-[#9E7422] transition-colors">
+              <div className="text-sm font-bold text-[#1B2B65] ao-theme-heading truncate leading-tight group-hover:text-[#9E7422] transition-colors">
                 {displayName}
               </div>
               <div className="text-xs text-slate-500 truncate leading-tight mt-0.5">
@@ -716,58 +1064,49 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           {/* Zone 2: Public Profile Section Links + Branded Artist Ocean Link Pill */}
           <nav
             aria-label="Portfolio sections"
-            className="hidden md:flex items-center gap-5 lg:gap-6 text-[13px] font-medium text-slate-600 shrink-0"
+            className="hidden md:flex items-center gap-3 lg:gap-4 text-[13px] font-medium text-slate-600 shrink-0"
           >
-            <button
-              type="button"
-              onClick={() => scrollToSection('pp-about')}
-              className="hover:text-[#1B2B65] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              About
-            </button>
-            {!isExplorer && myCreations.length > 0 && (
-              <button
-                type="button"
-                onClick={() => scrollToSection('pp-works')}
-                className="hover:text-[#1B2B65] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Selected Works
-              </button>
-            )}
-            {isExplorer && publicCollections.length > 0 && (
-              <button
-                type="button"
-                onClick={() => scrollToSection('pp-collections')}
-                className="hover:text-[#1B2B65] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Collections
-              </button>
-            )}
-            {creatorMartItems.length > 0 && (
-              <button
-                type="button"
-                onClick={() => scrollToSection('pp-mart')}
-                className="hover:text-[#1B2B65] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Shop
-              </button>
-            )}
-            {(creatorAwards.length > 0 || myPosts.length > 0 || creatorEvents.length > 0) && (
-              <button
-                type="button"
-                onClick={() => scrollToSection('pp-highlights')}
-                className="hover:text-[#1B2B65] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Honors &amp; Events
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => scrollToSection('pp-connect')}
-              className="hover:text-[#1B2B65] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              Contact
-            </button>
+            {[
+              { id: 'pp-about', label: 'About', visible: true },
+              { id: 'pp-works', label: 'Selected Works', visible: !isExplorer && myCreations.length > 0 },
+              { id: 'pp-collections', label: 'Collections', visible: isExplorer && publicCollections.length > 0 },
+              { id: 'pp-mart', label: 'Shop', visible: creatorMartItems.length > 0 },
+              {
+                id: 'pp-highlights',
+                label: 'Honors & Events',
+                visible: creatorAwards.length > 0 || myPosts.length > 0 || creatorEvents.length > 0,
+              },
+              { id: 'pp-connect', label: 'Contact', visible: true },
+            ]
+              .filter((navItem) => navItem.visible)
+              .map((navItem) => {
+                const isNavActive = activeSection === navItem.id;
+                return (
+                  <button
+                    key={navItem.id}
+                    type="button"
+                    onClick={() => scrollToSection(navItem.id)}
+                    aria-current={isNavActive ? 'location' : undefined}
+                    className={`relative px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                      isNavActive
+                        ? hasCustomSchoolTheme
+                          ? 'font-bold ao-theme-nav-active'
+                          : 'font-bold text-[#1B2B65] bg-[#FAF6EA]'
+                        : 'text-slate-600 hover:text-[#1B2B65] ao-theme-nav-link'
+                    }`}
+                  >
+                    <span>{navItem.label}</span>
+                    {isNavActive && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-x-2 -bottom-0.5 h-[2px] rounded-full ${
+                          hasCustomSchoolTheme ? 'ao-theme-nav-indicator' : 'bg-[#C78C20]'
+                        }`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
 
             {/* Compact Branded AO Mart Storefront Link (Matches AO Main Menu Style) */}
             <span className="h-4 w-px bg-stone-200/95 shrink-0" aria-hidden="true" />
@@ -793,12 +1132,18 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               <button
                 type="button"
                 onClick={openAOMartCart}
-                className="group relative inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686] bg-[#192868] hover:bg-[#101C4D] text-[#FFFFFF] onboarding-white-text px-2.5 py-1.5 shadow-[0_6px_16px_-6px_rgba(9,20,52,0.45)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
+                className={`group relative inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686] bg-[#192868] hover:bg-[#101C4D] text-[#FFFFFF] ao-theme-btn ${
+                  themeBtnWhiteText ? 'onboarding-white-text' : ''
+                } px-2.5 py-1.5 shadow-[0_6px_16px_-6px_rgba(9,20,52,0.45)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95`}
                 title="Open AO Mart Cart"
                 aria-label={`Open AO Mart Cart (${martCartCount} ${martCartCount === 1 ? 'item' : 'items'})`}
               >
-                <ShoppingCart className="h-4 w-4 text-[#FCE28E] stroke-[2.2]" />
-                <span className="text-xs font-bold text-[#FFFFFF]">Cart</span>
+                <ShoppingCart
+                  className={`h-4 w-4 stroke-[2.2] ${
+                    themeBtnWhiteText ? 'text-[#FCE28E]' : 'text-[#091434]'
+                  }`}
+                />
+                <span className="text-xs font-bold">Cart</span>
                 <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F2C14B] px-1 text-[10px] font-extrabold text-[#091434] tabular-nums">
                   {martCartCount > 99 ? '99+' : martCartCount}
                 </span>
@@ -831,7 +1176,9 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               <button
                 type="button"
                 onClick={openAOMartCart}
-                className="md:hidden relative inline-flex items-center justify-center h-9 w-9 rounded-xl border border-[#DFC686] bg-[#192868] hover:bg-[#101C4D] text-[#FCE28E] shadow-sm transition-all shrink-0 cursor-pointer active:scale-95"
+                className={`md:hidden relative inline-flex items-center justify-center h-9 w-9 rounded-xl border border-[#DFC686] bg-[#192868] hover:bg-[#101C4D] ao-theme-btn ${
+                  themeBtnWhiteText ? 'text-[#FCE28E]' : 'text-[#091434]'
+                } shadow-sm transition-all shrink-0 cursor-pointer active:scale-95`}
                 title="Open AO Mart Cart"
                 aria-label={`Open AO Mart Cart (${martCartCount} ${martCartCount === 1 ? 'item' : 'items'})`}
               >
@@ -845,7 +1192,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             <button
               type="button"
               onClick={handleCopyPublicLink}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#DFD4BC] bg-white hover:bg-[#FAF6EA] text-[#1B2B65] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#DFD4BC] bg-white hover:bg-[#FAF6EA] text-[#1B2B65] ao-theme-btn-outline px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
               title="Copy link to this public website"
             >
               {copiedLink ? (
@@ -860,7 +1207,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               <button
                 type="button"
                 onClick={onReturnToExplore}
-                className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-[#DFD4BC] bg-white hover:bg-[#FAF6EA] text-slate-700 px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-[#DFD4BC] bg-white hover:bg-[#FAF6EA] text-slate-700 ao-theme-btn-outline px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Directory</span>
@@ -871,7 +1218,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             <button
               type="button"
               onClick={() => setIsMobileNavOpen((prev) => !prev)}
-              className="md:hidden inline-flex items-center justify-center h-9 w-9 rounded-xl border border-[#DFD4BC] bg-white hover:bg-[#FAF6EA] text-[#1B2B65] transition-colors cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center h-9 w-9 rounded-xl border border-[#DFD4BC] bg-white hover:bg-[#FAF6EA] text-[#1B2B65] ao-theme-heading transition-colors cursor-pointer"
               aria-label={isMobileNavOpen ? 'Close menu' : 'Open portfolio menu'}
               aria-expanded={isMobileNavOpen}
             >
@@ -888,7 +1235,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 goBack();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="group inline-flex items-center justify-center h-10 w-10 rounded-xl border border-[#D8CBB0] bg-[#FAF6EA] hover:bg-[#1B2B65] hover:border-[#1B2B65] text-[#1B2B65] hover:text-[#FFFFFF] shadow-[0_1px_3px_rgba(11,30,56,0.08)] transition-all active:scale-95 cursor-pointer shrink-0"
+              className="group inline-flex items-center justify-center h-10 w-10 rounded-xl border border-[#D8CBB0] bg-[#FAF6EA] hover:bg-[#1B2B65] hover:border-[#1B2B65] text-[#1B2B65] hover:text-[#FFFFFF] ao-theme-exit-btn shadow-[0_1px_3px_rgba(11,30,56,0.08)] transition-all active:scale-95 cursor-pointer shrink-0"
               title="Exit Public Profile & Return to Artist Ocean"
               aria-label="Exit Public Profile and return to Artist Ocean"
             >
@@ -900,75 +1247,42 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* Mobile Dropdown Menu for Public Profile Sections */}
         {isMobileNavOpen && (
           <div className="md:hidden border-t border-[#EFE8D8] bg-white px-4 py-3 space-y-1.5 shadow-lg">
-            <div className="flex flex-col text-sm font-medium text-slate-700">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMobileNavOpen(false);
-                  scrollToSection('pp-about');
-                }}
-                className="text-left px-3 py-2 rounded-xl hover:bg-[#FAF6EA] hover:text-[#1B2B65] transition-colors cursor-pointer"
-              >
-                About
-              </button>
-              {!isExplorer && myCreations.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileNavOpen(false);
-                    scrollToSection('pp-works');
-                  }}
-                  className="text-left px-3 py-2 rounded-xl hover:bg-[#FAF6EA] hover:text-[#1B2B65] transition-colors cursor-pointer"
-                >
-                  Selected Works
-                </button>
-              )}
-              {isExplorer && publicCollections.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileNavOpen(false);
-                    scrollToSection('pp-collections');
-                  }}
-                  className="text-left px-3 py-2 rounded-xl hover:bg-[#FAF6EA] hover:text-[#1B2B65] transition-colors cursor-pointer"
-                >
-                  Collections
-                </button>
-              )}
-              {creatorMartItems.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileNavOpen(false);
-                    scrollToSection('pp-mart');
-                  }}
-                  className="text-left px-3 py-2 rounded-xl hover:bg-[#FAF6EA] hover:text-[#1B2B65] transition-colors cursor-pointer"
-                >
-                  Shop
-                </button>
-              )}
-              {(creatorAwards.length > 0 || myPosts.length > 0 || creatorEvents.length > 0) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileNavOpen(false);
-                    scrollToSection('pp-highlights');
-                  }}
-                  className="text-left px-3 py-2 rounded-xl hover:bg-[#FAF6EA] hover:text-[#1B2B65] transition-colors cursor-pointer"
-                >
-                  Honors &amp; Events
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMobileNavOpen(false);
-                  scrollToSection('pp-connect');
-                }}
-                className="text-left px-3 py-2 rounded-xl hover:bg-[#FAF6EA] hover:text-[#1B2B65] transition-colors cursor-pointer"
-              >
-                Contact
-              </button>
+            <div className="flex flex-col text-sm font-medium text-slate-700 space-y-0.5">
+              {[
+                { id: 'pp-about', label: 'About', visible: true },
+                { id: 'pp-works', label: 'Selected Works', visible: !isExplorer && myCreations.length > 0 },
+                { id: 'pp-collections', label: 'Collections', visible: isExplorer && publicCollections.length > 0 },
+                { id: 'pp-mart', label: 'Shop', visible: creatorMartItems.length > 0 },
+                {
+                  id: 'pp-highlights',
+                  label: 'Honors & Events',
+                  visible: creatorAwards.length > 0 || myPosts.length > 0 || creatorEvents.length > 0,
+                },
+                { id: 'pp-connect', label: 'Contact', visible: true },
+              ]
+                .filter((navItem) => navItem.visible)
+                .map((navItem) => {
+                  const isNavActive = activeSection === navItem.id;
+                  return (
+                    <button
+                      key={`mob-${navItem.id}`}
+                      type="button"
+                      onClick={() => {
+                        setIsMobileNavOpen(false);
+                        scrollToSection(navItem.id);
+                      }}
+                      className={`text-left px-3 py-2 rounded-xl transition-colors cursor-pointer ${
+                        isNavActive
+                          ? hasCustomSchoolTheme
+                            ? 'font-bold ao-theme-nav-active'
+                            : 'font-bold bg-[#FAF6EA] text-[#1B2B65]'
+                          : 'hover:bg-[#FAF6EA] hover:text-[#1B2B65] ao-theme-nav-link'
+                      }`}
+                    >
+                      {navItem.label}
+                    </button>
+                  );
+                })}
             </div>
 
             <div className="pt-2 border-t border-[#EFE8D8] flex flex-wrap items-center gap-2">
@@ -979,9 +1293,15 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     setIsMobileNavOpen(false);
                     openAOMartCart();
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DFC686] bg-[#192868] text-[#FFFFFF] onboarding-white-text px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+                  className={`inline-flex items-center gap-1.5 rounded-full border border-[#DFC686] bg-[#192868] text-[#FFFFFF] ao-theme-btn ${
+                    themeBtnWhiteText ? 'onboarding-white-text' : ''
+                  } px-3.5 py-1.5 text-xs font-semibold cursor-pointer`}
                 >
-                  <ShoppingCart className="h-3.5 w-3.5 text-[#FCE28E]" />
+                  <ShoppingCart
+                    className={`h-3.5 w-3.5 ${
+                      themeBtnWhiteText ? 'text-[#FCE28E]' : 'text-[#091434]'
+                    }`}
+                  />
                   <span>AO Mart Cart ({martCartCount > 99 ? '99+' : martCartCount})</span>
                 </button>
               )}
@@ -992,7 +1312,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   setIsMobileNavOpen(false);
                   handleCopyPublicLink();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD4BC] bg-white text-[#1B2B65] px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD4BC] bg-white text-[#1B2B65] ao-theme-btn-outline px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 <Copy className="h-3.5 w-3.5 text-[#9E7422]" />
                 <span>{copiedLink ? 'Copied' : 'Share Portfolio'}</span>
@@ -1005,7 +1325,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     setIsMobileNavOpen(false);
                     onReturnToExplore();
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD4BC] bg-white text-slate-700 px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD4BC] bg-white text-slate-700 ao-theme-btn-outline px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Directory</span>
@@ -1017,8 +1337,146 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
       </header>
 
       {/* ========================================================================= */}
-      {/* 2. STATELY ROYAL NAVY & METALLIC-GOLD HERO + FLOATING 4-COLUMN FACT BAR   */}
+      {/* 2. HERO BANNER: ART SCHOOL EDITORIAL SPLIT COLLAGE OR INDIVIDUAL HERO     */}
       {/* ========================================================================= */}
+      {isArtSchoolProfile(creator) ? (
+        <div className="w-full">
+          <ArtSchoolHeroBanner
+            creator={creator}
+            creations={creations}
+            displayName={displayName}
+            cityRegion={cityRegion}
+            isOwnProfile={isOwnProfile}
+            isLoggedOut={isLoggedOut}
+            isFollowing={isFollowing}
+            followersCount={followersCount}
+            isVerifiedAccount={isVerifiedAccount}
+            isPrime={isPrime}
+            activeSealImg={activeSealImg}
+            verificationSealImg={activeVerificationSealImg}
+            sealRoleLabel={sealRoleLabel}
+            onInspectSeal={(which) =>
+              setLightboxMedia(
+                which === 'tier'
+                  ? {
+                      url: activeSealImg,
+                      title: `${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'}`,
+                      subtitle: `${displayName} · Official ArtistOcean Membership Seal`,
+                    }
+                  : {
+                      url: activeVerificationSealImg,
+                      title: isVerifiedAccount
+                        ? `ArtistOcean Verified ${sealRoleLabel} Seal`
+                        : 'Verification in Progress',
+                      subtitle: `${displayName} · ${artistOceanId}`,
+                    }
+              )
+            }
+            isViewerPrimeForChat={isViewerPrimeForChat}
+            onToggleFollow={handleToggleFollow}
+            onOpenChat={() => {
+              if (isOwnProfile) {
+                openDirectChatInbox();
+              } else {
+                openDirectChatWithUser(creator.id);
+              }
+            }}
+            onInquire={() => scrollToSection('pp-connect')}
+            onJoinStudent={handleAddStudentToSchoolCircle}
+            isStudentInSchoolCircle={isViewerInThisSchoolCircle}
+            onOpenSchoolCircle={onOpenSchoolCircle}
+            onSignIn={() => setActiveModal('login')}
+            onEditHeroBanner={onEditHeroBanner}
+            onOpenImage={(item, allImages, idx) =>
+              setLightboxMedia({
+                url: item.url,
+                title: item.title,
+                subtitle: `${displayName} · ${item.sourceLabel}`,
+                gallery: allImages.length > 1 ? allImages.map((g) => g.url) : undefined,
+                index: idx,
+              })
+            }
+          />
+
+          {/* Compact 4-Column School Summary Fact Strip Below Hero Split */}
+          <div className="bg-white border-b border-[#E5DAC0]">
+            <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#ECE2C8]">
+                <div className="flex items-start gap-3.5 py-4 sm:px-5 first:sm:pl-0">
+                  <div className="h-9 w-9 rounded-xl border border-[#E5C46E]/80 bg-gradient-to-br from-[#FFF9E6] to-[#F7E5B2] text-[#8F5B10] flex items-center justify-center shrink-0">
+                    <Briefcase className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 text-left">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                      Primary Discipline
+                    </div>
+                    <div className="text-sm font-bold text-[#132257] ao-theme-heading mt-0.5 truncate">
+                      {creator.schoolDetails?.primaryDiscipline || creator.primaryCategory || 'Visual Art'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3.5 py-4 sm:px-5">
+                  <div className="h-9 w-9 rounded-xl border border-[#E5C46E]/80 bg-gradient-to-br from-[#FFF9E6] to-[#F7E5B2] text-[#8F5B10] flex items-center justify-center shrink-0">
+                    <Award className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 text-left">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                      Faculty &amp; Fellows
+                    </div>
+                    <div className="text-sm font-bold text-[#132257] ao-theme-heading mt-0.5 truncate tabular-nums">
+                      {creator.schoolDetails?.totalInstructors
+                        ? `${creator.schoolDetails.totalInstructors} Mentors`
+                        : `${myCreations.length} Gallery Works`}
+                      {creator.schoolDetails?.totalStudents
+                        ? ` · ${creator.schoolDetails.totalStudents}`
+                        : ''}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3.5 py-4 sm:px-5">
+                  <div className="h-9 w-9 rounded-xl border border-[#E5C46E]/80 bg-gradient-to-br from-[#FFF9E6] to-[#F7E5B2] text-[#8F5B10] flex items-center justify-center shrink-0">
+                    <MapPin className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 text-left">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                      Campus Base
+                    </div>
+                    <div className="text-sm font-bold text-[#132257] ao-theme-heading mt-0.5 truncate">
+                      {cityRegion || creator.state || 'India'}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCopyId}
+                  className="flex items-start gap-3.5 py-4 sm:px-5 last:sm:pr-0 text-left hover:bg-[#FCF9F0] transition-colors cursor-pointer group"
+                  title="Click to copy Artist Ocean ID"
+                >
+                  <div className="h-9 w-9 rounded-xl border border-[#E5C46E]/80 bg-gradient-to-br from-[#FFF9E6] to-[#F7E5B2] text-[#8F5B10] flex items-center justify-center shrink-0">
+                    <ShieldCheck className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                      Institution ID
+                    </div>
+                    <div className="text-xs font-mono font-bold text-[#132257] ao-theme-heading mt-1 flex items-center gap-1.5">
+                      <span className="truncate">{artistOceanId}</span>
+                      {copiedId ? (
+                        <Check className="h-3 w-3 text-emerald-700 shrink-0" />
+                      ) : (
+                        <Copy className="h-3 w-3 opacity-60 shrink-0" />
+                      )}
+                    </div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
       <section
         id="pp-hero"
         className="relative w-full overflow-hidden bg-[#040D2B] text-[#FFFFFF] onboarding-white-text"
@@ -1292,16 +1750,16 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     onClick={() =>
                       setLightboxMedia({
                         url: activeSealImg,
-                        title: `${registeredUserType} ${isPrime ? 'Prime Seal' : 'Basic Seal'}`,
+                        title: `${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'}`,
                         subtitle: `${displayName} · Official ArtistOcean Membership Seal`,
                       })
                     }
                     className="group relative flex items-center justify-center rounded-full p-1 transition-transform duration-200 hover:scale-105 cursor-pointer"
-                    title={`${registeredUserType} ${isPrime ? 'Prime Seal' : 'Basic Seal'} (Click to inspect)`}
+                    title={`${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'} (Click to inspect)`}
                   >
                     <img
                       src={activeSealImg}
-                      alt={`${registeredUserType} ${isPrime ? 'Prime' : 'Basic'} Seal`}
+                      alt={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                       referrerPolicy="no-referrer"
                       className="h-24 w-24 sm:h-28 sm:w-28 lg:h-[116px] lg:w-[116px] object-contain drop-shadow-[0_14px_26px_rgba(2,7,28,0.68)]"
                     />
@@ -1311,9 +1769,9 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     type="button"
                     onClick={() =>
                       setLightboxMedia({
-                        url: getSealUrl(verificationSealToUse),
+                        url: activeVerificationSealImg,
                         title: isVerifiedAccount
-                          ? 'ArtistOcean Verified Seal'
+                          ? `ArtistOcean Verified ${sealRoleLabel} Seal`
                           : 'Verification in Progress',
                         subtitle: `${displayName} · ${artistOceanId}`,
                       })
@@ -1454,21 +1912,38 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           aria-hidden="true"
         />
       </section>
+      )}
 
       {/* ========================================================================= */}
       {/* 3. MAIN EDITORIAL BODY ON WARM IVORY CANVAS                               */}
       {/* ========================================================================= */}
-      <main className="max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14 sm:space-y-16">
+      <main
+        className={
+          isArtSchool
+            ? 'w-full px-0 py-0'
+            : 'max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14 sm:space-y-16'
+        }
+      >
         {/* ----------------------------------------------------------------------- */}
         {/* SECTION A: AUTO BIOGRAPHY, VERIFIED REGISTRY, OFFERINGS & CIRCLES       */}
         {/* (Sourced from Studio Hub: Auto Biography, My Details, My Credentials, My Circles) */}
         {/* ----------------------------------------------------------------------- */}
         <section id="pp-about" className="scroll-mt-24">
           <div
-            className="rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)]"
-            style={{ backgroundImage: GOLD_CARD_RIM }}
+            className={
+              isArtSchool
+                ? 'w-full border-b border-[#E5DAC0]'
+                : 'rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)]'
+            }
+            style={isArtSchool ? undefined : { backgroundImage: GOLD_CARD_RIM }}
           >
-            <div className="bg-white rounded-[16.5px] p-6 sm:p-9 lg:p-10">
+            <div
+              className={
+                isArtSchool
+                  ? 'w-full bg-white px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14'
+                  : 'bg-white rounded-[16.5px] p-6 sm:p-9 lg:p-10'
+              }
+            >
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
               {/* Left 7 Cols: Auto Biography Prose & Artistic Philosophy */}
               <div className="lg:col-span-7 space-y-5">
@@ -1478,7 +1953,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   </div>
                   <h2
                     style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
-                    className="text-2xl sm:text-3xl font-bold text-[#192868] leading-snug"
+                    className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading leading-snug"
                   >
                     About {displayName}
                   </h2>
@@ -1491,7 +1966,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
                 {/* Unboxed quiet metadata line */}
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 pb-4 border-b border-[#EFE8D8]">
-                  <span className="font-semibold text-[#192868]">{registeredUserType}</span>
+                  <span className="font-semibold text-[#192868] ao-theme-heading">{registeredUserType}</span>
                   <span aria-hidden="true">·</span>
                   <span>{currentDisciplines.join(' / ')}</span>
                   <span aria-hidden="true">·</span>
@@ -1517,7 +1992,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     </div>
                     <p
                       style={{ fontFamily: SERIF_FONT }}
-                      className="italic text-[16px] sm:text-[17px] text-[#192868] leading-relaxed"
+                      className="italic text-[16px] sm:text-[17px] text-[#192868] ao-theme-heading leading-relaxed"
                     >
                       &ldquo;{bioPhilosophyQuote}&rdquo;
                     </p>
@@ -1532,7 +2007,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-3 text-xs">
                     <div>
                       <dt className="text-slate-400">Artist Ocean ID</dt>
-                      <dd className="font-mono font-semibold text-[#192868] mt-0.5 truncate">
+                      <dd className="font-mono font-semibold text-[#192868] ao-theme-heading mt-0.5 truncate">
                         {artistOceanId}
                       </dd>
                     </div>
@@ -1570,10 +2045,51 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     )}
                   </dl>
                 </div>
+
+                {/* Art School: Regional Circles moved directly below Verified Registry & Credentials */}
+                {isArtSchool && explorerCircles.length > 0 && (
+                  <div className="pt-5 border-t border-[#EFE8D8] space-y-3">
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9E7422]">
+                      Regional Circles
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {explorerCircles.slice(0, 3).map((circle) => (
+                        <button
+                          key={circle.id}
+                          type="button"
+                          onClick={() => onNavigateToCircle(circle.id, circle)}
+                          className="w-full rounded-xl border border-[#ECE2C8] bg-[#FCFBF7] hover:bg-[#FAF3E0]/80 hover:border-[#D4BE8C] px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer group"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs sm:text-sm font-semibold text-[#192868] ao-theme-heading truncate group-hover:text-[#9E7422] transition-colors">
+                              {circle.name}
+                            </div>
+                            <div className="text-[11px] text-slate-500 tabular-nums truncate mt-0.5">
+                              {circle.category} · {(circle.memberCount || 0).toLocaleString()} Members
+                            </div>
+                          </div>
+                          <ArrowUpRight className="h-3.5 w-3.5 text-[#9E7422] opacity-70 group-hover:opacity-100 shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* Right 5 Cols: Offerings, Associated Band & Regional Circles */}
+              {/* Right 5 Cols: For Art Schools merges Direct Channels with Offerings & Band; non-schools keep Offerings, Band & Regional Circles */}
               <div className="lg:col-span-5 lg:border-l lg:border-[#EFE8D8] lg:pl-8 space-y-6">
+                {isArtSchool && (
+                  <div
+                    className={
+                      servicesList.length > 0 || Boolean(createdBand)
+                        ? 'pb-6 border-b border-[#EFE8D8]'
+                        : ''
+                    }
+                  >
+                    {directChannelsContent}
+                  </div>
+                )}
+
                 {servicesList.length > 0 && (
                   <div className="space-y-3">
                     <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#9E7422]">
@@ -1596,7 +2112,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   <div className="pt-4 first:pt-0 border-t first:border-t-0 border-[#EFE8D8]">
                     <div className="flex items-center justify-between gap-3 rounded-xl bg-[#FAF6EA] border border-[#EAE0C8] px-4 py-3.5">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-9 w-9 rounded-lg bg-[#192868] text-[#F5CE67] flex items-center justify-center shrink-0">
+                        <div className="h-9 w-9 rounded-lg bg-[#192868] text-[#F5CE67] ao-theme-badge-surface flex items-center justify-center shrink-0">
                           <Music className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
@@ -1604,7 +2120,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                             Associated Ensemble
                             {createdBand.bandDetails?.availableForLive ? ' · Live Bookings Open' : ''}
                           </div>
-                          <div className="text-sm font-bold text-[#192868] truncate">
+                          <div className="text-sm font-bold text-[#192868] ao-theme-heading truncate">
                             {createdBand.artistName || createdBand.name}
                           </div>
                           {createdBand.bandDetails?.primaryGenre && (
@@ -1624,7 +2140,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                             ? onGoToMusicBand()
                             : onNavigateToProfile(createdBand.id)
                         }
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[#192868] hover:text-[#9E7422] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[#192868] hover:text-[#9E7422] ao-theme-link transition-colors cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <span>View Band</span>
                         <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1633,7 +2149,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   </div>
                 )}
 
-                {explorerCircles.length > 0 && (
+                {!isArtSchool && explorerCircles.length > 0 && (
                   <div className="pt-4 first:pt-0 border-t first:border-t-0 border-[#EFE8D8] space-y-3">
                     <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#9E7422]">
                       Regional Circles
@@ -1647,7 +2163,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           className="w-full py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer group"
                         >
                           <div className="min-w-0">
-                            <div className="text-sm font-semibold text-[#192868] truncate group-hover:text-[#9E7422] transition-colors">
+                            <div className="text-sm font-semibold text-[#192868] ao-theme-heading truncate group-hover:text-[#9E7422] transition-colors">
                               {circle.name}
                             </div>
                             <div className="text-xs text-slate-500 tabular-nums">
@@ -1667,10 +2183,164 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         </section>
 
         {/* ----------------------------------------------------------------------- */}
+        {/* ART SCHOOL ONLY: ART STUDENTS PROFILE PICTURE COLLAGE + JOIN STUDENT    */}
+        {/* ----------------------------------------------------------------------- */}
+        {isArtSchool && (
+          <section
+            id="pp-art-students"
+            className="scroll-mt-24 w-full bg-[#FAF3E0] border-b border-[#E5DAC0]"
+          >
+            <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14">
+              <div className="space-y-6">
+                {/* Header & Join as Student Action */}
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#EFE8D8]">
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
+                      School Circle Students
+                      {artStudentPortraits.length > 0
+                        ? ` · ${artStudentPortraits.length} ${
+                            artStudentPortraits.length === 1 ? 'Student' : 'Students'
+                          }`
+                        : ''}
+                    </div>
+                    <h2
+                      style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
+                      className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading leading-snug"
+                    >
+                      Our Art Students
+                    </h2>
+                    <p className="text-sm text-slate-600 max-w-xl">
+                      Students enrolled in {displayName}&apos;s School Circle.
+                    </p>
+                  </div>
+
+                  <div
+                    className="rounded-xl p-[1.5px] shrink-0 self-start sm:self-auto"
+                    style={{ backgroundImage: GOLD_CARD_RIM }}
+                  >
+                    <button
+                      type="button"
+                      onClick={handleAddStudentToSchoolCircle}
+                      className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[10.5px] bg-[#192868] text-white ao-theme-btn ${
+                        themeBtnWhiteText ? 'onboarding-white-text' : ''
+                      } text-xs sm:text-sm font-semibold tracking-wide transition-transform duration-150 hover:opacity-95 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0`}
+                    >
+                      {isViewerInThisSchoolCircle ? (
+                        <>
+                          <UserCheck className="h-4 w-4 shrink-0" />
+                          <span>In School Circle</span>
+                        </>
+                      ) : isOwnProfile ? (
+                        <>
+                          <UserPlus className="h-4 w-4 shrink-0" />
+                          <span>Add Student to Circle</span>
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus className="h-4 w-4 shrink-0" />
+                          <span>{isViewerArtStudent ? 'Add to School Circle' : 'Join as Student'}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Pure Profile-Picture Collage of Students Added to This School Circle */}
+                {artStudentPortraits.length > 0 ? (
+                  <div
+                    className={
+                      artStudentPortraits.length >= 6
+                        ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-12 gap-2.5 sm:gap-3 auto-rows-[132px] sm:auto-rows-[152px] md:auto-rows-[140px]'
+                        : artStudentPortraits.length >= 4
+                        ? 'grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3'
+                        : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3'
+                    }
+                  >
+                    {artStudentPortraits.map((student, index) => {
+                      const studentDisplayName = student.artistName || student.name;
+                      // Flush 12-column editorial mosaic for 6+ portraits
+                      const mosaicSpanClass =
+                        artStudentPortraits.length >= 6
+                          ? index === 0
+                            ? 'col-span-2 row-span-2 sm:col-span-2 sm:row-span-2 md:col-span-4 md:row-span-2'
+                            : index === 1
+                            ? 'col-span-1 row-span-1 md:col-span-2 md:row-span-1'
+                            : index === 2
+                            ? 'col-span-1 row-span-1 md:col-span-3 md:row-span-1'
+                            : index === 3
+                            ? 'col-span-1 row-span-1 md:col-span-3 md:row-span-2'
+                            : index === 4
+                            ? 'col-span-1 row-span-1 md:col-span-3 md:row-span-1'
+                            : index === 5
+                            ? 'col-span-2 row-span-1 sm:col-span-1 md:col-span-2 md:row-span-1'
+                            : 'col-span-1 row-span-1 md:col-span-3 md:row-span-1'
+                          : 'aspect-square';
+
+                      return (
+                        <button
+                          key={student.id}
+                          type="button"
+                          onClick={() => onNavigateToProfile(student.id)}
+                          aria-label={studentDisplayName}
+                          className={`group relative overflow-hidden rounded-xl border border-[#E7DEC8] bg-[#FAF6EA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C89B3C] cursor-pointer ${mosaicSpanClass}`}
+                        >
+                          <img
+                            src={student.avatar}
+                            alt={studentDisplayName}
+                            referrerPolicy="no-referrer"
+                            loading="lazy"
+                            onError={() =>
+                              setFailedMediaIds((prev) => ({
+                                ...prev,
+                                [`student-collage-${student.id}`]: true,
+                              }))
+                            }
+                            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.04]"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-[#EFE8D8] bg-[#FAF6EA]/60 px-6 py-10 text-center space-y-3">
+                    <p className="text-sm text-slate-600 max-w-md mx-auto">
+                      Students added to {displayName}&apos;s School Circle will have their profile pictures displayed here.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleAddStudentToSchoolCircle}
+                      className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#192868] text-white ao-theme-btn ${
+                        themeBtnWhiteText ? 'onboarding-white-text' : ''
+                      } text-xs font-semibold cursor-pointer whitespace-nowrap`}
+                    >
+                      <UserPlus className="h-4 w-4" />
+                      <span>
+                        {isOwnProfile
+                          ? 'Add Student to Circle'
+                          : isViewerArtStudent
+                          ? 'Add to School Circle'
+                          : 'Join as Student'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ----------------------------------------------------------------------- */}
         {/* SECTION B: SELECTED WORKS / CREATIVE GALLERY (Studio Hub: My Creations) */}
         {/* ----------------------------------------------------------------------- */}
         {!isExplorer && myCreations.length > 0 && (
-          <section id="pp-works" className="scroll-mt-24 space-y-7">
+          <section
+            id="pp-works"
+            className={`scroll-mt-24 space-y-7 ${
+              isArtSchool
+                ? 'w-full bg-white border-b border-[#E5DAC0] px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14'
+                : ''
+            }`}
+          >
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E5DAC0]">
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
@@ -1678,9 +2348,9 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 </div>
                 <h2
                   style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
-                  className="text-2xl sm:text-3xl font-bold text-[#192868]"
+                  className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
                 >
-                  Selected Works
+                  {isArtSchool ? 'Our Student Works' : 'Selected Works'}
                 </h2>
               </div>
 
@@ -1693,8 +2363,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       onClick={() => setSelectedShowcaseFilter(cat)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         selectedShowcaseFilter === cat
-                          ? 'bg-[#192868] text-white onboarding-white-text'
-                          : 'text-slate-600 hover:text-[#192868] hover:bg-[#FAF6EA]'
+                          ? `bg-[#192868] text-white ao-theme-tab-active ${
+                              themeBtnWhiteText ? 'onboarding-white-text' : ''
+                            }`
+                          : 'text-slate-600 hover:text-[#192868] hover:bg-[#FAF6EA] ao-theme-nav-link'
                       }`}
                     >
                       {cat}
@@ -1704,7 +2376,11 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 ${
+                isArtSchool ? 'xl:grid-cols-4' : ''
+              } gap-6`}
+            >
               {filteredCreations.map((item) => {
                 const isLiked = Boolean(likedCreations[item.id]);
                 const likeCount = creationLikeCounts[item.id] ?? item.likesCount ?? 0;
@@ -1787,16 +2463,18 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                               e.stopPropagation();
                               handleToggleAudio(item.id);
                             }}
-                            className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#192868]/90 hover:bg-[#192868] text-white onboarding-white-text px-3.5 py-1.5 text-xs font-semibold backdrop-blur-sm transition-colors cursor-pointer"
+                            className={`absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-[#DFC686]/80 bg-[#192868]/90 hover:bg-[#192868] text-white ao-theme-btn ${
+                              themeBtnWhiteText ? 'onboarding-white-text' : ''
+                            } px-3.5 py-1.5 text-xs font-semibold backdrop-blur-sm transition-colors cursor-pointer`}
                           >
                             {isPlaying ? (
                               <>
-                                <Pause className="h-3.5 w-3.5 text-[#F5CE67]" />
+                                <Pause className={`h-3.5 w-3.5 ${themeBtnWhiteText ? 'text-[#F5CE67]' : ''}`} />
                                 <span>Pause</span>
                               </>
                             ) : (
                               <>
-                                <Play className="h-3.5 w-3.5 text-[#F5CE67]" />
+                                <Play className={`h-3.5 w-3.5 ${themeBtnWhiteText ? 'text-[#F5CE67]' : ''}`} />
                                 <span>Listen</span>
                               </>
                             )}
@@ -1823,7 +2501,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
                         <h3
                           style={{ fontFamily: SERIF_FONT }}
-                          className="text-lg font-bold text-[#192868] leading-snug line-clamp-1"
+                          className="text-lg font-bold text-[#192868] ao-theme-heading leading-snug line-clamp-1"
                         >
                           {item.title}
                         </h3>
@@ -1847,7 +2525,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         type="button"
                         onClick={() => handleToggleLikeCreation(item.id, item.likesCount || 0)}
                         className={`inline-flex items-center gap-1.5 font-semibold transition-colors cursor-pointer ${
-                          isLiked ? 'text-rose-600' : 'text-slate-500 hover:text-[#192868]'
+                          isLiked ? 'text-rose-600' : 'text-slate-500 hover:text-[#192868] ao-theme-nav-link'
                         }`}
                       >
                         <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-rose-600' : ''}`} />
@@ -1859,7 +2537,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           href={actionLink.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-[#192868] hover:text-[#9E7422] transition-colors"
+                          className="inline-flex items-center gap-1 font-semibold text-[#192868] hover:text-[#9E7422] ao-theme-link transition-colors"
                         >
                           <span>{actionLink.label}</span>
                           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1878,7 +2556,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                               index: 0,
                             })
                           }
-                          className="inline-flex items-center gap-1 font-semibold text-[#192868] hover:text-[#9E7422] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 font-semibold text-[#192868] hover:text-[#9E7422] ao-theme-link transition-colors cursor-pointer"
                         >
                           <span>{photos.length > 1 ? `View Gallery (${photos.length})` : 'Inspect'}</span>
                           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1969,7 +2647,14 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* SECTION B2: AVAILABLE ON AO MART (Live from Studio Hub: AO Mart)        */}
         {/* ----------------------------------------------------------------------- */}
         {creatorMartItems.length > 0 && (
-          <section id="pp-mart" className="scroll-mt-24 space-y-7">
+          <section
+            id="pp-mart"
+            className={`scroll-mt-24 space-y-7 ${
+              isArtSchool
+                ? 'w-full bg-[#FAF3E0] border-b border-[#E5DAC0] px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14'
+                : ''
+            }`}
+          >
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E5DAC0]">
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
@@ -1978,7 +2663,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 </div>
                 <h2
                   style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
-                  className="text-2xl sm:text-3xl font-bold text-[#192868]"
+                  className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
                 >
                   Available Works for Acquisition
                 </h2>
@@ -1989,9 +2674,11 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   <button
                     type="button"
                     onClick={openAOMartCart}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686] bg-[#192868] hover:bg-[#101C4D] text-[#FFFFFF] onboarding-white-text px-3 py-1.5 text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                    className={`inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686] bg-[#192868] hover:bg-[#101C4D] text-[#FFFFFF] ao-theme-btn ${
+                      themeBtnWhiteText ? 'onboarding-white-text' : ''
+                    } px-3 py-1.5 text-xs font-bold shadow-xs transition-colors cursor-pointer`}
                   >
-                    <ShoppingCart className="h-3.5 w-3.5 text-[#FCE28E]" />
+                    <ShoppingCart className={`h-3.5 w-3.5 ${themeBtnWhiteText ? 'text-[#FCE28E]' : ''}`} />
                     <span>View Cart ({martCartCount})</span>
                   </button>
                 )}
@@ -2002,7 +2689,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     setCurrentView('mart');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#192868] hover:text-[#9E7422] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#192868] hover:text-[#9E7422] ao-theme-link transition-colors cursor-pointer"
                 >
                   <span>Explore Full AO Mart</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
@@ -2010,7 +2697,11 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 ${
+                isArtSchool ? 'xl:grid-cols-4' : ''
+              } gap-6`}
+            >
               {creatorMartItems.map((item) => {
                 const primaryImage = item.images?.[0];
                 const isAdded = Boolean(recentlyAddedMartIds[item.id]);
@@ -2074,7 +2765,9 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                             className={`absolute top-3 right-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-[0_6px_16px_-4px_rgba(4,13,43,0.55)] backdrop-blur-sm transition-all cursor-pointer active:scale-95 ${
                               isAdded
                                 ? 'border-emerald-300 bg-emerald-700 text-[#FFFFFF] onboarding-white-text'
-                                : 'border-[#F2C14B]/80 bg-[#0B1E4E]/90 hover:bg-[#192868] text-[#FCE28E] hover:text-[#FFFFFF]'
+                                : `border-[#F2C14B]/80 bg-[#0B1E4E]/90 hover:bg-[#192868] ao-theme-btn ${
+                                    themeBtnWhiteText ? 'text-[#FCE28E] hover:text-[#FFFFFF]' : 'text-[#091434]'
+                                  }`
                             }`}
                           >
                             {isAdded ? (
@@ -2107,7 +2800,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
                         <h3
                           style={{ fontFamily: SERIF_FONT }}
-                          className="text-lg font-bold text-[#192868] leading-snug line-clamp-1"
+                          className="text-lg font-bold text-[#192868] ao-theme-heading leading-snug line-clamp-1"
                         >
                           {item.title}
                         </h3>
@@ -2127,7 +2820,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     <div className="px-5 py-4 border-t border-[#F1EBD9] flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-baseline gap-2">
-                          <span className="text-base font-bold text-[#192868] tabular-nums">
+                          <span className="text-base font-bold text-[#192868] ao-theme-heading tabular-nums">
                             ₹{item.price.toLocaleString('en-IN')}
                           </span>
                           {item.compareAtPrice && item.compareAtPrice > item.price && (
@@ -2147,10 +2840,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         type="button"
                         disabled={outOfStock}
                         onClick={() => handleAddMartItem(item.id, item.title)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                        className={`inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686]/80 px-3.5 py-2 text-xs font-bold transition-all shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                           isAdded
-                            ? 'bg-emerald-700 text-[#FFFFFF] onboarding-white-text'
-                            : 'bg-[#192868] hover:bg-[#131F54] text-[#FFFFFF] onboarding-white-text'
+                            ? 'bg-emerald-700 border-emerald-600 text-[#FFFFFF] onboarding-white-text'
+                            : `bg-[#192868] hover:bg-[#131F54] text-[#FFFFFF] ao-theme-btn ${
+                                themeBtnWhiteText ? 'onboarding-white-text' : ''
+                              }`
                         }`}
                       >
                         {isAdded ? (
@@ -2160,7 +2855,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           </>
                         ) : (
                           <>
-                            <ShoppingCart className="h-3.5 w-3.5 text-[#F5CE67]" />
+                            <ShoppingCart className={`h-3.5 w-3.5 ${themeBtnWhiteText ? 'text-[#F5CE67]' : ''}`} />
                             <span>{outOfStock ? 'Sold Out' : 'Add to Cart'}</span>
                           </>
                         )}
@@ -2177,12 +2872,23 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* SECTION C: HONORS, EVENTS & STUDIO NOTES                                */}
         {/* (Studio Hub: My Awards, My Events & My Social / AO Wall Dispatches)     */}
         {/* ----------------------------------------------------------------------- */}
-        {(creatorAwards.length > 0 || myPosts.length > 0 || creatorEvents.length > 0) && (
-          <section id="pp-highlights" className="scroll-mt-24">
+        {(isArtSchool
+          ? creatorAwards.length > 0 || creatorEvents.length > 0
+          : creatorAwards.length > 0 || myPosts.length > 0 || creatorEvents.length > 0) && (
+          <section
+            id="pp-highlights"
+            className={`scroll-mt-24 ${
+              isArtSchool
+                ? 'w-full bg-white border-b border-[#E5DAC0] px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14'
+                : ''
+            }`}
+          >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-start">
-              {/* Left Column: Honors & Events */}
+              {/* Left Column: Honors & Events (Full-width on Art School since Campus Notice Board is merged with Studio Inquiry) */}
               <div
-                className="lg:col-span-5 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.2)]"
+                className={`${
+                  isArtSchool ? 'lg:col-span-12' : 'lg:col-span-5'
+                } rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.2)]`}
                 style={{ backgroundImage: GOLD_CARD_RIM }}
               >
                 <div className="bg-white rounded-[16.5px] p-6 sm:p-8 space-y-6 h-full">
@@ -2190,7 +2896,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   <div className="text-xs font-semibold text-[#9E7422]">Recognition</div>
                   <h2
                     style={{ fontFamily: SERIF_FONT }}
-                    className="text-2xl font-bold text-[#192868]"
+                    className="text-2xl font-bold text-[#192868] ao-theme-heading"
                   >
                     Honors &amp; Milestones
                   </h2>
@@ -2204,7 +2910,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         className="pb-5 last:pb-0 border-b last:border-b-0 border-[#F3ECDC] space-y-2"
                       >
                         <div className="flex items-baseline justify-between gap-3">
-                          <h3 className="text-sm font-bold text-[#192868] leading-snug">
+                          <h3 className="text-sm font-bold text-[#192868] ao-theme-heading leading-snug">
                             {award.awardName}
                           </h3>
                           {(award.awardedYear || award.awardGrantedYear) && (
@@ -2277,7 +2983,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                                 <Calendar className="h-4 w-4" />
                               </div>
                               <div className="min-w-0 space-y-0.5">
-                                <div className="font-bold text-[#192868] text-[13px] leading-snug">
+                                <div className="font-bold text-[#192868] ao-theme-heading text-[13px] leading-snug">
                                   {ev.title}
                                 </div>
                                 <div className="text-slate-600 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -2314,11 +3020,15 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                                 }}
                                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                                   attending
-                                    ? 'bg-[#192868] text-white onboarding-white-text'
-                                    : 'border border-[#DFD4BC] bg-[#FAF6EA] hover:bg-[#F3E9CE] text-[#192868]'
+                                    ? `bg-[#192868] text-white ao-theme-tab-active ${
+                                        themeBtnWhiteText ? 'onboarding-white-text' : ''
+                                      }`
+                                    : 'border border-[#DFD4BC] bg-[#FAF6EA] hover:bg-[#F3E9CE] text-[#192868] ao-theme-btn-outline'
                                 }`}
                               >
-                                {attending ? <Check className="h-3 w-3 text-[#F5CE67]" /> : null}
+                                {attending ? (
+                                  <Check className={`h-3 w-3 ${themeBtnWhiteText ? 'text-[#F5CE67]' : ''}`} />
+                                ) : null}
                                 <span>{attending ? 'Attending' : 'RSVP'}</span>
                               </button>
 
@@ -2328,7 +3038,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                                   downloadEventIcs(ev);
                                   showToast(`Calendar invite downloaded for ${ev.title}`);
                                 }}
-                                className="inline-flex items-center gap-1 rounded-lg border border-[#E7DEC8] hover:bg-[#FAF6EA] text-slate-600 hover:text-[#192868] px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#E7DEC8] hover:bg-[#FAF6EA] text-slate-600 hover:text-[#192868] ao-theme-btn-outline px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer"
                               >
                                 <CalendarPlus className="h-3 w-3 text-[#9E7422]" />
                                 <span>Add to Calendar</span>
@@ -2343,334 +3053,307 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 </div>
               </div>
 
-              {/* Right Column: Recent Studio Notes / Dispatches */}
-              <div
-                className="lg:col-span-7 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.2)]"
-                style={{ backgroundImage: GOLD_CARD_RIM }}
-              >
-                <div className="bg-white rounded-[16.5px] p-6 sm:p-8 space-y-6 h-full">
-                <div className="flex items-end justify-between gap-4 pb-4 border-b border-[#EFE8D8]">
-                  <div className="space-y-1">
-                    <div className="text-xs font-semibold text-[#9E7422]">Journal &amp; Dispatches</div>
-                    <h2
-                      style={{ fontFamily: SERIF_FONT }}
-                      className="text-2xl font-bold text-[#192868]"
-                    >
-                      Studio Notes
-                    </h2>
+              {/* Right Column: Recent Studio Notes / Dispatches (Non-Art-School; Art Schools merge Campus Notice Board with Studio Inquiry below) */}
+              {!isArtSchool && (
+                <div
+                  className="lg:col-span-7 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.2)]"
+                  style={{ backgroundImage: GOLD_CARD_RIM }}
+                >
+                  <div className="bg-white rounded-[16.5px] p-6 sm:p-8 space-y-5 h-full">
+                  <div className="flex items-end justify-between gap-4 pb-4 border-b border-[#EFE8D8]">
+                    <div className="space-y-1">
+                      <div className="text-xs font-semibold text-[#9E7422]">
+                        Journal &amp; Dispatches
+                      </div>
+                      <h2
+                        style={{ fontFamily: SERIF_FONT }}
+                        className="text-2xl font-bold text-[#192868] ao-theme-heading"
+                      >
+                        Studio Notes
+                      </h2>
+                    </div>
+                    {myPosts.length > 3 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllPosts((prev) => !prev)}
+                        className="text-xs font-semibold text-[#192868] hover:text-[#9E7422] ao-theme-link transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        {showAllPosts ? 'Show fewer' : `View all (${myPosts.length})`}
+                      </button>
+                    )}
                   </div>
-                  {myPosts.length > 3 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllPosts((prev) => !prev)}
-                      className="text-xs font-semibold text-[#192868] hover:text-[#9E7422] transition-colors cursor-pointer"
-                    >
-                      {showAllPosts ? 'Show fewer' : `View all (${myPosts.length})`}
-                    </button>
-                  )}
-                </div>
 
-                {visiblePosts.length > 0 ? (
-                  <div className="divide-y divide-[#F1EBD9]">
-                    {visiblePosts.map((post) => {
-                      const liked = Boolean(likedPosts[post.id]);
-                      const likes = postLikeCounts[post.id] ?? post.likesCount ?? 0;
-                      const commentsTotal = post.commentsCount || post.comments?.length || 0;
-                      const postMediaFailed = Boolean(failedMediaIds[`post-${post.id}`]);
+                  {visiblePosts.length > 0 ? (
+                    <div className="divide-y divide-[#F1EBD9]">
+                      {visiblePosts.map((post) => {
+                        const liked = Boolean(likedPosts[post.id]);
+                        const likes = postLikeCounts[post.id] ?? post.likesCount ?? 0;
+                        const commentsTotal = post.commentsCount || post.comments?.length || 0;
+                        const postMediaFailed = Boolean(failedMediaIds[`post-${post.id}`]);
 
-                      return (
-                        <article key={post.id} className="py-5 first:pt-0 last:pb-0 space-y-3">
-                          <div className="flex items-center justify-between gap-3 text-xs text-slate-500">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="font-semibold text-[#9E7422] shrink-0">
-                                {post.category || 'Studio Note'}
+                        return (
+                          <article key={post.id} className="py-5 first:pt-0 last:pb-0 space-y-3">
+                            <div className="flex items-center justify-between gap-3 text-xs text-slate-500">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-semibold text-[#9E7422] shrink-0">
+                                  {post.category || 'Studio Note'}
+                                </span>
+                                {post.circleName && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="truncate">{post.circleName}</span>
+                                  </>
+                                )}
+                              </div>
+                              <span className="tabular-nums shrink-0">
+                                {formatAnnouncementDate(post.createdAt)}
                               </span>
-                              {post.circleName && (
-                                <>
+                            </div>
+
+                            <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                              {post.text}
+                            </p>
+
+                            {post.eventDetails && (
+                              <div className="rounded-xl bg-[#FAF6EA] border border-[#EAE0C8] px-4 py-3 text-xs space-y-1">
+                                <div className="font-bold text-[#192868] ao-theme-heading">{post.eventDetails.title}</div>
+                                <div className="text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                  <span className="inline-flex items-center gap-1">
+                                    <Clock className="h-3 w-3 text-[#9E7422]" />
+                                    {post.eventDetails.date}
+                                    {post.eventDetails.time ? ` · ${post.eventDetails.time}` : ''}
+                                  </span>
                                   <span aria-hidden="true">·</span>
-                                  <span className="truncate">{post.circleName}</span>
-                                </>
+                                  <span>
+                                    {post.eventDetails.venue}, {post.eventDetails.city}
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+
+                            {post.mediaUrl && !postMediaFailed && (
+                              <div
+                                onClick={() =>
+                                  setLightboxMedia({
+                                    url: post.mediaUrl!,
+                                    title: `${displayName} · Studio Note`,
+                                    subtitle: post.text,
+                                  })
+                                }
+                                className="rounded-xl overflow-hidden max-h-64 bg-[#FAF6EA] cursor-pointer"
+                              >
+                                <img
+                                  src={post.mediaUrl}
+                                  alt="Studio note attachment"
+                                  referrerPolicy="no-referrer"
+                                  onError={() =>
+                                    setFailedMediaIds((prev) => ({
+                                      ...prev,
+                                      [`post-${post.id}`]: true,
+                                    }))
+                                  }
+                                  className="w-full max-h-64 object-cover hover:scale-[1.01] transition-transform duration-300"
+                                />
+                              </div>
+                            )}
+
+                            <div className="pt-1 flex items-center gap-5 text-xs">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleLikePost(post.id, post.likesCount || 0)}
+                                className={`inline-flex items-center gap-1.5 font-semibold transition-colors cursor-pointer ${
+                                  liked ? 'text-rose-600' : 'text-slate-500 hover:text-[#192868]'
+                                }`}
+                              >
+                                <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-rose-600' : ''}`} />
+                                <span className="tabular-nums">{likes}</span>
+                              </button>
+                              {commentsTotal > 0 && (
+                                <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium tabular-nums">
+                                  <MessageSquare className="h-3.5 w-3.5" />
+                                  <span>{commentsTotal}</span>
+                                </span>
                               )}
                             </div>
-                            <span className="tabular-nums shrink-0">
-                              {new Date(post.createdAt).toLocaleDateString('en-IN', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })}
-                            </span>
-                          </div>
-
-                          <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                            {post.text}
-                          </p>
-
-                          {post.eventDetails && (
-                            <div className="rounded-xl bg-[#FAF6EA] border border-[#EAE0C8] px-4 py-3 text-xs space-y-1">
-                              <div className="font-bold text-[#192868]">{post.eventDetails.title}</div>
-                              <div className="text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                <span className="inline-flex items-center gap-1">
-                                  <Clock className="h-3 w-3 text-[#9E7422]" />
-                                  {post.eventDetails.date}
-                                  {post.eventDetails.time ? ` · ${post.eventDetails.time}` : ''}
-                                </span>
-                                <span aria-hidden="true">·</span>
-                                <span>
-                                  {post.eventDetails.venue}, {post.eventDetails.city}
-                                </span>
-                              </div>
-                            </div>
-                          )}
-
-                          {post.mediaUrl && !postMediaFailed && (
-                            <div
-                              onClick={() =>
-                                setLightboxMedia({
-                                  url: post.mediaUrl!,
-                                  title: `${displayName} · Studio Note`,
-                                  subtitle: post.text,
-                                })
-                              }
-                              className="rounded-xl overflow-hidden max-h-64 bg-[#FAF6EA] cursor-pointer"
-                            >
-                              <img
-                                src={post.mediaUrl}
-                                alt="Studio note attachment"
-                                referrerPolicy="no-referrer"
-                                onError={() =>
-                                  setFailedMediaIds((prev) => ({
-                                    ...prev,
-                                    [`post-${post.id}`]: true,
-                                  }))
-                                }
-                                className="w-full max-h-64 object-cover hover:scale-[1.01] transition-transform duration-300"
-                              />
-                            </div>
-                          )}
-
-                          <div className="pt-1 flex items-center gap-5 text-xs">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleLikePost(post.id, post.likesCount || 0)}
-                              className={`inline-flex items-center gap-1.5 font-semibold transition-colors cursor-pointer ${
-                                liked ? 'text-rose-600' : 'text-slate-500 hover:text-[#192868]'
-                              }`}
-                            >
-                              <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-rose-600' : ''}`} />
-                              <span className="tabular-nums">{likes}</span>
-                            </button>
-                            {commentsTotal > 0 && (
-                              <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium tabular-nums">
-                                <MessageSquare className="h-3.5 w-3.5" />
-                                <span>{commentsTotal}</span>
-                              </span>
-                            )}
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="text-sm text-slate-500">
-                    No studio notes published yet.
-                  </p>
-                )}
-              </div>
-              </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-slate-500">
+                      No studio notes published yet.
+                    </p>
+                  )}
+                </div>
+                </div>
+              )}
             </div>
           </section>
         )}
 
         {/* ----------------------------------------------------------------------- */}
-        {/* SECTION D: STUDIO CONTACT & DIRECT INQUIRY (Mirrors Reference Form Card) */}
+        {/* SECTION D: STUDIO CONTACT & DIRECT INQUIRY                              */}
+        {/* (Art School merges Campus Notice Board / School Announcements here)     */}
         {/* ----------------------------------------------------------------------- */}
-        <section id="pp-connect" className="scroll-mt-24">
+        <section
+          id="pp-connect"
+          className={`scroll-mt-24 ${
+            isArtSchool
+              ? 'w-full bg-[#FAF3E0] px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14'
+              : ''
+          }`}
+        >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-stretch">
-            {/* Left Card: Direct Channels & Social Presence */}
-            <div
-              className="lg:col-span-5 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)] flex"
-              style={{ backgroundImage: GOLD_CARD_RIM }}
-            >
-              <div className="bg-white rounded-[16.5px] p-6 sm:p-8 flex flex-col justify-between gap-6 w-full">
-              <div className="space-y-6">
-                <div className="space-y-1.5">
-                  <div className="text-xs font-semibold text-[#9E7422]">Direct Channels</div>
-                  <h2
-                    style={{ fontFamily: SERIF_FONT }}
-                    className="text-2xl sm:text-3xl font-bold text-[#192868]"
-                  >
-                    Connect with {displayName.split(/\s+/)[0]}
-                  </h2>
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    Reach the studio directly for bookings, commissions, exhibitions, or collaborations.
-                  </p>
-                </div>
+            {/* Left Card: Campus Notice Board (Art School) OR Direct Channels (Non-Art-School) */}
+            {isArtSchool ? (
+              <div
+                className="lg:col-span-6 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)] flex"
+                style={{ backgroundImage: GOLD_CARD_RIM }}
+              >
+                <div className="bg-white rounded-[16.5px] p-6 sm:p-8 space-y-5 w-full flex flex-col">
+                  <div className="flex items-end justify-between gap-4 pb-4 border-b border-[#EFE8D8]">
+                    <div className="space-y-1">
+                      <div className="text-xs font-semibold text-[#9E7422]">
+                        Campus Notice Board
+                      </div>
+                      <h2
+                        style={{ fontFamily: SERIF_FONT }}
+                        className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
+                      >
+                        School Announcements
+                      </h2>
+                    </div>
+                    {myPosts.length > 5 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllPosts((prev) => !prev)}
+                        className="text-xs font-semibold text-[#192868] hover:text-[#9E7422] ao-theme-link transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        {showAllPosts ? 'Show fewer' : `View all (${myPosts.length})`}
+                      </button>
+                    )}
+                  </div>
 
-                {/* Primary WhatsApp Action */}
-                <button
-                  type="button"
-                  onClick={handleWhatsAppClick}
-                  className="w-full flex items-center justify-between gap-3 rounded-xl bg-[#192868] hover:bg-[#131F54] text-white onboarding-white-text px-4 py-3.5 text-sm font-semibold transition-colors cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <WhatsAppIcon className="h-4 w-4 text-[#F5CE67]" />
-                    <span>
-                      {canDirectContactWhatsApp
-                        ? 'Message on WhatsApp'
-                        : isLoggedOut
-                        ? 'WhatsApp (Sign In Required)'
-                        : 'WhatsApp (Prime Access)'}
-                    </span>
-                  </span>
-                  {canDirectContactWhatsApp ? (
-                    <ArrowUpRight className="h-4 w-4 text-[#F5CE67]" />
+                  {visiblePosts.length > 0 ? (
+                    <div className="space-y-2.5 flex-1">
+                      {visiblePosts.map((post) => {
+                        const postMediaFailed = Boolean(failedMediaIds[`post-${post.id}`]);
+                        const dateLabel = formatAnnouncementDate(post.createdAt);
+                        const stripHeadline =
+                          post.eventDetails?.title ||
+                          post.text.split(/\n/)[0]?.trim() ||
+                          'School Announcement';
+
+                        return (
+                          <article
+                            key={post.id}
+                            className="group flex items-center gap-3 sm:gap-3.5 rounded-xl border border-[#ECE2C8] bg-[#FCFBF7] hover:bg-[#FAF3E0]/80 hover:border-[#D4BE8C] p-2.5 sm:p-3 transition-colors"
+                          >
+                            {/* Compact News Strip Thumbnail or Bulletin Emblem */}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAnnouncementShared(false);
+                                setActiveAnnouncement(post);
+                              }}
+                              className="h-12 w-12 sm:h-14 sm:w-14 rounded-lg overflow-hidden border border-[#E5DAC0] bg-[#FAF6EA] flex items-center justify-center shrink-0 cursor-pointer"
+                              aria-label={`Open announcement: ${stripHeadline}`}
+                            >
+                              {post.mediaUrl && !postMediaFailed ? (
+                                <img
+                                  src={post.mediaUrl}
+                                  alt={stripHeadline}
+                                  referrerPolicy="no-referrer"
+                                  onError={() =>
+                                    setFailedMediaIds((prev) => ({
+                                      ...prev,
+                                      [`post-${post.id}`]: true,
+                                    }))
+                                  }
+                                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                              ) : (
+                                <Megaphone className="h-4 w-4 text-[#9E7422]" />
+                              )}
+                            </button>
+
+                            {/* Compact News Strip Copy */}
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500">
+                                <span className="font-bold text-[#9E7422] uppercase tracking-wider">
+                                  {post.category || 'Announcement'}
+                                </span>
+                                {dateLabel && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="tabular-nums">{dateLabel}</span>
+                                  </>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAnnouncementShared(false);
+                                  setActiveAnnouncement(post);
+                                }}
+                                className="block w-full text-left cursor-pointer"
+                              >
+                                {post.eventDetails?.title && (
+                                  <div className="text-xs sm:text-[13px] font-bold text-[#192868] ao-theme-heading truncate group-hover:text-[#9E7422] transition-colors">
+                                    {post.eventDetails.title}
+                                  </div>
+                                )}
+                                <p
+                                  className={`text-xs sm:text-[13px] text-slate-700 leading-snug ${
+                                    post.eventDetails?.title
+                                      ? 'line-clamp-1'
+                                      : 'line-clamp-2 font-medium text-[#192868]'
+                                  }`}
+                                >
+                                  {post.text}
+                                </p>
+                              </button>
+                            </div>
+
+                            {/* Read More Action */}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAnnouncementShared(false);
+                                setActiveAnnouncement(post);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#DFC686] bg-white hover:bg-[#192868] hover:text-white hover:border-[#192868] text-[#192868] ao-theme-btn-outline px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                            >
+                              <span>Read More</span>
+                              <ArrowUpRight className="h-3 w-3 shrink-0" />
+                            </button>
+                          </article>
+                        );
+                      })}
+                    </div>
                   ) : (
-                    <Lock className="h-4 w-4 text-[#F5CE67]" />
+                    <p className="text-sm text-slate-500">
+                      No school announcements published yet.
+                    </p>
                   )}
-                </button>
-
-                {/* Clean Contact Lines */}
-                <div className="divide-y divide-[#F1EBD9]">
-                  {/* Phone */}
-                  <div className="py-3.5 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                        Telephone {!canViewFullPhone && `· ${isLoggedOut ? 'Sign In' : 'Prime'}`}
-                      </div>
-                      <div className="font-mono text-sm font-semibold text-[#192868] mt-0.5 tabular-nums truncate">
-                        {canViewFullPhone ? fullPhoneDisplay : maskedPhoneDisplay}
-                      </div>
-                    </div>
-                    {canViewFullPhone ? (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <a
-                          href={`tel:+91${rawDigits}`}
-                          className="rounded-lg border border-[#DFD4BC] hover:bg-[#FAF6EA] text-[#192868] px-3 py-1.5 text-xs font-semibold transition-colors"
-                        >
-                          Call
-                        </a>
-                        <button
-                          type="button"
-                          onClick={handleCopyPhone}
-                          className="rounded-lg p-1.5 text-slate-500 hover:text-[#192868] hover:bg-[#FAF6EA] transition-colors cursor-pointer"
-                          title="Copy phone number"
-                        >
-                          {copiedPhone ? (
-                            <Check className="h-3.5 w-3.5 text-emerald-700" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={handleCopyPhone}
-                        className="rounded-lg border border-[#E5C97B] bg-[#FBF4DF] hover:bg-[#F7E8BE] text-[#7A5710] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0"
-                      >
-                        {isLoggedOut ? 'Sign In' : 'Unlock'}
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Email */}
-                  <div className="py-3.5 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                        Studio Email {!canViewFullEmail && `· ${isLoggedOut ? 'Sign In' : 'Prime'}`}
-                      </div>
-                      <div className="font-mono text-sm font-semibold text-[#192868] mt-0.5 truncate">
-                        {canViewFullEmail ? creatorEmail : maskedEmailDisplay}
-                      </div>
-                    </div>
-                    {canViewFullEmail ? (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <a
-                          href={`mailto:${creatorEmail}`}
-                          className="rounded-lg border border-[#DFD4BC] hover:bg-[#FAF6EA] text-[#192868] px-3 py-1.5 text-xs font-semibold transition-colors"
-                        >
-                          Email
-                        </a>
-                        <button
-                          type="button"
-                          onClick={handleCopyEmail}
-                          className="rounded-lg p-1.5 text-slate-500 hover:text-[#192868] hover:bg-[#FAF6EA] transition-colors cursor-pointer"
-                          title="Copy studio email"
-                        >
-                          {copiedEmail ? (
-                            <Check className="h-3.5 w-3.5 text-emerald-700" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={handleCopyEmail}
-                        className="rounded-lg border border-[#E5C97B] bg-[#FBF4DF] hover:bg-[#F7E8BE] text-[#7A5710] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0"
-                      >
-                        {isLoggedOut ? 'Sign In' : 'Unlock'}
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Location */}
-                  <div className="py-3.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                      Location
-                    </div>
-                    <div className="text-sm font-semibold text-[#192868] mt-0.5">
-                      {locationString}
-                    </div>
-                  </div>
                 </div>
               </div>
-
-              {/* Official Social Links (Clean quiet grid) */}
-              {effectiveSocialLinks.length > 0 && (
-                <div className="pt-5 border-t border-[#EFE8D8] space-y-3">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                    Online Presence
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {effectiveSocialLinks.map((item) => {
-                      const config = getPlatformConfig(item.platform);
-                      return (
-                        <a
-                          key={item.id}
-                          href={canViewSocials ? item.url : '#unlock-social'}
-                          target={canViewSocials ? '_blank' : undefined}
-                          rel={canViewSocials ? 'noopener noreferrer' : undefined}
-                          onClick={(e) => {
-                            if (isLoggedOut) {
-                              e.preventDefault();
-                              showToast('Please log in to open social channels.');
-                              setActiveModal('login');
-                            } else if (!canViewSocials) {
-                              e.preventDefault();
-                              setPrimeGateTrigger('phone');
-                              setPrimeGateModalOpen(true);
-                              showToast('Prime Feature: Direct social links require Prime membership.');
-                            }
-                          }}
-                          className="inline-flex items-center gap-2 rounded-xl border border-[#E7DEC8] bg-[#FCFBF7] hover:bg-[#FAF3E0] hover:border-[#D4BE8C] px-3 py-2 text-xs font-semibold text-[#192868] transition-colors"
-                        >
-                          <PlatformBrandIcon platform={item.platform} className="h-3.5 w-3.5" />
-                          <span>{config.name}</span>
-                          {!canViewSocials && <Lock className="h-3 w-3 text-[#9E7422]" />}
-                        </a>
-                      );
-                    })}
-                  </div>
+            ) : (
+              <div
+                className="lg:col-span-5 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)] flex"
+                style={{ backgroundImage: GOLD_CARD_RIM }}
+              >
+                <div className="bg-white rounded-[16.5px] p-6 sm:p-8 flex w-full">
+                  {directChannelsContent}
                 </div>
-              )}
               </div>
-            </div>
+            )}
 
-            {/* Right Card: Clean Inquiry Form (Directly Inspired by Reference's White Form Card) */}
+            {/* Right Card: Clean Inquiry Form (Paired with Campus Notice Board on Art School) */}
             <div
-              className="lg:col-span-7 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)] flex"
+              className={`${
+                isArtSchool ? 'lg:col-span-6' : 'lg:col-span-7'
+              } rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)] flex`}
               style={{ backgroundImage: GOLD_CARD_RIM }}
             >
               <div className="bg-white rounded-[16.5px] p-6 sm:p-9 flex flex-col justify-between w-full">
@@ -2678,7 +3361,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 <div className="space-y-1.5">
                   <h2
                     style={{ fontFamily: SERIF_FONT }}
-                    className="text-2xl sm:text-3xl font-bold text-[#192868]"
+                    className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
                   >
                     Send a Studio Inquiry
                   </h2>
@@ -2689,13 +3372,13 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
                 {isLoggedOut ? (
                   <div className="rounded-xl bg-[#FAF6EA] border border-[#E7DEC8] p-7 text-center space-y-4">
-                    <div className="h-11 w-11 mx-auto rounded-full bg-[#192868] text-[#F5CE67] flex items-center justify-center">
+                    <div className="h-11 w-11 mx-auto rounded-full bg-[#192868] text-[#F5CE67] ao-theme-badge-surface flex items-center justify-center">
                       <Lock className="h-5 w-5" />
                     </div>
                     <div className="space-y-1 max-w-md mx-auto">
                       <h3
                         style={{ fontFamily: SERIF_FONT }}
-                        className="text-lg font-bold text-[#192868]"
+                        className="text-lg font-bold text-[#192868] ao-theme-heading"
                       >
                         Sign in to message this studio
                       </h3>
@@ -2716,7 +3399,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setActiveModal('onboarding')}
-                        className="inline-flex items-center gap-2 rounded-xl border border-[#DFD4BC] bg-white hover:bg-[#FAF6EA] text-[#192868] px-5 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-2 rounded-xl border border-[#DFD4BC] bg-white hover:bg-[#FAF6EA] text-[#192868] ao-theme-btn-outline px-5 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <span>Create Free Account</span>
                       </button>
@@ -2730,7 +3413,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     <div className="space-y-1 max-w-md mx-auto">
                       <h3
                         style={{ fontFamily: SERIF_FONT }}
-                        className="text-lg font-bold text-[#192868]"
+                        className="text-lg font-bold text-[#192868] ao-theme-heading"
                       >
                         Inquiry Sent to {displayName}
                       </h3>
@@ -2741,7 +3424,9 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={handleResetContact}
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#192868] hover:bg-[#131F54] text-white onboarding-white-text px-5 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
+                      className={`inline-flex items-center gap-2 rounded-xl border border-[#DFC686]/80 bg-[#192868] hover:bg-[#131F54] text-white ao-theme-btn ${
+                        themeBtnWhiteText ? 'onboarding-white-text' : ''
+                      } px-5 py-2.5 text-xs font-semibold transition-colors cursor-pointer`}
                     >
                       <span>Send Another Message</span>
                     </button>
@@ -2750,7 +3435,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   <form onSubmit={handleSubmitContact} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-[#192868] block">
+                        <label className="text-xs font-semibold text-[#192868] ao-theme-heading block">
                           Your name <span className="text-rose-600">*</span>
                         </label>
                         <input
@@ -2759,12 +3444,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           value={contactForm.name}
                           onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
                           placeholder="Full name or organization"
-                          className="w-full rounded-xl border border-[#DDD4BF] bg-[#FFFEFB] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#192868] focus:outline-none focus:ring-2 focus:ring-[#192868]/10 transition-colors"
+                          className="w-full rounded-xl border border-[#DDD4BF] bg-[#FFFEFB] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#192868] focus:outline-none focus:ring-2 focus:ring-[#192868]/10 ao-theme-input transition-colors"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-[#192868] block">
+                        <label className="text-xs font-semibold text-[#192868] ao-theme-heading block">
                           Email address <span className="text-rose-600">*</span>
                         </label>
                         <input
@@ -2773,14 +3458,14 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           value={contactForm.email}
                           onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
                           placeholder="you@domain.com"
-                          className="w-full rounded-xl border border-[#DDD4BF] bg-[#FFFEFB] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#192868] focus:outline-none focus:ring-2 focus:ring-[#192868]/10 transition-colors"
+                          className="w-full rounded-xl border border-[#DDD4BF] bg-[#FFFEFB] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#192868] focus:outline-none focus:ring-2 focus:ring-[#192868]/10 ao-theme-input transition-colors"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-[#192868] block">
+                        <label className="text-xs font-semibold text-[#192868] ao-theme-heading block">
                           Phone / WhatsApp
                         </label>
                         <input
@@ -2788,12 +3473,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           value={contactForm.phone}
                           onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
                           placeholder="+91 98765 43210"
-                          className="w-full rounded-xl border border-[#DDD4BF] bg-[#FFFEFB] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#192868] focus:outline-none focus:ring-2 focus:ring-[#192868]/10 transition-colors"
+                          className="w-full rounded-xl border border-[#DDD4BF] bg-[#FFFEFB] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#192868] focus:outline-none focus:ring-2 focus:ring-[#192868]/10 ao-theme-input transition-colors"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-[#192868] block">
+                        <label className="text-xs font-semibold text-[#192868] ao-theme-heading block">
                           Subject
                         </label>
                         <select
@@ -2801,7 +3486,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           onChange={(e) =>
                             setContactForm({ ...contactForm, inquiryType: e.target.value })
                           }
-                          className="w-full rounded-xl border border-[#DDD4BF] bg-[#FFFEFB] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#192868] focus:outline-none focus:ring-2 focus:ring-[#192868]/10 transition-colors cursor-pointer"
+                          className="w-full rounded-xl border border-[#DDD4BF] bg-[#FFFEFB] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#192868] focus:outline-none focus:ring-2 focus:ring-[#192868]/10 ao-theme-input transition-colors cursor-pointer"
                         >
                           <option value="Commissions & Collaborations">Commissions &amp; Collaborations</option>
                           <option value="Live Performance & Booking">Live Performance &amp; Booking</option>
@@ -2813,7 +3498,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-[#192868] block">
+                      <label className="text-xs font-semibold text-[#192868] ao-theme-heading block">
                         Message <span className="text-rose-600">*</span>
                       </label>
                       <textarea
@@ -2822,7 +3507,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         value={contactForm.message}
                         onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
                         placeholder={`Write your message, dates, or commission details for ${displayName}...`}
-                        className="w-full rounded-xl border border-[#DDD4BF] bg-[#FFFEFB] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#192868] focus:outline-none focus:ring-2 focus:ring-[#192868]/10 transition-colors resize-none leading-relaxed"
+                        className="w-full rounded-xl border border-[#DDD4BF] bg-[#FFFEFB] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#192868] focus:outline-none focus:ring-2 focus:ring-[#192868]/10 ao-theme-input transition-colors resize-none leading-relaxed"
                       />
                     </div>
 
@@ -2858,8 +3543,14 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           style={{ backgroundImage: GOLD_DIVIDER_BAR }}
           aria-hidden="true"
         />
-        <div className="w-full bg-gradient-to-r from-[#040E2E] via-[#0B2266] to-[#040E2E] onboarding-white-text py-6">
-          <div className="max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#D7E2FF]">
+        <div className="w-full bg-gradient-to-r from-[#040E2E] via-[#0B2266] to-[#040E2E] ao-theme-colophon onboarding-white-text py-6">
+          <div
+            className={`${
+              isArtSchool
+                ? 'w-full px-4 sm:px-6 lg:px-10 xl:px-12'
+                : 'max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8'
+            } flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#D7E2FF]`}
+          >
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
               <span className="font-bold text-[#FCE28E]">{displayName}</span>
               <span className="text-[#E8B844]/60" aria-hidden="true">·</span>
@@ -2976,6 +3667,198 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         )}
 
       {/* ========================================================================= */}
+      {/* 5B. CENTERED SCHOOL ANNOUNCEMENT LIGHTBOX MODAL (Close & Share Actions)   */}
+      {/* ========================================================================= */}
+      {activeAnnouncement &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] bg-[#0B122B]/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-150"
+            onClick={() => setActiveAnnouncement(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="School Announcement"
+          >
+            <div
+              className="relative w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl bg-white border border-[#DFC686] shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Metallic Gold Top Bar */}
+              <div
+                className="h-[3px] w-full shrink-0"
+                style={{ backgroundImage: GOLD_DIVIDER_BAR }}
+                aria-hidden="true"
+              />
+
+              {/* Lightbox Header */}
+              <div className="px-5 sm:px-7 py-4 border-b border-[#EFE8D8] flex items-start justify-between gap-4 shrink-0 bg-[#FCFBF7]">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="h-10 w-10 rounded-xl bg-[#FAF3E0] border border-[#E5C46E]/80 text-[#9E7422] flex items-center justify-center shrink-0">
+                    <Megaphone className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#9E7422]">
+                      <span>School Announcement</span>
+                      {activeAnnouncement.category && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{activeAnnouncement.category}</span>
+                        </>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 mt-0.5">
+                      <span className="font-bold text-[#192868] truncate">{displayName}</span>
+                      {formatAnnouncementDate(activeAnnouncement.createdAt) && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">
+                            {formatAnnouncementDate(activeAnnouncement.createdAt)}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Top-Right Share & Close Controls */}
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleShareAnnouncement(activeAnnouncement)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686] bg-white hover:bg-[#FAF3E0] text-[#192868] px-3 py-2 text-xs font-bold transition-colors cursor-pointer"
+                    aria-label="Share school announcement"
+                  >
+                    {announcementShared ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-700" />
+                    ) : (
+                      <Share2 className="h-3.5 w-3.5 text-[#9E7422]" />
+                    )}
+                    <span>{announcementShared ? 'Shared' : 'Share'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveAnnouncement(null)}
+                    className="h-9 w-9 inline-flex items-center justify-center rounded-xl border border-[#E7DEC8] bg-white hover:bg-[#192868] hover:text-white text-slate-600 transition-colors cursor-pointer"
+                    aria-label="Close school announcement"
+                    title="Close"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable Lightbox Content */}
+              <div className="p-5 sm:p-7 overflow-y-auto space-y-5">
+                {activeAnnouncement.eventDetails && (
+                  <div className="space-y-1.5 pb-4 border-b border-[#EFE8D8]">
+                    <h3
+                      style={{ fontFamily: SERIF_FONT }}
+                      className="text-xl sm:text-2xl font-bold text-[#192868] leading-snug"
+                    >
+                      {activeAnnouncement.eventDetails.title}
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#192868]">
+                        <Clock className="h-3.5 w-3.5 text-[#9E7422]" />
+                        {activeAnnouncement.eventDetails.date}
+                        {activeAnnouncement.eventDetails.time
+                          ? ` · ${activeAnnouncement.eventDetails.time}`
+                          : ''}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="h-3.5 w-3.5 text-[#9E7422]" />
+                        {activeAnnouncement.eventDetails.venue}, {activeAnnouncement.eventDetails.city}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {activeAnnouncement.mediaUrl && !failedMediaIds[`post-${activeAnnouncement.id}`] && (
+                  <div className="rounded-xl overflow-hidden border border-[#EAE0C8] bg-[#FAF6EA]">
+                    <img
+                      src={activeAnnouncement.mediaUrl}
+                      alt={activeAnnouncement.eventDetails?.title || 'School announcement visual'}
+                      referrerPolicy="no-referrer"
+                      className="w-full max-h-80 object-cover"
+                    />
+                  </div>
+                )}
+
+                <p className="text-[15px] sm:text-base text-slate-800 leading-[1.85] whitespace-pre-line">
+                  {activeAnnouncement.text}
+                </p>
+
+                {activeAnnouncement.circleName && (
+                  <div className="text-xs text-slate-500 pt-2 border-t border-[#F3ECDC]">
+                    Published in <span className="font-semibold text-[#192868]">{activeAnnouncement.circleName}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Lightbox Footer with Engagement, Share & Close */}
+              <div className="px-5 sm:px-7 py-3.5 border-t border-[#EFE8D8] bg-[#FAF6EA]/75 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-4 text-xs">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleToggleLikePost(activeAnnouncement.id, activeAnnouncement.likesCount || 0)
+                    }
+                    className={`inline-flex items-center gap-1.5 font-semibold transition-colors cursor-pointer ${
+                      likedPosts[activeAnnouncement.id]
+                        ? 'text-rose-600'
+                        : 'text-slate-600 hover:text-[#192868]'
+                    }`}
+                  >
+                    <Heart
+                      className={`h-4 w-4 ${
+                        likedPosts[activeAnnouncement.id] ? 'fill-rose-600' : ''
+                      }`}
+                    />
+                    <span className="tabular-nums">
+                      {postLikeCounts[activeAnnouncement.id] ?? activeAnnouncement.likesCount ?? 0}
+                    </span>
+                  </button>
+                  {(activeAnnouncement.commentsCount || activeAnnouncement.comments?.length || 0) > 0 && (
+                    <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium tabular-nums">
+                      <MessageSquare className="h-4 w-4" />
+                      <span>
+                        {activeAnnouncement.commentsCount || activeAnnouncement.comments?.length || 0}
+                      </span>
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleShareAnnouncement(activeAnnouncement)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686] bg-[#192868] hover:bg-[#131F54] text-white ao-theme-btn ${
+                      themeBtnWhiteText ? 'onboarding-white-text' : ''
+                    } px-4 py-2 text-xs font-bold transition-colors cursor-pointer`}
+                  >
+                    {announcementShared ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Share2 className="h-3.5 w-3.5" />
+                    )}
+                    <span>{announcementShared ? 'Copied Link' : 'Share Announcement'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveAnnouncement(null)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD4BC] bg-white hover:bg-[#FAF3E0] text-[#192868] px-4 py-2 text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>Close</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* ========================================================================= */}
       {/* 6. PRIME ACCESS GATE MODAL (Portal at z-[120])                            */}
       {/* ========================================================================= */}
       {primeGateModalOpen &&
@@ -2988,7 +3871,16 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             }}
           >
             <div className="relative w-full max-w-md rounded-2xl bg-white border border-[#E7DEC8] shadow-2xl overflow-hidden">
-              <div className="bg-gradient-to-r from-[#1D2D78] to-[#121D52] px-6 py-5 text-white onboarding-white-text relative">
+              <div
+                className="bg-gradient-to-r from-[#1D2D78] to-[#121D52] px-6 py-5 text-white onboarding-white-text relative"
+                style={
+                  hasCustomSchoolTheme && artSchoolTheme
+                    ? {
+                        backgroundImage: `linear-gradient(90deg, ${artSchoolTheme.deep} 0%, ${artSchoolTheme.primary} 100%)`,
+                      }
+                    : undefined
+                }
+              >
                 <button
                   type="button"
                   onClick={() => setPrimeGateModalOpen(false)}

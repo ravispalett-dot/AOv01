@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CreatorTier, ProfileType, UserType, VerificationStatus } from '../../types';
 
 /**
- * Type 1: Verification Seals (Individual onboarding only: Art Explorer, Art Student, Professional Artist)
+ * Type 1: Verification Seals (Universal across ALL ArtistOcean user & profile types)
  * - Default upon signup: Verification in Progress
  * - After Admin approval: Verified
  */
@@ -15,8 +15,8 @@ export const VERIFIED_USER_SEAL_SVG =
 export const VERIFIED_USER_SEAL_SRC = VERIFIED_USER_SEAL_SVG;
 
 /**
- * Type 2: Individual Profile Tier Seals (Basic -> Prime on payment upgrade)
- * Mapped by individual userType ('Art Explorer' | 'Art Student' | 'Professional Artist')
+ * Type 2: Profile Tier Seals (Basic -> Prime on payment upgrade)
+ * Dedicated bespoke metallic SVGs for EVERY user & profile type across ArtistOcean.
  */
 export const ART_EXPLORER_BASIC_SEAL_SVG =
   '/assets/aistudio/art-explorer-basic_d63552f1.svg';
@@ -36,6 +36,89 @@ export const PROFESSIONAL_ARTIST_BASIC_SEAL_SVG =
 export const PROFESSIONAL_ARTIST_PRIME_SEAL_SVG =
   '/assets/aistudio/professional-artist-prime11_50eef395.svg';
 
+export const ART_SCHOOL_BASIC_SEAL_SVG = '/seals/art-school-basic.svg';
+export const ART_SCHOOL_PRIME_SEAL_SVG = '/seals/art-school-prime.svg';
+
+export const MUSIC_BAND_BASIC_SEAL_SVG = '/seals/music-band-basic.svg';
+export const MUSIC_BAND_PRIME_SEAL_SVG = '/seals/music-band-prime.svg';
+
+export const COLLECTIVE_BASIC_SEAL_SVG = '/seals/collective-troupe-basic.svg';
+export const COLLECTIVE_PRIME_SEAL_SVG = '/seals/collective-troupe-prime.svg';
+
+export const ORGANIZATION_BASIC_SEAL_SVG = '/seals/organization-basic.svg';
+export const ORGANIZATION_PRIME_SEAL_SVG = '/seals/organization-prime.svg';
+
+export const PUBLIC_FIGURE_BASIC_SEAL_SVG = '/seals/public-figure-basic.svg';
+export const PUBLIC_FIGURE_PRIME_SEAL_SVG = '/seals/public-figure-prime.svg';
+
+export type SealRoleKey =
+  | 'Art Explorer'
+  | 'Art Student'
+  | 'Professional Artist'
+  | 'Art School'
+  | 'Music Band'
+  | 'Collective / Troupe'
+  | 'Organization'
+  | 'Public Figure';
+
+export interface SealRoleConfig {
+  key: SealRoleKey;
+  label: string;
+  basic: string;
+  prime: string;
+}
+
+export const PROFILE_TIER_SEALS: Record<SealRoleKey, SealRoleConfig> = {
+  'Art Explorer': {
+    key: 'Art Explorer',
+    label: 'Art Explorer',
+    basic: ART_EXPLORER_BASIC_SEAL_SVG,
+    prime: ART_EXPLORER_PRIME_SEAL_SVG,
+  },
+  'Art Student': {
+    key: 'Art Student',
+    label: 'Art Student',
+    basic: ART_STUDENT_BASIC_SEAL_SVG,
+    prime: ART_STUDENT_PRIME_SEAL_SVG,
+  },
+  'Professional Artist': {
+    key: 'Professional Artist',
+    label: 'Professional Artist',
+    basic: PROFESSIONAL_ARTIST_BASIC_SEAL_SVG,
+    prime: PROFESSIONAL_ARTIST_PRIME_SEAL_SVG,
+  },
+  'Art School': {
+    key: 'Art School',
+    label: 'Art School',
+    basic: ART_SCHOOL_BASIC_SEAL_SVG,
+    prime: ART_SCHOOL_PRIME_SEAL_SVG,
+  },
+  'Music Band': {
+    key: 'Music Band',
+    label: 'Music Band',
+    basic: MUSIC_BAND_BASIC_SEAL_SVG,
+    prime: MUSIC_BAND_PRIME_SEAL_SVG,
+  },
+  'Collective / Troupe': {
+    key: 'Collective / Troupe',
+    label: 'Collective / Troupe',
+    basic: COLLECTIVE_BASIC_SEAL_SVG,
+    prime: COLLECTIVE_PRIME_SEAL_SVG,
+  },
+  Organization: {
+    key: 'Organization',
+    label: 'Organization',
+    basic: ORGANIZATION_BASIC_SEAL_SVG,
+    prime: ORGANIZATION_PRIME_SEAL_SVG,
+  },
+  'Public Figure': {
+    key: 'Public Figure',
+    label: 'Public Figure',
+    basic: PUBLIC_FIGURE_BASIC_SEAL_SVG,
+    prime: PUBLIC_FIGURE_PRIME_SEAL_SVG,
+  },
+};
+
 export const INDIVIDUAL_TIER_SEALS: Record<
   'Art Explorer' | 'Art Student' | 'Professional Artist',
   { basic: string; prime: string }
@@ -54,31 +137,70 @@ export const INDIVIDUAL_TIER_SEALS: Record<
   },
 };
 
-const INDIVIDUAL_USER_TYPES = new Set([
-  'Art Explorer',
-  'Art Student',
-  'Professional Artist',
-]);
-
 /**
- * Seals are strictly for Individual users onboarded as:
- * "Art Explorer", "Art Student", or "Professional Artist"
+ * Resolves the exact SealRoleConfig for any ArtistOcean user/profile type.
  */
-export const isIndividualProfileForSeal = (
+export const resolveSealRole = (
   profileType?: ProfileType | string | null,
-  userType?: UserType | string | null
-): boolean => {
-  if (profileType && profileType !== 'Individual') {
-    return false;
+  userType?: UserType | string | null,
+  isExplorer?: boolean
+): SealRoleConfig => {
+  const normalizedProfile = (profileType || '').trim();
+  const normalizedUser = (userType || '').trim();
+
+  if (normalizedProfile === 'Art School' || normalizedProfile === 'Institution') {
+    return PROFILE_TIER_SEALS['Art School'];
   }
-  if (userType && !INDIVIDUAL_USER_TYPES.has(userType)) {
-    return false;
+  if (
+    normalizedProfile === 'Music Band / Ensemble' ||
+    normalizedProfile === 'Band / Group' ||
+    normalizedProfile === 'Music Band'
+  ) {
+    return PROFILE_TIER_SEALS['Music Band'];
   }
-  return true;
+  if (normalizedProfile === 'Collective / Troupe' || normalizedProfile === 'Art Group') {
+    return PROFILE_TIER_SEALS['Collective / Troupe'];
+  }
+  if (normalizedProfile === 'Organization') {
+    return PROFILE_TIER_SEALS.Organization;
+  }
+  if (normalizedProfile === 'Public Figure') {
+    return PROFILE_TIER_SEALS['Public Figure'];
+  }
+
+  if (isExplorer || normalizedUser === 'Art Explorer') {
+    return PROFILE_TIER_SEALS['Art Explorer'];
+  }
+  if (normalizedUser === 'Art Student') {
+    return PROFILE_TIER_SEALS['Art Student'];
+  }
+  return PROFILE_TIER_SEALS['Professional Artist'];
 };
 
+export const getSealRoleLabel = (
+  profileType?: ProfileType | string | null,
+  userType?: UserType | string | null,
+  isExplorer?: boolean
+): string => resolveSealRole(profileType, userType, isExplorer).label;
+
 /**
- * Returns the Type 1 Verification Seal source for an Individual user:
+ * Seals are enabled universally for ALL ArtistOcean user and profile types
+ * (Individual: Art Explorer, Art Student, Professional Artist; plus Art School / Institution,
+ * Music Band / Ensemble, Collective / Troupe, Organization, and Public Figure).
+ */
+export const isProfileEligibleForSeal = (
+  _profileType?: ProfileType | string | null,
+  _userType?: UserType | string | null
+): boolean => true;
+
+/**
+ * Backwards-compatible alias kept exported so all existing call sites
+ * seamlessly unlock seals across every user and profile type.
+ */
+export const isIndividualProfileForSeal = isProfileEligibleForSeal;
+
+/**
+ * Returns the Type 1 Verification Seal source for any ArtistOcean member:
  * - 'verified' -> Verified Seal
  * - default ('pending' | 'none' | 'rejected' | undefined) -> Verification in Progress SVG
  */
@@ -91,21 +213,28 @@ export const getVerificationSealSrc = (
 };
 
 /**
- * Returns the Type 2 Profile Tier Seal source (Basic or Prime) for an Individual user
+ * Returns the Type 2 Profile Tier Seal source (Basic or Prime) for any user/profile type.
+ */
+export const getProfileTierSealSrc = (
+  tier: 'basic' | 'prime',
+  profileType?: ProfileType | string | null,
+  userType?: UserType | string | null,
+  isExplorer?: boolean
+): string => {
+  const role = resolveSealRole(profileType, userType, isExplorer);
+  return tier === 'prime' ? role.prime : role.basic;
+};
+
+/**
+ * Backwards-compatible helper supporting optional profileType argument.
  */
 export const getIndividualTierSealSrc = (
   tier: 'basic' | 'prime',
   userType?: UserType | string | null,
-  isExplorer?: boolean
+  isExplorer?: boolean,
+  profileType?: ProfileType | string | null
 ): string => {
-  const resolvedRole: 'Art Explorer' | 'Art Student' | 'Professional Artist' =
-    isExplorer || userType === 'Art Explorer'
-      ? 'Art Explorer'
-      : userType === 'Art Student'
-      ? 'Art Student'
-      : 'Professional Artist';
-
-  return INDIVIDUAL_TIER_SEALS[resolvedRole][tier === 'prime' ? 'prime' : 'basic'];
+  return getProfileTierSealSrc(tier, profileType, userType, isExplorer);
 };
 
 export interface MembershipSealProps {
@@ -148,59 +277,48 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
   onClick,
   title,
 }) => {
-  // Only render seals for Individual user profiles ("Art Explorer", "Art Student", "Professional Artist")
-  if (!isIndividualProfileForSeal(profileType, userType)) {
-    return null;
-  }
-
   const isVerificationSeal = sealType === 'verified-user' || tier === 'verified-user';
   const isVerifiedStatus = verificationStatus === 'verified';
   const isPrime = tier === 'prime';
-  const isArtExplorer = isExplorer || sealType === 'art-explorer' || userType === 'Art Explorer';
-  const isArtStudent = !isArtExplorer && userType === 'Art Student';
+  const effectiveIsExplorer = isExplorer || sealType === 'art-explorer' || userType === 'Art Explorer';
+  const sealRole = resolveSealRole(profileType, userType, effectiveIsExplorer);
   const dimension = typeof size === 'number' ? size : sizeMap[size] || 64;
   const [useFallbackSrc, setUseFallbackSrc] = useState(false);
 
   const primarySrc = isVerificationSeal
     ? getVerificationSealSrc(verificationStatus)
-    : getIndividualTierSealSrc(isPrime ? 'prime' : 'basic', userType, isArtExplorer);
+    : isPrime
+    ? sealRole.prime
+    : sealRole.basic;
 
   const fallbackSrc = isVerificationSeal
-    ? (isVerifiedStatus ? VERIFIED_USER_SEAL_SVG : VERIFICATION_IN_PROGRESS_SEAL_SVG)
+    ? isVerifiedStatus
+      ? VERIFIED_USER_SEAL_SVG
+      : VERIFICATION_IN_PROGRESS_SEAL_SVG
     : isPrime
-    ? (isArtExplorer
-        ? ART_EXPLORER_PRIME_SEAL_SVG
-        : isArtStudent
-        ? ART_STUDENT_PRIME_SEAL_SVG
-        : PROFESSIONAL_ARTIST_PRIME_SEAL_SVG)
-    : (isArtExplorer
-        ? ART_EXPLORER_BASIC_SEAL_SVG
-        : isArtStudent
-        ? ART_STUDENT_BASIC_SEAL_SVG
-        : PROFESSIONAL_ARTIST_BASIC_SEAL_SVG);
+    ? PROFESSIONAL_ARTIST_PRIME_SEAL_SVG
+    : PROFESSIONAL_ARTIST_BASIC_SEAL_SVG;
 
   const baseSrc = useFallbackSrc ? fallbackSrc : primarySrc;
   const currentSrc = baseSrc
     ? baseSrc.endsWith('.svg')
-      ? `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}v=transparent_seal_20261123`
+      ? `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}v=universal_seal_20261129`
       : `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}v=immut_seal_20261009`
     : baseSrc;
 
   const defaultTitle = isVerificationSeal
     ? isVerifiedStatus
-      ? 'Artist Ocean Verified User Seal · Authenticated by Admin'
-      : 'Artist Ocean Verification in Progress · Default Individual Signup Seal'
+      ? `ArtistOcean Verified ${sealRole.label} Seal · Authenticated by Admin`
+      : `ArtistOcean Verification in Progress · ${sealRole.label}`
     : isPrime
-    ? (isArtExplorer
-        ? 'Artistocean Art Explorer Prime Seal · Verified Prime Patron (Click to view privileges)'
-        : isArtStudent
-        ? 'Artistocean Art Student Prime Seal · Verified Prime Student (Click to view privileges)'
-        : 'Artistocean Professional Artist Prime Seal · Verified Prime Artist (Click to view privileges)')
-    : (isArtExplorer
-        ? 'Artistocean Art Explorer Basic Seal · Initial Registered Patron (Click to Upgrade to Prime)'
-        : isArtStudent
-        ? 'Artistocean Art Student Basic Seal · Initial Registered Student (Click to Upgrade to Prime)'
-        : 'Artistocean Professional Artist Basic Seal · Initial Registered Artist (Click to Upgrade to Prime)');
+    ? `ArtistOcean ${sealRole.label} Prime Seal · Verified Prime Member (Click to view privileges)`
+    : `ArtistOcean ${sealRole.label} Basic Seal · Registered Member (Click to Upgrade to Prime)`;
+
+  const altText = isVerificationSeal
+    ? isVerifiedStatus
+      ? `ArtistOcean Verified ${sealRole.label} Seal`
+      : `ArtistOcean Verification in Progress Seal`
+    : `ArtistOcean ${sealRole.label} ${isPrime ? 'Prime' : 'Basic'} Seal`;
 
   const sealImg = (
     <div
@@ -214,26 +332,11 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
     >
       <img
         src={currentSrc}
-        alt={
-          isVerificationSeal
-            ? isVerifiedStatus
-              ? 'Artist Ocean Verified User Seal'
-              : 'Artist Ocean Verification in Progress Seal'
-            : isPrime
-            ? (isArtExplorer
-                ? 'Artistocean Art Explorer Prime Seal'
-                : isArtStudent
-                ? 'Artistocean Art Student Prime Seal'
-                : 'Artistocean Professional Artist Prime Seal')
-            : (isArtExplorer
-                ? 'Artistocean Art Explorer Basic Seal'
-                : isArtStudent
-                ? 'Artistocean Art Student Basic Seal'
-                : 'Artistocean Professional Artist Basic Seal')
-        }
+        alt={altText}
         width={dimension}
         height={dimension}
         draggable={false}
+        referrerPolicy="no-referrer"
         onContextMenu={(e) => e.preventDefault()}
         className="w-full h-full object-contain bg-transparent drop-shadow-md transition-all duration-300 select-none pointer-events-none"
         loading="eager"
@@ -246,7 +349,7 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
       />
       {isPrime && !isVerificationSeal && (
         <span
-          className="absolute inset-0 rounded-full pointer-events-none opacity-40 ring-2 ring-amber-400/60 animate-pulse"
+          className="absolute inset-0 rounded-full pointer-events-none opacity-45 ring-2 ring-amber-400/60"
           aria-hidden="true"
         />
       )}
@@ -273,21 +376,10 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
           <div className="flex items-center gap-1.5">
             <span
               className={`text-xs font-black uppercase tracking-wider ${
-                isPrime
-                  ? 'text-amber-300 font-display'
-                  : 'text-slate-800 font-display'
+                isPrime ? 'text-amber-300 font-display' : 'text-slate-800 font-display'
               }`}
             >
-              {isPrime ? '🔵 Prime Seal' : '🟢 Basic Seal'}
-            </span>
-            <span
-              className={`text-xs font-mono uppercase font-bold px-1.5 py-0.2 rounded ${
-                isPrime
-                  ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30'
-                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-              }`}
-            >
-              {isPrime ? 'Verified' : 'Initial Plan'}
+              {sealRole.label} · {isPrime ? 'Prime Seal' : 'Basic Seal'}
             </span>
           </div>
           <span className="text-xs text-neutral-400 font-medium mt-0.5">
@@ -314,7 +406,7 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
         <div style={{ width: dimension, height: dimension }}>{sealImg}</div>
         <div className="space-y-0.5">
           <h4 className="text-sm font-black font-display tracking-wide uppercase">
-            {isPrime ? 'Artistocean Prime Seal' : 'Artistocean Basic Seal'}
+            {sealRole.label} {isPrime ? 'Prime Seal' : 'Basic Seal'}
           </h4>
           <p className="text-xs opacity-80 max-w-xs">
             {isPrime
@@ -343,11 +435,11 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
         <span
           className={`text-xs font-black uppercase tracking-wider ${
             isPrime
-              ? 'bg-gradient-to-r from-amber-400 via-pink-400 to-amber-300 bg-clip-text text-transparent'
+              ? 'bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-200 bg-clip-text text-transparent'
               : 'text-slate-800 dark:text-slate-200'
           }`}
         >
-          {isPrime ? 'Prime Seal' : 'Basic Seal'}
+          {sealRole.label} {isPrime ? 'Prime Seal' : 'Basic Seal'}
         </span>
         <span className="text-xs text-neutral-500 font-medium">
           {isPrime ? 'Verified Prime Tier' : 'Standard Member Plan'}

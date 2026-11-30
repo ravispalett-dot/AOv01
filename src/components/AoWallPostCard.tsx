@@ -141,7 +141,11 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
                   <span>{author.locality}, {author.region}</span>
                 </span>
                 <span className="text-stone-300" aria-hidden="true">·</span>
-                <span className="tabular-nums">{new Date(post.createdAt).toLocaleDateString()}</span>
+                <span className="tabular-nums">
+                  {Number.isNaN(Date.parse(post.createdAt))
+                    ? post.createdAt
+                    : new Date(post.createdAt).toLocaleDateString()}
+                </span>
                 {post.circleName && (
                   <>
                     <span className="text-stone-300" aria-hidden="true">·</span>

@@ -21,12 +21,16 @@ import {
   ArrowRight,
   Phone,
   MapPin,
+  Building2,
+  Star,
 } from 'lucide-react';
 import {
   DEMO_PRIMARY_ARTIST_ID,
   DEMO_EXPIRING_PRIME_ID,
   DEMO_BASIC_STUDENT_ID,
   DEMO_EXPLORER_ID,
+  DEMO_ORGANIZATION_ID,
+  DEMO_PUBLIC_FIGURE_ID,
 } from '../data/demoTestData';
 import { getPrimeSubscriptionStatus } from '../utils/primeSubscription';
 
@@ -89,6 +93,28 @@ const QUICK_SCENARIOS: QuickScenario[] = [
     badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
     icon: <Compass className="h-4 w-4 text-emerald-700" />,
   },
+  {
+    id: DEMO_ORGANIZATION_ID,
+    label: 'Organization',
+    badge: 'ORGANIZATION · PRIME',
+    name: 'Kala Sangama Cultural Foundation',
+    mobile: '9845077901',
+    summary: 'Cultural trust & grants foundation with Organization Prime & Verified Seals',
+    accentClass: 'border-indigo-300/90 bg-gradient-to-br from-indigo-50/80 via-white to-slate-50/60 hover:border-indigo-400',
+    badgeClass: 'bg-indigo-100 text-indigo-900 border-indigo-300',
+    icon: <Building2 className="h-4 w-4 text-indigo-700" />,
+  },
+  {
+    id: DEMO_PUBLIC_FIGURE_ID,
+    label: 'Public Figure',
+    badge: 'PUBLIC FIGURE · PRIME',
+    name: 'Vidushi Shanta Devi',
+    mobile: '9845077902',
+    summary: 'Renowned Hindustani vocalist with Public Figure Prime & Verified Seals',
+    accentClass: 'border-violet-300/90 bg-gradient-to-br from-violet-50/80 via-white to-amber-50/50 hover:border-violet-400',
+    badgeClass: 'bg-violet-100 text-violet-900 border-violet-300',
+    icon: <Star className="h-4 w-4 text-violet-700" />,
+  },
 ];
 
 export const DemoProfilesModal: React.FC = () => {
@@ -129,11 +155,13 @@ export const DemoProfilesModal: React.FC = () => {
       if (filterTab === 'groups') {
         const isGroup =
           profile.profileType === 'Band / Group' ||
+          profile.profileType === 'Music Band / Ensemble' ||
           profile.profileType === 'Collective / Troupe' ||
           profile.profileType === 'Art Group' ||
           profile.profileType === 'Art School' ||
           profile.profileType === 'Institution' ||
           profile.profileType === 'Organization' ||
+          profile.profileType === 'Public Figure' ||
           Boolean(profile.bandDetails);
         if (!isGroup) return false;
       }
@@ -303,7 +331,7 @@ export const DemoProfilesModal: React.FC = () => {
                     { id: 'all', label: 'All' },
                     { id: 'prime', label: 'Prime' },
                     { id: 'basic', label: 'Basic' },
-                    { id: 'groups', label: 'Bands & Schools' },
+                    { id: 'groups', label: 'Orgs, Bands & Figures' },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -370,9 +398,13 @@ export const DemoProfilesModal: React.FC = () => {
                   const isCurrent = activeProfile?.id === profile.id && !isAdmin;
                   const primeStatus = getPrimeSubscriptionStatus(profile);
                   const isBand =
-                    profile.profileType === 'Band / Group' || Boolean(profile.bandDetails);
+                    profile.profileType === 'Band / Group' ||
+                    profile.profileType === 'Music Band / Ensemble' ||
+                    Boolean(profile.bandDetails);
                   const isSchool =
                     profile.profileType === 'Art School' || profile.profileType === 'Institution';
+                  const isOrganization = profile.profileType === 'Organization';
+                  const isPublicFigure = profile.profileType === 'Public Figure';
                   const locationStr = [profile.cityVillage || profile.district, profile.state]
                     .filter(Boolean)
                     .join(', ');
@@ -436,11 +468,30 @@ export const DemoProfilesModal: React.FC = () => {
                                 Art School
                               </span>
                             )}
+
+                            {isOrganization && (
+                              <span className="inline-flex items-center gap-0.5 rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
+                                <Building2 className="h-3 w-3" />
+                                Organization
+                              </span>
+                            )}
+
+                            {isPublicFigure && (
+                              <span className="inline-flex items-center gap-0.5 rounded-md border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
+                                <Star className="h-3 w-3" />
+                                Public Figure
+                              </span>
+                            )}
                           </div>
 
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-600">
                             <span className="font-medium text-slate-700">
-                              {profile.userType || 'Artist'} · {profile.primaryCategory}
+                              {isOrganization
+                                ? 'Organization'
+                                : isPublicFigure
+                                ? 'Public Figure'
+                                : profile.userType || 'Artist'}{' '}
+                              · {profile.primaryCategory}
                             </span>
                             {locationStr && (
                               <span className="inline-flex items-center gap-1">

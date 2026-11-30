@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, Crown, Monitor, Users, ArrowRight, LogIn } from 'lucide-react';
+import { X, Crown, Monitor, Users, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 
-const FIRST_TRIGGER_SECONDS = 30; // 30 seconds of usage for unregistered new visitors
+const FIRST_TRIGGER_SECONDS = 30; // 30 seconds of usage for new unregistered visitors
 const SECOND_TRIGGER_SECONDS = 300; // 5 minutes of usage
-const REGISTERED_USER_STORAGE_KEY = 'artistocean_has_registered_account_v1';
+const HAS_LOGGED_IN_STORAGE_KEY = 'artistocean_has_logged_in';
 
 // Exact Public Profile metallic-gold & deep royal-navy branding gradients
 const GOLD_FOIL_GRADIENT =
@@ -17,16 +17,18 @@ const ROYAL_NAVY_BAND_GRADIENT =
 const ROYAL_PILL_GRADIENT =
   'linear-gradient(180deg, #1B4ED4 0%, #0D2B86 50%, #041038 100%)';
 
-const hasRegisteredOrLoggedInBefore = (): boolean => {
+const readHasEverLoggedIn = (): boolean => {
   try {
-    return window.localStorage.getItem(REGISTERED_USER_STORAGE_KEY) === 'true';
+    return window.localStorage.getItem(HAS_LOGGED_IN_STORAGE_KEY) === 'true';
   } catch {
     return false;
   }
 };
 
 export const ArtistSignupOfferModal: React.FC = () => {
-  const { currentUser, activeModal, setActiveModal } = useApp();
+  const { currentUser, isAdmin, activeModal, setActiveModal } = useApp();
+  const isLoggedIn = Boolean(currentUser || isAdmin);
+  const [hasEverLoggedIn, setHasEverLoggedIn] = useState<boolean>(readHasEverLoggedIn);
   const [isOpen, setIsOpen] = useState(false);
 
   const elapsedSecondsRef = useRef(0);
@@ -39,15 +41,23 @@ export const ArtistSignupOfferModal: React.FC = () => {
     activeModalRef.current = activeModal;
   }, [activeModal]);
 
-  // Trigger ONLY for unregistered new users (never for logged-in or previously logged-out users)
+  // Mark user as having logged in so the signup offer never triggers for logged-in or returning users
   useEffect(() => {
-    if (currentUser) {
-      // Mark this browser as a registered / existing user so logging out will NOT trigger the new-user offer
+    if (isLoggedIn) {
+      setHasEverLoggedIn(true);
       try {
-        window.localStorage.setItem(REGISTERED_USER_STORAGE_KEY, 'true');
+        window.localStorage.setItem(HAS_LOGGED_IN_STORAGE_KEY, 'true');
       } catch {
-        // ignore storage restrictions
+        // Ignore storage errors in restricted environments
       }
+    }
+  }, [isLoggedIn]);
+
+  const shouldSuppressOffer = isLoggedIn || hasEverLoggedIn;
+
+  // Never trigger for logged-in users or users who have already logged in; only trigger for new unregistered visitors
+  useEffect(() => {
+    if (shouldSuppressOffer) {
       setIsOpen(false);
       elapsedSecondsRef.current = 0;
       firstTriggeredRef.current = false;
@@ -56,20 +66,7 @@ export const ArtistSignupOfferModal: React.FC = () => {
       return;
     }
 
-    // Do not trigger for logged-out returning/registered users
-    if (hasRegisteredOrLoggedInBefore()) {
-      setIsOpen(false);
-      pendingOpenRef.current = false;
-      return;
-    }
-
     const timer = window.setInterval(() => {
-      if (hasRegisteredOrLoggedInBefore()) {
-        window.clearInterval(timer);
-        setIsOpen(false);
-        return;
-      }
-
       elapsedSecondsRef.current += 1;
       const elapsed = elapsedSecondsRef.current;
 
@@ -96,23 +93,23 @@ export const ArtistSignupOfferModal: React.FC = () => {
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [currentUser]);
+  }, [shouldSuppressOffer]);
 
-  // If a scheduled trigger fired while another modal was open, show it once that modal closes (if still unregistered)
+  // If a scheduled trigger fired while another modal was open, show it once that modal closes (only if still eligible)
   useEffect(() => {
-    if (
-      !currentUser &&
-      !hasRegisteredOrLoggedInBefore() &&
-      activeModal === null &&
-      pendingOpenRef.current
-    ) {
+    if (shouldSuppressOffer) {
+      pendingOpenRef.current = false;
+      if (isOpen) setIsOpen(false);
+      return;
+    }
+    if (activeModal === null && pendingOpenRef.current) {
       pendingOpenRef.current = false;
       setIsOpen(true);
     }
     if (activeModal !== null && isOpen) {
       setIsOpen(false);
     }
-  }, [activeModal, currentUser, isOpen]);
+  }, [activeModal, shouldSuppressOffer, isOpen]);
 
   // Support Escape key dismissal
   useEffect(() => {
@@ -126,7 +123,7 @@ export const ArtistSignupOfferModal: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  if (!isOpen || currentUser) return null;
+  if (!isOpen || shouldSuppressOffer) return null;
 
   const handleArtistSignup = () => {
     setIsOpen(false);
@@ -139,10 +136,10 @@ export const ArtistSignupOfferModal: React.FC = () => {
     setActiveModal('onboarding');
   };
 
-  const handleSignIn = () => {
+  const handleViewPrime = () => {
     setIsOpen(false);
     pendingOpenRef.current = false;
-    setActiveModal('login');
+    setActiveModal('prime');
   };
 
   return (
@@ -874,11 +871,11 @@ export const ArtistSignupOfferModal: React.FC = () => {
             <div className="mt-3.5 inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full border border-[#FCE28F]/45 bg-[#051238]/88 px-4 py-1.5 text-[11.5px] sm:text-xs shadow-sm onboarding-white-text">
               <button
                 type="button"
-                onClick={handleSignIn}
+                onClick={handleViewPrime}
                 className="inline-flex items-center gap-1.5 font-semibold text-[#FCE28E] hover:text-[#FFFFFF] transition-colors cursor-pointer"
               >
-                <LogIn className="h-3.5 w-3.5" />
-                <span>Already have an account? Sign In</span>
+                <Crown className="h-3.5 w-3.5" />
+                <span>Explore Prime Benefits</span>
               </button>
               <span aria-hidden="true" className="text-[#FCE28E]/40">·</span>
               <button

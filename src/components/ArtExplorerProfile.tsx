@@ -9,6 +9,7 @@ import {
   VERIFIED_USER_SEAL_SVG,
   getVerificationSealSrc,
   getIndividualTierSealSrc,
+  getSealRoleLabel,
   isIndividualProfileForSeal,
 } from './seals/MembershipSeal';
 import { ProfilePhotoCropModal } from './ProfilePhotoCropModal';
@@ -39,6 +40,10 @@ import { OtherShowcase } from './OtherShowcase';
 import { MyAwardsTab, getDefaultAwardsForCreator } from './MyAwardsTab';
 import { PublicProfileView } from './PublicProfileView';
 import { ArtistMartManager } from './ArtistMartManager';
+import { HeroBannerManagerTab } from './HeroBannerManagerTab';
+import { SchoolCircleManagerTab } from './SchoolCircleManagerTab';
+import { SchoolWallTab } from './SchoolWallTab';
+import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
 import { ART_DISCIPLINES } from './OnboardingModal';
 import { compressImageFile } from '../utils/imageUtils';
 
@@ -206,6 +211,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     toggleLikeCreation,
     addComment,
     getRegionalCirclesForCreator,
+    getSchoolCircleForSchool,
+    getSchoolCirclesForStudent,
     navigateToCircle,
     navigateToProfile,
     setSelectedCreation,
@@ -266,6 +273,21 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     (liveCreator.userType || creator.userType) === 'Professional Artist' ||
     ((liveCreator.userType || creator.userType) as string) === 'Art Professional';
   const isArtProfessionalOrStudent = isArtist || isStudent;
+  const isArtSchool = isArtSchoolProfile(liveCreator);
+  const ownSchoolCircle = isArtSchool ? getSchoolCircleForSchool(liveCreator.id) : undefined;
+  const ownSchoolStudentsCount = ownSchoolCircle?.studentProfileIds?.length || 0;
+  const studentSchoolCircles = isStudent ? getSchoolCirclesForStudent(liveCreator.id) : [];
+  const studentSchoolIdsSet = new Set(
+    studentSchoolCircles.map((c) => c.schoolProfileId || c.creatorId)
+  );
+  const studentSchoolCircleIdsSet = new Set(studentSchoolCircles.map((c) => c.id));
+  const studentSchoolWallPostsCount = isStudent
+    ? posts.filter(
+        (p) =>
+          studentSchoolIdsSet.has(p.creatorId) ||
+          (p.circleId && studentSchoolCircleIdsSet.has(p.circleId))
+      ).length
+    : 0;
   const myMartListings = martItems.filter((item) => item.sellerProfileId === liveCreator.id);
   const myMartListingsCount = myMartListings.length;
   const myLiveMartItemsCount = myMartListings.filter((item) => item.isActive && item.stock > 0).length;
@@ -550,9 +572,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
   const isIndividualSealProfile = isIndividualProfileForSeal(liveCreator.profileType, liveCreator.userType);
   const isVerifiedAccount = liveCreator.verificationStatus === 'verified';
+  const sealRoleLabel = getSealRoleLabel(liveCreator.profileType, liveCreator.userType, isExplorer);
   const verificationSealToUse = getVerificationSealSrc(liveCreator.verificationStatus);
-  const basicSealToUse = getIndividualTierSealSrc('basic', liveCreator.userType, isExplorer);
-  const primeSealToUse = getIndividualTierSealSrc('prime', liveCreator.userType, isExplorer);
+  const basicSealToUse = getIndividualTierSealSrc('basic', liveCreator.userType, isExplorer, liveCreator.profileType);
+  const primeSealToUse = getIndividualTierSealSrc('prime', liveCreator.userType, isExplorer, liveCreator.profileType);
 
   const myCreations = creations.filter((cr) => cr.creatorId === creator.id);
   const myPosts = posts.filter((p) => p.creatorId === creator.id);
@@ -832,6 +855,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   type ExplorerSecondaryTab =
     | 'public-profile'
     | 'details'
+    | 'hero-banner'
+    | 'school-circle'
+    | 'school-wall'
     | 'artists'
     | 'ao-mart'
     | 'circles'
@@ -945,10 +971,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     if ((!isArtist || !isOwnProfile) && activeSecondaryTab === 'ao-mart') {
       setActiveSecondaryTab('details');
     }
+    if ((!isArtSchool || !isOwnProfile) && activeSecondaryTab === 'hero-banner') {
+      setActiveSecondaryTab('details');
+    }
     if (!canEditCard1 && activeSecondaryTab === 'delete-profile') {
       setActiveSecondaryTab('details');
     }
-  }, [isOwnProfile, isExplorer, isArtist, isArtProfessionalOrStudent, activeSecondaryTab, currentUser]);
+  }, [isOwnProfile, isExplorer, isArtist, isArtSchool, isArtProfessionalOrStudent, activeSecondaryTab, currentUser]);
 
   const defaultAutoBiographySample = isStudent
     ? 'Visual Arts apprentice and BFA scholar at Karnataka Chitrakala Parishath, Bangalore. Focused on botanical printmaking, traditional tempera layering on handmade bark paper, and natural pigment extraction from regional flora. Actively collaborating in academic workshops, peer critique circles, and open studio collectives across Karnataka.'
@@ -1896,7 +1925,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   setActiveSecondaryTab('public-profile');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-xs active:scale-95 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-[#FFFFFF] onboarding-white-text text-xs font-bold shadow-xs active:scale-95 cursor-pointer"
                 title="View complete non-editable Public Profile"
               >
                 <Globe className="h-3.5 w-3.5" />
@@ -1912,6 +1941,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               >
                 {activeSecondaryTab === 'details'
                   ? 'My Details'
+                  : activeSecondaryTab === 'hero-banner'
+                  ? 'Hero Banner'
+                  : activeSecondaryTab === 'school-circle'
+                  ? 'School Circle'
+                  : activeSecondaryTab === 'school-wall'
+                  ? 'School Wall'
                   : activeSecondaryTab === 'artists'
                   ? 'My Showcase'
                   : activeSecondaryTab === 'ao-mart'
@@ -2012,6 +2047,34 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     subtitle: 'Identity, Seals & Contact',
                     icon: User,
                   },
+                  ...(isArtSchool && isOwnProfile
+                    ? [
+                        {
+                          id: 'hero-banner' as const,
+                          label: 'Hero Banner',
+                          subtitle: 'Gallery, Heading & School Info',
+                          icon: ImageIcon,
+                        },
+                        {
+                          id: 'school-circle' as const,
+                          label: 'School Circle',
+                          subtitle: 'Link Students & Publish Updates',
+                          icon: GraduationCap,
+                          count: ownSchoolStudentsCount,
+                        },
+                      ]
+                    : []),
+                  ...(isStudent && isOwnProfile
+                    ? [
+                        {
+                          id: 'school-wall' as const,
+                          label: 'School Wall',
+                          subtitle: 'Updates From Your Art Schools',
+                          icon: GraduationCap,
+                          count: studentSchoolWallPostsCount,
+                        },
+                      ]
+                    : []),
                   ...(!isExplorer
                     ? [
                         {
@@ -2412,6 +2475,24 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 setCurrentView('discover');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
+              onEditHeroBanner={
+                isArtSchool && isOwnProfile
+                  ? () => {
+                      setIsFollowingPageOpen(false);
+                      setActiveSecondaryTab('hero-banner');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  : undefined
+              }
+              onOpenSchoolCircle={
+                isArtSchool && isOwnProfile
+                  ? () => {
+                      setIsFollowingPageOpen(false);
+                      setActiveSecondaryTab('school-circle');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  : undefined
+              }
               onNavigateToCircle={navigateToCircle}
               onNavigateToProfile={navigateToProfile}
               showToast={showToast}
@@ -2690,10 +2771,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 className="group w-full flex flex-col items-center text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 rounded-xl py-0.5"
                                 title={
                                   isPrime
-                                    ? `${registeredUserType} Prime Profile Seal (Valid through ${primeStatus.formattedValidThrough}) · Click to inspect`
+                                    ? `${sealRoleLabel} Prime Seal (Valid through ${primeStatus.formattedValidThrough}) · Click to inspect`
                                     : isExpiredPrime
-                                    ? `${registeredUserType} Basic Profile Seal (Prime expired on ${primeStatus.formattedExpiredOn}) · Renew to restore Prime Seal`
-                                    : `${registeredUserType} Basic Profile Seal · Click to inspect or upgrade`
+                                    ? `${sealRoleLabel} Basic Seal (Prime expired on ${primeStatus.formattedExpiredOn}) · Renew to restore Prime Seal`
+                                    : `${sealRoleLabel} Basic Seal · Click to inspect or upgrade`
                                 }
                               >
                                 <div className="relative w-full max-w-[132px] sm:max-w-[140px] xl:max-w-[146px] aspect-square flex items-center justify-center bg-transparent">
@@ -8049,6 +8130,46 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             />
           )}
 
+          {/* TAB: ART SCHOOL HERO BANNER STUDIO (Strictly ONLY for Art School / Institution owners) */}
+          {activeSecondaryTab === 'hero-banner' && isArtSchool && isOwnProfile && (
+            <HeroBannerManagerTab
+              creator={liveCreator}
+              creations={creations}
+              accentColor={persona.mainColor}
+              onOpenPublicProfile={() => {
+                setIsFollowingPageOpen(false);
+                setActiveSecondaryTab('public-profile');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenShowcase={() => {
+                setIsFollowingPageOpen(false);
+                setActiveSecondaryTab('artists');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
+
+          {/* TAB: ART SCHOOL CIRCLE MANAGER (Strictly ONLY for Art School / Institution owners) */}
+          {activeSecondaryTab === 'school-circle' && isArtSchool && isOwnProfile && (
+            <SchoolCircleManagerTab
+              creator={liveCreator}
+              accentColor={persona.mainColor}
+              onOpenPublicProfile={() => {
+                setIsFollowingPageOpen(false);
+                setActiveSecondaryTab('public-profile');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
+
+          {/* TAB: STUDENT SCHOOL WALL (Strictly ONLY for Art Students) */}
+          {activeSecondaryTab === 'school-wall' && isStudent && isOwnProfile && (
+            <SchoolWallTab
+              student={liveCreator}
+              accentColor={persona.mainColor}
+            />
+          )}
+
           {/* TAB: AO MART SELLER STUDIO (Strictly ONLY for Professional Artists) */}
           {activeSecondaryTab === 'ao-mart' && isArtist && isOwnProfile && (
             <ArtistMartManager creator={liveCreator} accentColor={persona.mainColor} />
@@ -9390,15 +9511,15 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             ? 'AO Verified Seal'
             : 'Verification in Progress'
           : isPrimeTab
-          ? `${registeredUserType} — Prime Seal`
-          : `${registeredUserType} — Basic Seal`;
+          ? `${sealRoleLabel} — Prime Seal`
+          : `${sealRoleLabel} — Basic Seal`;
         const activeSealAlt = isVerificationTab
           ? isVerifiedAccount
             ? 'Artist Ocean Verified Seal'
             : 'Artist Ocean Verification in Progress Seal'
           : isPrimeTab
-          ? `${registeredUserType} Prime Seal`
-          : `${registeredUserType} Basic Seal`;
+          ? `${sealRoleLabel} Prime Seal`
+          : `${sealRoleLabel} Basic Seal`;
         const holderDisplayName =
           liveCreator.artistName || creator.artistName || liveCreator.name || creator.name;
 
@@ -9623,7 +9744,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     </div>
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-slate-400 font-medium">Role</span>
-                      <span className="font-medium text-slate-700 truncate">{registeredUserType}</span>
+                      <span className="font-medium text-slate-700 truncate">{sealRoleLabel}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2 text-xs pt-1 border-t border-slate-100">
                       <span className="text-slate-400 font-medium">Expiry Date</span>
@@ -9679,8 +9800,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           ? 'Verified Artist Ocean Member'
                           : 'Identity Verification in Progress'
                         : isPrimeTab
-                        ? `${registeredUserType} Prime Distinction`
-                        : `${registeredUserType} Basic Membership`}
+                        ? `${sealRoleLabel} Prime Distinction`
+                        : `${sealRoleLabel} Basic Membership`}
                     </h4>
                     <p className="mt-1.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
                       {isVerificationTab
@@ -9689,7 +9810,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           : 'Assigned automatically upon registration while the Artist Ocean team reviews your profile and credentials. Once approved, this seal is seamlessly replaced by the green AO Verified Seal.'
                         : isPrimeTab
                         ? 'The Prime Seal recognizes elevated members with direct patron messaging, unmasked contact details, priority discovery placement, and zero-commission studio benefits.'
-                        : `Assigned by default to every ${registeredUserType} upon registration. It validates your active Artist Ocean membership and can be upgraded to Prime at any time.`}
+                        : `Assigned by default to every ${sealRoleLabel} upon registration. It validates your active Artist Ocean membership and can be upgraded to Prime at any time.`}
                     </p>
 
                     {/* Prominent Expiry Date Strip in Seal Inspector */}
