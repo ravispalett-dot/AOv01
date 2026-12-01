@@ -4,6 +4,7 @@ import { MartCategory, MartEditionType, MartItem, MartOrder } from '../types';
 import { getVerificationSealSrc, isIndividualProfileForSeal } from './seals/MembershipSeal';
 import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
 import { sanitizeMartImages } from '../utils/imageUtils';
+import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
 import galleryHeroImg from '../assets/images/ao_mart_gallery_hero_1795072432590.jpg';
 import collectionPaintingsImg from '../assets/images/ao_mart_collection_paintings_1795077922753.jpg';
 import collectionSculptureImg from '../assets/images/ao_mart_collection_sculpture_1795077922992.jpg';
@@ -21,6 +22,7 @@ import {
   Truck,
   ShieldCheck,
   MapPin,
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
@@ -118,6 +120,10 @@ export const AOMartPage: React.FC = () => {
     martCartCount,
     shouldOpenMartCart,
     setShouldOpenMartCart,
+    pendingMartItemId,
+    setPendingMartItemId,
+    pendingMartSellerId,
+    setPendingMartSellerId,
     addToMartCart,
     updateMartCartQuantity,
     removeFromMartCart,
@@ -198,6 +204,52 @@ export const AOMartPage: React.FC = () => {
     }
   }, [shouldOpenMartCart, setShouldOpenMartCart]);
 
+  // Preserve product & seller storefront context when navigating from an Art School or Artist public profile
+  useEffect(() => {
+    if (!pendingMartItemId && !pendingMartSellerId) return;
+
+    if (pendingMartSellerId) {
+      setSelectedArtistId(pendingMartSellerId);
+      setSelectedCategory('All');
+      setSelectedEdition('All');
+      setPriceFilter('all');
+      setSearchQuery('');
+    }
+
+    if (pendingMartItemId) {
+      const targetItem = martItems.find(
+        (m) => m.id === pendingMartItemId && m.isActive !== false
+      );
+      if (targetItem) {
+        setSelectedItem(targetItem);
+        setSelectedImageIdx(0);
+        setDetailQty(1);
+      } else {
+        showToast('This product is no longer available in AO Mart.');
+      }
+      setPendingMartItemId(null);
+      setPendingMartSellerId(null);
+      return;
+    }
+
+    if (pendingMartSellerId) {
+      setPendingMartSellerId(null);
+      window.setTimeout(() => {
+        const el = document.getElementById('mart-catalog');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 120);
+    }
+  }, [
+    pendingMartItemId,
+    pendingMartSellerId,
+    martItems,
+    setPendingMartItemId,
+    setPendingMartSellerId,
+    showToast,
+  ]);
+
   // My Orders Drawer
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
 
@@ -212,10 +264,13 @@ export const AOMartPage: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'cod'>('upi');
   const [checkoutError, setCheckoutError] = useState('');
 
-  const isProfessionalArtist =
-    (activeProfile?.userType === 'Professional Artist' ||
-      (activeProfile?.userType as string) === 'Art Professional') &&
-    (!activeProfile?.profileType || activeProfile?.profileType === 'Individual');
+  const isProfessionalArtist = Boolean(
+    activeProfile &&
+      (isArtSchoolProfile(activeProfile) ||
+        ((activeProfile.userType === 'Professional Artist' ||
+          (activeProfile.userType as string) === 'Art Professional') &&
+          (!activeProfile.profileType || activeProfile.profileType === 'Individual')))
+  );
 
   const activeCatalogItems = useMemo(
     () =>
@@ -404,7 +459,7 @@ export const AOMartPage: React.FC = () => {
     } else if (!currentUser) {
       setActiveModal('onboarding');
     } else {
-      showToast('Only Professional Artist profiles can list works on AO Mart.');
+      showToast('Only Professional Artist and Art School profiles can list products on AO Mart.');
     }
   };
 
@@ -1284,22 +1339,34 @@ export const AOMartPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Active Artist Studio Filter Notice */}
+        {/* Active Artist / Art School Storefront Filter Notice */}
         {selectedArtistProfile && (
-          <div className="mt-4 flex items-center justify-between gap-3 border border-stone-200 bg-white px-4 py-2.5 text-xs">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-stone-200 bg-white px-4 py-3 text-xs">
             <span className="text-stone-700">
-              Viewing studio catalog for{' '}
+              Viewing {isArtSchoolProfile(selectedArtistProfile) ? 'Art School storefront' : 'studio catalog'} for{' '}
               <strong className="text-stone-950">
                 {selectedArtistProfile.artistName || selectedArtistProfile.name}
               </strong>
             </span>
-            <button
-              type="button"
-              onClick={() => setSelectedArtistId(null)}
-              className="text-stone-500 hover:text-stone-950 font-semibold cursor-pointer"
-            >
-              Clear Artist Filter
-            </button>
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() => navigateToPublicProfile(selectedArtistProfile.id)}
+                className="inline-flex items-center gap-1.5 text-[#9A5B32] hover:text-stone-950 font-semibold cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>
+                  {isArtSchoolProfile(selectedArtistProfile) ? 'Back to Art School Profile' : 'Back to Profile'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedArtistId(null)}
+                className="text-stone-500 hover:text-stone-950 font-semibold cursor-pointer"
+              >
+                View All AO Mart
+              </button>
+            </div>
           </div>
         )}
 

@@ -105,12 +105,21 @@ export const SchoolCircleManagerTab: React.FC<SchoolCircleManagerTabProps> = ({
     });
   }, [allArtStudents, studentQuery]);
 
-  // Posts published by this Art School (displayed to enrolled students on their School Wall)
+  // Posts published from School Circle (displayed on students' School Wall and public Campus Notice Board)
   const schoolPosts: Post[] = useMemo(() => {
-    const circleId = schoolCircle?.id;
-    return posts.filter(
-      (p) => p.creatorId === creator.id || (circleId && p.circleId === circleId)
-    );
+    const expectedSchoolCircleId = `school-circle-${creator.id}`;
+    const activeCircleId = schoolCircle?.id;
+    return posts.filter((p) => {
+      if (p.creatorId !== creator.id) return false;
+      if (
+        p.circleId &&
+        (p.circleId === expectedSchoolCircleId ||
+          (activeCircleId && p.circleId === activeCircleId))
+      ) {
+        return true;
+      }
+      return p.id.startsWith('demo-post-school-');
+    });
   }, [posts, creator.id, schoolCircle?.id]);
 
   const handleUploadUpdateImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -154,7 +163,7 @@ export const SchoolCircleManagerTab: React.FC<SchoolCircleManagerTabProps> = ({
     setUpdateText('');
     setUpdateMediaUrl('');
     showToast(
-      `Published to ${schoolName}'s School Circle — now visible on enrolled students' School Wall`
+      `Published to ${schoolName}'s School Circle — now visible on students' School Wall and Campus Notice Board`
     );
   };
 
@@ -298,7 +307,7 @@ export const SchoolCircleManagerTab: React.FC<SchoolCircleManagerTabProps> = ({
                 Publish to School Circle &amp; Student School Wall
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Broadcast schedules, workshops, competitions, exhibitions, or class announcements to all {enrolledStudents.length} linked students.
+                Broadcast schedules, workshops, competitions, exhibitions, or class announcements to all {enrolledStudents.length} linked students and your public Campus Notice Board.
               </p>
             </div>
           </div>
@@ -663,7 +672,7 @@ export const SchoolCircleManagerTab: React.FC<SchoolCircleManagerTabProps> = ({
                 Published School Circle Updates
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Posts currently appearing on your linked students&apos; School Wall.
+                Posts currently appearing on your linked students&apos; School Wall and your public Campus Notice Board.
               </p>
             </div>
             <span className="text-xs font-mono tabular-nums text-slate-500">

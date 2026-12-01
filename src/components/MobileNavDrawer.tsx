@@ -31,11 +31,13 @@ import {
   Store,
   ArrowLeft,
   Images,
+  BookOpen,
 } from 'lucide-react';
 import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
 import { getUserPersona } from '../utils/userPersona';
 import { ProfileSecondaryTab } from '../context/AppContext';
 import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
+import { getSchoolCourses } from '../utils/schoolCourses';
 
 interface MobileNavDrawerProps {
   isOpen: boolean;
@@ -120,6 +122,8 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
     isArtSchool && profileCreator
       ? getSchoolCircleForSchool(profileCreator.id)?.studentProfileIds?.length || 0
       : 0;
+  const schoolCoursesCount =
+    isArtSchool && profileCreator ? getSchoolCourses(profileCreator).length : 0;
   const studentSchoolCircles =
     isStudent && profileCreator ? getSchoolCirclesForStudent(profileCreator.id) : [];
   const studentSchoolWallCount = isStudent
@@ -162,6 +166,13 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
             count: schoolCircleStudentsCount,
             badge: 'Students',
           },
+          {
+            id: 'school-courses' as ProfileSecondaryTab,
+            label: 'Our Courses',
+            icon: BookOpen,
+            count: schoolCoursesCount,
+            badge: 'Courses',
+          },
         ]
       : []),
     ...(isStudent && isOwnProfile && !isLoggedOut
@@ -186,14 +197,14 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
           },
         ]
       : []),
-    ...(isArtist && isOwnProfile
+    ...((isArtist || isArtSchool) && isOwnProfile
       ? [
           {
             id: 'ao-mart' as ProfileSecondaryTab,
             label: 'AO Mart',
             icon: Store,
             count: myMartListingsCount,
-            badge: 'Sell',
+            badge: isArtSchool ? 'Shop' : 'Sell',
           },
         ]
       : []),
@@ -619,7 +630,14 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                     const isTabActive = currentView === 'profile' && activeProfileTab === tab.id;
                     const isDeleteTab = tab.id === 'delete-profile';
                     const handleTabClick = () => {
-                      if (isLoggedOut && (tab.id === 'prime' || tab.id === 'delete-profile' || tab.id === 'hero-banner')) {
+                      if (
+                        isLoggedOut &&
+                        (tab.id === 'prime' ||
+                          tab.id === 'delete-profile' ||
+                          tab.id === 'hero-banner' ||
+                          tab.id === 'school-circle' ||
+                          tab.id === 'school-courses')
+                      ) {
                         setActiveModal('login');
                         onClose();
                         return;

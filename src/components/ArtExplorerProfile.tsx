@@ -42,8 +42,13 @@ import { PublicProfileView } from './PublicProfileView';
 import { ArtistMartManager } from './ArtistMartManager';
 import { HeroBannerManagerTab } from './HeroBannerManagerTab';
 import { SchoolCircleManagerTab } from './SchoolCircleManagerTab';
+import { SchoolCoursesManagerTab } from './SchoolCoursesManagerTab';
 import { SchoolWallTab } from './SchoolWallTab';
+import { MyCirclesExperience } from './MyCirclesExperience';
+import { ProfileMainCardTitle } from './ProfileMainCardTitle';
+import { resolveRegisteredAccountType } from '../utils/profileMainCardTitle';
 import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
+import { getSchoolCourses } from '../utils/schoolCourses';
 import { ART_DISCIPLINES } from './OnboardingModal';
 import { compressImageFile } from '../utils/imageUtils';
 
@@ -276,6 +281,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const isArtSchool = isArtSchoolProfile(liveCreator);
   const ownSchoolCircle = isArtSchool ? getSchoolCircleForSchool(liveCreator.id) : undefined;
   const ownSchoolStudentsCount = ownSchoolCircle?.studentProfileIds?.length || 0;
+  const ownSchoolCoursesCount = isArtSchool ? getSchoolCourses(liveCreator).length : 0;
   const studentSchoolCircles = isStudent ? getSchoolCirclesForStudent(liveCreator.id) : [];
   const studentSchoolIdsSet = new Set(
     studentSchoolCircles.map((c) => c.schoolProfileId || c.creatorId)
@@ -839,16 +845,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     showToast(`Removed ${discipline}.`);
   };
 
-  // Regional circles for this explorer (can have multiple disciplines e.g. 3, 6, or 9 circles)
+  // Regional circles for this profile (3 per discipline for Explorers; 3 for primary discipline for others)
   const explorerCircles = getRegionalCirclesForCreator(liveCreator);
-  const filteredCircles = activeDisciplineFilter === 'all'
-    ? explorerCircles
-    : explorerCircles.filter((c) => c.category === activeDisciplineFilter);
-
-  // Top card: show only 3 circles by default with a "Read More" button to see all cards
-  const [showAllCircles, setShowAllCircles] = useState<boolean>(false);
-  const hasMoreCircles = filteredCircles.length > 3;
-  const displayedCircles = showAllCircles ? filteredCircles : filteredCircles.slice(0, 3);
 
   // Secondary Navigation Tabs State
   // 'details' ("My Details") holds the content moved from the Top Card of My Profile
@@ -857,6 +855,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     | 'details'
     | 'hero-banner'
     | 'school-circle'
+    | 'school-courses'
     | 'school-wall'
     | 'artists'
     | 'ao-mart'
@@ -968,10 +967,15 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     if (!isArtProfessionalOrStudent && activeSecondaryTab === 'awards') {
       setActiveSecondaryTab('details');
     }
-    if ((!isArtist || !isOwnProfile) && activeSecondaryTab === 'ao-mart') {
+    if ((!(isArtist || isArtSchool) || !isOwnProfile) && activeSecondaryTab === 'ao-mart') {
       setActiveSecondaryTab('details');
     }
-    if ((!isArtSchool || !isOwnProfile) && activeSecondaryTab === 'hero-banner') {
+    if (
+      (!isArtSchool || !isOwnProfile) &&
+      (activeSecondaryTab === 'hero-banner' ||
+        activeSecondaryTab === 'school-circle' ||
+        activeSecondaryTab === 'school-courses')
+    ) {
       setActiveSecondaryTab('details');
     }
     if (!canEditCard1 && activeSecondaryTab === 'delete-profile') {
@@ -1348,6 +1352,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const registeredGender = creator.gender || 'Female';
   const registeredUserType = liveCreator.userType || creator.userType || 'Art Explorer';
   const registeredProfileType = liveCreator.profileType || creator.profileType || 'Individual';
+  const displayAccountType =
+    resolveRegisteredAccountType(liveCreator, creator) || registeredUserType;
   const persona = getUserPersona(registeredUserType);
 
   const unifiedProfileEditorCard = (
@@ -1909,10 +1915,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               />
               <div className="min-w-0">
                 <p className="text-xs font-bold text-slate-900 truncate leading-tight">
-                  {creator.artistName || creator.name}
+                  {liveCreator.artistName || creator.artistName || liveCreator.name || creator.name}
                 </p>
                 <p className="text-xs font-semibold truncate" style={{ color: persona.mainColor }}>
-                  {registeredUserType}
+                  {displayAccountType}
                 </p>
               </div>
             </div>
@@ -1945,6 +1951,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   ? 'Hero Banner'
                   : activeSecondaryTab === 'school-circle'
                   ? 'School Circle'
+                  : activeSecondaryTab === 'school-courses'
+                  ? 'Our Courses'
                   : activeSecondaryTab === 'school-wall'
                   ? 'School Wall'
                   : activeSecondaryTab === 'artists'
@@ -2010,13 +2018,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-display font-bold text-sm text-[#0B1E38] truncate leading-tight">
-                    {creator.artistName || creator.name}
+                    {liveCreator.artistName || creator.artistName || liveCreator.name || creator.name}
                   </p>
                   <p
                     className="text-xs font-bold truncate mt-0.5"
                     style={{ color: persona.mainColor }}
                   >
-                    {registeredUserType}
+                    {displayAccountType}
                   </p>
                   <p className="text-xs text-slate-500 truncate mt-0.5 flex items-center gap-1">
                     <MapPin className="h-2.5 w-2.5 shrink-0 text-[#0B556A]" />
@@ -2061,6 +2069,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           subtitle: 'Link Students & Publish Updates',
                           icon: GraduationCap,
                           count: ownSchoolStudentsCount,
+                        },
+                        {
+                          id: 'school-courses' as const,
+                          label: 'Our Courses',
+                          subtitle: 'Create, Manage & Publish Courses',
+                          icon: BookOpen,
+                          count: ownSchoolCoursesCount,
                         },
                       ]
                     : []),
@@ -2112,12 +2127,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         },
                       ]
                     : []),
-                  ...(isArtist && isOwnProfile
+                  ...((isArtist || isArtSchool) && isOwnProfile
                     ? [
                         {
                           id: 'ao-mart' as const,
                           label: 'AO Mart',
-                          subtitle: 'Sell Artworks & Deliveries',
+                          subtitle: isArtSchool ? 'School Storefront & Products' : 'Sell Artworks & Deliveries',
                           icon: Store,
                           count: myMartListingsCount,
                         },
@@ -2126,7 +2141,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   {
                     id: 'circles' as const,
                     label: 'My Circles',
-                    subtitle: 'Assigned Regional Collectives',
+                    subtitle: 'Community Hub & Regional Circles',
                     icon: Users,
                     count: explorerCircles.length,
                   },
@@ -2493,6 +2508,33 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     }
                   : undefined
               }
+              onOpenMyShowcase={
+                isArtSchool && isOwnProfile
+                  ? () => {
+                      setIsFollowingPageOpen(false);
+                      setActiveSecondaryTab('artists');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  : undefined
+              }
+              onOpenOurCourses={
+                isArtSchool && isOwnProfile
+                  ? () => {
+                      setIsFollowingPageOpen(false);
+                      setActiveSecondaryTab('school-courses');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  : undefined
+              }
+              onOpenAOMart={
+                (isArtSchool || isArtist) && isOwnProfile
+                  ? () => {
+                      setIsFollowingPageOpen(false);
+                      setActiveSecondaryTab('ao-mart');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  : undefined
+              }
               onNavigateToCircle={navigateToCircle}
               onNavigateToProfile={navigateToProfile}
               showToast={showToast}
@@ -2515,33 +2557,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 />
 
                 <div className="px-4 py-4 sm:px-6 sm:py-5">
-                  {/* Full-Width Editorial Masthead Row: Stylized Artist Name (Extreme Left) + Edit Profile & Share (Extreme Right) */}
+                  {/* Full-Width Editorial Masthead Row: Standardized Main Card Title (User Name | User Type | Art Discipline) + Edit Profile & Share */}
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-4 border-b border-stone-200/80">
-                    <h1 className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 min-w-0 leading-none">
-                      <span className="fredericka-the-great-regular font-fredericka text-[26px] sm:text-[32px] xl:text-[36px] font-normal text-[#0B556A] tracking-[0.02em]">
-                        {liveCreator.artistName || creator.artistName || liveCreator.name || creator.name}
-                      </span>
-                      {registeredUserType && (
-                        <>
-                          <span className="font-sans text-lg sm:text-xl font-extralight text-stone-300 select-none" aria-hidden="true">
-                            |
-                          </span>
-                          <span className="font-sans text-sm sm:text-[15.5px] xl:text-[17px] font-semibold text-[#A14B0C] tracking-[-0.01em]">
-                            {registeredUserType}
-                          </span>
-                        </>
-                      )}
-                      {(liveCreator.primaryCategory || creator.primaryCategory) && (
-                        <>
-                          <span className="font-sans text-lg sm:text-xl font-extralight text-stone-300 select-none" aria-hidden="true">
-                            |
-                          </span>
-                          <span className="font-sans text-sm sm:text-[15.5px] xl:text-[17px] font-medium text-slate-700 tracking-[-0.01em]">
-                            {liveCreator.primaryCategory || creator.primaryCategory}
-                          </span>
-                        </>
-                      )}
-                    </h1>
+                    <ProfileMainCardTitle
+                      creator={liveCreator}
+                      fallbackCreator={creator}
+                      variant="light"
+                    />
 
                     <div className="flex items-center gap-2 shrink-0">
                       {canEditCard1 && (
@@ -3767,266 +3789,27 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               )}
             </div>
           )}
-          {/* TAB 1: MY CIRCLES - MERGED ASSIGNED REGIONAL CIRCLES & AO WALL FEED */}
+          {/* TAB 1: MY CIRCLES - REDESIGNED AO CIRCLES COMMUNITY EXPERIENCE */}
           {activeSecondaryTab === 'circles' && (
-            <div id="assigned-regional-circles-section" className="animate-in fade-in duration-300">
-              {/* Master Container: Assigned Regional Circles */}
-              <div className="ao-main-card transition-all">
-                <div className="ao-card-ribbon" />
-                {/* ASSIGNED REGIONAL CIRCLES */}
-                <div className="p-5 sm:p-7 space-y-5">
-                  {/* Header: Title, Badges & Hub Links */}
-                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-stone-200/80">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
-                        Regional Hub · Pan-India · State Guild · District
-                      </p>
-                      <div className="flex items-center gap-2.5 flex-wrap">
-                        <h2
-                          className="fredericka-the-great-regular font-fredericka text-2xl sm:text-3xl text-[#0B556A] tracking-wide"
-                          style={{ fontFamily: '"Fredericka the Great", serif' }}
-                        >
-                          Assigned Regional Circles
-                        </h2>
-                        <span className="text-stone-300 font-light">|</span>
-                        <span className="text-xs font-mono tabular-nums font-bold text-[#0B1E38]">
-                          {explorerCircles.length} Assigned
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600 mt-1">
-                        Hyperlocal cultural circles assigned by your geography and artistic disciplines
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {/* + Add Additional Art Discipline Button (Only for Art Explorer) */}
-                      {isExplorer && (
-                        <button
-                          type="button"
-                          onClick={() => setAddDisciplineModalOpen(true)}
-                          className="ao-btn-stone inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-95"
-                          title="Add another Art Discipline to receive 3 new regional circles"
-                        >
-                          <Plus className="h-3.5 w-3.5 stroke-[2.5] text-[#0B556A]" />
-                          <span>Add Discipline</span>
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedCircleId(null);
-                          setCurrentView('circles');
-                        }}
-                        className="ao-btn-navy onboarding-white-text inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer active:scale-95"
-                      >
-                        <span>Circles Hub</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Art Disciplines Filter & Management Bar */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
-                      Discipline Filter:
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setActiveDisciplineFilter('all')}
-                      className="px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer"
-                      style={
-                        activeDisciplineFilter === 'all'
-                          ? { backgroundColor: persona.mainColor, color: '#ffffff' }
-                          : { backgroundColor: '#f1f5f9', color: '#475569' }
-                      }
-                    >
-                      All ({explorerCircles.length})
-                    </button>
-                    {currentDisciplines.map((cat) => {
-                      const isSelected = activeDisciplineFilter === cat;
-                      const count = explorerCircles.filter((c) => c.category === cat).length || 3;
-                      return (
-                        <div
-                          key={cat}
-                          className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg text-xs font-semibold transition-all border"
-                          style={
-                            isSelected
-                              ? {
-                                  borderColor: persona.mainColor,
-                                  backgroundColor: persona.badgeBg,
-                                  color: persona.badgeText,
-                                  fontWeight: 700,
-                                }
-                              : {
-                                  borderColor: '#e2e8f0',
-                                  backgroundColor: '#ffffff',
-                                  color: '#475569',
-                                }
-                          }
-                        >
-                          <span
-                            onClick={() => setActiveDisciplineFilter(cat)}
-                            className="cursor-pointer hover:underline"
-                          >
-                            {cat} ({count})
-                          </span>
-                          {currentDisciplines.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleRemoveDiscipline(cat);
-                              }}
-                              className="h-3.5 w-3.5 rounded-full hover:bg-red-100 hover:text-red-700 text-slate-400 flex items-center justify-center text-xs cursor-pointer"
-                              title={`Remove ${cat} discipline`}
-                            >
-                              ✕
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* The Circle Cards Grid (Responsive 1/2/3/4 Columns) */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
-                    {displayedCircles.map((circle) => {
-                      const isCountry = circle.hierarchyLevel === 'country';
-                      const isState = circle.hierarchyLevel === 'state';
-                      const tierBadge = isCountry
-                        ? { label: 'Pan-India', bg: 'bg-amber-50 text-amber-800 border-amber-200/90', dot: 'bg-amber-500', style: undefined }
-                        : isState
-                        ? { label: 'State Guild', bg: 'bg-emerald-50 text-emerald-800 border-emerald-200/90', dot: 'bg-emerald-500', style: undefined }
-                        : { 
-                            label: 'District Hyperlocal', 
-                            bg: '', 
-                            dot: persona.mainColor,
-                            style: {
-                              backgroundColor: persona.badgeBg,
-                              color: persona.badgeText,
-                              borderColor: persona.badgeBorder,
-                            }
-                          };
-                      return (
-                        <div
-                          key={circle.id}
-                          className="group p-2.5 rounded-2xl border transition-all shadow-2xs flex items-center gap-2.5 bg-white hover:bg-slate-50/90 hover:shadow-xs border-slate-200/90"
-                          title={`Enter ${circle.name}`}
-                        >
-                          {/* Artwork Thumbnail with Cultural Emblem */}
-                          <div 
-                            onClick={() => navigateToCircle(circle.id, circle)}
-                            className="relative h-10 w-10 shrink-0 rounded-xl overflow-hidden shadow-2xs border border-slate-200/80 bg-slate-100 cursor-pointer"
-                          >
-                            <img
-                              src={circle.coverImage}
-                              alt={circle.name}
-                              className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                              loading="lazy"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent" />
-                            <span 
-                              className="absolute bottom-0.5 left-0.5 flex items-center justify-center h-3.5 w-3.5 rounded bg-white/95 backdrop-blur-xs shadow-2xs"
-                              style={{ color: persona.mainColor }}
-                            >
-                              <i className="fa-etch fa-solid fa-flower text-xs" />
-                            </span>
-                          </div>
-
-                          {/* Content Info */}
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 text-xs">
-                              <span 
-                                className={`inline-flex items-center gap-1 font-bold px-1.5 py-0.2 rounded border ${tierBadge.bg}`}
-                                style={tierBadge.style}
-                              >
-                                <span 
-                                  className="h-1.5 w-1.5 rounded-full" 
-                                  style={isCountry || isState ? undefined : { backgroundColor: persona.mainColor }}
-                                />
-                                <span>{tierBadge.label}</span>
-                              </span>
-                              {circle.category && (
-                                <span className="text-slate-500 font-semibold truncate hidden sm:inline-block">
-                                  {circle.category}
-                                </span>
-                              )}
-                            </div>
-                            <h4 
-                              onClick={() => navigateToCircle(circle.id, circle)}
-                              className="font-display font-bold text-xs text-slate-900 truncate leading-snug mt-0.5 group-hover:underline cursor-pointer"
-                            >
-                              {circle.name}
-                            </h4>
-                            <div className="flex items-center justify-between text-xs text-slate-500 mt-0.5">
-                              <span className="truncate text-slate-600 font-medium">
-                                {circle.creatorName}
-                              </span>
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <span className="font-mono text-slate-500 font-medium flex items-center gap-0.5">
-                                  <Users className="h-2.5 w-2.5 text-slate-400" />
-                                  <span>{circle.memberCount.toLocaleString()}</span>
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Navigate to Circle Action */}
-                          <div className="shrink-0 flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => navigateToCircle(circle.id, circle)}
-                              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
-                              title="Enter Circle page"
-                            >
-                              <span>View Circle</span>
-                              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Read More Button (to toggle showing all cards vs top 3) */}
-                  {hasMoreCircles && (
-                    <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setShowAllCircles(!showAllCircles)}
-                        className="py-1 px-2.5 rounded-lg border font-bold transition-all flex items-center gap-1.5 shadow-2xs group cursor-pointer"
-                        style={{
-                          backgroundColor: persona.badgeBg,
-                          color: persona.badgeText,
-                          borderColor: persona.badgeBorder,
-                        }}
-                      >
-                        <i 
-                          className="fa-etch fa-solid fa-flower text-xs group-hover:rotate-45 transition-transform" 
-                          style={{ color: persona.mainColor }}
-                        />
-                        <span>
-                          {showAllCircles
-                            ? 'Show Less · Top 3 Circles Only'
-                            : `Show All ${filteredCircles.length} Circles (+${filteredCircles.length - 3} More)`}
-                        </span>
-                        {showAllCircles ? (
-                          <ChevronUp className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
-                        ) : (
-                          <ChevronDown className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
-                        )}
-                      </button>
-                      <span className="text-xs text-slate-400">
-                        {showAllCircles
-                          ? `Displaying all ${filteredCircles.length} circles`
-                          : `Showing top 3 of ${filteredCircles.length} circles`}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-              </div>
-            </div>
+            <MyCirclesExperience
+              creator={liveCreator}
+              persona={persona}
+              isOwnProfile={isOwnProfile}
+              isExplorer={isExplorer}
+              isArtSchool={isArtSchool}
+              isStudent={isStudent}
+              explorerCircles={explorerCircles}
+              currentDisciplines={currentDisciplines}
+              activeDisciplineFilter={activeDisciplineFilter}
+              onChangeDisciplineFilter={setActiveDisciplineFilter}
+              onRemoveDiscipline={handleRemoveDiscipline}
+              onOpenAddDiscipline={() => setAddDisciplineModalOpen(true)}
+              onOpenCircleFullView={navigateToCircle}
+              onOpenCirclesHub={() => {
+                setSelectedCircleId(null);
+                setCurrentView('circles');
+              }}
+            />
           )}
 
           {/* TAB 1 (Non-Explorer): MY SHOWCASE & PORTFOLIO (Pure Showcase - No "Artists I Follow" sub-tab) */}
@@ -5169,7 +4952,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         |
                       </span>
                       <span className="font-sans text-sm sm:text-[15.5px] xl:text-[17px] font-semibold text-[#A14B0C] tracking-[-0.01em]">
-                        {registeredUserType}
+                        {displayAccountType}
                       </span>
                       <span className="font-sans text-lg sm:text-xl font-extralight text-stone-300 select-none" aria-hidden="true">
                         |
@@ -8162,6 +7945,19 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             />
           )}
 
+          {/* TAB: ART SCHOOL OUR COURSES MANAGER (Strictly ONLY for Art School / Institution owners) */}
+          {activeSecondaryTab === 'school-courses' && isArtSchool && isOwnProfile && (
+            <SchoolCoursesManagerTab
+              creator={liveCreator}
+              accentColor={persona.mainColor}
+              onOpenPublicProfile={() => {
+                setIsFollowingPageOpen(false);
+                setActiveSecondaryTab('public-profile');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
+
           {/* TAB: STUDENT SCHOOL WALL (Strictly ONLY for Art Students) */}
           {activeSecondaryTab === 'school-wall' && isStudent && isOwnProfile && (
             <SchoolWallTab
@@ -8170,8 +7966,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             />
           )}
 
-          {/* TAB: AO MART SELLER STUDIO (Strictly ONLY for Professional Artists) */}
-          {activeSecondaryTab === 'ao-mart' && isArtist && isOwnProfile && (
+          {/* TAB: AO MART SELLER STUDIO (Professional Artists & Art Schools) */}
+          {activeSecondaryTab === 'ao-mart' && (isArtist || isArtSchool) && isOwnProfile && (
             <ArtistMartManager creator={liveCreator} accentColor={persona.mainColor} />
           )}
 

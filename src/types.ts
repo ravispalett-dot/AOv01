@@ -360,6 +360,18 @@ export interface ArtSchoolHeroBanner {
   updatedAt?: string;
 }
 
+export interface ArtSchoolCourse {
+  id: string;
+  title: string;
+  content: string;
+  imageUrl: string;
+  minAge: number;
+  maxAge: number;
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ArtSchoolProfileDetails {
   institutionName: string;
   institutionShortName?: string;
@@ -386,6 +398,7 @@ export interface ArtSchoolProfileDetails {
   certificationOffered: boolean;
   courseDuration?: string;
   heroBanner?: ArtSchoolHeroBanner;
+  courses?: ArtSchoolCourse[];
 }
 
 export interface OrganizationProfileDetails {
@@ -494,6 +507,7 @@ export interface CreatorProfile {
   bandDetails?: BandProfileDetails;
   collectiveDetails?: CollectiveProfileDetails;
   schoolDetails?: ArtSchoolProfileDetails;
+  courses?: ArtSchoolCourse[];
   organizationDetails?: OrganizationProfileDetails;
   publicFigureDetails?: PublicFigureProfileDetails;
   createdBandId?: string;

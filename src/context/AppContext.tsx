@@ -152,6 +152,7 @@ export type ProfileSecondaryTab =
   | 'details'
   | 'hero-banner'
   | 'school-circle'
+  | 'school-courses'
   | 'school-wall'
   | 'artists'
   | 'ao-mart'
@@ -542,6 +543,12 @@ interface AppContextType {
   shouldOpenMartCart: boolean;
   setShouldOpenMartCart: (open: boolean) => void;
   openAOMartCart: () => void;
+  pendingMartItemId: string | null;
+  setPendingMartItemId: (itemId: string | null) => void;
+  pendingMartSellerId: string | null;
+  setPendingMartSellerId: (sellerId: string | null) => void;
+  openAOMartProduct: (itemId: string, sellerProfileId?: string) => void;
+  openAOMartStorefront: (sellerProfileId: string) => void;
   addMartItem: (
     data: {
       title: string;
@@ -720,23 +727,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 ic.heroBanner!.themeColor!,
               ])
             );
+            // Backfill seeded published courses for demo Art Schools if not populated yet
+            const seededCoursesMap = new Map(
+              INITIAL_CREATORS.filter((ic) => Array.isArray(ic.schoolDetails?.courses) && ic.schoolDetails!.courses!.length > 0).map((ic) => [
+                ic.id,
+                ic.schoolDetails!.courses!,
+              ])
+            );
             baseList = baseList.map((c) => {
+              let updatedCreator = c;
               const defaultTheme = seededThemeMap.get(c.id);
               if (
                 defaultTheme &&
-                !c.heroBanner?.themeColor &&
-                !c.schoolDetails?.heroBanner?.themeColor
+                !updatedCreator.heroBanner?.themeColor &&
+                !updatedCreator.schoolDetails?.heroBanner?.themeColor
               ) {
                 mergedNewSeeds = true;
-                return {
-                  ...c,
+                updatedCreator = {
+                  ...updatedCreator,
                   heroBanner: {
-                    ...(c.heroBanner || {}),
+                    ...(updatedCreator.heroBanner || {}),
                     themeColor: defaultTheme,
                   },
                 };
               }
-              return c;
+              const defaultCourses = seededCoursesMap.get(c.id);
+              if (
+                defaultCourses &&
+                updatedCreator.schoolDetails &&
+                updatedCreator.schoolDetails.courses === undefined &&
+                updatedCreator.courses === undefined
+              ) {
+                mergedNewSeeds = true;
+                updatedCreator = {
+                  ...updatedCreator,
+                  courses: defaultCourses,
+                  schoolDetails: {
+                    ...updatedCreator.schoolDetails,
+                    courses: defaultCourses,
+                  },
+                };
+              }
+              return updatedCreator;
             });
             for (const initCreator of INITIAL_CREATORS) {
               if (
@@ -2033,21 +2065,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [martItems, setMartItems] = useState<MartItem[]>(() => {
     const deletedIds = getDeletedProfileIdSet();
     const saved = safeStorage.getItem('artistocean_mart_items');
+    const schoolMartSeedKey = 'artistocean_school_mart_seeded_v1';
+    const hasSeededSchoolMart = safeStorage.getItem(schoolMartSeedKey) === '1';
+
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return parsed
+          const cleaned = parsed
             .filter((m: MartItem) => !deletedIds.has(m.sellerProfileId))
             .map((m: MartItem) => ({
               ...m,
               isActive: m.isActive !== false,
               images: sanitizeMartImages(m.images),
             }));
+
+          // One-time non-destructive backfill of demo Art School AO Mart products
+          if (!hasSeededSchoolMart) {
+            const existingIds = new Set(cleaned.map((m) => m.id));
+            const schoolDemoItems = buildDemoMartItems().filter(
+              (m) =>
+                m.id.startsWith('demo-mart-school-') &&
+                !deletedIds.has(m.sellerProfileId) &&
+                !existingIds.has(m.id)
+            );
+            safeStorage.setItem(schoolMartSeedKey, '1');
+            if (schoolDemoItems.length > 0) {
+              return [...schoolDemoItems, ...cleaned];
+            }
+          }
+
+          return cleaned;
         }
       } catch (e) {}
     }
-    return [];
+
+    safeStorage.setItem(schoolMartSeedKey, '1');
+    return buildDemoMartItems().filter((m) => !deletedIds.has(m.sellerProfileId));
   });
 
   const [martCart, setMartCart] = useState<MartCartItem[]>(() => {
@@ -2085,9 +2139,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [martOrders]);
 
   const [shouldOpenMartCart, setShouldOpenMartCart] = useState(false);
+  const [pendingMartItemId, setPendingMartItemId] = useState<string | null>(null);
+  const [pendingMartSellerId, setPendingMartSellerId] = useState<string | null>(null);
 
   const openAOMartCart = () => {
     setShouldOpenMartCart(true);
+    setCurrentView('mart');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openAOMartProduct = (itemId: string, sellerProfileId?: string) => {
+    setPendingMartItemId(itemId);
+    setPendingMartSellerId(sellerProfileId || null);
+    setCurrentView('mart');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openAOMartStorefront = (sellerProfileId: string) => {
+    setPendingMartItemId(null);
+    setPendingMartSellerId(sellerProfileId);
     setCurrentView('mart');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -2127,13 +2197,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       (currentUser?.profileId ? creators.find((c) => c.id === currentUser.profileId) : null) ||
       creators.find((c) => c.userId === currentUser?.id);
 
-    const isProfessionalSeller =
+    const isEligibleSeller =
       seller &&
       (seller.userType === 'Professional Artist' ||
-        (seller.userType as string) === 'Art Professional');
+        (seller.userType as string) === 'Art Professional' ||
+        isArtSchoolProfile(seller));
 
-    if (!isProfessionalSeller) {
-      showToast('Only registered Professional Artists can list artworks in AO Mart.');
+    if (!isEligibleSeller) {
+      showToast('Only registered Professional Artists and Art Schools can list products in AO Mart.');
       return null;
     }
 
@@ -5747,6 +5818,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         shouldOpenMartCart,
         setShouldOpenMartCart,
         openAOMartCart,
+        pendingMartItemId,
+        setPendingMartItemId,
+        pendingMartSellerId,
+        setPendingMartSellerId,
+        openAOMartProduct,
+        openAOMartStorefront,
         addMartItem,
         updateMartItem,
         deleteMartItem,

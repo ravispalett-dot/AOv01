@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, BandMember, BandRelease, BandPerformance } from '../types';
 import { MembershipSeal, VerifiedUserBadge } from './seals/MembershipSeal';
+import { ProfileMainCardTitle } from './ProfileMainCardTitle';
 import { DigitalVisitingCardTool } from './DigitalVisitingCardTool';
 import { MyAwardsTab } from './MyAwardsTab';
 import { getArtistOceanId } from '../utils/artistOceanId';
@@ -1271,9 +1272,15 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
 
               <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="band-headline text-3xl sm:text-5xl text-white leading-none tracking-wide drop-shadow">
-                    {band.bandName}
-                  </h1>
+                  <ProfileMainCardTitle
+                    creator={{
+                      ...liveCreator,
+                      artistName: band.bandName || liveCreator.artistName || liveCreator.name,
+                      profileType: liveCreator.profileType || 'Music Band / Ensemble',
+                    }}
+                    fallbackCreator={creator}
+                    variant="dark"
+                  />
                   <div className="flex items-center gap-1.5">
                     <MembershipSeal
                       tier={isPrime ? 'prime' : 'basic'}
