@@ -9,10 +9,13 @@ export type AdminSectionId =
   | 'ticker'
   | 'commerce'
   | 'coupons'
+  | 'gallery-categories'
   | 'alerts'
   | 'feedback'
   | 'moderation'
-  | 'system';
+  | 'system'
+  | 'artopedia-cms'
+  | 'analytics';
 
 export const formatAdminDate = (iso?: string): string => {
   if (!iso) return '—';

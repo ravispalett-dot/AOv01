@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import {
   ArrowUpRight,
+  BookOpen,
   RefreshCw,
   ShieldAlert,
   Trash2,
@@ -20,6 +21,7 @@ export const Footer: React.FC = () => {
     resetToDefaults,
     deleteAllUserData,
     showToast,
+    openAOMartFromMainMenu,
   } = useApp();
 
   const isAwardsTheme = currentView === 'awards';
@@ -99,7 +101,7 @@ export const Footer: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => navigateAndScrollTop('mart')}
+              onClick={openAOMartFromMainMenu}
               className={`group w-full max-w-md flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-left transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${
                 isAwardsTheme
                   ? 'border-[#F7DCE2]/18 bg-[#FFFFFF]/[0.05] hover:bg-[#FFFFFF]/[0.09] hover:border-[#FDE68A]/45'
@@ -201,6 +203,18 @@ export const Footer: React.FC = () => {
                 >
                   <span className="group-hover:underline underline-offset-4 decoration-[#FFFFFF]/40">
                     Account Alerts
+                  </span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndScrollTop('art-encyclopedia')}
+                  className={navLinkClass(currentView === 'art-encyclopedia')}
+                >
+                  <BookOpen className="h-3.5 w-3.5 shrink-0 opacity-85" aria-hidden="true" />
+                  <span className="group-hover:underline underline-offset-4 decoration-[#FFFFFF]/40">
+                    Artopedia
                   </span>
                 </button>
               </li>

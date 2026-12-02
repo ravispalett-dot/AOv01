@@ -19,6 +19,7 @@ import { AOAwardsPage } from './components/AOAwardsPage';
 import { AOOpportunitiesPage } from './components/AOOpportunitiesPage';
 import { WhyArtistOceanPage } from './components/WhyArtistOceanPage';
 import { AONewsRoomPage } from './components/AONewsRoomPage';
+import { ArtEncyclopediaPage } from './components/ArtEncyclopediaPage';
 import { Footer } from './components/Footer';
 import { MobileNavDrawer } from './components/MobileNavDrawer';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
@@ -38,6 +39,12 @@ import { ChatModal } from './components/ChatModal';
 import { ArtistSignupOfferModal } from './components/ArtistSignupOfferModal';
 
 import { getUserPersona } from './utils/userPersona';
+import {
+  upsertCanonicalLink,
+  upsertJsonLdScript,
+  upsertMetaTag,
+} from './utils/seoHeadSync';
+import { buildAbsoluteUrl, sanitizeMetaText } from './data/artopediaSeoEngine';
 
 const AppContent: React.FC = () => {
   const { currentView, activeProfileTab, toastMessage, currentUser, activeProfile, creators, selectedCreatorId, isMobileMenuOpen, setIsMobileMenuOpen } = useApp();
@@ -63,8 +70,9 @@ const AppContent: React.FC = () => {
   const isOpportunitiesView = currentView === 'opportunities';
   const isWhyAoView = currentView === 'why-ao';
   const isNewsRoomView = currentView === 'newsroom';
+  const isArtEncyclopediaView = currentView === 'art-encyclopedia';
   const isAdminView = currentView === 'admin';
-  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView || isAcademiaView || isAlertsView || isMartView || isAwardsView || isOpportunitiesView || isWhyAoView || isNewsRoomView || isAdminView;
+  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView || isAcademiaView || isAlertsView || isMartView || isAwardsView || isOpportunitiesView || isWhyAoView || isNewsRoomView || isArtEncyclopediaView || isAdminView;
 
   const activeUserType =
     activeProfile?.userType ||
@@ -79,7 +87,7 @@ const AppContent: React.FC = () => {
     canvasColor = '#F8F6F1';
   } else if (isAwardsView) {
     canvasColor = '#26040C';
-  } else if (isMartView || isOpportunitiesView || isWhyAoView || isNewsRoomView || isAlertsView) {
+  } else if (isMartView || isOpportunitiesView || isWhyAoView || isNewsRoomView || isArtEncyclopediaView || isAlertsView) {
     canvasColor = '#F8F6F1';
   } else if (currentUser) {
     if (isHomeView) {
@@ -120,22 +128,92 @@ const AppContent: React.FC = () => {
       document.documentElement.classList.add('dark');
       document.documentElement.classList.remove('logged-out-light');
     }
-    document.title = isPublicProfileView && viewingCreator
-      ? `${viewingCreator.artistName || viewingCreator.name} — Portfolio | Artistocean`
-      : isMartView
-      ? 'AO Mart — Curated Art & Collectibles by Artistocean'
-      : isAwardsView
-      ? 'Amar Ramesh Awards — AO Awards | Artistocean'
-      : isOpportunitiesView
-      ? 'Artist Jobs — Open Calls, Residencies & Grants | Artistocean'
-      : isWhyAoView
-      ? 'Why Artist Ocean? — All-in-One Creative Ecosystem | Artistocean'
-      : isNewsRoomView
-      ? 'AO News Rooms — Official News & Announcements | Artistocean'
-      : isAdminView
-      ? 'Admin Console — Platform Operations | Artistocean'
-      : 'Artistocean — Your Creative Identity. All in one ocean.';
-  }, [canvasColor, isLightMode, persona, isPublicProfileView, viewingCreator, isMartView, isAwardsView, isOpportunitiesView, isWhyAoView, isNewsRoomView, isAdminView]);
+
+    // ArtEncyclopediaPage manages granular 12-page-type SEO, JSON-LD, and robots tags
+    if (isArtEncyclopediaView) {
+      return;
+    }
+
+    upsertJsonLdScript('artopedia-jsonld', null);
+
+    let pageTitle = 'Artistocean — Your Creative Identity. All in one ocean.';
+    let pageDescription =
+      'ArtistOcean connects visual artists, musicians, performers, cultural practitioners, academia, and collectors across one global creative ecosystem.';
+
+    if (isPublicProfileView && viewingCreator) {
+      const displayName = viewingCreator.artistName || viewingCreator.name;
+      pageTitle = `${displayName} — Portfolio | Artistocean`;
+      pageDescription = sanitizeMetaText(
+        viewingCreator.bio ||
+          `${displayName} creative portfolio, artistic disciplines, and works on ArtistOcean.`,
+        160
+      );
+    } else if (isMartView) {
+      pageTitle = 'AO Mart — Curated Art & Collectibles by Artistocean';
+      pageDescription = 'Browse curated fine artworks, limited editions, and handcrafted collectibles on ArtistOcean AO Mart.';
+    } else if (isAwardsView) {
+      pageTitle = 'Amar Ramesh Awards — AO Awards | Artistocean';
+      pageDescription = 'Celebrating distinguished visual arts, performing arts, and cultural heritage creators at the ArtistOcean AO Awards.';
+    } else if (isOpportunitiesView) {
+      pageTitle = 'Artist Jobs — Open Calls, Residencies & Grants | Artistocean';
+      pageDescription = 'Discover verified open calls, residencies, commissions, and cultural grants for artists worldwide.';
+    } else if (isWhyAoView) {
+      pageTitle = 'Why Artist Ocean? — All-in-One Creative Ecosystem | Artistocean';
+      pageDescription = 'Learn how ArtistOcean supports creative portfolios, scholarly art encyclopedias, academia, and cultural preservation.';
+    } else if (isNewsRoomView) {
+      pageTitle = 'AO News Rooms — Official News & Announcements | Artistocean';
+      pageDescription = 'Official ArtistOcean announcements, Artopedia editorial milestones, and global arts community dispatches.';
+    } else if (isAcademiaView) {
+      pageTitle = 'AO Academia — Art Education & Institutions | Artistocean';
+      pageDescription = 'Explore global art schools, classical training lineages, and academic fellowships in ArtistOcean Academia.';
+    } else if (isAdminView) {
+      pageTitle = 'Admin Console — Platform Operations | Artistocean';
+      pageDescription = 'Restricted administrative and editorial management console for ArtistOcean.';
+    } else if (isAlertsView || isHomeView || isProfileView) {
+      pageTitle = 'Member Workspace — ArtistOcean';
+      pageDescription = 'Private ArtistOcean member workspace, alerts, and studio account settings.';
+    }
+
+    const isPrivateNonIndexable =
+      isAdminView || isAlertsView || isHomeView || (isProfileView && !isPublicProfileView);
+    const robotsValue = isPrivateNonIndexable ? 'noindex, nofollow' : 'index, follow';
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const canonicalUrl =
+      typeof window !== 'undefined'
+        ? buildAbsoluteUrl(origin, window.location.pathname || '/')
+        : '/';
+
+    document.title = pageTitle;
+    upsertMetaTag('name', 'description', pageDescription);
+    upsertMetaTag('name', 'robots', robotsValue);
+    upsertCanonicalLink(isPrivateNonIndexable ? '' : canonicalUrl);
+    upsertMetaTag('property', 'og:type', isPublicProfileView ? 'profile' : 'website');
+    upsertMetaTag('property', 'og:title', pageTitle);
+    upsertMetaTag('property', 'og:description', pageDescription);
+    upsertMetaTag('property', 'og:url', isPrivateNonIndexable ? '' : canonicalUrl);
+    upsertMetaTag('name', 'twitter:card', 'summary');
+    upsertMetaTag('name', 'twitter:title', pageTitle);
+    upsertMetaTag('name', 'twitter:description', pageDescription);
+  }, [
+    canvasColor,
+    isLightMode,
+    persona,
+    isPublicProfileView,
+    isProfileView,
+    viewingCreator,
+    isMartView,
+    isAwardsView,
+    isOpportunitiesView,
+    isWhyAoView,
+    isNewsRoomView,
+    isAcademiaView,
+    isHomeView,
+    isAlertsView,
+    isDiscoverView,
+    isCirclesView,
+    isArtEncyclopediaView,
+    isAdminView,
+  ]);
 
   const hideTopNavbar =
     isPublicProfileView ||
@@ -172,6 +250,7 @@ const AppContent: React.FC = () => {
         {currentView === 'opportunities' && <AOOpportunitiesPage />}
         {currentView === 'why-ao' && <WhyArtistOceanPage />}
         {currentView === 'newsroom' && <AONewsRoomPage />}
+        {currentView === 'art-encyclopedia' && <ArtEncyclopediaPage />}
         {currentView === 'admin' && <AdminPanel />}
       </main>
 

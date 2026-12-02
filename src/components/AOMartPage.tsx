@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { MartCategory, MartEditionType, MartItem, MartOrder } from '../types';
 import { getVerificationSealSrc, isIndividualProfileForSeal } from './seals/MembershipSeal';
-import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
+import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { sanitizeMartImages } from '../utils/imageUtils';
 import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
 import galleryHeroImg from '../assets/images/ao_mart_gallery_hero_1795072432590.jpg';
@@ -38,6 +38,12 @@ import {
   Sparkles,
   ExternalLink,
   Check,
+  LogIn,
+  UserPlus,
+  Home,
+  ChevronDown,
+  ChevronRight,
+  LayoutGrid,
 } from 'lucide-react';
 
 const MART_CATEGORIES: ('All' | MartCategory)[] = [
@@ -99,6 +105,7 @@ const CURATED_COLLECTIONS: {
 type SortOption = 'newest' | 'featured' | 'price-asc' | 'price-desc';
 type PriceFilter = 'all' | 'under-5k' | '5k-25k' | 'above-25k';
 type NewArrivalsTab = 'all' | 'originals' | 'editions';
+type MartNavKey = 'home' | 'shop' | 'new-arrivals' | 'collections' | 'studios' | 'my-store';
 
 const ORDER_STATUS_LABEL: Record<string, string> = {
   received: 'Order Received · Awaiting Artist Packing',
@@ -111,6 +118,20 @@ const formatINR = (amount: number) =>
   `₹${Math.round(amount).toLocaleString('en-IN')}`;
 
 const WISHLIST_STORAGE_KEY = 'artistocean_mart_wishlist';
+
+const stripBioHtml = (raw?: string): string => {
+  if (!raw) return '';
+  return raw
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+};
 
 export const AOMartPage: React.FC = () => {
   const {
@@ -132,6 +153,7 @@ export const AOMartPage: React.FC = () => {
     currentUser,
     activeProfile,
     setActiveModal,
+    navigateToProfile,
     navigateToPublicProfile,
     navigateToProfileTab,
     setCurrentView,
@@ -142,12 +164,23 @@ export const AOMartPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<'All' | MartCategory>('All');
   const [selectedEdition, setSelectedEdition] = useState<'All' | MartEditionType>('All');
   const [priceFilter, setPriceFilter] = useState<PriceFilter>('all');
-  const [selectedArtistId, setSelectedArtistId] = useState<string | null>(null);
+  const [selectedArtistId, setSelectedArtistId] = useState<string | null>(() => {
+    if (pendingMartSellerId) return pendingMartSellerId;
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('store') || null;
+    }
+    return null;
+  });
+  const [storeAvatarFailed, setStoreAvatarFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isHeaderSearchOpen, setIsHeaderSearchOpen] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [newArrivalsTab, setNewArrivalsTab] = useState<NewArrivalsTab>('all');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isShopMenuOpen, setIsShopMenuOpen] = useState(false);
+  const [activeMartNav, setActiveMartNav] = useState<MartNavKey>('home');
+  const shopMenuRef = useRef<HTMLDivElement | null>(null);
 
   // Wishlist (persisted locally for seamless collector browsing)
   const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
@@ -204,16 +237,18 @@ export const AOMartPage: React.FC = () => {
     }
   }, [shouldOpenMartCart, setShouldOpenMartCart]);
 
-  // Preserve product & seller storefront context when navigating from an Art School or Artist public profile
+  // Preserve product & seller storefront context when navigating from Main Menu or Public Profile
   useEffect(() => {
     if (!pendingMartItemId && !pendingMartSellerId) return;
 
     if (pendingMartSellerId) {
       setSelectedArtistId(pendingMartSellerId);
+      setStoreAvatarFailed(false);
       setSelectedCategory('All');
       setSelectedEdition('All');
       setPriceFilter('all');
       setSearchQuery('');
+      setSortBy('newest');
     }
 
     if (pendingMartItemId) {
@@ -234,12 +269,7 @@ export const AOMartPage: React.FC = () => {
 
     if (pendingMartSellerId) {
       setPendingMartSellerId(null);
-      window.setTimeout(() => {
-        const el = document.getElementById('mart-catalog');
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 120);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [
     pendingMartItemId,
@@ -249,6 +279,18 @@ export const AOMartPage: React.FC = () => {
     setPendingMartSellerId,
     showToast,
   ]);
+
+  // Keep store context synchronized with browser back/forward history on /ao-mart
+  useEffect(() => {
+    const handleStorePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const storeFromUrl = params.get('store');
+      setSelectedArtistId(storeFromUrl || null);
+      setStoreAvatarFailed(false);
+    };
+    window.addEventListener('popstate', handleStorePopState);
+    return () => window.removeEventListener('popstate', handleStorePopState);
+  }, []);
 
   // My Orders Drawer
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
@@ -301,15 +343,16 @@ export const AOMartPage: React.FC = () => {
     return filtered.slice(0, 8);
   }, [activeCatalogItems, newArrivalsTab]);
 
-  // Registered Professional Artists (prioritizing those with live AO Mart listings)
+  // Registered Professional Artists & Art Schools (prioritizing those with live AO Mart listings)
   const featuredArtistStudios = useMemo(() => {
-    const profArtists = creators.filter(
+    const eligibleSellers = creators.filter(
       (c) =>
-        (c.userType === 'Professional Artist' ||
+        isArtSchoolProfile(c) ||
+        ((c.userType === 'Professional Artist' ||
           (c.userType as string) === 'Art Professional') &&
-        (!c.profileType || c.profileType === 'Individual')
+          (!c.profileType || c.profileType === 'Individual'))
     );
-    return profArtists
+    return eligibleSellers
       .map((artist) => ({
         artist,
         listingCount: activeCatalogItems.filter((m) => m.sellerProfileId === artist.id).length,
@@ -380,25 +423,316 @@ export const AOMartPage: React.FC = () => {
     );
   }, [martOrders, currentUser]);
 
+  const ownAuthenticatedProfileId = useMemo(() => {
+    if (!currentUser) return null;
+    return (
+      activeProfile?.id ||
+      currentUser.profileId ||
+      creators.find((c) => c.userId === currentUser.id)?.id ||
+      currentUser.id
+    );
+  }, [currentUser, activeProfile?.id, creators]);
+
+  // If the authenticated user switches accounts or logs out while viewing their own storefront, keep storefront context aligned
+  const prevOwnProfileIdRef = useRef<string | null>(ownAuthenticatedProfileId);
+  useEffect(() => {
+    const prevOwnId = prevOwnProfileIdRef.current;
+    if (prevOwnId !== ownAuthenticatedProfileId) {
+      if (selectedArtistId && prevOwnId && selectedArtistId === prevOwnId) {
+        setSelectedArtistId(ownAuthenticatedProfileId || null);
+        setStoreAvatarFailed(false);
+        setSelectedCategory('All');
+        setSelectedEdition('All');
+        setPriceFilter('all');
+        setSearchQuery('');
+      }
+      prevOwnProfileIdRef.current = ownAuthenticatedProfileId;
+    }
+  }, [ownAuthenticatedProfileId, selectedArtistId]);
+
+  const selectedArtistProfile = useMemo(() => {
+    if (!selectedArtistId) return null;
+    return (
+      creators.find((c) => c.id === selectedArtistId) ||
+      (activeProfile?.id === selectedArtistId ? activeProfile : null) ||
+      null
+    );
+  }, [selectedArtistId, creators, activeProfile]);
+
+  const isDedicatedStorefront = Boolean(selectedArtistId);
+
+  const isOwnStorefront = Boolean(
+    isDedicatedStorefront &&
+      ownAuthenticatedProfileId &&
+      selectedArtistId === ownAuthenticatedProfileId
+  );
+
+  const isSelectedStoreArtSchool = Boolean(
+    selectedArtistProfile && isArtSchoolProfile(selectedArtistProfile)
+  );
+
+  const storeDisplayName = selectedArtistProfile
+    ? selectedArtistProfile.artistName || selectedArtistProfile.name
+    : isOwnStorefront && currentUser?.name
+    ? currentUser.name
+    : 'AO Mart Storefront';
+
+  const storeUserTypeLabel = isSelectedStoreArtSchool
+    ? 'Art School'
+    : selectedArtistProfile?.userType ||
+      (isOwnStorefront && currentUser?.profileType) ||
+      'ArtistOcean Member';
+
+  const storefrontKicker = isSelectedStoreArtSchool
+    ? 'Official Art School Storefront'
+    : isOwnStorefront
+    ? `My AO Mart Storefront · ${storeUserTypeLabel}`
+    : `Official AO Mart Storefront · ${storeUserTypeLabel}`;
+
+  const storeLocation = selectedArtistProfile
+    ? [
+        selectedArtistProfile.locality || selectedArtistProfile.district,
+        selectedArtistProfile.state,
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : '';
+
+  const storeSummary = useMemo(() => {
+    if (selectedArtistProfile) {
+      return (
+        stripBioHtml(selectedArtistProfile.schoolDetails?.aboutInstitution) ||
+        stripBioHtml(selectedArtistProfile.bio) ||
+        `Explore published artworks, editions, and studio releases directly from ${storeDisplayName}.`
+      );
+    }
+    if (isOwnStorefront) {
+      return 'Your personal AO Mart storefront linked directly to your ArtistOcean account.';
+    }
+    return '';
+  }, [selectedArtistProfile, storeDisplayName, isOwnStorefront]);
+
+  const storefrontActiveItems = useMemo(() => {
+    if (!selectedArtistId) return activeCatalogItems;
+    return activeCatalogItems.filter((item) => item.sellerProfileId === selectedArtistId);
+  }, [activeCatalogItems, selectedArtistId]);
+
+  const ownTotalListingsCount = useMemo(() => {
+    if (!selectedArtistId) return 0;
+    return martItems.filter((item) => item.sellerProfileId === selectedArtistId).length;
+  }, [martItems, selectedArtistId]);
+
+  const availableCatalogCategories = useMemo(() => {
+    if (!isDedicatedStorefront) return MART_CATEGORIES;
+    const activeCats = new Set(storefrontActiveItems.map((item) => item.category));
+    return MART_CATEGORIES.filter((cat) => cat === 'All' || activeCats.has(cat));
+  }, [isDedicatedStorefront, storefrontActiveItems]);
+
+  const storeTargetProfileId =
+    selectedArtistProfile?.id || (isOwnStorefront ? ownAuthenticatedProfileId : null);
+
+  const handleReturnToStoreProfile = () => {
+    if (!storeTargetProfileId) {
+      setCurrentView('landing');
+      return;
+    }
+    if (isOwnStorefront && !isSelectedStoreArtSchool) {
+      navigateToProfile(storeTargetProfileId);
+    } else {
+      navigateToPublicProfile(storeTargetProfileId);
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const desiredPath = selectedArtistId
+      ? `/ao-mart?store=${encodeURIComponent(selectedArtistId)}`
+      : '/ao-mart';
+    if (`${window.location.pathname}${window.location.search}` !== desiredPath) {
+      window.history.replaceState({ view: 'mart', store: selectedArtistId }, '', desiredPath);
+    }
+  }, [selectedArtistId]);
+
+  useEffect(() => {
+    if (isDedicatedStorefront && storeDisplayName) {
+      document.title = `${storeDisplayName} — AO Mart Storefront | Artistocean`;
+    } else {
+      document.title = 'AO Mart — Curated Art & Collectibles by Artistocean';
+    }
+  }, [isDedicatedStorefront, storeDisplayName]);
+
+  const categoryItemCounts = useMemo(() => {
+    const counts: Partial<Record<MartCategory, number>> = {};
+    for (const item of activeCatalogItems) {
+      counts[item.category] = (counts[item.category] || 0) + 1;
+    }
+    return counts;
+  }, [activeCatalogItems]);
+
+  // Close desktop Shop categories menu on outside click or Escape key
+  useEffect(() => {
+    if (!isShopMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (shopMenuRef.current && !shopMenuRef.current.contains(e.target as Node)) {
+        setIsShopMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsShopMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isShopMenuOpen]);
+
+  // Keep active menu indicator aligned with current view & scroll position on AO Mart Home
+  useEffect(() => {
+    if (isDedicatedStorefront) {
+      setActiveMartNav(isOwnStorefront ? 'my-store' : 'studios');
+      return;
+    }
+
+    const updateActiveFromScroll = () => {
+      const y = window.scrollY;
+      if (y < 260) {
+        setActiveMartNav('home');
+        return;
+      }
+      const sections: { id: string; key: MartNavKey }[] = [
+        { id: 'mart-studios', key: 'studios' },
+        { id: 'mart-catalog', key: 'shop' },
+        { id: 'mart-collections', key: 'collections' },
+        { id: 'mart-new-arrivals', key: 'new-arrivals' },
+      ];
+      for (const sec of sections) {
+        const el = document.getElementById(sec.id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= 180) {
+            setActiveMartNav(sec.key);
+            return;
+          }
+        }
+      }
+      setActiveMartNav('home');
+    };
+
+    updateActiveFromScroll();
+    window.addEventListener('scroll', updateActiveFromScroll, { passive: true });
+    return () => window.removeEventListener('scroll', updateActiveFromScroll);
+  }, [isDedicatedStorefront, isOwnStorefront]);
+
   const scrollToSection = (sectionId: string) => {
     setIsMobileMenuOpen(false);
+    setIsShopMenuOpen(false);
     const el = document.getElementById(sectionId);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
-  const handleSelectCollection = (category: MartCategory) => {
-    setSelectedCategory(category);
+  const handleGoToMartHome = () => {
+    setIsMobileMenuOpen(false);
+    setIsShopMenuOpen(false);
+    setIsHeaderSearchOpen(false);
     setSelectedArtistId(null);
-    scrollToSection('mart-catalog');
-  };
-
-  const handleResetFilters = () => {
+    setStoreAvatarFailed(false);
     setSelectedCategory('All');
     setSelectedEdition('All');
     setPriceFilter('all');
+    setSearchQuery('');
+    setSortBy('newest');
+    setActiveMartNav('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleExitStorefront = () => {
+    handleGoToMartHome();
+  };
+
+  const handleNavigateMartSection = (sectionId: string, navKey: MartNavKey) => {
+    setIsMobileMenuOpen(false);
+    setIsShopMenuOpen(false);
+    setActiveMartNav(navKey);
+
+    const requiresMarketplaceHome =
+      sectionId === 'mart-new-arrivals' ||
+      sectionId === 'mart-collections' ||
+      sectionId === 'mart-studios';
+
+    if (isDedicatedStorefront && (requiresMarketplaceHome || sectionId === 'mart-catalog')) {
+      setSelectedArtistId(null);
+      setStoreAvatarFailed(false);
+      setSelectedCategory('All');
+      setSelectedEdition('All');
+      setPriceFilter('all');
+      setSearchQuery('');
+      setTimeout(() => {
+        const el = document.getElementById(sectionId);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+      return;
+    }
+
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleShopCategory = (
+    category: 'All' | MartCategory,
+    opts?: { edition?: 'All' | MartEditionType; price?: PriceFilter }
+  ) => {
+    setIsMobileMenuOpen(false);
+    setIsShopMenuOpen(false);
+    const wasStorefront = isDedicatedStorefront;
     setSelectedArtistId(null);
+    setStoreAvatarFailed(false);
+    setSelectedCategory(category);
+    setSelectedEdition(opts?.edition ?? 'All');
+    setPriceFilter(opts?.price ?? 'all');
+    setSearchQuery('');
+    setActiveMartNav('shop');
+
+    if (wasStorefront) {
+      setTimeout(() => {
+        document.getElementById('mart-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    } else {
+      document.getElementById('mart-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleOpenMyStorefront = () => {
+    if (!ownAuthenticatedProfileId) return;
+    setIsMobileMenuOpen(false);
+    setIsShopMenuOpen(false);
+    setSelectedArtistId(ownAuthenticatedProfileId);
+    setStoreAvatarFailed(false);
+    setSelectedCategory('All');
+    setSelectedEdition('All');
+    setPriceFilter('all');
+    setSearchQuery('');
+    setSortBy('newest');
+    setActiveMartNav('my-store');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectCollection = (category: MartCategory) => {
+    handleShopCategory(category);
+  };
+
+  const handleResetFilters = (exitStorefront = false) => {
+    setSelectedCategory('All');
+    setSelectedEdition('All');
+    setPriceFilter('all');
+    if (exitStorefront || !isDedicatedStorefront) {
+      setSelectedArtistId(null);
+    }
     setSearchQuery('');
     setSortBy('newest');
   };
@@ -407,7 +741,7 @@ export const AOMartPage: React.FC = () => {
     selectedCategory !== 'All' ||
     selectedEdition !== 'All' ||
     priceFilter !== 'all' ||
-    Boolean(selectedArtistId) ||
+    (!isDedicatedStorefront && Boolean(selectedArtistId)) ||
     Boolean(searchQuery.trim());
 
   const openProductDetail = (item: MartItem) => {
@@ -463,10 +797,6 @@ export const AOMartPage: React.FC = () => {
     }
   };
 
-  const selectedArtistProfile = selectedArtistId
-    ? creators.find((c) => c.id === selectedArtistId)
-    : null;
-
   const renderArtworkCard = (item: MartItem, isNewTag = false) => {
     const sellerCreator = creators.find((c) => c.id === item.sellerProfileId);
     const isSoldOut = item.stock <= 0;
@@ -493,6 +823,7 @@ export const AOMartPage: React.FC = () => {
               <img
                 src={primaryImage}
                 alt={item.title}
+                referrerPolicy="no-referrer"
                 className="block h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
               />
             ) : (
@@ -569,12 +900,19 @@ export const AOMartPage: React.FC = () => {
             {item.dimensions ? ` · ${item.dimensions}` : ''}
           </p>
 
-          {/* Artist Attribution Row */}
+          {item.description && (
+            <p className="mt-2 text-xs text-stone-600 leading-relaxed line-clamp-2">
+              {item.description}
+            </p>
+          )}
+
+          {/* Artist / Art School Attribution Row */}
           <div className="mt-3.5 flex items-center gap-2">
             {item.sellerAvatar && (
               <img
                 src={item.sellerAvatar}
                 alt={item.sellerName}
+                referrerPolicy="no-referrer"
                 className="h-5 w-5 rounded-full object-cover border border-stone-200 shrink-0"
               />
             )}
@@ -622,14 +960,31 @@ export const AOMartPage: React.FC = () => {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => openProductDetail(item)}
-              className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-800 hover:text-[#9A5B32] inline-flex items-center gap-1 cursor-pointer shrink-0 pb-0.5"
-            >
-              <span>Inspect</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
+            <div className="flex items-center gap-2 shrink-0 pb-0.5">
+              {!isSoldOut && isDedicatedStorefront && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addToMartCart(item.id, 1);
+                    setBagStep('cart');
+                    setIsBagOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 bg-[#121211] hover:bg-stone-800 text-[#FAF9F6] px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <ShoppingBag className="h-3 w-3" />
+                  <span>Add</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => openProductDetail(item)}
+                className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-800 hover:text-[#9A5B32] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              >
+                <span>{isDedicatedStorefront ? 'Details' : 'Inspect'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </article>
@@ -639,48 +994,94 @@ export const AOMartPage: React.FC = () => {
   return (
     <div className="min-h-screen w-full bg-[#FAF9F6] text-stone-900 font-['Plus_Jakarta_Sans',sans-serif] selection:bg-stone-900 selection:text-[#FAF9F6]">
       {/* ================================================================= */}
-      {/* 1. SLIM LUXURY BRAND ANNOUNCEMENT STRIP (<= 36px)                 */}
+      {/* 1. SLIM LUXURY TOP UTILITY BAR (<= 36px)                          */}
       {/* ================================================================= */}
       <div className="bg-[#121211] text-stone-200 border-b border-stone-800">
-        <div className="mx-auto flex h-9 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10 text-xs tracking-[0.12em]">
+        <div className="mx-auto flex h-9 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10 text-[11px] tracking-[0.12em]">
           <p className="truncate uppercase text-stone-300">
-            AO Mart Flagship · Original Works Packaged &amp; Shipped Directly by Verified Artists
+            {isDedicatedStorefront
+              ? `${storeDisplayName} · Official AO Mart Storefront`
+              : 'AO Mart · Original Works Direct from Verified Artists & Art Schools'}
           </p>
-          <button
-            type="button"
-            onClick={() => setCurrentView('landing')}
-            className="hidden sm:inline-flex items-center gap-1 uppercase text-stone-300 hover:text-[#FAF9F6] transition-colors shrink-0 ml-4 cursor-pointer"
-          >
-            <span>AO Home</span>
-            <ArrowUpRight className="h-3 w-3" />
-          </button>
+
+          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+            {!currentUser ? (
+              <div className="hidden sm:flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveModal('login')}
+                  className="uppercase text-stone-300 hover:text-[#FAF9F6] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Login
+                </button>
+                <span className="h-3 w-px bg-stone-700" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => setActiveModal('onboarding')}
+                  className="uppercase text-[#F0DFCE] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Sign Up
+                </button>
+              </div>
+            ) : (
+              isProfessionalArtist && (
+                <button
+                  type="button"
+                  onClick={handleOpenSellerStudio}
+                  className="hidden sm:inline-flex items-center gap-1.5 uppercase text-[#F0DFCE] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Store className="h-3 w-3" />
+                  <span>Seller Studio</span>
+                </button>
+              )
+            )}
+
+            <span className="hidden sm:inline-block h-3 w-px bg-stone-700" aria-hidden="true" />
+
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentView('landing');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-1 uppercase text-stone-300 hover:text-[#FAF9F6] transition-colors cursor-pointer whitespace-nowrap"
+              title="Visit ArtistOcean Main Platform"
+            >
+              <span>ArtistOcean</span>
+              <ArrowUpRight className="h-3 w-3" />
+            </button>
+          </div>
         </div>
       </div>
 
       {/* ================================================================= */}
-      {/* 2. DEDICATED AO MART STANDALONE BRAND HEADER                      */}
+      {/* 2. RESTRUCTURED AO MART STANDALONE BRAND HEADER                   */}
       {/* ================================================================= */}
-      <header className="sticky top-0 z-40 w-full bg-[#FAF9F6]/95 backdrop-blur-md border-b border-stone-200/90">
-        <div className="mx-auto flex h-18 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
-          {/* Left: AO MART Brand Lockup */}
+      <header
+        ref={shopMenuRef}
+        className="sticky top-0 z-40 w-full bg-[#FAF9F6]/95 backdrop-blur-md border-b border-stone-200/90"
+      >
+        <div className="mx-auto flex h-16 sm:h-[70px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+          {/* Zone 1 (Left): Mobile Menu Trigger + AO MART Brand Lockup */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="lg:hidden flex h-9 w-9 items-center justify-center border border-stone-300 bg-white text-stone-800 cursor-pointer"
+              onClick={() => {
+                setIsShopMenuOpen(false);
+                setIsMobileMenuOpen((prev) => !prev);
+              }}
+              className="lg:hidden flex h-9 w-9 items-center justify-center border border-stone-300 bg-white text-stone-800 hover:border-stone-500 transition-colors cursor-pointer"
               aria-label="Toggle AO Mart Menu"
+              aria-expanded={isMobileMenuOpen}
             >
               {isMobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
 
             <button
               type="button"
-              onClick={() => {
-                handleResetFilters();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={handleGoToMartHome}
               className="flex items-center text-left cursor-pointer group focus:outline-none"
-              aria-label="AO Mart by Artistocean Home"
+              aria-label="AO Mart Home Page"
             >
               <img
                 src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
@@ -690,85 +1091,129 @@ export const AOMartPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Center: Single-Line Brand Shopping Navigation (Matches Artist Ocean Menu Font Size) */}
+          {/* Zone 2 (Center): Unified Single-Line AO Mart Primary Menu */}
           <nav
-            aria-label="AO Mart Shop Navigation"
-            className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-stone-700 shrink-0"
+            aria-label="AO Mart Primary Navigation"
+            className="hidden lg:flex items-center gap-5 xl:gap-7 h-full text-sm font-medium text-stone-700 shrink-0"
           >
+            {/* 1. Home (Connected to AO Mart Home Page) */}
             <button
               type="button"
-              onClick={() => scrollToSection('mart-new-arrivals')}
-              className="hover:text-[#9A5B32] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={handleGoToMartHome}
+              aria-current={!isDedicatedStorefront && activeMartNav === 'home' ? 'page' : undefined}
+              className={`relative h-full inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                !isDedicatedStorefront && activeMartNav === 'home'
+                  ? 'text-stone-950 font-semibold'
+                  : 'text-stone-600 hover:text-stone-950'
+              }`}
             >
-              New Arrivals
+              <span>Home</span>
+              {!isDedicatedStorefront && activeMartNav === 'home' && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#9A5B32]" aria-hidden="true" />
+              )}
             </button>
+
+            {/* 2. Shop (Editorial Categories & Quick-Filter Dropdown) */}
             <button
               type="button"
-              onClick={() => scrollToSection('mart-collections')}
-              className="hover:text-[#9A5B32] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => setIsShopMenuOpen((prev) => !prev)}
+              aria-expanded={isShopMenuOpen}
+              aria-haspopup="true"
+              className={`relative h-full inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                isShopMenuOpen || (!isDedicatedStorefront && activeMartNav === 'shop')
+                  ? 'text-stone-950 font-semibold'
+                  : 'text-stone-600 hover:text-stone-950'
+              }`}
             >
-              Collections
+              <span>Shop</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                  isShopMenuOpen ? 'rotate-180 text-[#9A5B32]' : 'text-stone-400'
+                }`}
+              />
+              {(isShopMenuOpen || (!isDedicatedStorefront && activeMartNav === 'shop')) && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#9A5B32]" aria-hidden="true" />
+              )}
             </button>
+
+            {/* 3. New Arrivals */}
             <button
               type="button"
-              onClick={() => scrollToSection('mart-catalog')}
-              className="hover:text-[#9A5B32] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => handleNavigateMartSection('mart-new-arrivals', 'new-arrivals')}
+              className={`relative h-full inline-flex items-center transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                !isDedicatedStorefront && activeMartNav === 'new-arrivals'
+                  ? 'text-stone-950 font-semibold'
+                  : 'text-stone-600 hover:text-stone-950'
+              }`}
             >
-              Shop All
+              <span>New Arrivals</span>
+              {!isDedicatedStorefront && activeMartNav === 'new-arrivals' && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#9A5B32]" aria-hidden="true" />
+              )}
             </button>
+
+            {/* 4. Collections */}
             <button
               type="button"
-              onClick={() => scrollToSection('mart-atelier')}
-              className="hover:text-[#9A5B32] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => handleNavigateMartSection('mart-collections', 'collections')}
+              className={`relative h-full inline-flex items-center transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                !isDedicatedStorefront && activeMartNav === 'collections'
+                  ? 'text-stone-950 font-semibold'
+                  : 'text-stone-600 hover:text-stone-950'
+              }`}
             >
-              Direct Craft
+              <span>Collections</span>
+              {!isDedicatedStorefront && activeMartNav === 'collections' && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#9A5B32]" aria-hidden="true" />
+              )}
             </button>
+
+            {/* 5. Studios (Artists & Art Schools Directory) */}
             {featuredArtistStudios.length > 0 && (
               <button
                 type="button"
-                onClick={() => scrollToSection('mart-studios')}
-                className="hover:text-[#9A5B32] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                onClick={() => handleNavigateMartSection('mart-studios', 'studios')}
+                className={`relative h-full inline-flex items-center transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  (!isDedicatedStorefront && activeMartNav === 'studios') ||
+                  (isDedicatedStorefront && !isOwnStorefront)
+                    ? 'text-stone-950 font-semibold'
+                    : 'text-stone-600 hover:text-stone-950'
+                }`}
               >
-                Studios
+                <span>Studios</span>
+                {((!isDedicatedStorefront && activeMartNav === 'studios') ||
+                  (isDedicatedStorefront && !isOwnStorefront)) && (
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#9A5B32]" aria-hidden="true" />
+                )}
               </button>
             )}
-            <span className="h-4 w-px bg-stone-200/95 shrink-0" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={() => {
-                setCurrentView('landing');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-[#FAF8F4] hover:bg-white hover:border-[#D4BE8C] px-2.5 py-1 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95 focus:outline-none"
-              title="Visit ArtistOcean Main Platform"
-              aria-label="Go to Artist Ocean"
-            >
-              <img
-                src={ARTIST_OCEAN_LOGO_ICON_PATH}
-                alt=""
-                aria-hidden="true"
-                className="h-4 w-[18px] object-contain shrink-0"
-              />
-              <span
-                className="inline-flex items-center text-xs font-bold uppercase tracking-tight leading-none"
-                style={{
-                  fontFamily:
-                    "'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-                }}
+
+            {/* 6. My Store (Direct User Storefront for Logged-In Members) */}
+            {ownAuthenticatedProfileId && (
+              <button
+                type="button"
+                onClick={handleOpenMyStorefront}
+                className={`relative h-full inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isOwnStorefront
+                    ? 'text-[#9A5B32] font-semibold'
+                    : 'text-stone-700 hover:text-[#9A5B32]'
+                }`}
               >
-                <span className="text-[#0A2566]">ARTIST</span>
-                <span className="ml-1 bg-gradient-to-r from-[#0066FF] via-[#00A3FF] to-[#00D2B4] bg-clip-text text-transparent">
-                  OCEAN
-                </span>
-              </span>
-            </button>
+                <Store className="h-3.5 w-3.5" />
+                <span>My Store</span>
+                {isOwnStorefront && (
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#9A5B32]" aria-hidden="true" />
+                )}
+              </button>
+            )}
           </nav>
 
-          {/* Right: Collector Utility Bar (Search, Sell, Wishlist, Orders, Bag) */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Zone 3 (Right): Focused Collector Utilities (Search, Saved, Orders, Bag) */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => {
+                setIsShopMenuOpen(false);
                 setIsHeaderSearchOpen((prev) => !prev);
                 if (!isHeaderSearchOpen) {
                   setTimeout(() => {
@@ -777,31 +1222,33 @@ export const AOMartPage: React.FC = () => {
                   }, 50);
                 }
               }}
-              className="flex h-9 w-9 items-center justify-center border border-stone-200 bg-white text-stone-700 hover:border-stone-400 hover:text-stone-950 transition-colors cursor-pointer"
+              className={`flex h-9 w-9 items-center justify-center border transition-colors cursor-pointer ${
+                isHeaderSearchOpen
+                  ? 'border-stone-900 bg-stone-900 text-[#FAF9F6]'
+                  : 'border-stone-200 bg-white text-stone-700 hover:border-stone-400 hover:text-stone-950'
+              }`}
               title="Search AO Mart"
               aria-label="Search AO Mart"
+              aria-expanded={isHeaderSearchOpen}
             >
               <Search className="h-4 w-4" />
             </button>
 
-            {isProfessionalArtist && (
-              <button
-                type="button"
-                onClick={handleOpenSellerStudio}
-                className="hidden xl:inline-flex items-center gap-1.5 border border-stone-300 bg-white hover:border-stone-900 px-3 py-2 text-sm font-semibold text-stone-800 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Store className="h-4 w-4 text-[#9A5B32]" />
-                <span>Seller Studio</span>
-              </button>
-            )}
-
             <button
               type="button"
-              onClick={() => setIsWishlistOpen(true)}
+              onClick={() => {
+                setIsShopMenuOpen(false);
+                setIsWishlistOpen(true);
+              }}
               className="relative flex h-9 items-center gap-1.5 border border-stone-200 bg-white hover:border-stone-400 px-2.5 sm:px-3 text-sm font-medium text-stone-800 transition-colors cursor-pointer"
               title="Saved Collector Works"
+              aria-label={`Saved works (${savedWishlistItems.length})`}
             >
-              <Heart className={`h-4 w-4 ${savedWishlistItems.length > 0 ? 'fill-[#9A5B32] text-[#9A5B32]' : 'text-stone-700'}`} />
+              <Heart
+                className={`h-4 w-4 ${
+                  savedWishlistItems.length > 0 ? 'fill-[#9A5B32] text-[#9A5B32]' : 'text-stone-700'
+                }`}
+              />
               <span className="hidden md:inline text-sm">Saved</span>
               {savedWishlistItems.length > 0 && (
                 <span className="text-xs font-bold text-[#9A5B32] tabular-nums">
@@ -812,15 +1259,19 @@ export const AOMartPage: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setIsOrdersOpen(true)}
+              onClick={() => {
+                setIsShopMenuOpen(false);
+                setIsOrdersOpen(true);
+              }}
               className="flex h-9 items-center gap-1.5 border border-stone-200 bg-white hover:border-stone-400 px-2.5 sm:px-3 text-sm font-medium text-stone-800 transition-colors cursor-pointer"
               title="Track My Orders"
+              aria-label={`Orders (${myBuyerOrders.length})`}
             >
               <Receipt className="h-4 w-4 text-stone-700" />
               <span className="hidden md:inline text-sm">Orders</span>
               {myBuyerOrders.length > 0 && (
                 <span className="text-xs font-bold text-stone-900 tabular-nums">
-                  ({myBuyerOrders.length})
+                  {myBuyerOrders.length}
                 </span>
               )}
             </button>
@@ -828,10 +1279,12 @@ export const AOMartPage: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                setIsShopMenuOpen(false);
                 setBagStep('cart');
                 setIsBagOpen(true);
               }}
               className="inline-flex h-9 items-center gap-2 bg-[#121211] hover:bg-stone-800 px-3.5 sm:px-4 text-[#FAF9F6] text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              aria-label={`Shopping Bag (${martCartCount} items)`}
             >
               <ShoppingBag className="h-4 w-4" />
               <span>Bag</span>
@@ -841,6 +1294,182 @@ export const AOMartPage: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* Desktop Editorial Shop Dropdown Menu */}
+        {isShopMenuOpen && (
+          <div className="hidden lg:block border-t border-stone-200 bg-white shadow-xl shadow-stone-900/8">
+            <div className="mx-auto max-w-[1440px] px-10 py-7">
+              <div className="grid grid-cols-12 gap-10">
+                {/* Column 1: Featured Curations & Quick Filters */}
+                <div className="col-span-4 border-r border-stone-100 pr-8">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-400 mb-3.5">
+                    Discover &amp; Filter
+                  </p>
+                  <div className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => handleShopCategory('All')}
+                      className="flex w-full items-center justify-between py-2 text-left text-sm font-semibold text-stone-950 hover:text-[#9A5B32] transition-colors cursor-pointer"
+                    >
+                      <span>Shop All Artworks</span>
+                      <span className="text-xs font-medium text-stone-400 tabular-nums">
+                        {activeCatalogItems.length}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleNavigateMartSection('mart-new-arrivals', 'new-arrivals')}
+                      className="flex w-full items-center justify-between py-2 text-left text-sm text-stone-700 hover:text-[#9A5B32] transition-colors cursor-pointer"
+                    >
+                      <span>New Arrivals</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-stone-400" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleShopCategory('All', { edition: 'Original (1 of 1)' })}
+                      className="flex w-full items-center justify-between py-2 text-left text-sm text-stone-700 hover:text-[#9A5B32] transition-colors cursor-pointer"
+                    >
+                      <span>1 of 1 Original Works</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-stone-400" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleShopCategory('All', { edition: 'Signed Limited Edition' })}
+                      className="flex w-full items-center justify-between py-2 text-left text-sm text-stone-700 hover:text-[#9A5B32] transition-colors cursor-pointer"
+                    >
+                      <span>Signed Limited Editions</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-stone-400" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleShopCategory('All', { price: 'under-5k' })}
+                      className="flex w-full items-center justify-between py-2 text-left text-sm text-stone-700 hover:text-[#9A5B32] transition-colors cursor-pointer"
+                    >
+                      <span>Collectibles Under ₹5,000</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-stone-400" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Column 2: Browse by Department */}
+                <div className="col-span-8">
+                  <div className="flex items-center justify-between mb-3.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-400">
+                      Browse by Category
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleNavigateMartSection('mart-collections', 'collections')}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#9A5B32] hover:text-stone-950 transition-colors cursor-pointer"
+                    >
+                      <span>View Curated Collections</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-1.5">
+                    {MART_CATEGORIES.filter((c): c is MartCategory => c !== 'All').map((cat) => {
+                      const count = categoryItemCounts[cat] || 0;
+                      const isActiveCat = !isDedicatedStorefront && selectedCategory === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => handleShopCategory(cat)}
+                          className={`group flex items-center justify-between py-2 px-2.5 -mx-2.5 text-left text-sm transition-colors cursor-pointer ${
+                            isActiveCat
+                              ? 'bg-[#FAF9F6] text-[#9A5B32] font-semibold'
+                              : 'text-stone-700 hover:bg-[#FAF9F6] hover:text-stone-950'
+                          }`}
+                        >
+                          <span className="truncate pr-2">{cat}</span>
+                          <span className="text-xs text-stone-400 group-hover:text-stone-600 tabular-nums shrink-0">
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Contextual Storefront Sub-Navigation Bar (Breadcrumb + Store Actions) */}
+        {isDedicatedStorefront && (
+          <div className="border-t border-stone-200/80 bg-white/95">
+            <div className="mx-auto flex min-h-10 max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 sm:px-6 lg:px-10 py-1.5 text-xs">
+              {/* Breadcrumb */}
+              <nav aria-label="Storefront Breadcrumb" className="flex items-center gap-1.5 min-w-0 text-stone-500">
+                <button
+                  type="button"
+                  onClick={handleGoToMartHome}
+                  className="inline-flex items-center gap-1 hover:text-stone-950 transition-colors cursor-pointer shrink-0"
+                >
+                  <Home className="h-3 w-3" />
+                  <span>Home</span>
+                </button>
+                <ChevronRight className="h-3 w-3 text-stone-300 shrink-0" />
+                {featuredArtistStudios.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleNavigateMartSection('mart-studios', 'studios')}
+                      className="hidden sm:inline hover:text-stone-950 transition-colors cursor-pointer shrink-0"
+                    >
+                      Studios
+                    </button>
+                    <ChevronRight className="hidden sm:inline h-3 w-3 text-stone-300 shrink-0" />
+                  </>
+                )}
+                <span className="truncate font-semibold text-stone-900">{storeDisplayName}</span>
+              </nav>
+
+              {/* Storefront-Local Navigation Actions */}
+              <div className="flex items-center gap-4 sm:gap-5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('mart-catalog')}
+                  className="hidden md:inline text-stone-600 hover:text-stone-950 font-medium transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Store Products
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('mart-atelier')}
+                  className="hidden md:inline text-stone-600 hover:text-stone-950 font-medium transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Direct Craft
+                </button>
+                {isOwnStorefront && isProfessionalArtist && (
+                  <button
+                    type="button"
+                    onClick={handleOpenSellerStudio}
+                    className="hidden sm:inline text-stone-700 hover:text-[#9A5B32] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Manage Store
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleReturnToStoreProfile}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#9A5B32] hover:text-stone-950 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>
+                    {isOwnStorefront
+                      ? isSelectedStoreArtSchool
+                        ? 'School Profile'
+                        : 'My Profile'
+                      : isSelectedStoreArtSchool
+                      ? 'Back to School Profile'
+                      : 'Back to Profile'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Expandable Header Search Bar */}
         {isHeaderSearchOpen && (
@@ -857,7 +1486,11 @@ export const AOMartPage: React.FC = () => {
                     scrollToSection('mart-catalog');
                   }
                 }}
-                placeholder="Search original paintings, ceramic sculptures, artists, mediums, or cities..."
+                placeholder={
+                  isDedicatedStorefront
+                    ? `Search ${storeDisplayName} products, mediums, or editions...`
+                    : 'Search original paintings, ceramic sculptures, artists, mediums, or cities...'
+                }
                 className="w-full bg-transparent text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none"
               />
               {searchQuery && (
@@ -891,150 +1524,453 @@ export const AOMartPage: React.FC = () => {
           </div>
         )}
 
-        {/* Mobile Dropdown Brand Navigation */}
+        {/* Restructured Mobile Navigation Drawer */}
         {isMobileMenuOpen && (
-          <div className="lg:hidden border-t border-stone-200 bg-[#FAF9F6] px-4 py-4 space-y-1.5">
-            <button
-              type="button"
-              onClick={() => scrollToSection('mart-new-arrivals')}
-              className="block w-full text-left py-2 text-sm font-medium text-stone-800 hover:text-[#9A5B32] cursor-pointer"
-            >
-              New Arrivals
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('mart-collections')}
-              className="block w-full text-left py-2 text-sm font-medium text-stone-800 hover:text-[#9A5B32] cursor-pointer"
-            >
-              Curated Collections
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('mart-catalog')}
-              className="block w-full text-left py-2 text-sm font-medium text-stone-800 hover:text-[#9A5B32] cursor-pointer"
-            >
-              Shop All Artworks
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('mart-atelier')}
-              className="block w-full text-left py-2 text-sm font-medium text-stone-800 hover:text-[#9A5B32] cursor-pointer"
-            >
-              Direct Artist Fulfillment
-            </button>
-            <div className="pt-3 pb-2 border-t border-stone-200">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  setCurrentView('landing');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-[#FAF8F4] hover:bg-white hover:border-[#D4BE8C] px-2.5 py-1.5 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all cursor-pointer active:scale-95"
-                title="Visit ArtistOcean Main Platform"
-                aria-label="Go to Artist Ocean"
-              >
-                <img
-                  src={ARTIST_OCEAN_LOGO_ICON_PATH}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-4 w-[18px] object-contain shrink-0"
-                />
-                <span
-                  className="inline-flex items-center text-xs font-bold uppercase tracking-tight leading-none"
-                  style={{
-                    fontFamily:
-                      "'Roboto Condensed', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-                  }}
-                >
-                  <span className="text-[#0A2566]">ARTIST</span>
-                  <span className="ml-1 bg-gradient-to-r from-[#0066FF] via-[#00A3FF] to-[#00D2B4] bg-clip-text text-transparent">
-                    OCEAN
-                  </span>
-                </span>
-              </button>
-            </div>
-            <div className="pt-2 border-t border-stone-200 flex items-center justify-between gap-3">
-              {isProfessionalArtist ? (
-                <button
-                  type="button"
-                  onClick={handleOpenSellerStudio}
-                  className="text-sm font-semibold text-[#9A5B32] cursor-pointer"
-                >
-                  Open Seller Studio →
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('onboarding')}
-                  className="text-sm font-semibold text-[#9A5B32] cursor-pointer"
-                >
-                  Sell as Artist →
-                </button>
+          <div className="lg:hidden border-t border-stone-200 bg-[#FAF9F6] max-h-[calc(100vh-6.5rem)] overflow-y-auto">
+            <div className="px-4 py-4 space-y-5">
+              {/* Group 1: Primary AO Mart Menu */}
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-400 mb-2">
+                  AO Mart Menu
+                </p>
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={handleGoToMartHome}
+                    className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors cursor-pointer ${
+                      !isDedicatedStorefront && activeMartNav === 'home'
+                        ? 'bg-white border border-stone-200 font-semibold text-stone-950'
+                        : 'font-medium text-stone-800 hover:bg-white/70'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Home className="h-4 w-4 text-[#9A5B32]" />
+                      <span>Home</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-stone-400" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleNavigateMartSection('mart-catalog', 'shop')}
+                    className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors cursor-pointer ${
+                      !isDedicatedStorefront && activeMartNav === 'shop'
+                        ? 'bg-white border border-stone-200 font-semibold text-stone-950'
+                        : 'font-medium text-stone-800 hover:bg-white/70'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <LayoutGrid className="h-4 w-4 text-stone-500" />
+                      <span>Shop All Artworks</span>
+                    </span>
+                    <span className="text-xs text-stone-400 tabular-nums">{activeCatalogItems.length}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleNavigateMartSection('mart-new-arrivals', 'new-arrivals')}
+                    className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors cursor-pointer ${
+                      !isDedicatedStorefront && activeMartNav === 'new-arrivals'
+                        ? 'bg-white border border-stone-200 font-semibold text-stone-950'
+                        : 'font-medium text-stone-800 hover:bg-white/70'
+                    }`}
+                  >
+                    <span>New Arrivals</span>
+                    <ChevronRight className="h-4 w-4 text-stone-400" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleNavigateMartSection('mart-collections', 'collections')}
+                    className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors cursor-pointer ${
+                      !isDedicatedStorefront && activeMartNav === 'collections'
+                        ? 'bg-white border border-stone-200 font-semibold text-stone-950'
+                        : 'font-medium text-stone-800 hover:bg-white/70'
+                    }`}
+                  >
+                    <span>Curated Collections</span>
+                    <ChevronRight className="h-4 w-4 text-stone-400" />
+                  </button>
+
+                  {featuredArtistStudios.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleNavigateMartSection('mart-studios', 'studios')}
+                      className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors cursor-pointer ${
+                        !isDedicatedStorefront && activeMartNav === 'studios'
+                          ? 'bg-white border border-stone-200 font-semibold text-stone-950'
+                          : 'font-medium text-stone-800 hover:bg-white/70'
+                      }`}
+                    >
+                      <span>Artist &amp; School Studios</span>
+                      <ChevronRight className="h-4 w-4 text-stone-400" />
+                    </button>
+                  )}
+
+                  {ownAuthenticatedProfileId && (
+                    <button
+                      type="button"
+                      onClick={handleOpenMyStorefront}
+                      className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors cursor-pointer ${
+                        isOwnStorefront
+                          ? 'bg-white border border-[#9A5B32]/40 font-semibold text-[#9A5B32]'
+                          : 'font-semibold text-[#9A5B32] hover:bg-white/70'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <Store className="h-4 w-4" />
+                        <span>My Store</span>
+                      </span>
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Group 2: Current Storefront Shortcuts (when viewing a specific store) */}
+              {isDedicatedStorefront && (
+                <div className="pt-4 border-t border-stone-200">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-400 mb-2">
+                    Current Storefront · {storeDisplayName}
+                  </p>
+                  <div className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                        handleReturnToStoreProfile();
+                      }}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-[#9A5B32] hover:bg-white cursor-pointer"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      <span>
+                        {isOwnStorefront
+                          ? isSelectedStoreArtSchool
+                            ? `Back to ${storeDisplayName} Profile`
+                            : 'Back to My Profile'
+                          : `Back to ${storeDisplayName} Profile`}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('mart-catalog')}
+                      className="block w-full px-3 py-2 text-left text-sm font-medium text-stone-800 hover:bg-white cursor-pointer"
+                    >
+                      Store Products
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('mart-atelier')}
+                      className="block w-full px-3 py-2 text-left text-sm font-medium text-stone-800 hover:bg-white cursor-pointer"
+                    >
+                      Direct Craft &amp; Delivery
+                    </button>
+                  </div>
+                </div>
               )}
+
+              {/* Group 3: Quick Shop by Category */}
+              <div className="pt-4 border-t border-stone-200">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-400 mb-2.5">
+                  Shop by Category
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {MART_CATEGORIES.filter((c): c is MartCategory => c !== 'All')
+                    .slice(0, 6)
+                    .map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => handleShopCategory(cat)}
+                        className="flex items-center justify-between border border-stone-200 bg-white px-2.5 py-2 text-left text-xs font-medium text-stone-800 hover:border-stone-400 cursor-pointer"
+                      >
+                        <span className="truncate pr-1">{cat}</span>
+                        <span className="text-[11px] text-stone-400 tabular-nums shrink-0">
+                          {categoryItemCounts[cat] || 0}
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              </div>
+
+              {/* Group 4: Account, Studio & Main Platform Link */}
+              <div className="pt-4 border-t border-stone-200 space-y-3">
+                {!currentUser ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                        setActiveModal('login');
+                      }}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-stone-900 cursor-pointer"
+                    >
+                      <LogIn className="h-3.5 w-3.5 text-[#9A5B32]" />
+                      <span>Login</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                        setActiveModal('onboarding');
+                      }}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#121211] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF9F6] cursor-pointer"
+                    >
+                      <UserPlus className="h-3.5 w-3.5" />
+                      <span>Sign Up</span>
+                    </button>
+                  </div>
+                ) : isProfessionalArtist ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      handleOpenSellerStudio();
+                    }}
+                    className="flex w-full items-center justify-between border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-stone-900 hover:border-stone-900 cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Store className="h-4 w-4 text-[#9A5B32]" />
+                      <span>Open Seller Studio</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-stone-400" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      setActiveModal('onboarding');
+                    }}
+                    className="flex w-full items-center justify-between border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#9A5B32] cursor-pointer"
+                  >
+                    <span>Create Your Store</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    setCurrentView('landing');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="flex w-full items-center justify-between pt-2 text-xs font-semibold uppercase tracking-[0.14em] text-stone-600 hover:text-stone-950 cursor-pointer"
+                >
+                  <span>Return to ArtistOcean Platform</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         )}
       </header>
 
       {/* ================================================================= */}
-      {/* 3. FULL-BLEED EDITORIAL CAMPAIGN HERO                             */}
+      {/* 3A. DEDICATED USER / ART SCHOOL STOREFRONT BANNER                 */}
       {/* ================================================================= */}
-      <section className="relative w-full min-h-[54vh] lg:min-h-[60vh] flex items-end overflow-hidden bg-[#181715]">
-        <img
-          src={galleryHeroImg}
-          alt="AO Mart Curated Art Flagship Gallery"
-          className="absolute inset-0 h-full w-full object-cover object-center"
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(90deg, rgba(16,15,13,0.82) 0%, rgba(16,15,13,0.52) 48%, rgba(16,15,13,0.18) 100%), linear-gradient(180deg, rgba(16,15,13,0.12) 0%, rgba(16,15,13,0.68) 100%)',
-          }}
-        />
+      {isDedicatedStorefront ? (
+        <section className="w-full bg-white border-b border-stone-200/90">
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-8 sm:py-11">
+            {/* Storefront Identity & Actions */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-8 flex flex-col sm:flex-row items-start gap-5 sm:gap-6">
+                <div className="h-18 w-18 sm:h-22 sm:w-22 rounded-2xl border border-stone-200 bg-[#FAF9F6] overflow-hidden flex items-center justify-center shrink-0">
+                  {selectedArtistProfile?.avatar && !storeAvatarFailed ? (
+                    <img
+                      src={selectedArtistProfile.avatar}
+                      alt={storeDisplayName}
+                      referrerPolicy="no-referrer"
+                      onError={() => setStoreAvatarFailed(true)}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="fredericka-the-great-regular font-fredericka text-2xl text-stone-700">
+                      {storeDisplayName
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((part) => part[0]?.toUpperCase() || '')
+                        .join('')}
+                    </span>
+                  )}
+                </div>
 
-        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 lg:py-24">
-          <div className="max-w-2xl space-y-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#E6C3A5]">
-              AO Mart · Curated Digital Flagship
-            </p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#9A5B32]">
+                    {storefrontKicker}
+                  </p>
+                  <h1 className="mt-1.5 fredericka-the-great-regular font-fredericka text-3xl sm:text-5xl font-medium tracking-tight text-stone-950 leading-[1.08] text-balance">
+                    {storeDisplayName}
+                  </h1>
 
-            <h1 className="fredericka-the-great-regular font-fredericka text-5xl sm:text-6xl lg:text-[72px] font-medium leading-[1.03] tracking-[-0.01em] text-[#FAF9F6]">
-              Collect Original Art.
-              <br />
-              <span className="italic font-normal text-[#F0DFCE]">Directly From the Studio.</span>
-            </h1>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-stone-600">
+                    <span>{storeUserTypeLabel}</span>
+                    {selectedArtistProfile?.primaryCategory && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{selectedArtistProfile.primaryCategory}</span>
+                      </>
+                    )}
+                    {storeLocation && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5 text-stone-400 shrink-0" />
+                          <span>{storeLocation}</span>
+                        </span>
+                      </>
+                    )}
+                    <span aria-hidden="true">·</span>
+                    <span className="font-medium text-stone-900 tabular-nums">
+                      {storefrontActiveItems.length}{' '}
+                      {storefrontActiveItems.length === 1 ? 'Active Product' : 'Active Products'}
+                    </span>
+                    {selectedArtistProfile?.aoId && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono text-xs text-stone-500">
+                          AO ID {selectedArtistProfile.aoId}
+                        </span>
+                      </>
+                    )}
+                  </div>
 
-            <p className="max-w-xl text-sm sm:text-base leading-relaxed text-stone-200/95">
-              Discover museum-grade original paintings, sculptural ceramics, archival prints, and handcrafted editions listed directly by verified Professional Artists on Artistocean.
-            </p>
+                  {storeSummary && (
+                    <p className="mt-3.5 text-sm text-stone-600 leading-relaxed max-w-2xl line-clamp-3">
+                      {storeSummary}
+                    </p>
+                  )}
+                </div>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <button
-                type="button"
-                onClick={() => scrollToSection('mart-new-arrivals')}
-                className="inline-flex items-center gap-2.5 bg-[#FAF9F6] hover:bg-white text-[#121211] px-7 py-3.5 text-xs font-bold uppercase tracking-[0.18em] transition-all cursor-pointer"
-              >
-                <span>Shop New Arrivals</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-end gap-3">
+                {isOwnStorefront ? (
+                  <>
+                    {isProfessionalArtist ? (
+                      <button
+                        type="button"
+                        onClick={handleOpenSellerStudio}
+                        className="inline-flex items-center justify-center gap-2 bg-[#121211] hover:bg-stone-800 text-[#FAF9F6] px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <Store className="h-3.5 w-3.5 text-[#F0DFCE]" />
+                        <span>
+                          {storefrontActiveItems.length === 0
+                            ? 'Set Up Your Store'
+                            : 'Manage Store Products'}
+                        </span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setActiveModal('onboarding')}
+                        className="inline-flex items-center justify-center gap-2 bg-[#121211] hover:bg-stone-800 text-[#FAF9F6] px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <Store className="h-3.5 w-3.5 text-[#F0DFCE]" />
+                        <span>Create Your Store</span>
+                      </button>
+                    )}
 
-              <button
-                type="button"
-                onClick={() => scrollToSection('mart-collections')}
-                className="inline-flex items-center gap-2 border border-[#FAF9F6]/55 bg-white/10 hover:bg-white/20 backdrop-blur-sm text-[#FAF9F6] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] transition-all cursor-pointer"
-              >
-                <span>Explore Collections</span>
-              </button>
+                    <button
+                      type="button"
+                      onClick={handleReturnToStoreProfile}
+                      className="inline-flex items-center justify-center gap-2 border border-stone-300 bg-white hover:border-stone-900 text-stone-900 px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      <span>
+                        {isSelectedStoreArtSchool ? 'Return to School Profile' : 'Return to My Profile'}
+                      </span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleReturnToStoreProfile}
+                    className="inline-flex items-center justify-center gap-2 bg-[#121211] hover:bg-stone-800 text-[#FAF9F6] px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>
+                      {isSelectedStoreArtSchool ? 'Return to School Profile' : 'Return to Profile'}
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : (
+        /* ================================================================= */
+        /* 3B. FULL-BLEED EDITORIAL CAMPAIGN HERO (UNIFIED AO MART HOME)     */
+        /* ================================================================= */
+        <section className="relative w-full min-h-[54vh] lg:min-h-[60vh] flex items-end overflow-hidden bg-[#181715]">
+          <img
+            src={galleryHeroImg}
+            alt="AO Mart Curated Art Flagship Gallery"
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(16,15,13,0.82) 0%, rgba(16,15,13,0.52) 48%, rgba(16,15,13,0.18) 100%), linear-gradient(180deg, rgba(16,15,13,0.12) 0%, rgba(16,15,13,0.68) 100%)',
+            }}
+          />
+
+          <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 lg:py-24">
+            <div className="max-w-2xl space-y-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#E6C3A5]">
+                AO Mart · Curated Digital Flagship
+              </p>
+
+              <h1 className="fredericka-the-great-regular font-fredericka text-5xl sm:text-6xl lg:text-[72px] font-medium leading-[1.03] tracking-[-0.01em] text-[#FAF9F6]">
+                Collect Original Art.
+                <br />
+                <span className="italic font-normal text-[#F0DFCE]">Directly From the Studio.</span>
+              </h1>
+
+              <p className="max-w-xl text-sm sm:text-base leading-relaxed text-stone-200/95">
+                Discover museum-grade original paintings, sculptural ceramics, archival prints, and handcrafted editions listed directly by verified Professional Artists and Art Schools on Artistocean.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('mart-new-arrivals')}
+                  className="inline-flex items-center gap-2.5 bg-[#FAF9F6] hover:bg-white text-[#121211] px-7 py-3.5 text-xs font-bold uppercase tracking-[0.18em] transition-all cursor-pointer"
+                >
+                  <span>Shop New Arrivals</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('mart-collections')}
+                  className="inline-flex items-center gap-2 border border-[#FAF9F6]/55 bg-white/10 hover:bg-white/20 backdrop-blur-sm text-[#FAF9F6] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] transition-all cursor-pointer"
+                >
+                  <span>Explore Collections</span>
+                </button>
+
+                {!currentUser && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal('login')}
+                    className="inline-flex items-center gap-2 border border-[#E6C3A5]/65 bg-[#121211]/55 hover:bg-[#121211]/80 text-[#FAF9F6] px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] transition-all cursor-pointer"
+                  >
+                    <LogIn className="h-3.5 w-3.5 text-[#E6C3A5]" />
+                    <span>Login to My Store</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ================================================================= */}
       {/* 4. SECTION 1: NEW ARRIVALS — FRESH FROM THE STUDIO                */}
       {/* ================================================================= */}
+      {!isDedicatedStorefront && (
       <section
         id="mart-new-arrivals"
         className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-16 sm:py-20 scroll-mt-20"
@@ -1150,10 +2086,12 @@ export const AOMartPage: React.FC = () => {
           </div>
         )}
       </section>
+      )}
 
       {/* ================================================================= */}
       {/* 5. SECTION 2: CURATED COLLECTIONS — SHOP BY DISCIPLINE            */}
       {/* ================================================================= */}
+      {!isDedicatedStorefront && (
       <section
         id="mart-collections"
         className="w-full bg-[#F3F1EC] border-y border-stone-200/80 py-16 sm:py-20 scroll-mt-20"
@@ -1222,150 +2160,136 @@ export const AOMartPage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* ================================================================= */}
-      {/* 6. SECTION 3: COMPLETE SHOP ALL CATALOG                           */}
+      {/* 6. SECTION 3: COMPLETE SHOP ALL / DEDICATED STOREFRONT CATALOG    */}
       {/* ================================================================= */}
       <section
         id="mart-catalog"
-        className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-16 sm:py-20 scroll-mt-20"
+        className={`mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 ${
+          isDedicatedStorefront ? 'py-10 sm:py-14' : 'py-16 sm:py-20'
+        } scroll-mt-20`}
       >
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9A5B32]">
-              The Complete Archive
+              {isDedicatedStorefront
+                ? `${storeDisplayName} · Storefront Catalog`
+                : 'The Complete Archive'}
             </p>
             <h2 className="mt-2 fredericka-the-great-regular font-fredericka text-4xl sm:text-5xl font-medium tracking-tight text-stone-950">
-              Shop All Artworks
+              {isDedicatedStorefront ? 'Published Products' : 'Shop All Artworks'}
             </h2>
           </div>
 
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-stone-500 tabular-nums">
-            Showing {filteredItems.length} of {activeCatalogItems.length} Listed Works
+            {isDedicatedStorefront
+              ? `Showing ${filteredItems.length} of ${storefrontActiveItems.length} Storefront ${
+                  storefrontActiveItems.length === 1 ? 'Product' : 'Products'
+                }`
+              : `Showing ${filteredItems.length} of ${activeCatalogItems.length} Listed Works`}
           </p>
         </div>
 
         {/* Category Strip */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-3 border-b border-stone-200/90 no-scrollbar">
-          {MART_CATEGORIES.map((cat) => {
-            const isActive = selectedCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] whitespace-nowrap transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-[#121211] text-[#FAF9F6]'
-                    : 'text-stone-600 hover:bg-stone-200/60 hover:text-stone-950'
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Refined Filter & Sort Toolbar */}
-        <div className="mt-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
-          <div className="relative flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter by artwork, artist, medium, or city..."
-              className="w-full border border-stone-300 bg-white pl-10 pr-8 py-2.5 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+        {availableCatalogCategories.length > 1 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-3 border-b border-stone-200/90 no-scrollbar">
+            {availableCatalogCategories.map((cat) => {
+              const isActive = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] whitespace-nowrap transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-[#121211] text-[#FAF9F6]'
+                      : 'text-stone-600 hover:bg-stone-200/60 hover:text-stone-950'
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
           </div>
+        )}
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-stone-500 mr-1">
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>Filter:</span>
+        {/* Refined Filter & Sort Toolbar (Hidden when dedicated store has zero active products) */}
+        {(!isDedicatedStorefront || storefrontActiveItems.length > 0) && (
+          <div className="mt-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+            <div className="relative flex-1 max-w-md">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  isDedicatedStorefront
+                    ? `Search ${storeDisplayName} products, mediums, or editions...`
+                    : 'Filter by artwork, artist, medium, or city...'
+                }
+                className="w-full border border-stone-300 bg-white pl-10 pr-8 py-2.5 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
 
-            <select
-              value={selectedEdition}
-              onChange={(e) => setSelectedEdition(e.target.value as 'All' | MartEditionType)}
-              className="border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800 focus:border-stone-900 focus:outline-none cursor-pointer"
-            >
-              <option value="All">All Editions</option>
-              <option value="Original (1 of 1)">Original (1 of 1)</option>
-              <option value="Signed Limited Edition">Signed Limited Edition</option>
-              <option value="Open Edition / Merch">Open Edition / Merch</option>
-            </select>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-stone-500 mr-1">
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>Filter:</span>
+              </div>
 
-            <select
-              value={priceFilter}
-              onChange={(e) => setPriceFilter(e.target.value as PriceFilter)}
-              className="border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800 focus:border-stone-900 focus:outline-none cursor-pointer"
-            >
-              <option value="all">All Prices</option>
-              <option value="under-5k">Under ₹5,000</option>
-              <option value="5k-25k">₹5,000 – ₹25,000</option>
-              <option value="above-25k">Above ₹25,000</option>
-            </select>
-
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800 focus:border-stone-900 focus:outline-none cursor-pointer"
-            >
-              <option value="newest">Sort: Newest</option>
-              <option value="featured">Sort: Available First</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-            </select>
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="text-xs font-semibold text-[#9A5B32] hover:underline px-2 py-2 cursor-pointer"
+              <select
+                value={selectedEdition}
+                onChange={(e) => setSelectedEdition(e.target.value as 'All' | MartEditionType)}
+                className="border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800 focus:border-stone-900 focus:outline-none cursor-pointer"
               >
-                Reset
-              </button>
-            )}
-          </div>
-        </div>
+                <option value="All">All Editions</option>
+                <option value="Original (1 of 1)">Original (1 of 1)</option>
+                <option value="Signed Limited Edition">Signed Limited Edition</option>
+                <option value="Open Edition / Merch">Open Edition / Merch</option>
+              </select>
 
-        {/* Active Artist / Art School Storefront Filter Notice */}
-        {selectedArtistProfile && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-stone-200 bg-white px-4 py-3 text-xs">
-            <span className="text-stone-700">
-              Viewing {isArtSchoolProfile(selectedArtistProfile) ? 'Art School storefront' : 'studio catalog'} for{' '}
-              <strong className="text-stone-950">
-                {selectedArtistProfile.artistName || selectedArtistProfile.name}
-              </strong>
-            </span>
-            <div className="flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={() => navigateToPublicProfile(selectedArtistProfile.id)}
-                className="inline-flex items-center gap-1.5 text-[#9A5B32] hover:text-stone-950 font-semibold cursor-pointer"
+              <select
+                value={priceFilter}
+                onChange={(e) => setPriceFilter(e.target.value as PriceFilter)}
+                className="border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800 focus:border-stone-900 focus:outline-none cursor-pointer"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>
-                  {isArtSchoolProfile(selectedArtistProfile) ? 'Back to Art School Profile' : 'Back to Profile'}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedArtistId(null)}
-                className="text-stone-500 hover:text-stone-950 font-semibold cursor-pointer"
+                <option value="all">All Prices</option>
+                <option value="under-5k">Under ₹5,000</option>
+                <option value="5k-25k">₹5,000 – ₹25,000</option>
+                <option value="above-25k">Above ₹25,000</option>
+              </select>
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                className="border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800 focus:border-stone-900 focus:outline-none cursor-pointer"
               >
-                View All AO Mart
-              </button>
+                <option value="newest">Sort: Newest</option>
+                <option value="featured">Sort: Available First</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </select>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={() => handleResetFilters(false)}
+                  className="text-xs font-semibold text-[#9A5B32] hover:underline px-2 py-2 cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -1374,6 +2298,147 @@ export const AOMartPage: React.FC = () => {
         {filteredItems.length > 0 ? (
           <div className="mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
             {filteredItems.map((item) => renderArtworkCard(item, false))}
+          </div>
+        ) : isDedicatedStorefront ? (
+          <div className="mt-8 border border-stone-200 bg-white px-6 py-16 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center border border-stone-200 bg-[#FAF9F6] text-stone-700">
+              <Store className="h-5 w-5" />
+            </div>
+
+            {storefrontActiveItems.length > 0 ? (
+              <>
+                <h3 className="mt-5 fredericka-the-great-regular font-fredericka text-3xl font-medium text-stone-950">
+                  No Storefront Products Match Your Filters
+                </h3>
+                <p className="mx-auto mt-2.5 max-w-md text-sm text-stone-600 leading-relaxed">
+                  Try clearing your search or price filters to view all published works in {storeDisplayName}&apos;s storefront.
+                </p>
+                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleResetFilters(false)}
+                    className="bg-[#121211] hover:bg-stone-800 text-[#FAF9F6] px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
+                  >
+                    Reset Store Filters
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExitStorefront}
+                    className="border border-stone-300 bg-white hover:border-stone-900 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-stone-700 cursor-pointer"
+                  >
+                    Explore Full AO Mart
+                  </button>
+                </div>
+              </>
+            ) : isOwnStorefront ? (
+              isProfessionalArtist ? (
+                <>
+                  <h3 className="mt-5 fredericka-the-great-regular font-fredericka text-3xl font-medium text-stone-950">
+                    {ownTotalListingsCount > 0
+                      ? 'Activate Your Storefront Listings'
+                      : 'Set Up Your AO Mart Storefront'}
+                  </h3>
+                  <p className="mx-auto mt-2.5 max-w-lg text-sm text-stone-600 leading-relaxed">
+                    {ownTotalListingsCount > 0
+                      ? `You have ${ownTotalListingsCount} saved ${
+                          ownTotalListingsCount === 1 ? 'listing' : 'listings'
+                        } in your studio, but none are currently active. Publish or activate your listings in My Profile → AO Mart so visitors can purchase directly from your storefront.`
+                      : 'Your dedicated AO Mart storefront is ready and connected to your ArtistOcean profile. Add your first artwork, print, or handcrafted edition to launch your store.'}
+                  </p>
+                  <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={handleOpenSellerStudio}
+                      className="inline-flex items-center gap-2 bg-[#121211] hover:bg-stone-800 text-[#FAF9F6] px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
+                    >
+                      <Store className="h-4 w-4 text-[#F0DFCE]" />
+                      <span>
+                        {ownTotalListingsCount > 0
+                          ? 'Manage & Activate Listings'
+                          : 'Set Up Your Store'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleReturnToStoreProfile}
+                      className="inline-flex items-center gap-2 border border-stone-300 bg-white hover:border-stone-900 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-stone-900 cursor-pointer"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      <span>
+                        {isSelectedStoreArtSchool ? 'Back to School Profile' : 'Back to My Profile'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExitStorefront}
+                      className="border border-stone-300 bg-white hover:border-stone-900 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-stone-700 cursor-pointer"
+                    >
+                      Explore Full AO Mart
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h3 className="mt-5 fredericka-the-great-regular font-fredericka text-3xl font-medium text-stone-950">
+                    Create Your AO Mart Storefront
+                  </h3>
+                  <p className="mx-auto mt-2.5 max-w-lg text-sm text-stone-600 leading-relaxed">
+                    Your {storeUserTypeLabel} account does not have an active AO Mart storefront yet. Register or upgrade to a Professional Artist or Art School seller profile to create your store and sell directly to collectors.
+                  </p>
+                  <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('onboarding')}
+                      className="inline-flex items-center gap-2 bg-[#121211] hover:bg-stone-800 text-[#FAF9F6] px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
+                    >
+                      <Store className="h-4 w-4 text-[#F0DFCE]" />
+                      <span>Create Your Store</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleReturnToStoreProfile}
+                      className="inline-flex items-center gap-2 border border-stone-300 bg-white hover:border-stone-900 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-stone-900 cursor-pointer"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      <span>Back to My Profile</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExitStorefront}
+                      className="border border-stone-300 bg-white hover:border-stone-900 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-stone-700 cursor-pointer"
+                    >
+                      Explore Full AO Mart
+                    </button>
+                  </div>
+                </>
+              )
+            ) : (
+              <>
+                <h3 className="mt-5 fredericka-the-great-regular font-fredericka text-3xl font-medium text-stone-950">
+                  No Published Products Available Yet
+                </h3>
+                <p className="mx-auto mt-2.5 max-w-md text-sm text-stone-600 leading-relaxed">
+                  {storeDisplayName} has not published any active products to their AO Mart storefront yet. Visit their profile or explore other creators across AO Mart.
+                </p>
+                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleReturnToStoreProfile}
+                    className="inline-flex items-center gap-2 bg-[#121211] hover:bg-stone-800 text-[#FAF9F6] px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    <span>Back to {storeDisplayName} Profile</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExitStorefront}
+                    className="border border-stone-300 bg-white hover:border-stone-900 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-stone-700 cursor-pointer"
+                  >
+                    Explore Full AO Mart
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         ) : (
           <div className="mt-10 border border-stone-200 bg-white px-6 py-16 text-center">
@@ -1387,7 +2452,7 @@ export const AOMartPage: React.FC = () => {
             </h3>
             <p className="mx-auto mt-2.5 max-w-md text-sm text-stone-600 leading-relaxed">
               {activeCatalogItems.length === 0
-                ? 'Professional Artists can publish original artworks, prints, and collectibles directly from My Profile → AO Mart. Each artist sets their own pricing, packaging, and shipping terms.'
+                ? 'Professional Artists and Art Schools can publish original artworks, prints, and collectibles directly from My Profile → AO Mart. Each seller sets their own pricing, packaging, and shipping terms.'
                 : 'Try clearing one or more filters or switching categories to explore available pieces.'}
             </p>
 
@@ -1395,7 +2460,7 @@ export const AOMartPage: React.FC = () => {
               {hasActiveFilters && (
                 <button
                   type="button"
-                  onClick={handleResetFilters}
+                  onClick={() => handleResetFilters(true)}
                   className="border border-stone-300 bg-white hover:border-stone-900 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-stone-900 cursor-pointer"
                 >
                   Clear All Filters
@@ -1491,7 +2556,7 @@ export const AOMartPage: React.FC = () => {
       {/* ================================================================= */}
       {/* 8. SECTION 5: FEATURED ARTIST STUDIOS                             */}
       {/* ================================================================= */}
-      {featuredArtistStudios.length > 0 && (
+      {!isDedicatedStorefront && featuredArtistStudios.length > 0 && (
         <section
           id="mart-studios"
           className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-16 sm:py-20 scroll-mt-20"
@@ -1499,14 +2564,14 @@ export const AOMartPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-stone-200/90">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9A5B32]">
-                Independent Makers
+                Independent Makers &amp; Schools
               </p>
               <h2 className="mt-2 fredericka-the-great-regular font-fredericka text-4xl sm:text-5xl font-medium tracking-tight text-stone-950">
-                Featured Artist Studios
+                Featured Storefronts
               </h2>
             </div>
             <p className="text-xs text-stone-500">
-              Select any studio to browse works available from that artist.
+              Select any studio or art school to browse works available from their storefront.
             </p>
           </div>
 
@@ -1520,6 +2585,7 @@ export const AOMartPage: React.FC = () => {
                   <img
                     src={artist.avatar}
                     alt={artist.artistName || artist.name}
+                    referrerPolicy="no-referrer"
                     className="h-13 w-13 rounded-full object-cover border border-stone-200 shrink-0"
                   />
                   <div className="min-w-0">
@@ -1550,12 +2616,16 @@ export const AOMartPage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setSelectedArtistId(artist.id);
+                        setStoreAvatarFailed(false);
                         setSelectedCategory('All');
-                        scrollToSection('mart-catalog');
+                        setSelectedEdition('All');
+                        setPriceFilter('all');
+                        setSearchQuery('');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
                       className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 hover:text-[#9A5B32] cursor-pointer"
                     >
-                      Shop Works →
+                      Visit Store →
                     </button>
                   )}
                   <button
@@ -1573,29 +2643,116 @@ export const AOMartPage: React.FC = () => {
       )}
 
       {/* ================================================================= */}
-      {/* 9. DEDICATED AO MART BRAND FOOTER                                 */}
+      {/* 9. RESTRUCTURED AO MART BRAND FOOTER                              */}
       {/* ================================================================= */}
       <footer className="bg-[#111110] text-stone-300 border-t border-stone-800">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-14 sm:py-16">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
             {/* Col 1: Brand Manifesto */}
             <div className="lg:col-span-4 space-y-4">
-              <div className="flex items-center">
+              <button
+                type="button"
+                onClick={handleGoToMartHome}
+                className="flex items-center cursor-pointer focus:outline-none"
+                aria-label="AO Mart Home"
+              >
                 <img
                   src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
                   alt="AO Mart by Artistocean"
-                  className="h-10 sm:h-12 w-auto object-contain block brightness-0 invert opacity-95"
+                  className="h-10 sm:h-12 w-auto object-contain block brightness-0 invert opacity-95 hover:opacity-80 transition-opacity"
                 />
-              </div>
+              </button>
               <p className="text-xs leading-relaxed text-stone-400 max-w-sm">
-                The dedicated shopping flagship for verified Artistocean Professional Artists. Every artwork is listed, packaged, and shipped directly from the artist&apos;s independent studio.
+                The dedicated fine art and collectibles marketplace for verified Artistocean Professional Artists and Art Schools. Every work is listed, packaged, and shipped directly from the creator&apos;s independent studio.
               </p>
+              <div className="pt-1">
+                <a
+                  href="/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setCurrentView('landing');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-2 opacity-90 hover:opacity-100 transition-opacity"
+                  aria-label="Return to Artist Ocean Home"
+                >
+                  <ArtistOceanLogo isDark={true} size="xs" showText={true} />
+                  <ExternalLink className="h-3 w-3 text-stone-400" />
+                </a>
+              </div>
             </div>
 
-            {/* Col 2: Departments */}
+            {/* Col 2: Explore AO Mart */}
+            <div className="lg:col-span-2 space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-[#FAF9F6]">
+                Explore
+              </h4>
+              <ul className="space-y-2 text-xs text-stone-400">
+                <li>
+                  <button
+                    type="button"
+                    onClick={handleGoToMartHome}
+                    className="hover:text-[#FAF9F6] transition-colors cursor-pointer"
+                  >
+                    AO Mart Home
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleNavigateMartSection('mart-new-arrivals', 'new-arrivals')}
+                    className="hover:text-[#FAF9F6] transition-colors cursor-pointer"
+                  >
+                    New Arrivals
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleNavigateMartSection('mart-collections', 'collections')}
+                    className="hover:text-[#FAF9F6] transition-colors cursor-pointer"
+                  >
+                    Curated Collections
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleShopCategory('All')}
+                    className="hover:text-[#FAF9F6] transition-colors cursor-pointer"
+                  >
+                    Shop All Artworks
+                  </button>
+                </li>
+                {featuredArtistStudios.length > 0 && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => handleNavigateMartSection('mart-studios', 'studios')}
+                      className="hover:text-[#FAF9F6] transition-colors cursor-pointer"
+                    >
+                      Artist &amp; School Studios
+                    </button>
+                  </li>
+                )}
+                {ownAuthenticatedProfileId && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={handleOpenMyStorefront}
+                      className="text-[#F0DFCE] hover:text-white transition-colors cursor-pointer"
+                    >
+                      My Storefront
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </div>
+
+            {/* Col 3: Categories */}
             <div className="lg:col-span-3 space-y-3">
               <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-[#FAF9F6]">
-                Departments
+                Categories
               </h4>
               <ul className="space-y-2 text-xs text-stone-400">
                 {CURATED_COLLECTIONS.map((col) => (
@@ -1612,22 +2769,28 @@ export const AOMartPage: React.FC = () => {
                 <li>
                   <button
                     type="button"
-                    onClick={() => {
-                      handleResetFilters();
-                      scrollToSection('mart-catalog');
-                    }}
+                    onClick={() => handleShopCategory('Book & Monograph')}
                     className="hover:text-[#FAF9F6] transition-colors cursor-pointer"
                   >
-                    Shop All Artworks
+                    Books &amp; Monographs
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleShopCategory('Music & Collectibles')}
+                    className="hover:text-[#FAF9F6] transition-colors cursor-pointer"
+                  >
+                    Music &amp; Collectibles
                   </button>
                 </li>
               </ul>
             </div>
 
-            {/* Col 3: Collector Care */}
-            <div className="lg:col-span-2 space-y-3">
+            {/* Col 4: Collector Care & Seller Studio */}
+            <div className="lg:col-span-3 space-y-3">
               <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-[#FAF9F6]">
-                Collector Care
+                Collector &amp; Studio
               </h4>
               <ul className="space-y-2 text-xs text-stone-400">
                 <li>
@@ -1637,7 +2800,7 @@ export const AOMartPage: React.FC = () => {
                       setBagStep('cart');
                       setIsBagOpen(true);
                     }}
-                    className="hover:text-[#FAF9F6] transition-colors cursor-pointer"
+                    className="hover:text-[#FAF9F6] transition-colors cursor-pointer tabular-nums"
                   >
                     Shopping Bag ({martCartCount})
                   </button>
@@ -1646,7 +2809,7 @@ export const AOMartPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsWishlistOpen(true)}
-                    className="hover:text-[#FAF9F6] transition-colors cursor-pointer"
+                    className="hover:text-[#FAF9F6] transition-colors cursor-pointer tabular-nums"
                   >
                     Saved Works ({savedWishlistItems.length})
                   </button>
@@ -1670,45 +2833,23 @@ export const AOMartPage: React.FC = () => {
                   </button>
                 </li>
               </ul>
-            </div>
 
-            {/* Col 4: For Artists & Parent Platform */}
-            <div className="lg:col-span-3 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-[#FAF9F6]">
-                For Professional Artists
-              </h4>
-              <p className="text-xs text-stone-400 leading-relaxed">
-                Manage listings, packaging notes, and buyer dispatches from your Artistocean studio.
-              </p>
-              <div className="pt-1 flex flex-col items-start gap-2.5">
+              <div className="pt-2">
                 <button
                   type="button"
                   onClick={handleOpenSellerStudio}
                   className="inline-flex items-center gap-1.5 border border-stone-600 hover:border-[#FAF9F6] px-4 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#FAF9F6] transition-colors cursor-pointer"
                 >
                   <Store className="h-3.5 w-3.5" />
-                  <span>{isProfessionalArtist ? 'Open Seller Studio' : 'Apply as Artist Seller'}</span>
+                  <span>{isProfessionalArtist ? 'Open Seller Studio' : 'Sell on AO Mart'}</span>
                 </button>
-
-                <a
-                  href="/"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setCurrentView('landing');
-                  }}
-                  className="inline-flex items-center gap-2 pt-1 opacity-90 hover:opacity-100 transition-opacity"
-                  aria-label="Return to Artist Ocean Home"
-                >
-                  <ArtistOceanLogo isDark={true} size="xs" showText={true} />
-                  <ExternalLink className="h-3 w-3 text-stone-400" />
-                </a>
               </div>
             </div>
           </div>
 
           <div className="mt-12 pt-6 border-t border-stone-800/90 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} AO Mart by Artistocean. Direct-from-Studio Fine Art Marketplace.</p>
-            <p>All packaging &amp; deliveries fulfilled independently by participating Professional Artists.</p>
+            <p>All packaging &amp; deliveries fulfilled independently by participating Artists &amp; Art Schools.</p>
           </div>
         </div>
       </footer>

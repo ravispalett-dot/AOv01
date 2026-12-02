@@ -76,6 +76,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
     unreadAlertsCount,
     martItems,
     martCartCount,
+    openAOMartFromMainMenu,
   } = useApp();
 
   const [isProfileTabsExpanded, setIsProfileTabsExpanded] = useState(false);
@@ -265,7 +266,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
       ? [
           {
             id: 'biography' as ProfileSecondaryTab,
-            label: 'Auto Biography',
+            label: isArtSchool ? 'About School' : 'Auto Biography',
             icon: FileText,
             count: undefined,
             badge: undefined,
@@ -817,9 +818,12 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
             <div className="pt-2 mt-2 border-t border-stone-200/80">
               <button
                 type="button"
-                onClick={() => handleNavigate('mart')}
+                onClick={() => {
+                  openAOMartFromMainMenu();
+                  onClose();
+                }}
                 className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-stone-200/95 bg-[#FAF8F4] hover:bg-white hover:border-[#D4BE8C] text-xs font-semibold transition-all cursor-pointer text-slate-700 hover:text-slate-950 shadow-[0_1px_2px_rgba(11,30,56,0.04)] active:scale-[0.99]"
-                aria-label="AO Mart"
+                aria-label={isLoggedOut ? 'AO Mart Marketplace' : 'My AO Mart Storefront'}
               >
                 <div className="flex items-center">
                   <img

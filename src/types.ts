@@ -372,6 +372,28 @@ export interface ArtSchoolCourse {
   updatedAt: string;
 }
 
+export interface ArtSchoolGalleryCategory {
+  id: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface ArtSchoolGalleryImage {
+  id: string;
+  schoolProfileId: string;
+  title: string;
+  description?: string;
+  category: string;
+  imageUrl: string;
+  aspectRatio?: 'landscape' | 'portrait' | 'square';
+  isPublished: boolean;
+  sortOrder: number;
+  uploadedAt: string;
+  updatedAt: string;
+}
+
 export interface ArtSchoolProfileDetails {
   institutionName: string;
   institutionShortName?: string;
@@ -399,6 +421,7 @@ export interface ArtSchoolProfileDetails {
   courseDuration?: string;
   heroBanner?: ArtSchoolHeroBanner;
   courses?: ArtSchoolCourse[];
+  galleryImages?: ArtSchoolGalleryImage[];
 }
 
 export interface OrganizationProfileDetails {
@@ -508,6 +531,7 @@ export interface CreatorProfile {
   collectiveDetails?: CollectiveProfileDetails;
   schoolDetails?: ArtSchoolProfileDetails;
   courses?: ArtSchoolCourse[];
+  galleryImages?: ArtSchoolGalleryImage[];
   organizationDetails?: OrganizationProfileDetails;
   publicFigureDetails?: PublicFigureProfileDetails;
   createdBandId?: string;
@@ -606,15 +630,42 @@ export interface ChatConversation {
   model: string;
 }
 
+export type ArtSchoolEventCategory =
+  | 'Workshop'
+  | 'Exhibition'
+  | 'Competition'
+  | 'Seminar'
+  | 'Cultural Event'
+  | 'Training'
+  | 'Performance'
+  | 'Open Studio'
+  | 'Other';
+
+export type ArtEventMode = 'Offline' | 'Online' | 'Hybrid';
+export type ArtEventVisibility = 'Public' | 'Private';
+export type ArtEventStatus = 'Draft' | 'Published' | 'Cancelled' | 'Completed';
+
 export interface ArtEvent {
   id: string;
   title: string;
   category: CreativeCategory;
+  /** Art School calendar event category (Workshop, Exhibition, Competition, Seminar, etc.) */
+  eventCategory?: ArtSchoolEventCategory;
   organizerName: string;
   organizerId?: string;
   organizerAvatar?: string;
+  /** Start date in YYYY-MM-DD format */
   date: string;
+  /** Optional end date in YYYY-MM-DD format for multi-day events */
+  endDate?: string;
+  /** Human-readable time range (e.g. "10:00 AM – 1:00 PM") */
   time: string;
+  /** Start time in 24-hour HH:mm format */
+  startTime?: string;
+  /** End time in 24-hour HH:mm format */
+  endTime?: string;
+  /** Event delivery mode */
+  eventMode?: ArtEventMode;
   location: string;
   venue: string;
   city: string;
@@ -623,9 +674,21 @@ export interface ArtEvent {
   description: string;
   attendeesCount: number;
   isVirtual?: boolean;
+  /** Online meeting URL for Online or Hybrid events */
+  meetingLink?: string;
+  /** Optional registration URL */
+  registrationLink?: string;
+  /** Coordinator contact details */
+  contactDetails?: string;
+  /** Public (shown on public Art School profile) or Private (internal only) */
+  visibility?: ArtEventVisibility;
+  /** Event workflow status */
+  status?: ArtEventStatus;
   ticketInfo?: string;
   price?: string;
   tags?: string[];
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ArtCollection {

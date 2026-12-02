@@ -43,12 +43,17 @@ import { ArtistMartManager } from './ArtistMartManager';
 import { HeroBannerManagerTab } from './HeroBannerManagerTab';
 import { SchoolCircleManagerTab } from './SchoolCircleManagerTab';
 import { SchoolCoursesManagerTab } from './SchoolCoursesManagerTab';
+import { SchoolGalleryManagerTab } from './SchoolGalleryManagerTab';
+import { ArtSchoolEventCalendar } from './ArtSchoolEventCalendar';
+import { AboutSchoolManagerTab } from './AboutSchoolManagerTab';
+import { extractAboutSchoolPreview } from '../utils/aboutSchoolRichText';
 import { SchoolWallTab } from './SchoolWallTab';
 import { MyCirclesExperience } from './MyCirclesExperience';
 import { ProfileMainCardTitle } from './ProfileMainCardTitle';
 import { resolveRegisteredAccountType } from '../utils/profileMainCardTitle';
 import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
 import { getSchoolCourses } from '../utils/schoolCourses';
+import { getSchoolGalleryImages } from '../utils/schoolGallery';
 import { ART_DISCIPLINES } from './OnboardingModal';
 import { compressImageFile } from '../utils/imageUtils';
 
@@ -165,6 +170,7 @@ import {
   Upload,
   UserCheck,
   Image as ImageIcon,
+  Images,
   PenTool,
   Film,
   Utensils,
@@ -242,6 +248,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     openDirectChatInbox,
     openDirectChatWithUser,
     loadDemoTestData,
+    openAOMartStorefront,
   } = useApp();
 
   const isLoggedOut = !currentUser;
@@ -282,6 +289,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const ownSchoolCircle = isArtSchool ? getSchoolCircleForSchool(liveCreator.id) : undefined;
   const ownSchoolStudentsCount = ownSchoolCircle?.studentProfileIds?.length || 0;
   const ownSchoolCoursesCount = isArtSchool ? getSchoolCourses(liveCreator).length : 0;
+  const ownSchoolGalleryCount = isArtSchool ? getSchoolGalleryImages(liveCreator).length : 0;
   const studentSchoolCircles = isStudent ? getSchoolCirclesForStudent(liveCreator.id) : [];
   const studentSchoolIdsSet = new Set(
     studentSchoolCircles.map((c) => c.schoolProfileId || c.creatorId)
@@ -856,6 +864,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     | 'hero-banner'
     | 'school-circle'
     | 'school-courses'
+    | 'school-gallery'
     | 'school-wall'
     | 'artists'
     | 'ao-mart'
@@ -974,7 +983,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       (!isArtSchool || !isOwnProfile) &&
       (activeSecondaryTab === 'hero-banner' ||
         activeSecondaryTab === 'school-circle' ||
-        activeSecondaryTab === 'school-courses')
+        activeSecondaryTab === 'school-courses' ||
+        activeSecondaryTab === 'school-gallery')
     ) {
       setActiveSecondaryTab('details');
     }
@@ -989,20 +999,26 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     ? 'Professional composer, acoustic multi-instrumentalist, and sonic archivist with over 8 years of dedicated practice in Bengaluru, India. Blends vintage acoustic sitar, tanpura, and rustic Kannada folk traditions with modular ambient soundscapes. Works extensively with regional theatre productions, indie film scoring, and national collaborative artist circles.'
     : 'Dedicated cultural patron, gallery collector, and acoustic enthusiast exploring contemporary Indian visual arts, acoustic folk traditions, and regional theatre craft across India.';
 
-  // Auto Biography Tab dedicated editable state (source of truth for Top Card sample)
+  // Auto Biography / About School Tab dedicated editable state (source of truth for Top Card sample)
   const [isEditingBiography, setIsEditingBiography] = useState(false);
   const [bioEditContent, setBioEditContent] = useState(
-    liveCreator.bio || creator.bio || defaultAutoBiographySample
+    isArtSchool
+      ? liveCreator.bio || creator.bio || ''
+      : liveCreator.bio || creator.bio || defaultAutoBiographySample
   );
   const [bioEditTitle, setBioEditTitle] = useState(
-    isStudent
+    isArtSchool
+      ? 'About School'
+      : isStudent
       ? 'Artist Apprentice & Fine Arts Scholar Auto Biography'
       : isArtist
       ? 'Professional Master Practitioner Auto Biography'
       : 'Cultural Patron & Art Explorer Auto Biography'
   );
   const [bioEditPhilosophy, setBioEditPhilosophy] = useState(
-    isStudent
+    isArtSchool
+      ? ''
+      : isStudent
       ? 'Rooted in heritage craft preservation through contemporary studio experimentation and material sustainability.'
       : isArtist
       ? 'Preserving indigenous acoustics through modern experimental recordings, respectful folk collaborations, and authentic regional instrumentation.'
@@ -1010,18 +1026,25 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   );
 
   useEffect(() => {
-    setBioEditContent(liveCreator.bio || creator.bio || defaultAutoBiographySample);
-  }, [creator.id, liveCreator.bio, creator.bio, defaultAutoBiographySample]);
+    setBioEditContent(
+      isArtSchool
+        ? liveCreator.bio || creator.bio || ''
+        : liveCreator.bio || creator.bio || defaultAutoBiographySample
+    );
+  }, [creator.id, liveCreator.bio, creator.bio, defaultAutoBiographySample, isArtSchool]);
 
   const autoBiographyFullText = (
-    bioEditContent ||
-    liveCreator.bio ||
-    creator.bio ||
-    defaultAutoBiographySample
+    isArtSchool
+      ? liveCreator.bio ?? creator.bio ?? ''
+      : bioEditContent || liveCreator.bio || creator.bio || defaultAutoBiographySample
   ).trim();
 
   const autoBiographySampleText = (() => {
     const maxChars = 132;
+    if (isArtSchool) {
+      const schoolPreview = extractAboutSchoolPreview(autoBiographyFullText, maxChars);
+      return schoolPreview.previewText;
+    }
     if (autoBiographyFullText.length <= maxChars) return autoBiographyFullText;
     const sliced = autoBiographyFullText.slice(0, maxChars);
     const lastSpace = sliced.lastIndexOf(' ');
@@ -1953,6 +1976,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   ? 'School Circle'
                   : activeSecondaryTab === 'school-courses'
                   ? 'Our Courses'
+                  : activeSecondaryTab === 'school-gallery'
+                  ? 'Image Gallery'
                   : activeSecondaryTab === 'school-wall'
                   ? 'School Wall'
                   : activeSecondaryTab === 'artists'
@@ -1972,7 +1997,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   : activeSecondaryTab === 'profile'
                   ? 'My Credentials'
                   : activeSecondaryTab === 'biography'
-                  ? 'Auto Biography'
+                  ? isArtSchool
+                    ? 'About School'
+                    : 'Auto Biography'
                   : activeSecondaryTab === 'awards'
                   ? 'My Awards'
                   : activeSecondaryTab === 'following'
@@ -2077,6 +2104,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           icon: BookOpen,
                           count: ownSchoolCoursesCount,
                         },
+                        {
+                          id: 'school-gallery' as const,
+                          label: 'Image Gallery',
+                          subtitle: 'Upload, Organise & Publish Photos',
+                          icon: Images,
+                          count: ownSchoolGalleryCount,
+                        },
                       ]
                     : []),
                   ...(isStudent && isOwnProfile
@@ -2166,9 +2200,18 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   {
                     id: 'events' as const,
                     label: 'My Events',
-                    subtitle: 'Exhibitions & Cultural Passes',
+                    subtitle: isArtSchool
+                      ? 'Event Calendar & Scheduling'
+                      : 'Exhibitions & Cultural Passes',
                     icon: CalendarDays,
-                    count: events.length,
+                    count: isArtSchool
+                      ? events.filter(
+                          (ev) =>
+                            ev.organizerId === liveCreator.id ||
+                            (ev.organizerName || '').trim().toLowerCase() ===
+                              (liveCreator.artistName || liveCreator.name || '').trim().toLowerCase()
+                        ).length
+                      : events.length,
                   },
                   {
                     id: 'tools' as const,
@@ -2186,8 +2229,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     ? [
                         {
                           id: 'biography' as const,
-                          label: 'Auto Biography',
-                          subtitle: 'Artistic Journey & Statement',
+                          label: isArtSchool ? 'About School' : 'Auto Biography',
+                          subtitle: isArtSchool
+                            ? 'School Identity, Vision & Story'
+                            : 'Artistic Journey & Statement',
                           icon: FileText,
                         },
                       ]
@@ -2333,26 +2378,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
               {/* Quick Summary Footer inside Side Panel */}
               <div className="pt-3 border-t border-stone-200/80 space-y-2.5">
-                {/* AO Family Count — Total Users Across Entire Application */}
-                <div className="ao-sub-panel px-3 py-2.5 flex items-center justify-between gap-2 border-stone-200/90">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0B556A]/10 text-[#0B556A] border border-[#0B556A]/20">
-                      <Users className="h-3.5 w-3.5" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold uppercase tracking-wider text-[#0B1E38] leading-tight truncate">
-                        AO Family Count
-                      </div>
-                      <div className="text-xs text-slate-500 leading-tight truncate">
-                        All Artist Ocean Users
-                      </div>
-                    </div>
-                  </div>
-                  <span className="font-mono font-bold text-sm px-2.5 py-0.5 rounded-lg bg-white border border-stone-200/90 text-[#0B556A] tabular-nums shrink-0 shadow-2xs">
-                    {creators.length.toLocaleString()}
-                  </span>
-                </div>
-
                 <div className="grid grid-cols-2 gap-2 text-center">
                   <button
                     type="button"
@@ -2526,11 +2551,38 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     }
                   : undefined
               }
+              onOpenImageGallery={
+                isArtSchool && isOwnProfile
+                  ? () => {
+                      setIsFollowingPageOpen(false);
+                      setActiveSecondaryTab('school-gallery');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  : undefined
+              }
               onOpenAOMart={
                 (isArtSchool || isArtist) && isOwnProfile
                   ? () => {
                       setIsFollowingPageOpen(false);
                       setActiveSecondaryTab('ao-mart');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  : undefined
+              }
+              onOpenMyEvents={
+                isArtSchool && isOwnProfile
+                  ? () => {
+                      setIsFollowingPageOpen(false);
+                      setActiveSecondaryTab('events');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  : undefined
+              }
+              onOpenAboutSchool={
+                isArtSchool && isOwnProfile
+                  ? () => {
+                      setIsFollowingPageOpen(false);
+                      setActiveSecondaryTab('biography');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }
                   : undefined
@@ -2872,29 +2924,35 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         )}
                       </div>
 
-                      {/* Panel 2: Editorial Auto Biography Excerpt, Location & Member Since */}
+                      {/* Panel 2: Editorial About School / Auto Biography Excerpt, Location & Member Since */}
                       <div className="rounded-2xl border border-stone-200/85 bg-gradient-to-b from-[#FFFFFF] via-[#FCFBF8] to-[#F6F3EC]/85 px-4 py-3 flex flex-col justify-between shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]">
                         <div>
                           <div className="flex items-center justify-between gap-2">
                             <h2 className="text-[13px] font-bold text-[#065F46] tracking-[-0.01em] leading-snug">
-                              Auto Biography
+                              {isArtSchool ? 'About School' : 'Auto Biography'}
                             </h2>
                           </div>
                           <div className="mt-1.5 mb-2 h-px w-8 bg-emerald-700/25" aria-hidden="true" />
                           <p
                             onClick={handleOpenAutoBiography}
                             className="text-[12.5px] text-slate-600 leading-[1.6] line-clamp-3 cursor-pointer hover:text-slate-900 transition-colors"
-                            title="Open full Auto Biography page"
+                            title={isArtSchool ? 'Open About School page' : 'Open full Auto Biography page'}
                           >
-                            &ldquo;{autoBiographySampleText}&rdquo;
+                            {autoBiographySampleText
+                              ? isArtSchool
+                                ? autoBiographySampleText
+                                : `“${autoBiographySampleText}”`
+                              : isArtSchool
+                              ? 'Add your Art School introduction, vision, disciplines, and teaching approach.'
+                              : ''}
                           </p>
                           <button
                             type="button"
                             onClick={handleOpenAutoBiography}
                             className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold italic text-[#0B6E8C] hover:text-[#084F66] hover:underline underline-offset-2 cursor-pointer transition-colors"
-                            title="Continue reading full Auto Biography"
+                            title={isArtSchool ? 'Open About School' : 'Continue reading full Auto Biography'}
                           >
-                            <span>-Read More</span>
+                            <span>{isArtSchool && !autoBiographySampleText ? 'Add About School' : '-Read More'}</span>
                           </button>
                         </div>
 
@@ -3057,7 +3115,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 setActiveSecondaryTab('ao-mart');
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                               } else {
-                                setCurrentView('mart');
+                                openAOMartStorefront(liveCreator.id);
                               }
                             }}
                             className="w-full group flex items-center justify-between gap-2.5 rounded-xl border border-stone-200/90 bg-gradient-to-br from-[#FFFFFF] to-[#FAF8F4] hover:border-amber-300/90 hover:shadow-[0_6px_16px_-8px_rgba(180,83,9,0.18)] hover:-translate-y-[1px] px-3 py-2.5 text-left transition-all duration-150 cursor-pointer"
@@ -5767,7 +5825,16 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           )}
 
           {/* TAB 5: MY EVENTS */}
-          {activeSecondaryTab === 'events' && (() => {
+          {activeSecondaryTab === 'events' && isArtSchool && (
+            <ArtSchoolEventCalendar
+              school={liveCreator}
+              mode="manage"
+              canManage={canEditCard1}
+              showToast={showToast}
+            />
+          )}
+
+          {activeSecondaryTab === 'events' && !isArtSchool && (() => {
             // Calendar calculation
             const calYear = calendarMonthDate.getFullYear();
             const calMonth = calendarMonthDate.getMonth();
@@ -7621,8 +7688,20 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             </div>
           )}
 
-          {/* TAB 8: AUTO BIOGRAPHY PAGE */}
-          {activeSecondaryTab === 'biography' && (
+          {/* TAB 8: ABOUT SCHOOL (Art Schools) / AUTO BIOGRAPHY (Individual Profiles) */}
+          {activeSecondaryTab === 'biography' && isArtSchool && (
+            <AboutSchoolManagerTab
+              school={liveCreator}
+              canEdit={canEditCard1}
+              onSaveAboutSchool={(nextContent) => {
+                setBioEditContent(nextContent);
+                updateCreatorProfile(creator.id, { bio: nextContent });
+              }}
+              showToast={showToast}
+            />
+          )}
+
+          {activeSecondaryTab === 'biography' && !isArtSchool && (
             <div id="biography-section" className="space-y-8 animate-in fade-in duration-300">
               <div className="ao-main-card">
                 <div className="ao-card-ribbon" />
@@ -7948,6 +8027,19 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           {/* TAB: ART SCHOOL OUR COURSES MANAGER (Strictly ONLY for Art School / Institution owners) */}
           {activeSecondaryTab === 'school-courses' && isArtSchool && isOwnProfile && (
             <SchoolCoursesManagerTab
+              creator={liveCreator}
+              accentColor={persona.mainColor}
+              onOpenPublicProfile={() => {
+                setIsFollowingPageOpen(false);
+                setActiveSecondaryTab('public-profile');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
+
+          {/* TAB: ART SCHOOL IMAGE GALLERY MANAGER (Strictly ONLY for Art School / Institution owners) */}
+          {activeSecondaryTab === 'school-gallery' && isArtSchool && isOwnProfile && (
+            <SchoolGalleryManagerTab
               creator={liveCreator}
               accentColor={persona.mainColor}
               onOpenPublicProfile={() => {

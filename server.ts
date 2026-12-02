@@ -1,9 +1,15 @@
 import http from 'http';
+import fs from 'fs';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { attachDirectChatServer } from './server/directChatService.ts';
+import {
+  applyArtopediaHtmlSeoForRequest,
+  attachArtopediaCmsServer,
+} from './server/artopediaCmsService.ts';
+import { attachAoAnalyticsServer } from './server/aoAnalyticsService.ts';
 
 dotenv.config();
 
@@ -39,7 +45,7 @@ async function startServer() {
     console.log(`Artistocean server listening on http://${HOST}:${PORT}`);
   });
 
-  app.use(express.json());
+  app.use(express.json({ limit: '4mb' }));
 
   // Anti-cache headers to ensure browsers and reverse proxies always fetch fresh updates
   app.use((req, res, next) => {
@@ -52,6 +58,12 @@ async function startServer() {
 
   // Authoritative User-to-User Direct Chat (REST + WebSockets + Prime Subscription Gate)
   attachDirectChatServer(app, server);
+
+  // Authoritative Artopedia Encyclopedia CMS (REST + Backend RBAC + Editorial Workflow + Media)
+  attachArtopediaCmsServer(app);
+
+  // Authoritative AO Global Application Analytics & Business Intelligence System
+  attachAoAnalyticsServer(app);
 
   // Gemini Chat Proxy Endpoint
   app.post('/api/chat', async (req, res) => {
@@ -188,6 +200,31 @@ Requirements:
     app.use(async (req, res, next) => {
       try {
         const vite = await vitePromise;
+        const reqPath = req.path || '/';
+        const isHtmlNav =
+          req.method === 'GET' &&
+          !reqPath.startsWith('/api/') &&
+          !reqPath.startsWith('/@') &&
+          !reqPath.startsWith('/src/') &&
+          !reqPath.startsWith('/node_modules/') &&
+          !reqPath.startsWith('/assets/') &&
+          !path.extname(reqPath) &&
+          (req.headers.accept?.includes('text/html') ||
+            reqPath === '/art-encyclopedia' ||
+            reqPath.startsWith('/art-encyclopedia/') ||
+            reqPath === '/artopedia' ||
+            reqPath.startsWith('/artopedia/') ||
+            reqPath.startsWith('/admin'));
+
+        if (isHtmlNav) {
+          const indexPath = path.resolve(__dirname, 'index.html');
+          const rawTemplate = fs.readFileSync(indexPath, 'utf8');
+          const viteHtml = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+          const seoHtml = applyArtopediaHtmlSeoForRequest(viteHtml, req, res);
+          res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8');
+          return res.send(seoHtml);
+        }
+
         return vite.middlewares(req, res, next);
       } catch (err) {
         next(err);
@@ -196,8 +233,15 @@ Requirements:
   } else {
     // Serve production static assets
     app.use(express.static(path.resolve(__dirname, 'dist')));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+    app.get('*', (req, res) => {
+      const distIndex = path.resolve(__dirname, 'dist', 'index.html');
+      try {
+        const rawHtml = fs.readFileSync(distIndex, 'utf8');
+        const seoHtml = applyArtopediaHtmlSeoForRequest(rawHtml, req, res);
+        return res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').send(seoHtml);
+      } catch {
+        return res.sendFile(distIndex);
+      }
     });
   }
 

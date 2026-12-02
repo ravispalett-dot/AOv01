@@ -15,8 +15,6 @@ import {
 import { ArtSchoolCourse, CreatorProfile } from '../types';
 import { formatCourseAgeRange } from '../utils/schoolCourses';
 
-const SERIF_FONT = "'Playfair Display', Georgia, 'Times New Roman', serif";
-
 interface SchoolCourseDetailsViewProps {
   course: ArtSchoolCourse;
   school: CreatorProfile;
@@ -184,14 +182,11 @@ export const SchoolCourseDetailsView: React.FC<SchoolCourseDetailsViewProps> = (
             </div>
 
             <h1
-              style={{
-                fontFamily: isPublic ? SERIF_FONT : undefined,
-                textWrap: 'balance',
-              }}
-              className={`text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight ${
+              style={{ textWrap: 'balance' }}
+              className={`fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl lg:text-4xl leading-tight ${
                 isPublic
                   ? 'text-[#192868] ao-theme-heading'
-                  : 'font-display text-[#0B1E38]'
+                  : 'text-[#0B1E38]'
               }`}
             >
               {course.title}
@@ -224,11 +219,10 @@ export const SchoolCourseDetailsView: React.FC<SchoolCourseDetailsViewProps> = (
             <div className="lg:col-span-8 space-y-6 max-w-3xl">
               <div className="pb-3 border-b border-stone-200/80">
                 <h2
-                  style={{ fontFamily: isPublic ? SERIF_FONT : undefined }}
-                  className={`text-xl sm:text-2xl font-bold ${
+                  className={`font-display text-xl sm:text-2xl font-bold ${
                     isPublic
                       ? 'text-[#192868] ao-theme-heading'
-                      : 'font-display text-[#0B1E38]'
+                      : 'text-[#0B1E38]'
                   }`}
                 >
                   Course Overview &amp; Curriculum
@@ -294,11 +288,10 @@ export const SchoolCourseDetailsView: React.FC<SchoolCourseDetailsViewProps> = (
                   Program Details
                 </div>
                 <h3
-                  style={{ fontFamily: isPublic ? SERIF_FONT : undefined }}
-                  className={`text-lg font-bold ${
+                  className={`font-display text-lg font-bold ${
                     isPublic
                       ? 'text-[#192868] ao-theme-heading'
-                      : 'font-display text-[#0B1E38]'
+                      : 'text-[#0B1E38]'
                   }`}
                 >
                   Eligibility &amp; School Info

@@ -1,0 +1,1656 @@
+{
+  "contributors": {
+    "CMS-ADMIN-001": {
+      "id": "CMS-ADMIN-001",
+      "name": "Ravispalette",
+      "email": "ravispalett@gmail.com",
+      "role": "super_admin",
+      "assignedVolumeIds": [],
+      "specialization": "Encyclopedia Governance & Editorial Architecture",
+      "affiliation": "ArtistOcean Artopedia Editorial Board",
+      "status": "active",
+      "canPublish": true,
+      "passwordHash": "8876bfe6bb5050421a0017e280a5bc72:c67458cbfac894c22cd046afe0a44bae133d24582936db484a06e449a71cfaed084a15e4e02802f45387f8f2dcad9ce4f1f60d3beda4edd8d6ec607ab34ffaa1",
+      "createdAt": "2026-12-02T04:05:35.421Z",
+      "updatedAt": "2026-12-02T04:05:35.421Z",
+      "lastLoginAt": "2026-12-02T04:05:35.421Z"
+    }
+  },
+  "contributorProfiles": {},
+  "verificationRequests": {},
+  "verificationDocs": {},
+  "contributionSubmissions": {},
+  "peerReviews": {},
+  "institutions": {},
+  "recognitions": {},
+  "authorshipDisputes": {},
+  "notifications": {},
+  "volumes": {},
+  "disciplines": {},
+  "countryOverrides": {},
+  "articles": {},
+  "references": {},
+  "assignments": {},
+  "relationships": {},
+  "media": {},
+  "searchIndex": {
+    "lastRebuiltAt": "2026-12-02T03:57:52.133Z",
+    "lastRebuiltBy": "System Initialization",
+    "excludedRecordIds": [],
+    "synonyms": [],
+    "indexedPublicArticleCount": 0,
+    "indexedVolumeCount": 15,
+    "indexedDisciplineCount": 224,
+    "indexedCountryCount": 195,
+    "diagnostics": []
+  },
+  "policies": {
+    "requireAcademicReviewBeforePublish": true,
+    "requireCulturalReviewWhenFlagged": true,
+    "requireEditorInChiefApproval": true,
+    "blockPublishWithUnverifiedCitations": true,
+    "blockPublishWithUnclearedMedia": true,
+    "periodicReviewCycleMonths": 24,
+    "autoReindexOnPublish": true,
+    "updatedAt": "2026-12-02T03:57:52.133Z",
+    "updatedBy": "System Default Policy"
+  },
+  "auditLogs": [
+    {
+      "id": "AUD-1796184335490-c5b3f9",
+      "timestamp": "2026-12-02T04:05:35.490Z",
+      "actorId": "CMS-ADMIN-001",
+      "actorName": "Ravispalette",
+      "actorEmail": "ravispalett@gmail.com",
+      "actorRole": "super_admin",
+      "action": "BOOTSTRAP_SUPER_ADMIN",
+      "entityType": "auth",
+      "entityId": "CMS-ADMIN-001",
+      "summary": "Initial Super Administrator claimed by ravispalett@gmail.com"
+    }
+  ],
+  "researchProgramVolumes": {
+    "artopedia-vol-01": {
+      "volumeId": "artopedia-vol-01",
+      "order": 1,
+      "romanNumeral": "I",
+      "title": "Visual & Fine Arts",
+      "programStatus": "active",
+      "activatedAt": "2026-12-02T03:57:52.134Z",
+      "notes": "Active Pilot Volume: Visual & Fine Arts 13-discipline research programme."
+    },
+    "artopedia-vol-02": {
+      "volumeId": "artopedia-vol-02",
+      "order": 2,
+      "romanNumeral": "II",
+      "title": "Music & Sound Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–01 milestones."
+    },
+    "artopedia-vol-03": {
+      "volumeId": "artopedia-vol-03",
+      "order": 3,
+      "romanNumeral": "III",
+      "title": "Dance & Movement Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–02 milestones."
+    },
+    "artopedia-vol-04": {
+      "volumeId": "artopedia-vol-04",
+      "order": 4,
+      "romanNumeral": "IV",
+      "title": "Theatre & Dramatic Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–03 milestones."
+    },
+    "artopedia-vol-05": {
+      "volumeId": "artopedia-vol-05",
+      "order": 5,
+      "romanNumeral": "V",
+      "title": "Literature & Literary Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–04 milestones."
+    },
+    "artopedia-vol-06": {
+      "volumeId": "artopedia-vol-06",
+      "order": 6,
+      "romanNumeral": "VI",
+      "title": "Photography & Imaging Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–05 milestones."
+    },
+    "artopedia-vol-07": {
+      "volumeId": "artopedia-vol-07",
+      "order": 7,
+      "romanNumeral": "VII",
+      "title": "Film & Cinematic Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–06 milestones."
+    },
+    "artopedia-vol-08": {
+      "volumeId": "artopedia-vol-08",
+      "order": 8,
+      "romanNumeral": "VIII",
+      "title": "Crafts & Artisan Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–07 milestones."
+    },
+    "artopedia-vol-09": {
+      "volumeId": "artopedia-vol-09",
+      "order": 9,
+      "romanNumeral": "IX",
+      "title": "Fashion & Textile Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–08 milestones."
+    },
+    "artopedia-vol-10": {
+      "volumeId": "artopedia-vol-10",
+      "order": 10,
+      "romanNumeral": "X",
+      "title": "Graphic & Communication Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–09 milestones."
+    },
+    "artopedia-vol-11": {
+      "volumeId": "artopedia-vol-11",
+      "order": 11,
+      "romanNumeral": "XI",
+      "title": "Architecture & Spatial Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–10 milestones."
+    },
+    "artopedia-vol-12": {
+      "volumeId": "artopedia-vol-12",
+      "order": 12,
+      "romanNumeral": "XII",
+      "title": "Digital & New Media Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–11 milestones."
+    },
+    "artopedia-vol-13": {
+      "volumeId": "artopedia-vol-13",
+      "order": 13,
+      "romanNumeral": "XIII",
+      "title": "Applied & Decorative Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–12 milestones."
+    },
+    "artopedia-vol-14": {
+      "volumeId": "artopedia-vol-14",
+      "order": 14,
+      "romanNumeral": "XIV",
+      "title": "Cultural, Folk & Indigenous Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–13 milestones."
+    },
+    "artopedia-vol-15": {
+      "volumeId": "artopedia-vol-15",
+      "order": 15,
+      "romanNumeral": "XV",
+      "title": "Interdisciplinary & Emerging Arts",
+      "programStatus": "queued",
+      "notes": "Queued sequentially pending Volume 01–14 milestones."
+    }
+  },
+  "researchRecords": {
+    "AO-RES-VOL01-01": {
+      "id": "AO-RES-VOL01-01",
+      "slug": "painting",
+      "title": "Painting",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01",
+        "artopedia-vol-14"
+      ],
+      "linkedDisciplineId": "painting",
+      "articleTypeTarget": "major-discipline",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": false,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [
+          "Traditional Painting",
+          "Contemporary Painting"
+        ],
+        "individualArtForms": [
+          "Watercolour Painting",
+          "Oil Painting",
+          "Ink Wash Painting"
+        ],
+        "stylesAndMovements": [
+          "Botanical Watercolour"
+        ],
+        "techniquesAndMethods": [
+          "To be verified: pigment grounding, glazing, wet-on-wet, impasto"
+        ],
+        "materialsAndTools": [
+          "To be verified: mineral/organic pigments, drying oils, aqueous binders, supports"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Art History",
+          "Conservation Science",
+          "Pigment Chemistry"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Painting. Map sub-disciplines, global painting traditions, primary treatises, pigments/supports, and verified museum/academic sources before drafting.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Collect verified UNESCO/ICOM/museum conservation records and scholarly handbooks covering traditional and contemporary painting media across regions.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    },
+    "AO-RES-VOL01-02": {
+      "id": "AO-RES-VOL01-02",
+      "slug": "drawing",
+      "title": "Drawing",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01",
+        "artopedia-vol-11"
+      ],
+      "linkedDisciplineId": "drawing",
+      "articleTypeTarget": "major-discipline",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": false,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [
+          "Observational & Life Drawing",
+          "Architectural & Technical Drawing"
+        ],
+        "individualArtForms": [],
+        "stylesAndMovements": [],
+        "techniquesAndMethods": [
+          "To be verified: linear hatching, tonal modelling, orthographic projection"
+        ],
+        "materialsAndTools": [
+          "To be verified: graphite, charcoal, silverpoint, chalks, inks, rag paper"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Art History",
+          "Visual Perception",
+          "Architectural Drafting"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Drawing. Investigate dry and wet linear drawing systems, academy curricula, and primary sketchbooks/treatises.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Document historical studio pedagogy, cross-disciplinary technical drawing links with Volume XI, and archival preservation standards.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    },
+    "AO-RES-VOL01-03": {
+      "id": "AO-RES-VOL01-03",
+      "slug": "sculpture",
+      "title": "Sculpture",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01"
+      ],
+      "linkedDisciplineId": "sculpture",
+      "articleTypeTarget": "major-discipline",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": true,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [
+          "Carved & Cast Sculpture",
+          "Spatial & Assemblage Sculpture"
+        ],
+        "individualArtForms": [],
+        "stylesAndMovements": [],
+        "techniquesAndMethods": [
+          "To be verified: subtractive stone/wood carving, lost-wax casting, assemblage"
+        ],
+        "materialsAndTools": [
+          "To be verified: marble, granite, timber, bronze, terracotta, chisels, kilns"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Archaeology",
+          "Metallurgy",
+          "Conservation & Heritage Studies"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Sculpture. Cover subtractive, additive, foundry, and spatial assembly practices across documented regional traditions.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Identify primary foundry/workshop manuals, ICCROM stone/bronze conservation records, and indigenous carving protocols requiring cultural validation.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    },
+    "AO-RES-VOL01-04": {
+      "id": "AO-RES-VOL01-04",
+      "slug": "printmaking",
+      "title": "Printmaking",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01",
+        "artopedia-vol-10"
+      ],
+      "linkedDisciplineId": "printmaking",
+      "articleTypeTarget": "major-discipline",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": false,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [
+          "Relief Printmaking",
+          "Intaglio Printmaking"
+        ],
+        "individualArtForms": [],
+        "stylesAndMovements": [],
+        "techniquesAndMethods": [
+          "To be verified: woodcut, linocut, etching, engraving, aquatint, drypoint, lithography"
+        ],
+        "materialsAndTools": [
+          "To be verified: woodblocks, copper/zinc plates, burins, printing presses, oil-based inks"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Book History",
+          "Print Culture Studies",
+          "Chemistry of Etching"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Printmaking. Research matrix-based editioned print traditions across East Asian, European, Latin American, and global workshops.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Verify earliest surviving dated woodblock impressions and establish clear taxonomy links with Volume X textile/graphic printing.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    },
+    "AO-RES-VOL01-05": {
+      "id": "AO-RES-VOL01-05",
+      "slug": "calligraphy",
+      "title": "Calligraphy",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01",
+        "artopedia-vol-05",
+        "artopedia-vol-10"
+      ],
+      "linkedDisciplineId": "calligraphy",
+      "articleTypeTarget": "major-discipline",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": true,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [],
+        "individualArtForms": [],
+        "stylesAndMovements": [],
+        "techniquesAndMethods": [
+          "To be verified: brush modulation, reed pen nib cutting, script proportion"
+        ],
+        "materialsAndTools": [
+          "To be verified: qalam/reed pens, animal-hair brushes, soot inks, sized paper, vellum"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Palaeography",
+          "Epigraphy",
+          "Philology",
+          "Manuscript Studies"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Calligraphy. Survey codified script aesthetics across Arabic, East Asian, South Asian, Latin, and Ethiopian manuscript traditions.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Gather official UNESCO Intangible Cultural Heritage inventories where applicable (verify exact country inscriptions before citing) and museum manuscript catalogues.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    },
+    "AO-RES-VOL01-06": {
+      "id": "AO-RES-VOL01-06",
+      "slug": "mural-arts",
+      "title": "Mural Arts",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01",
+        "artopedia-vol-11",
+        "artopedia-vol-14"
+      ],
+      "linkedDisciplineId": "mural-arts",
+      "articleTypeTarget": "major-discipline",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": true,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [],
+        "individualArtForms": [],
+        "stylesAndMovements": [],
+        "techniquesAndMethods": [
+          "To be verified: buon fresco, fresco secco, tempera on plaster, lime-wash wall painting"
+        ],
+        "materialsAndTools": [
+          "To be verified: slaked lime plaster, earth pigments, natural binders, scaffolding"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Architectural Conservation",
+          "Cultural Heritage Management",
+          "Art History"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Mural Arts. Examine rock-shelter, sacred, domestic vernacular, and civic architectural wall painting traditions.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Distinguish historical lime-plaster wall traditions from modern civic muralism and document ICCROM/UNESCO wall-painting conservation literature.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    },
+    "AO-RES-VOL01-07": {
+      "id": "AO-RES-VOL01-07",
+      "slug": "illustration",
+      "title": "Illustration",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01",
+        "artopedia-vol-10"
+      ],
+      "linkedDisciplineId": "illustration",
+      "articleTypeTarget": "major-discipline",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": false,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [],
+        "individualArtForms": [
+          "Botanical Illustration"
+        ],
+        "stylesAndMovements": [],
+        "techniquesAndMethods": [
+          "To be verified: narrative composition, scientific specimen rendering, reproduction prep"
+        ],
+        "materialsAndTools": [
+          "To be verified: dip pens, gouache, watercolour, scratchboard, archival paper"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Visual Communication",
+          "Botanical & Natural History",
+          "Publishing Studies"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Illustration (canonical cross-volume record shared with Volume X). Research narrative, manuscript illumination, and scientific illustration lineages.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Confirm boundary criteria between fine art illustration (Volume I) and commercial/digital communication design (Volumes X & XII) without duplicating records.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    },
+    "AO-RES-VOL01-08": {
+      "id": "AO-RES-VOL01-08",
+      "slug": "installation-art",
+      "title": "Installation Art",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01",
+        "artopedia-vol-11",
+        "artopedia-vol-15"
+      ],
+      "linkedDisciplineId": "installation-art",
+      "articleTypeTarget": "major-discipline",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": false,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [],
+        "individualArtForms": [],
+        "stylesAndMovements": [],
+        "techniquesAndMethods": [
+          "To be verified: site-specific spatial staging, architectural rigging, temporal documentation"
+        ],
+        "materialsAndTools": [
+          "To be verified: architectural armatures, lighting instruments, multisensory objects"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Museum Studies",
+          "Spatial Theory",
+          "Time-Based Media Conservation"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Installation Art. Investigate immersive three-dimensional gallery and site-responsive spatial environments.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Compile ICOM/museum conservation frameworks for ephemeral and re-installable spatial works alongside primary exhibition catalogues.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    },
+    "AO-RES-VOL01-09": {
+      "id": "AO-RES-VOL01-09",
+      "slug": "conceptual-art",
+      "title": "Conceptual Art",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01",
+        "artopedia-vol-15"
+      ],
+      "linkedDisciplineId": "conceptual-art",
+      "articleTypeTarget": "historical-movement",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": false,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [],
+        "individualArtForms": [],
+        "stylesAndMovements": [
+          "Conceptual Art"
+        ],
+        "techniquesAndMethods": [
+          "To be verified: instructional scores, linguistic propositions, archival documentation"
+        ],
+        "materialsAndTools": [
+          "To be verified: text documentation, certificates of authenticity, photography, index cards"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Philosophy of Art",
+          "Aesthetics",
+          "Semiotics",
+          "Global Modernism"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Conceptual Art. Document international conceptual movements beyond Western-only narratives using primary manifestos and scholarly monographs.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Include documented Asian, Latin American, Eastern European, and African conceptual practices supported by peer-reviewed museum and university research.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    },
+    "AO-RES-VOL01-10": {
+      "id": "AO-RES-VOL01-10",
+      "slug": "land-art",
+      "title": "Land Art",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01",
+        "artopedia-vol-11",
+        "artopedia-vol-15"
+      ],
+      "linkedDisciplineId": "land-art",
+      "articleTypeTarget": "major-discipline",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": false,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [],
+        "individualArtForms": [],
+        "stylesAndMovements": [],
+        "techniquesAndMethods": [
+          "To be verified: earthwork shaping, natural erosion staging, aerial documentation"
+        ],
+        "materialsAndTools": [
+          "To be verified: soil, stone, salt, water, botanical matter, surveying tools"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Environmental Aesthetics",
+          "Landscape Studies",
+          "Geomorphology"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Land Art. Examine earthworks, site-integrated natural interventions, ecological stewardship debates, and documentation practices.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Document scholarly debates regarding environmental impact, land stewardship, and indigenous land-relationship distinctions.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    },
+    "AO-RES-VOL01-11": {
+      "id": "AO-RES-VOL01-11",
+      "slug": "public-art",
+      "title": "Public Art",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01",
+        "artopedia-vol-11"
+      ],
+      "linkedDisciplineId": "public-art",
+      "articleTypeTarget": "major-discipline",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": false,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [],
+        "individualArtForms": [],
+        "stylesAndMovements": [],
+        "techniquesAndMethods": [
+          "To be verified: civic commissioning, participatory co-design, weatherproof fabrication"
+        ],
+        "materialsAndTools": [
+          "To be verified: architectural bronze, weathering steel, ceramic mosaic, mineral paints"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Urban Studies",
+          "Cultural Policy",
+          "Heritage Law"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Public Art. Research monuments, civic commissions, community-engaged public works, and municipal cultural policy frameworks.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Collect municipal arts council guidelines, WIPO/public-space copyright considerations, and peer-reviewed urban cultural policy studies.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    },
+    "AO-RES-VOL01-12": {
+      "id": "AO-RES-VOL01-12",
+      "slug": "mixed-media-art",
+      "title": "Mixed Media Art",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01",
+        "artopedia-vol-08",
+        "artopedia-vol-12"
+      ],
+      "linkedDisciplineId": "mixed-media-art",
+      "articleTypeTarget": "major-discipline",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": false,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [],
+        "individualArtForms": [],
+        "stylesAndMovements": [],
+        "techniquesAndMethods": [
+          "To be verified: collage, bricolage, encaustic-pigment layering, textile-paint assembly"
+        ],
+        "materialsAndTools": [
+          "To be verified: archival adhesives, papers, found objects, textiles, mineral/synthetic binders"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Modern Art History",
+          "Materials Conservation"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Mixed Media Art. Study cross-material studio synthesis, collage, assemblage, and structural conservation challenges.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Gather conservation research on mixed-material adhesion/aging and verify historical distinctions between collage, assemblage, and multimedia.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    },
+    "AO-RES-VOL01-13": {
+      "id": "AO-RES-VOL01-13",
+      "slug": "contemporary-fine-arts",
+      "title": "Contemporary Fine Arts",
+      "category": "major_discipline",
+      "primaryVolumeId": "artopedia-vol-01",
+      "volumeIds": [
+        "artopedia-vol-01",
+        "artopedia-vol-15"
+      ],
+      "linkedDisciplineId": "contemporary-fine-arts",
+      "articleTypeTarget": "major-discipline",
+      "status": "research_planned",
+      "isPilotTopic": true,
+      "requiresCulturalValidation": false,
+      "restrictedSacredKnowledge": false,
+      "aiAssistedOutlineUsed": false,
+      "inventoryBranches": {
+        "subDisciplines": [],
+        "individualArtForms": [],
+        "stylesAndMovements": [],
+        "techniquesAndMethods": [
+          "To be verified: expanded studio practice, research-based art, hybrid material-digital workflows"
+        ],
+        "materialsAndTools": [
+          "To be verified: diverse physical, archival, and studio media"
+        ],
+        "historicalPeriods": [
+          "Pending verified chronological source mapping"
+        ],
+        "regionalIndigenousPractices": [
+          "Pending country-wise & community verification"
+        ],
+        "notablePractitioners": [
+          "Pending primary & peer-reviewed biography verification"
+        ],
+        "professionalSpecialisations": [],
+        "relatedAcademicSubjects": [
+          "Curatorial Studies",
+          "Biennale & Exhibition History",
+          "Global Art Criticism"
+        ]
+      },
+      "countryLinks": [],
+      "referenceIds": [],
+      "dossier": {
+        "subjectAndScope": "Initial Volume 01 research topic for Contemporary Fine Arts. Map post-1970 to present-day global studio, institutional, and biennale fine art discourse.",
+        "workingDefinition": "",
+        "historicalBackground": "",
+        "geographicCulturalContext": "",
+        "historicalTimeline": "",
+        "classificationAndVariations": "",
+        "importantTerminology": "",
+        "techniquesAndMethodologies": "",
+        "materialsAndInstruments": "",
+        "importantPractitioners": "",
+        "professionalApplications": "",
+        "contemporaryDevelopments": "",
+        "unresolvedResearchQuestions": "Ensure multi-continental geographic balance across Africa, Asia, Latin America, Oceania, Europe, and North America using verified curatorial & scholarly publications.",
+        "supportingReferenceIds": [],
+        "expertCulturalValidationAreas": "",
+        "claimEvidence": []
+      },
+      "verification": {
+        "source": {
+          "sourcesCollected": false,
+          "primarySourcesIdentified": false,
+          "academicSourcesChecked": false,
+          "referencesVerified": false
+        },
+        "historical": {
+          "originClaimsVerified": false,
+          "datesChecked": false,
+          "attributionsReviewed": false,
+          "conflictingInterpretationsDocumented": false
+        },
+        "cultural": {
+          "communityTerminologyChecked": false,
+          "culturalContextReviewed": false,
+          "sensitiveKnowledgeIdentified": false,
+          "communityValidationCompleted": false
+        },
+        "editorial": {
+          "articleStructureChecked": false,
+          "technicalAccuracyReviewed": false,
+          "citationsCompleted": false,
+          "languageReviewed": false
+        }
+      },
+      "qualityAssessment": {
+        "historicalAccuracy": 0,
+        "academicSourceQuality": 0,
+        "technicalCompleteness": 0,
+        "geographicCulturalCoverage": 0,
+        "culturalSensitivity": 0,
+        "classificationAccuracy": 0,
+        "editorialQuality": 0,
+        "weightedScore": 0,
+        "criticalFailures": {
+          "sourceIntegrityFailure": false,
+          "historicalAccuracyFailure": false,
+          "attributionFailure": false,
+          "culturalPermissionFailure": false
+        },
+        "reviewerNotes": ""
+      },
+      "createdAt": "2026-12-02T03:57:52.134Z",
+      "updatedAt": "2026-12-02T03:57:52.134Z",
+      "updatedBy": "Volume 01 Pilot Initialiser"
+    }
+  },
+  "researchBatches": {},
+  "seoOverrides": {}
+}

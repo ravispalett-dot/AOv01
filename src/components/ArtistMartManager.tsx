@@ -57,7 +57,7 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
     updateMartItem,
     deleteMartItem,
     updateMartOrderItemStatus,
-    setCurrentView,
+    openAOMartStorefront,
     showToast,
   } = useApp();
 
@@ -414,11 +414,11 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setCurrentView('mart')}
+                onClick={() => openAOMartStorefront(creator.id)}
                 className="ao-btn-stone px-3.5 py-2 text-xs"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                <span>Open AO Mart</span>
+                <span>View My Storefront</span>
               </button>
 
               <button

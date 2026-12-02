@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getArtistOceanId } from '../utils/artistOceanId';
 import { AdminSectionId } from './admin/adminTypes';
@@ -9,12 +9,18 @@ import { AdminPublishingSection } from './admin/AdminPublishingSection';
 import { AdminCommunitySection } from './admin/AdminCommunitySection';
 import { AdminAwardsEventsSection } from './admin/AdminAwardsEventsSection';
 import { AdminCouponsSection } from './admin/AdminCouponsSection';
+import { AdminGalleryCategoriesSection } from './admin/AdminGalleryCategoriesSection';
+import { ArtopediaCmsShell } from './admin/artopedia/ArtopediaCmsShell';
+import { AoAnalyticsDashboard } from './admin/analytics/AoAnalyticsDashboard';
 import {
   Award,
+  BarChart3,
   Bell,
+  BookOpen,
   CalendarDays,
   ChevronRight,
   Database,
+  Images,
   LayoutDashboard,
   Layers,
   Mail,
@@ -57,11 +63,33 @@ export const AdminPanel: React.FC = () => {
     circles,
     deletedProfiles,
     primeCoupons,
+    schoolGalleryCategories,
     navigateToProfile,
     openNewsRoom,
+    setCurrentView,
   } = useApp();
 
-  const [activeSection, setActiveSection] = useState<AdminSectionId>('overview');
+  const [activeSection, setActiveSection] = useState<AdminSectionId>(() => {
+    if (typeof window !== 'undefined') {
+      const p = window.location.pathname.toLowerCase();
+      if (p.startsWith('/admin/analytics')) return 'analytics';
+      if (p.startsWith('/admin/artopedia')) return 'artopedia-cms';
+    }
+    return 'overview';
+  });
+
+  useEffect(() => {
+    const syncFromPath = () => {
+      const p = window.location.pathname.toLowerCase();
+      if (p.startsWith('/admin/analytics')) {
+        setActiveSection('analytics');
+      } else if (p.startsWith('/admin/artopedia')) {
+        setActiveSection('artopedia-cms');
+      }
+    };
+    window.addEventListener('popstate', syncFromPath);
+    return () => window.removeEventListener('popstate', syncFromPath);
+  }, []);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [alertTargetCreatorId, setAlertTargetCreatorId] = useState<string | undefined>(undefined);
   const [globalSearch, setGlobalSearch] = useState('');
@@ -79,7 +107,10 @@ export const AdminPanel: React.FC = () => {
   const navGroups: Array<{ title: string; items: SidebarNavItem[] }> = [
     {
       title: 'Workspace',
-      items: [{ id: 'overview', label: 'Overview', icon: LayoutDashboard }],
+      items: [
+        { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+        { id: 'analytics', label: 'AO Analytics & BI', icon: BarChart3 },
+      ],
     },
     {
       title: 'People & Governance',
@@ -148,6 +179,17 @@ export const AdminPanel: React.FC = () => {
           icon: Ticket,
           count: primeCoupons.filter((c) => c.isActive).length,
         },
+        {
+          id: 'gallery-categories',
+          label: 'Gallery Categories',
+          icon: Images,
+          count: schoolGalleryCategories.filter((c) => c.isActive).length,
+        },
+        {
+          id: 'artopedia-cms',
+          label: 'Artopedia CMS',
+          icon: BookOpen,
+        },
       ],
     },
     {
@@ -193,10 +235,13 @@ export const AdminPanel: React.FC = () => {
     ticker: 'Breaking Ticker',
     commerce: 'AO Mart & Orders',
     coupons: 'Prime Coupons',
+    'gallery-categories': 'Gallery Categories',
     alerts: 'Account Alerts',
     feedback: 'Suggestions & Feedback',
     moderation: 'Content & Circles',
     system: 'Audit & System',
+    'artopedia-cms': 'Artopedia CMS',
+    analytics: 'AO Analytics & BI',
   };
 
   // Global Quick-Jump Search across Creators, News Rooms, Awards Nominations, and AO Mart
@@ -331,6 +376,18 @@ export const AdminPanel: React.FC = () => {
   const handleSelectSection = (id: AdminSectionId) => {
     setActiveSection(id);
     setMobileSidebarOpen(false);
+    if (typeof window !== 'undefined') {
+      const targetUrl =
+        id === 'artopedia-cms'
+          ? '/admin/artopedia'
+          : id === 'analytics'
+          ? '/admin/analytics'
+          : '/admin';
+      if (window.location.pathname !== targetUrl) {
+        window.history.pushState({ view: 'admin', section: id }, '', targetUrl);
+        window.dispatchEvent(new Event('ao-route-change'));
+      }
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -581,6 +638,8 @@ export const AdminPanel: React.FC = () => {
 
             {activeSection === 'coupons' && <AdminCouponsSection />}
 
+            {activeSection === 'gallery-categories' && <AdminGalleryCategoriesSection />}
+
             {activeSection === 'awards-events' && (
               <AdminAwardsEventsSection initialSubTab="past-events" />
             )}
@@ -592,6 +651,14 @@ export const AdminPanel: React.FC = () => {
             {(activeSection === 'newsroom' || activeSection === 'ticker') && (
               <AdminPublishingSection mode={activeSection} />
             )}
+
+            {activeSection === 'artopedia-cms' && (
+              <ArtopediaCmsShell
+                onOpenPublicEncyclopedia={() => setCurrentView('art-encyclopedia')}
+              />
+            )}
+
+            {activeSection === 'analytics' && <AoAnalyticsDashboard />}
 
             {(activeSection === 'verifications' ||
               activeSection === 'nominations' ||

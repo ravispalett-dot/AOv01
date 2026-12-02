@@ -45,6 +45,7 @@ export const Navbar: React.FC = () => {
     isMobileMenuOpen,
     setIsMobileMenuOpen,
     martCartCount,
+    openAOMartFromMainMenu,
   } = useApp();
 
   const isLoggedOut = !currentUser;
@@ -328,13 +329,10 @@ export const Navbar: React.FC = () => {
             <span className="h-4 w-px shrink-0 bg-stone-200/95" aria-hidden="true" />
             <button
               type="button"
-              onClick={() => {
-                setCurrentView('mart');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={openAOMartFromMainMenu}
               className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 hover:border-[#D4BE8C] bg-[#FAF8F4] hover:bg-white px-2.5 py-1 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
-              title="Enter AO Mart Shopping Storefront"
-              aria-label="AO Mart"
+              title={isLoggedOut ? 'Explore AO Mart Marketplace' : 'Open My AO Mart Storefront'}
+              aria-label={isLoggedOut ? 'AO Mart Marketplace' : 'My AO Mart Storefront'}
             >
               <img
                 src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"

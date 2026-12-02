@@ -57,6 +57,7 @@ import {
 } from '../types';
 import { UserPersonaConfig } from '../utils/userPersona';
 import { useApp } from '../context/AppContext';
+import { trackAoEvent } from '../utils/aoAnalyticsTracker';
 import { getArtistOceanId } from '../utils/artistOceanId';
 import {
   getPublicProfileDisplayUrl,
@@ -71,6 +72,12 @@ import {
 } from '../utils/schoolCourses';
 import { ArtSchoolHeroBanner } from './ArtSchoolHeroBanner';
 import { SchoolCourseDetailsView } from './SchoolCourseDetailsView';
+import { SchoolPublicGalleryView } from './SchoolPublicGalleryView';
+import { SchoolGalleryLightbox } from './SchoolGalleryLightbox';
+import { ArtSchoolEventCalendar } from './ArtSchoolEventCalendar';
+import { AboutSchoolReadMoreModal } from './AboutSchoolReadMoreModal';
+import { extractAboutSchoolPreview } from '../utils/aboutSchoolRichText';
+import { getPublishedSchoolGalleryImages } from '../utils/schoolGallery';
 import { getPrimeSubscriptionStatus } from '../utils/primeSubscription';
 import { getDefaultAwardsForCreator } from './MyAwardsTab';
 import { PlatformBrandIcon, getPlatformConfig } from './MySocialTab';
@@ -137,7 +144,10 @@ interface PublicProfileViewProps {
   onOpenSchoolCircle?: () => void;
   onOpenMyShowcase?: () => void;
   onOpenOurCourses?: () => void;
+  onOpenImageGallery?: () => void;
   onOpenAOMart?: () => void;
+  onOpenMyEvents?: () => void;
+  onOpenAboutSchool?: () => void;
   onNavigateToCircle: (id: string, circle: Circle) => void;
   onNavigateToProfile: (id: string) => void;
   onGoToMusicBand?: () => void;
@@ -268,7 +278,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   onOpenSchoolCircle,
   onOpenMyShowcase,
   onOpenOurCourses,
+  onOpenImageGallery,
   onOpenAOMart,
+  onOpenMyEvents,
+  onOpenAboutSchool,
   onNavigateToCircle,
   onNavigateToProfile,
   onGoToMusicBand,
@@ -283,6 +296,26 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   const [activeAnnouncement, setActiveAnnouncement] = useState<Post | null>(null);
   const [announcementShared, setAnnouncementShared] = useState(false);
   const [activeCourseDetails, setActiveCourseDetails] = useState<ArtSchoolCourse | null>(null);
+  const [isViewingAllGallery, setIsViewingAllGallery] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('gallery') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [initialGalleryPhotoId, setInitialGalleryPhotoId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('photo');
+    } catch {
+      return null;
+    }
+  });
+  const [galleryCategoryFilter, setGalleryCategoryFilter] = useState<string>('All');
+  const [schoolGalleryLightboxIndex, setSchoolGalleryLightboxIndex] = useState<number | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [failedMediaIds, setFailedMediaIds] = useState<Record<string, boolean>>({});
   const [recentlyAddedMartIds, setRecentlyAddedMartIds] = useState<Record<string, boolean>>({});
@@ -294,6 +327,27 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   const publishedSchoolCourses = useMemo(
     () => (isArtSchool ? getPublishedSchoolCourses(creator) : []),
     [isArtSchool, creator]
+  );
+  const publishedSchoolGallery = useMemo(
+    () => (isArtSchool ? getPublishedSchoolGalleryImages(creator) : []),
+    [isArtSchool, creator]
+  );
+  const schoolGalleryCategoriesWithCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const img of publishedSchoolGallery) {
+      const cat = img.category || 'General';
+      map.set(cat, (map.get(cat) || 0) + 1);
+    }
+    return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
+  }, [publishedSchoolGallery]);
+  const filteredPublicGallery = useMemo(() => {
+    if (galleryCategoryFilter === 'All') return publishedSchoolGallery;
+    return publishedSchoolGallery.filter((img) => img.category === galleryCategoryFilter);
+  }, [publishedSchoolGallery, galleryCategoryFilter]);
+  const INITIAL_GALLERY_PREVIEW_COUNT = 6;
+  const previewSchoolGallery = useMemo(
+    () => filteredPublicGallery.slice(0, INITIAL_GALLERY_PREVIEW_COUNT),
+    [filteredPublicGallery]
   );
   const artSchoolTheme = useMemo(
     () => (isArtSchool ? resolveArtSchoolTheme(creator) : null),
@@ -308,6 +362,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   const [creationLikeCounts, setCreationLikeCounts] = useState<Record<string, number>>({});
   const [likedPosts, setLikedPosts] = useState<Record<string, boolean>>({});
   const [postLikeCounts, setPostLikeCounts] = useState<Record<string, number>>({});
+  const [isAboutSchoolModalOpen, setIsAboutSchoolModalOpen] = useState(false);
 
   useEffect(() => {
     setFollowersCount(creator.stats?.followersCount || 420);
@@ -315,12 +370,28 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     setShowAllPosts(false);
     setAvatarFailed(false);
     setActiveCourseDetails(null);
+    setGalleryCategoryFilter('All');
+    setSchoolGalleryLightboxIndex(null);
+    setIsAboutSchoolModalOpen(false);
     setActiveSection('pp-about');
+    if (typeof window !== 'undefined') {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        setIsViewingAllGallery(params.get('gallery') === '1');
+        setInitialGalleryPhotoId(params.get('photo'));
+      } catch {
+        setIsViewingAllGallery(false);
+        setInitialGalleryPhotoId(null);
+      }
+    } else {
+      setIsViewingAllGallery(false);
+      setInitialGalleryPhotoId(null);
+    }
   }, [creator.id, creator.stats?.followersCount]);
 
   // Lightweight scroll spy to keep Public Page menu active indicator in sync
   useEffect(() => {
-    const sectionIds = ['pp-about', 'pp-courses', 'pp-works', 'pp-collections', 'pp-mart', 'pp-highlights', 'pp-connect'];
+    const sectionIds = ['pp-about', 'pp-courses', 'pp-gallery', 'pp-works', 'pp-collections', 'pp-mart', 'pp-calendar', 'pp-highlights', 'pp-connect'];
     const handleScroll = () => {
       const offset = 150;
       let current = 'pp-about';
@@ -595,29 +666,46 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     .filter(Boolean)
     .join(', ');
 
-  const leadBio =
-    (autoBiographyFullText && autoBiographyFullText.trim()) ||
-    creator.bio ||
-    (isStudent
-      ? 'Fine Arts scholar exploring contemporary Indian aesthetics, heritage craft preservation, and modern studio practice.'
-      : isArtist
-      ? 'Independent creative practitioner dedicated to original studio work, live presentations, and cross-regional artistic collaborations.'
-      : 'Cultural patron and arts enthusiast curating meaningful connections across regional Indian creative communities.');
+  const aboutSchoolRawContent = useMemo(
+    () => (autoBiographyFullText !== undefined ? autoBiographyFullText : creator.bio || '').trim(),
+    [autoBiographyFullText, creator.bio]
+  );
 
-  const bioHeadingLabel =
-    autoBiographyTitle ||
-    (isStudent
-      ? 'Artist Apprentice & Fine Arts Scholar Auto Biography'
-      : isArtist
-      ? 'Professional Master Practitioner Auto Biography'
-      : 'Cultural Patron & Art Explorer Auto Biography');
+  const aboutSchoolPreview = useMemo(
+    () => extractAboutSchoolPreview(aboutSchoolRawContent, 300),
+    [aboutSchoolRawContent]
+  );
 
-  const bioPhilosophyQuote = (autoBiographyPhilosophy || '').trim();
+  const leadBio = isArtSchool
+    ? aboutSchoolPreview.previewText
+    : (autoBiographyFullText && autoBiographyFullText.trim()) ||
+      creator.bio ||
+      (isStudent
+        ? 'Fine Arts scholar exploring contemporary Indian aesthetics, heritage craft preservation, and modern studio practice.'
+        : isArtist
+        ? 'Independent creative practitioner dedicated to original studio work, live presentations, and cross-regional artistic collaborations.'
+        : 'Cultural patron and arts enthusiast curating meaningful connections across regional Indian creative communities.');
+
+  const bioHeadingLabel = isArtSchool
+    ? 'About School'
+    : autoBiographyTitle ||
+      (isStudent
+        ? 'Artist Apprentice & Fine Arts Scholar Auto Biography'
+        : isArtist
+        ? 'Professional Master Practitioner Auto Biography'
+        : 'Cultural Patron & Art Explorer Auto Biography');
+
+  const bioPhilosophyQuote = isArtSchool ? '' : (autoBiographyPhilosophy || '').trim();
 
   const heroSubtitle = useMemo(() => {
-    const firstSentence = leadBio.split(/(?<=[.!?])\s+/)[0] || leadBio;
+    const sourceText = isArtSchool
+      ? aboutSchoolPreview.previewText ||
+        creator.schoolDetails?.aboutInstitution ||
+        `${displayName} — Art School on ArtistOcean.`
+      : leadBio;
+    const firstSentence = sourceText.split(/(?<=[.!?])\s+/)[0] || sourceText;
     return firstSentence.length > 160 ? `${firstSentence.slice(0, 157).trim()}…` : firstSentence;
-  }, [leadBio]);
+  }, [isArtSchool, aboutSchoolPreview.previewText, creator.schoolDetails?.aboutInstitution, displayName, leadBio]);
 
   const visiblePosts = showAllPosts ? myPosts : myPosts.slice(0, 3);
   const visibleSchoolAnnouncements = showAllPosts
@@ -815,6 +903,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
       showToast('Prime Feature: Direct WhatsApp contact requires Prime membership.');
       return;
     }
+    trackAoEvent('whatsapp_contact_clicked', {
+      module: 'profiles',
+      entityId: creator?.id,
+    });
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   };
 
@@ -899,8 +991,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         <div className="space-y-1.5">
           <div className="text-xs font-semibold text-[#9E7422] tracking-wide">Direct Channels</div>
           <h2
-            style={{ fontFamily: SERIF_FONT }}
-            className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading leading-snug"
+            style={isArtSchool ? undefined : { fontFamily: SERIF_FONT }}
+            className={`text-2xl sm:text-3xl text-[#192868] ao-theme-heading leading-snug ${
+              isArtSchool
+                ? 'fredericka-the-great-regular font-fredericka font-normal'
+                : 'font-bold'
+            }`}
           >
             Connect with {displayName.split(/\s+/)[0]}
           </h2>
@@ -1077,7 +1173,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     <div
       id="public-profile-landing"
       style={{
-        fontFamily: SANS_FONT,
+        fontFamily: isArtSchool ? undefined : SANS_FONT,
         ...(hasCustomSchoolTheme && artSchoolTheme ? artSchoolTheme.cssVars : {}),
       }}
       className={`w-full min-h-screen bg-[#FAF3E0] text-[#1A2238] overflow-x-hidden antialiased ${
@@ -1149,6 +1245,11 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 visible: isArtSchool,
               },
               {
+                id: 'pp-gallery',
+                label: 'Gallery',
+                visible: isArtSchool,
+              },
+              {
                 id: 'pp-works',
                 label: isArtSchool ? 'School Events' : 'Selected Works',
                 visible: !isExplorer && (myCreations.length > 0 || (isArtSchool && isOwnProfile)),
@@ -1160,20 +1261,44 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 visible: isArtSchool || creatorMartItems.length > 0,
               },
               {
+                id: 'pp-calendar',
+                label: 'Calendar',
+                visible: isArtSchool,
+              },
+              {
                 id: 'pp-highlights',
-                label: 'Honors & Events',
-                visible: creatorAwards.length > 0 || myPosts.length > 0 || creatorEvents.length > 0,
+                label: isArtSchool ? 'Honors' : 'Honors & Events',
+                visible: isArtSchool
+                  ? creatorAwards.length > 0
+                  : creatorAwards.length > 0 || myPosts.length > 0 || creatorEvents.length > 0,
               },
               { id: 'pp-connect', label: 'Contact', visible: true },
             ]
               .filter((navItem) => navItem.visible)
               .map((navItem) => {
-                const isNavActive = activeSection === navItem.id;
+                const isNavActive =
+                  (isViewingAllGallery && navItem.id === 'pp-gallery') ||
+                  (!isViewingAllGallery && activeSection === navItem.id);
                 return (
                   <button
                     key={navItem.id}
                     type="button"
-                    onClick={() => scrollToSection(navItem.id)}
+                    onClick={() => {
+                      if (isArtSchool && navItem.id === 'pp-mart') {
+                        openAOMartStorefront(creator.id);
+                      } else if (isViewingAllGallery || activeCourseDetails) {
+                        setIsViewingAllGallery(false);
+                        setActiveCourseDetails(null);
+                        window.setTimeout(() => scrollToSection(navItem.id), 60);
+                      } else {
+                        scrollToSection(navItem.id);
+                      }
+                    }}
+                    title={
+                      isArtSchool && navItem.id === 'pp-mart'
+                        ? `Open ${displayName} AO Mart Storefront`
+                        : undefined
+                    }
                     aria-current={isNavActive ? 'location' : undefined}
                     className={`relative px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                       isNavActive
@@ -1201,12 +1326,20 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                setCurrentView('mart');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (isArtSchool) {
+                  openAOMartStorefront(creator.id);
+                } else {
+                  setCurrentView('mart');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
               }}
               className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-[#FAF8F4] hover:bg-white hover:border-[#D4BE8C] px-2.5 py-1 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
-              title="Enter AO Mart Shopping Storefront"
-              aria-label="AO Mart"
+              title={
+                isArtSchool
+                  ? `Open ${displayName} AO Mart Storefront`
+                  : 'Enter AO Mart Shopping Storefront'
+              }
+              aria-label={isArtSchool ? `Open ${displayName} AO Mart Storefront` : 'AO Mart'}
             >
               <img
                 src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
@@ -1245,12 +1378,21 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                setCurrentView('mart');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                setIsMobileNavOpen(false);
+                if (isArtSchool) {
+                  openAOMartStorefront(creator.id);
+                } else {
+                  setCurrentView('mart');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
               }}
               className="md:hidden inline-flex items-center gap-1 rounded-xl border border-stone-200/95 bg-[#FAF8F4] hover:bg-white px-2 py-1 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all shrink-0 cursor-pointer active:scale-95"
-              title="Enter AO Mart Shopping Storefront"
-              aria-label="AO Mart"
+              title={
+                isArtSchool
+                  ? `Open ${displayName} AO Mart Storefront`
+                  : 'Enter AO Mart Shopping Storefront'
+              }
+              aria-label={isArtSchool ? `Open ${displayName} AO Mart Storefront` : 'AO Mart'}
             >
               <img
                 src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
@@ -1344,6 +1486,11 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   visible: isArtSchool,
                 },
                 {
+                  id: 'pp-gallery',
+                  label: 'Image Gallery',
+                  visible: isArtSchool,
+                },
+                {
                   id: 'pp-works',
                   label: isArtSchool ? 'School Events' : 'Selected Works',
                   visible: !isExplorer && (myCreations.length > 0 || (isArtSchool && isOwnProfile)),
@@ -1355,22 +1502,39 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   visible: isArtSchool || creatorMartItems.length > 0,
                 },
                 {
+                  id: 'pp-calendar',
+                  label: 'Event Calendar',
+                  visible: isArtSchool,
+                },
+                {
                   id: 'pp-highlights',
-                  label: 'Honors & Events',
-                  visible: creatorAwards.length > 0 || myPosts.length > 0 || creatorEvents.length > 0,
+                  label: isArtSchool ? 'Honors' : 'Honors & Events',
+                  visible: isArtSchool
+                    ? creatorAwards.length > 0
+                    : creatorAwards.length > 0 || myPosts.length > 0 || creatorEvents.length > 0,
                 },
                 { id: 'pp-connect', label: 'Contact', visible: true },
               ]
                 .filter((navItem) => navItem.visible)
                 .map((navItem) => {
-                  const isNavActive = activeSection === navItem.id;
+                  const isNavActive =
+                    (isViewingAllGallery && navItem.id === 'pp-gallery') ||
+                    (!isViewingAllGallery && activeSection === navItem.id);
                   return (
                     <button
                       key={`mob-${navItem.id}`}
                       type="button"
                       onClick={() => {
                         setIsMobileNavOpen(false);
-                        scrollToSection(navItem.id);
+                        if (isArtSchool && navItem.id === 'pp-mart') {
+                          openAOMartStorefront(creator.id);
+                        } else if (isViewingAllGallery || activeCourseDetails) {
+                          setIsViewingAllGallery(false);
+                          setActiveCourseDetails(null);
+                          window.setTimeout(() => scrollToSection(navItem.id), 60);
+                        } else {
+                          scrollToSection(navItem.id);
+                        }
                       }}
                       className={`text-left px-3 py-2 rounded-xl transition-colors cursor-pointer ${
                         isNavActive
@@ -1387,37 +1551,39 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             </div>
 
             <div className="pt-2 border-t border-[#EFE8D8] flex flex-wrap items-center gap-2">
-              {martCartCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileNavOpen(false);
-                    openAOMartCart();
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-full border border-[#DFC686] bg-[#192868] text-[#FFFFFF] ao-theme-btn ${
-                    themeBtnWhiteText ? 'onboarding-white-text' : ''
-                  } px-3.5 py-1.5 text-xs font-semibold cursor-pointer`}
-                >
-                  <ShoppingCart
-                    className={`h-3.5 w-3.5 ${
-                      themeBtnWhiteText ? 'text-[#FCE28E]' : 'text-[#091434]'
-                    }`}
-                  />
-                  <span>AO Mart Cart ({martCartCount > 99 ? '99+' : martCartCount})</span>
-                </button>
-              )}
-
               <button
                 type="button"
                 onClick={() => {
                   setIsMobileNavOpen(false);
                   handleCopyPublicLink();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD4BC] bg-white text-[#1B2B65] ao-theme-btn-outline px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD4BC] bg-white text-[#1B2B65] ao-theme-btn-outline px-3.5 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 <Copy className="h-3.5 w-3.5 text-[#9E7422]" />
                 <span>{copiedLink ? 'Copied' : 'Share Portfolio'}</span>
               </button>
+
+              {isArtSchool && artistOceanId && (
+                <button
+                  type="button"
+                  onClick={handleCopyId}
+                  title={`Copy Artist Ocean ID (${artistOceanId})`}
+                  aria-label={`Copy AO ID ${artistOceanId}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD4BC] bg-[#FAF6EA] hover:bg-[#F3E9CE] text-[#1B2B65] ao-theme-btn-outline px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap max-w-full"
+                >
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#9E7422] shrink-0">
+                    AO ID
+                  </span>
+                  <span className="font-mono font-bold text-[#1B2B65] tabular-nums truncate">
+                    {artistOceanId}
+                  </span>
+                  {copiedId ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 text-[#9E7422] shrink-0" />
+                  )}
+                </button>
+              )}
 
               {!isOwnProfile && onReturnToExplore ? (
                 <button
@@ -1438,9 +1604,42 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
       </header>
 
       {/* ========================================================================= */}
-      {/* DEDICATED ART SCHOOL COURSE DETAILS PAGE (Public & Logged-Out Accessible) */}
+      {/* DEDICATED ART SCHOOL VIEW ALL GALLERY PAGE (Public & Logged-Out Accessible) */}
       {/* ========================================================================= */}
-      {isArtSchool && activeCourseDetails ? (
+      {isArtSchool && isViewingAllGallery ? (
+        <main className="w-full px-0 py-0">
+          <SchoolPublicGalleryView
+            school={creator}
+            initialCategory={galleryCategoryFilter}
+            initialPhotoId={initialGalleryPhotoId}
+            isOwnProfile={isOwnProfile}
+            themeBtnWhiteText={themeBtnWhiteText}
+            shareBaseUrl={publicProfileCanonicalUrl}
+            onBackToProfile={() => {
+              setIsViewingAllGallery(false);
+              setInitialGalleryPhotoId(null);
+              if (typeof window !== 'undefined' && window.location.search.includes('gallery=')) {
+                try {
+                  const cleanUrl = new URL(window.location.href);
+                  cleanUrl.searchParams.delete('gallery');
+                  cleanUrl.searchParams.delete('photo');
+                  window.history.replaceState(window.history.state, '', cleanUrl.pathname + cleanUrl.search);
+                } catch {}
+              }
+              window.setTimeout(() => {
+                const el = document.getElementById('pp-gallery');
+                if (el) {
+                  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }, 40);
+            }}
+            onOpenManageGallery={onOpenImageGallery}
+            onToast={showToast}
+          />
+        </main>
+      ) : isArtSchool && activeCourseDetails ? (
         <main className="w-full px-0 py-0">
           <SchoolCourseDetailsView
             course={activeCourseDetails}
@@ -2080,8 +2279,16 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     {bioHeadingLabel}
                   </div>
                   <h2
-                    style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
-                    className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading leading-snug"
+                    style={
+                      isArtSchool
+                        ? { textWrap: 'balance' }
+                        : { fontFamily: SERIF_FONT, textWrap: 'balance' }
+                    }
+                    className={`text-2xl sm:text-3xl text-[#192868] ao-theme-heading leading-snug ${
+                      isArtSchool
+                        ? 'fredericka-the-great-regular font-fredericka font-normal'
+                        : 'font-bold'
+                    }`}
                   >
                     About {displayName}
                   </h2>
@@ -2107,12 +2314,60 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   )}
                 </div>
 
-                {/* Auto Biography Body Prose (Live from Studio Hub Auto Biography) */}
-                <p className="text-[15px] text-slate-700 leading-[1.85] whitespace-pre-line max-w-2xl">
-                  {leadBio}
-                </p>
+                {/* About School Preview (Art Schools) or Auto Biography Body Prose (Individual Profiles) */}
+                {isArtSchool ? (
+                  aboutSchoolPreview.isEmpty ? (
+                    <div className="rounded-xl border border-dashed border-[#DFD4BC] bg-[#FCFBF8] px-4 py-4 space-y-2.5 max-w-2xl">
+                      <p className="text-sm text-slate-500">
+                        School introduction coming soon.
+                      </p>
+                      {isOwnProfile && onOpenAboutSchool && (
+                        <button
+                          type="button"
+                          onClick={onOpenAboutSchool}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#192868] hover:bg-[#101C4D] text-white px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <BookOpen className="h-3.5 w-3.5 text-[#F5CE67]" />
+                          <span>Add About School</span>
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-3.5 max-w-2xl">
+                      <p className="text-[15px] text-slate-700 leading-[1.85] line-clamp-4">
+                        {aboutSchoolPreview.previewText}
+                      </p>
 
-                {/* Artistic Philosophy Quote (Live from Studio Hub Auto Biography) */}
+                      {aboutSchoolPreview.hasMoreContent && (
+                        <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => setIsAboutSchoolModalOpen(true)}
+                            className="inline-flex items-center gap-2 rounded-xl border border-[#DFD4BC] bg-[#FAF6EA] hover:bg-[#192868] hover:border-[#192868] text-[#192868] hover:text-white px-4 py-2 text-xs font-bold transition-colors cursor-pointer group"
+                          >
+                            <span>Read More</span>
+                            <ArrowUpRight className="h-3.5 w-3.5 text-[#9E7422] group-hover:text-[#F5CE67] transition-colors" />
+                          </button>
+                          {isOwnProfile && onOpenAboutSchool && (
+                            <button
+                              type="button"
+                              onClick={onOpenAboutSchool}
+                              className="text-xs font-semibold text-slate-500 hover:text-[#192868] underline underline-offset-2 transition-colors cursor-pointer"
+                            >
+                              Edit in About School
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )
+                ) : (
+                  <p className="text-[15px] text-slate-700 leading-[1.85] whitespace-pre-line max-w-2xl">
+                    {leadBio}
+                  </p>
+                )}
+
+                {/* Artistic Philosophy Quote (Live from Studio Hub Auto Biography - Non-Art-School) */}
                 {bioPhilosophyQuote && (
                   <blockquote className="pt-4 border-t border-[#EFE8D8] space-y-1.5">
                     <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9E7422]">
@@ -2326,8 +2581,8 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     {publishedSchoolCourses.length === 1 ? 'Course' : 'Courses'}
                   </div>
                   <h2
-                    style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
-                    className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
+                    style={{ textWrap: 'balance' }}
+                    className="fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl text-[#192868] ao-theme-heading"
                   >
                     Courses
                   </h2>
@@ -2428,8 +2683,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                               className="block w-full text-left cursor-pointer"
                             >
                               <h3
-                                style={{ fontFamily: SERIF_FONT }}
-                                className="text-lg font-bold text-[#192868] ao-theme-heading group-hover:text-[#9E7422] transition-colors leading-snug line-clamp-2"
+                                className="font-display text-lg font-bold text-[#192868] ao-theme-heading group-hover:text-[#9E7422] transition-colors leading-snug line-clamp-2"
                               >
                                 {course.title}
                               </h3>
@@ -2464,6 +2718,250 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         )}
 
         {/* ----------------------------------------------------------------------- */}
+        {/* ART SCHOOL ONLY: IMAGE GALLERY SHOWCASE (Synced live from My Profile)   */}
+        {/* ----------------------------------------------------------------------- */}
+        {isArtSchool && (
+          <section
+            id="pp-gallery"
+            className="scroll-mt-24 w-full bg-white border-b border-[#E5DAC0]"
+          >
+            <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14 space-y-7">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E5DAC0]">
+                <div className="space-y-1">
+                  <div className="text-xs font-semibold text-[#9E7422] tracking-wide flex flex-wrap items-center gap-2">
+                    <span>Campus &amp; Studio Showcase</span>
+                    {publishedSchoolGallery.length > 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">
+                          {publishedSchoolGallery.length}{' '}
+                          {publishedSchoolGallery.length === 1 ? 'Photograph' : 'Photographs'}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <h2
+                    style={{ textWrap: 'balance' }}
+                    className="fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl text-[#192868] ao-theme-heading"
+                  >
+                    Image Gallery
+                  </h2>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+                  {isOwnProfile && onOpenImageGallery && (
+                    <button
+                      type="button"
+                      onClick={onOpenImageGallery}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686] bg-[#FAF6EA] hover:bg-white text-[#192868] ao-theme-btn-outline px-4 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <span>Manage Gallery</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  {publishedSchoolGallery.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsViewingAllGallery(true);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-xl bg-[#192868] hover:bg-[#121D52] text-white ao-theme-btn ${
+                        themeBtnWhiteText ? 'onboarding-white-text' : ''
+                      } px-4 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap`}
+                    >
+                      <span>View All Gallery ({publishedSchoolGallery.length})</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Category Filter Strip (only categories containing published photos) */}
+              {schoolGalleryCategoriesWithCounts.length > 1 && (
+                <div
+                  className="flex items-center gap-1.5 overflow-x-auto pb-1"
+                  role="tablist"
+                  aria-label="Filter gallery images by category"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={galleryCategoryFilter === 'All'}
+                    onClick={() => setGalleryCategoryFilter('All')}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      galleryCategoryFilter === 'All'
+                        ? `bg-[#192868] text-white ao-theme-tab-active ${
+                            themeBtnWhiteText ? 'onboarding-white-text' : ''
+                          }`
+                        : 'bg-[#FAF6EA] text-slate-700 hover:bg-[#F2E9D2] hover:text-[#192868]'
+                    }`}
+                  >
+                    All{' '}
+                    <span className="tabular-nums opacity-80">
+                      ({publishedSchoolGallery.length})
+                    </span>
+                  </button>
+                  {schoolGalleryCategoriesWithCounts.map(({ name, count }) => {
+                    const active = galleryCategoryFilter === name;
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setGalleryCategoryFilter(name)}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                          active
+                            ? `bg-[#192868] text-white ao-theme-tab-active ${
+                                themeBtnWhiteText ? 'onboarding-white-text' : ''
+                              }`
+                            : 'bg-[#FAF6EA] text-slate-700 hover:bg-[#F2E9D2] hover:text-[#192868]'
+                        }`}
+                      >
+                        {name}{' '}
+                        <span className="tabular-nums opacity-80">({count})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {publishedSchoolGallery.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#DFC686] bg-[#FAF6EA]/60 px-6 py-10 text-center space-y-3">
+                  <div className="h-11 w-11 mx-auto rounded-xl border border-[#E5DAC0] bg-white flex items-center justify-center text-[#9E7422]">
+                    <Images className="h-5 w-5" />
+                  </div>
+                  <p className="text-sm font-medium text-slate-700 max-w-lg mx-auto">
+                    {isOwnProfile
+                      ? 'You have not published any gallery photographs yet. Upload campus views, studio classrooms, exhibitions, and student highlights from My Profile → Image Gallery.'
+                      : `${displayName} has not published photographs to its Image Gallery yet. Check back soon for campus highlights and exhibitions.`}
+                  </p>
+                  {isOwnProfile && onOpenImageGallery && (
+                    <button
+                      type="button"
+                      onClick={onOpenImageGallery}
+                      className={`inline-flex items-center gap-1.5 rounded-xl bg-[#192868] hover:bg-[#121D52] text-white ao-theme-btn ${
+                        themeBtnWhiteText ? 'onboarding-white-text' : ''
+                      } px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer`}
+                    >
+                      <span>Open Image Gallery Manager</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {/* Editorial Masonry Showcase Grid */}
+                  <div className="columns-1 sm:columns-2 lg:columns-3 gap-5">
+                    {previewSchoolGallery.map((photo, idx) => {
+                      const imgFailed = Boolean(failedMediaIds[`school-gal-${photo.id}`]);
+                      const aspectClass =
+                        photo.aspectRatio === 'portrait'
+                          ? 'aspect-[3/4]'
+                          : photo.aspectRatio === 'square'
+                          ? 'aspect-square'
+                          : 'aspect-[4/3]';
+
+                      return (
+                        <figure
+                          key={photo.id}
+                          className="group break-inside-avoid mb-5 overflow-hidden rounded-2xl border border-[#E5DAC0] hover:border-[#C78C20] bg-[#FAF8F4] shadow-[0_10px_28px_-22px_rgba(9,20,52,0.22)] hover:shadow-[0_18px_38px_-20px_rgba(143,91,16,0.28)] transition-all duration-200"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setSchoolGalleryLightboxIndex(idx)}
+                            className="block w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#192868]"
+                            aria-label={`View ${photo.title} in full screen`}
+                          >
+                            <div
+                              className={`relative w-full overflow-hidden bg-[#152256] ${aspectClass}`}
+                            >
+                              {photo.imageUrl && !imgFailed ? (
+                                <img
+                                  src={photo.imageUrl}
+                                  alt={photo.title}
+                                  referrerPolicy="no-referrer"
+                                  loading="lazy"
+                                  onError={() =>
+                                    setFailedMediaIds((prev) => ({
+                                      ...prev,
+                                      [`school-gal-${photo.id}`]: true,
+                                    }))
+                                  }
+                                  className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+                                />
+                              ) : (
+                                <div className="h-full w-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1D2D78] to-[#121D52] text-[#F5CE67] p-6 text-center">
+                                  <Images className="h-7 w-7 opacity-80" />
+                                  <span className="mt-2 text-xs text-white/85 font-medium line-clamp-2">
+                                    {photo.title}
+                                  </span>
+                                </div>
+                              )}
+
+                              {/* Measured dark scrim on hover */}
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-end justify-between p-4">
+                                <div className="min-w-0 pr-3">
+                                  <div className="text-[11px] font-medium text-[#F5CE67] truncate">
+                                    {photo.category}
+                                  </div>
+                                  <div className="text-sm font-semibold text-white onboarding-white-text line-clamp-1">
+                                    {photo.title}
+                                  </div>
+                                </div>
+                                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/90 text-[#192868] shrink-0 shadow-sm">
+                                  <Maximize2 className="h-3.5 w-3.5" />
+                                </span>
+                              </div>
+                            </div>
+
+                            <figcaption className="px-4 py-3.5 bg-white space-y-1">
+                              <div className="text-[11px] font-semibold text-[#9E7422] tracking-wide">
+                                {photo.category}
+                              </div>
+                              <div className="font-display text-sm sm:text-base font-bold text-[#192868] ao-theme-heading group-hover:text-[#9E7422] transition-colors leading-snug line-clamp-1">
+                                {photo.title}
+                              </div>
+                              {photo.description && (
+                                <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+                                  {photo.description}
+                                </p>
+                              )}
+                            </figcaption>
+                          </button>
+                        </figure>
+                      );
+                    })}
+                  </div>
+
+                  {/* View All Gallery Action Footer */}
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-[#EFE8D8]">
+                    <p className="text-xs text-slate-600 tabular-nums">
+                      Showing {previewSchoolGallery.length} of {filteredPublicGallery.length}{' '}
+                      {galleryCategoryFilter === 'All'
+                        ? 'published photographs'
+                        : `photographs in ${galleryCategoryFilter}`}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsViewingAllGallery(true);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="inline-flex items-center gap-2 rounded-xl border border-[#DFC686] bg-[#FAF6EA] hover:bg-[#192868] hover:text-white hover:border-[#192868] text-[#192868] ao-theme-btn-outline px-5 py-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <span>View All Gallery ({publishedSchoolGallery.length})</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* ----------------------------------------------------------------------- */}
         {/* ART SCHOOL ONLY: ART STUDENTS PROFILE PICTURE COLLAGE + JOIN STUDENT    */}
         {/* ----------------------------------------------------------------------- */}
         {isArtSchool && (
@@ -2485,8 +2983,8 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         : ''}
                     </div>
                     <h2
-                      style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
-                      className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading leading-snug"
+                      style={{ textWrap: 'balance' }}
+                      className="fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl text-[#192868] ao-theme-heading leading-snug"
                     >
                       Our Art Students
                     </h2>
@@ -2630,8 +3128,16 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     : `Portfolio Catalog · ${myCreations.length} ${myCreations.length === 1 ? 'Work' : 'Works'}`}
                 </div>
                 <h2
-                  style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
-                  className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
+                  style={
+                    isArtSchool
+                      ? { textWrap: 'balance' }
+                      : { fontFamily: SERIF_FONT, textWrap: 'balance' }
+                  }
+                  className={`text-2xl sm:text-3xl text-[#192868] ao-theme-heading ${
+                    isArtSchool
+                      ? 'fredericka-the-great-regular font-fredericka font-normal'
+                      : 'font-bold'
+                  }`}
                 >
                   {isArtSchool ? 'School Events' : 'Selected Works'}
                 </h2>
@@ -2803,8 +3309,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         </div>
 
                         <h3
-                          style={{ fontFamily: SERIF_FONT }}
-                          className="text-lg font-bold text-[#192868] ao-theme-heading leading-snug line-clamp-1"
+                          style={isArtSchool ? undefined : { fontFamily: SERIF_FONT }}
+                          className={`text-lg font-bold text-[#192868] ao-theme-heading leading-snug line-clamp-1 ${
+                            isArtSchool ? 'font-display' : ''
+                          }`}
                         >
                           {item.title}
                         </h3>
@@ -2971,8 +3479,16 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       }`}
                 </div>
                 <h2
-                  style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
-                  className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
+                  style={
+                    isArtSchool
+                      ? { textWrap: 'balance' }
+                      : { fontFamily: SERIF_FONT, textWrap: 'balance' }
+                  }
+                  className={`text-2xl sm:text-3xl text-[#192868] ao-theme-heading ${
+                    isArtSchool
+                      ? 'fredericka-the-great-regular font-fredericka font-normal'
+                      : 'font-bold'
+                  }`}
                 >
                   {isArtSchool ? 'AO Mart' : 'Available Works for Acquisition'}
                 </h2>
@@ -3028,8 +3544,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 </div>
                 <div className="space-y-1 max-w-md mx-auto">
                   <h3
-                    style={{ fontFamily: SERIF_FONT }}
-                    className="text-xl font-bold text-[#192868] ao-theme-heading"
+                    style={isArtSchool ? undefined : { fontFamily: SERIF_FONT }}
+                    className={`text-xl font-bold text-[#192868] ao-theme-heading ${
+                      isArtSchool ? 'font-display' : ''
+                    }`}
                   >
                     Explore our upcoming collection.
                   </h3>
@@ -3055,12 +3573,16 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setCurrentView('mart');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                      if (isArtSchool) {
+                        openAOMartStorefront(creator.id);
+                      } else {
+                        setCurrentView('mart');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
                     }}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686] bg-white hover:bg-[#FAF3E0] px-4 py-2 text-xs font-bold text-[#192868] ao-theme-btn-outline transition-colors cursor-pointer"
                   >
-                    <span>Browse AO Mart</span>
+                    <span>{isArtSchool ? 'Visit School Storefront' : 'Browse AO Mart'}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -3180,10 +3702,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           </div>
 
                           <h3
-                            style={{ fontFamily: SERIF_FONT }}
+                            style={isArtSchool ? undefined : { fontFamily: SERIF_FONT }}
                             onClick={isArtSchool ? handleOpenMartProduct : undefined}
                             className={`text-lg font-bold text-[#192868] ao-theme-heading leading-snug line-clamp-1 ${
-                              isArtSchool ? 'cursor-pointer hover:text-[#9E7422] transition-colors' : ''
+                              isArtSchool
+                                ? 'font-display cursor-pointer hover:text-[#9E7422] transition-colors'
+                                : ''
                             }`}
                           >
                             {item.title}
@@ -3267,17 +3791,35 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         )}
 
         {/* ----------------------------------------------------------------------- */}
+        {/* SECTION B3: ART SCHOOL PUBLIC EVENT CALENDAR (Synced from My Events)    */}
+        {/* ----------------------------------------------------------------------- */}
+        {isArtSchool && (
+          <section
+            id="pp-calendar"
+            className="scroll-mt-24 w-full bg-[#FAF3E0] border-b border-[#E5DAC0] px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14"
+          >
+            <ArtSchoolEventCalendar
+              school={creator}
+              mode="public"
+              canManage={false}
+              onManageEvents={isOwnProfile ? onOpenMyEvents : undefined}
+              showToast={showToast}
+            />
+          </section>
+        )}
+
+        {/* ----------------------------------------------------------------------- */}
         {/* SECTION C: HONORS, EVENTS & STUDIO NOTES                                */}
         {/* (Studio Hub: My Awards, My Events & My Social / AO Wall Dispatches)     */}
         {/* ----------------------------------------------------------------------- */}
         {(isArtSchool
-          ? creatorAwards.length > 0 || creatorEvents.length > 0
+          ? creatorAwards.length > 0
           : creatorAwards.length > 0 || myPosts.length > 0 || creatorEvents.length > 0) && (
           <section
             id="pp-highlights"
             className={`scroll-mt-24 ${
               isArtSchool
-                ? 'w-full bg-[#FAF3E0] border-b border-[#E5DAC0] px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14'
+                ? 'w-full bg-white border-b border-[#E5DAC0] px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14'
                 : ''
             }`}
           >
@@ -3293,8 +3835,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 <div className="space-y-1 pb-4 border-b border-[#EFE8D8]">
                   <div className="text-xs font-semibold text-[#9E7422]">Recognition</div>
                   <h2
-                    style={{ fontFamily: SERIF_FONT }}
-                    className="text-2xl font-bold text-[#192868] ao-theme-heading"
+                    style={isArtSchool ? undefined : { fontFamily: SERIF_FONT }}
+                    className={`text-[#192868] ao-theme-heading ${
+                      isArtSchool
+                        ? 'fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl'
+                        : 'text-2xl font-bold'
+                    }`}
                   >
                     Honors &amp; Milestones
                   </h2>
@@ -3366,7 +3912,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   </p>
                 )}
 
-                {creatorEvents.length > 0 && (
+                {!isArtSchool && creatorEvents.length > 0 && (
                   <div className="pt-5 border-t border-[#EFE8D8] space-y-4">
                     <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#9E7422]">
                       Upcoming &amp; Regional Events
@@ -3615,8 +4161,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         Campus Notice Board
                       </div>
                       <h2
-                        style={{ fontFamily: SERIF_FONT }}
-                        className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
+                        className="fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl text-[#192868] ao-theme-heading"
                       >
                         School Announcements
                       </h2>
@@ -3774,8 +4319,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               <div className="space-y-6">
                 <div className="space-y-1.5">
                   <h2
-                    style={{ fontFamily: SERIF_FONT }}
-                    className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
+                    style={isArtSchool ? undefined : { fontFamily: SERIF_FONT }}
+                    className={`text-2xl sm:text-3xl text-[#192868] ao-theme-heading ${
+                      isArtSchool
+                        ? 'fredericka-the-great-regular font-fredericka font-normal'
+                        : 'font-bold'
+                    }`}
                   >
                     Send a Studio Inquiry
                   </h2>
@@ -3791,8 +4340,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     </div>
                     <div className="space-y-1 max-w-md mx-auto">
                       <h3
-                        style={{ fontFamily: SERIF_FONT }}
-                        className="text-lg font-bold text-[#192868] ao-theme-heading"
+                        style={isArtSchool ? undefined : { fontFamily: SERIF_FONT }}
+                        className={`text-lg font-bold text-[#192868] ao-theme-heading ${
+                          isArtSchool ? 'font-display' : ''
+                        }`}
                       >
                         Sign in to message this studio
                       </h3>
@@ -3826,8 +4377,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     </div>
                     <div className="space-y-1 max-w-md mx-auto">
                       <h3
-                        style={{ fontFamily: SERIF_FONT }}
-                        className="text-lg font-bold text-[#192868] ao-theme-heading"
+                        style={isArtSchool ? undefined : { fontFamily: SERIF_FONT }}
+                        className={`text-lg font-bold text-[#192868] ao-theme-heading ${
+                          isArtSchool ? 'font-display' : ''
+                        }`}
                       >
                         Inquiry Sent to {displayName}
                       </h3>
@@ -4168,8 +4721,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 {activeAnnouncement.eventDetails && (
                   <div className="space-y-1.5 pb-4 border-b border-[#EFE8D8]">
                     <h3
-                      style={{ fontFamily: SERIF_FONT }}
-                      className="text-xl sm:text-2xl font-bold text-[#192868] leading-snug"
+                      style={isArtSchool ? undefined : { fontFamily: SERIF_FONT }}
+                      className={`text-xl sm:text-2xl text-[#192868] leading-snug ${
+                        isArtSchool
+                          ? 'fredericka-the-great-regular font-fredericka font-normal'
+                          : 'font-bold'
+                      }`}
                     >
                       {activeAnnouncement.eventDetails.title}
                     </h3>
@@ -4378,6 +4935,39 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               </div>
             </div>
           </div>,
+          document.body
+        )}
+      {isArtSchool &&
+        isAboutSchoolModalOpen &&
+        !aboutSchoolPreview.isEmpty &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <AboutSchoolReadMoreModal
+            isOpen={isAboutSchoolModalOpen}
+            onClose={() => setIsAboutSchoolModalOpen(false)}
+            schoolName={displayName}
+            schoolSubtitle={currentDisciplines.join(' · ')}
+            locationLabel={locationString}
+            content={aboutSchoolRawContent}
+            profileUrl={publicProfileCanonicalUrl}
+            showToast={showToast}
+          />,
+          document.body
+        )}
+      {isArtSchool &&
+        schoolGalleryLightboxIndex !== null &&
+        filteredPublicGallery[schoolGalleryLightboxIndex] &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <SchoolGalleryLightbox
+            images={filteredPublicGallery}
+            activeIndex={schoolGalleryLightboxIndex}
+            schoolName={displayName}
+            shareBaseUrl={publicProfileCanonicalUrl}
+            onClose={() => setSchoolGalleryLightboxIndex(null)}
+            onChangeIndex={(nextIdx) => setSchoolGalleryLightboxIndex(nextIdx)}
+            onToast={showToast}
+          />,
           document.body
         )}
     </div>

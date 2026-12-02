@@ -20,6 +20,7 @@ export const RESERVED_APP_ROUTES = new Set([
   'news-rooms',
   'ao-news-rooms',
   'newsroom',
+  'art-encyclopedia',
   'home',
   'discover',
   'circles',

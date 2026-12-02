@@ -410,7 +410,7 @@ export const ArtSchoolHeroBanner: React.FC<ArtSchoolHeroBannerProps> = ({
             {/* Academy / Art School Headline */}
             <h1
               style={{ textWrap: 'balance' }}
-              className={`mt-2.5 font-black uppercase tracking-tight text-[#192868] ao-theme-heading leading-[1.06] ${
+              className={`mt-2.5 fredericka-the-great-regular font-fredericka font-normal text-[#192868] ao-theme-heading leading-[1.12] ${
                 compactPreview
                   ? 'text-2xl sm:text-3xl'
                   : 'text-3xl sm:text-5xl lg:text-[48px] xl:text-[54px]'

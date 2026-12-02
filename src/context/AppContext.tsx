@@ -55,6 +55,7 @@ import {
   DirectChatParticipant,
   DirectChatMessage,
   DirectConversation,
+  ArtSchoolGalleryCategory,
 } from '../types';
 
 export const PRIME_ANNUAL_PRICE = 499;
@@ -70,6 +71,7 @@ import {
   getPublicProfilePath,
 } from '../utils/publicProfileUrl';
 import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
+import { DEFAULT_SCHOOL_GALLERY_CATEGORIES } from '../utils/schoolGallery';
 import {
   computeNextPrimeExpiryIso,
   formatPrimeDisplayDate,
@@ -116,6 +118,13 @@ import {
   getCreatorRegionalCircles,
   RegionalCircle,
 } from '../utils/circleUtils';
+import {
+  initGlobalAnalyticsListeners,
+  recordAoTransaction,
+  setAnalyticsActorContext,
+  syncPlatformSnapshotToAnalytics,
+  trackAoEvent,
+} from '../utils/aoAnalyticsTracker';
 
 export type ViewType =
   | 'landing'
@@ -131,7 +140,8 @@ export type ViewType =
   | 'awards'
   | 'opportunities'
   | 'why-ao'
-  | 'newsroom';
+  | 'newsroom'
+  | 'art-encyclopedia';
 export type ModalType =
   | null
   | 'login'
@@ -153,6 +163,7 @@ export type ProfileSecondaryTab =
   | 'hero-banner'
   | 'school-circle'
   | 'school-courses'
+  | 'school-gallery'
   | 'school-wall'
   | 'artists'
   | 'ao-mart'
@@ -249,6 +260,10 @@ interface AppContextType {
 
   // Art Explorer specific states & features
   events: ArtEvent[];
+  addEvent: (eventData: Omit<ArtEvent, 'id' | 'attendeesCount' | 'createdAt' | 'updatedAt'>) => ArtEvent;
+  updateEvent: (eventId: string, updates: Partial<ArtEvent>, options?: { silent?: boolean }) => void;
+  deleteEvent: (eventId: string) => void;
+  duplicateEvent: (eventId: string) => ArtEvent | null;
   attendingEventIds: string[];
   toggleAttendEvent: (eventId: string) => void;
   isAttendingEvent: (eventId: string) => boolean;
@@ -383,6 +398,18 @@ interface AppContextType {
   toggleSuspendCreator: (creatorId: string) => void;
   deletePost: (postId: string) => void;
   deleteCircle: (circleId: string) => void;
+
+  // Art School Image Gallery Categories (Admin-managed & extensible)
+  schoolGalleryCategories: ArtSchoolGalleryCategory[];
+  addSchoolGalleryCategory: (name: string, description?: string) => ArtSchoolGalleryCategory | null;
+  updateSchoolGalleryCategory: (
+    id: string,
+    updates: Partial<Omit<ArtSchoolGalleryCategory, 'id'>>
+  ) => void;
+  deleteSchoolGalleryCategory: (id: string) => void;
+  reorderSchoolGalleryCategory: (id: string, direction: 'up' | 'down') => void;
+  resetSchoolGalleryCategories: () => void;
+
   getCreatorNetworks: (creator: CreatorProfile) => NetworkItem[];
   getRegionalCirclesForCreator: (creator: CreatorProfile | null) => RegionalCircle[];
   resetToDefaults: () => void;
@@ -549,6 +576,7 @@ interface AppContextType {
   setPendingMartSellerId: (sellerId: string | null) => void;
   openAOMartProduct: (itemId: string, sellerProfileId?: string) => void;
   openAOMartStorefront: (sellerProfileId: string) => void;
+  openAOMartFromMainMenu: () => void;
   addMartItem: (
     data: {
       title: string;
@@ -734,6 +762,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 ic.schoolDetails!.courses!,
               ])
             );
+            // Backfill seeded gallery images for demo Art Schools if not populated yet
+            const seededGalleryMap = new Map(
+              INITIAL_CREATORS.filter(
+                (ic) => Array.isArray(ic.schoolDetails?.galleryImages) && ic.schoolDetails!.galleryImages!.length > 0
+              ).map((ic) => [ic.id, ic.schoolDetails!.galleryImages!])
+            );
             baseList = baseList.map((c) => {
               let updatedCreator = c;
               const defaultTheme = seededThemeMap.get(c.id);
@@ -768,6 +802,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   },
                 };
               }
+              const defaultGallery = seededGalleryMap.get(c.id);
+              if (
+                defaultGallery &&
+                updatedCreator.schoolDetails &&
+                updatedCreator.schoolDetails.galleryImages === undefined &&
+                updatedCreator.galleryImages === undefined
+              ) {
+                mergedNewSeeds = true;
+                updatedCreator = {
+                  ...updatedCreator,
+                  galleryImages: defaultGallery,
+                  schoolDetails: {
+                    ...updatedCreator.schoolDetails,
+                    galleryImages: defaultGallery,
+                  },
+                };
+              }
               return updatedCreator;
             });
             for (const initCreator of INITIAL_CREATORS) {
@@ -786,8 +837,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     let anyMutated = mergedNewSeeds;
+    const legacyDemoSchoolBios: Record<string, string> = {
+      'demo-chitrakala-academy':
+        'Accredited fine arts & classical craft conservatory offering diploma fellowships, weekend atelier studios, and youth painting scholarships in traditional Indian tempera, sculpture, printmaking, and art history.',
+      'demo-swarakala-vidyalaya':
+        'Heritage Carnatic, Hindustani vocal, acoustic instrumentation, and Mysore Bani Bharatanatyam conservatory mentoring students from foundational talas to full solo concert arangetrams.',
+      'demo-kalabhavan-atelier':
+        'Contemporary visual arts atelier and studio design academy specializing in botanical watercolour, plein-air drawing, studio ceramics, and portfolio mentorship for young artists.',
+    };
     const normalized = baseList.map((c) => {
-      const result = normalizeCreatorPrimeExpiry(c);
+      let current = c;
+      const legacyBio = legacyDemoSchoolBios[current.id];
+      if (legacyBio && (current.bio || '').trim() === legacyBio) {
+        const seedCreator = INITIAL_CREATORS.find((ic) => ic.id === current.id);
+        if (seedCreator?.bio && seedCreator.bio !== current.bio) {
+          current = { ...current, bio: seedCreator.bio };
+          anyMutated = true;
+        }
+      }
+      const result = normalizeCreatorPrimeExpiry(current);
       if (result.didExpire || result.didStampExpiry) {
         anyMutated = true;
       }
@@ -1078,17 +1146,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : [];
   });
 
-  // Art Explorer state
+  // Art Explorer & Art School Events state
   const [events, setEvents] = useState<ArtEvent[]>(() => {
     const saved = safeStorage.getItem('artistocean_events');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // One-time non-destructive backfill for rich Art School demo calendar events
+          const seededFlag = safeStorage.getItem('artistocean_school_events_seeded_v1');
+          if (!seededFlag) {
+            const existingIds = new Set(parsed.map((e: ArtEvent) => e.id));
+            const schoolSeedEvents = INITIAL_EVENTS.filter(
+              (ev) => ev.id.startsWith('demo-ev-school-') && !existingIds.has(ev.id)
+            );
+            // Also upgrade legacy demo-ev-6 with rich scheduling fields if missing
+            const demoEv6 = INITIAL_EVENTS.find((ev) => ev.id === 'demo-ev-6');
+            const upgraded = parsed.map((ev: ArtEvent) => {
+              if (ev.id === 'demo-ev-6' && demoEv6 && !ev.eventCategory) {
+                return { ...demoEv6, ...ev, eventCategory: demoEv6.eventCategory, endDate: demoEv6.endDate, startTime: demoEv6.startTime, endTime: demoEv6.endTime, eventMode: demoEv6.eventMode, visibility: demoEv6.visibility, status: demoEv6.status, contactDetails: demoEv6.contactDetails, registrationLink: demoEv6.registrationLink };
+              }
+              return ev;
+            });
+            safeStorage.setItem('artistocean_school_events_seeded_v1', 'true');
+            const merged = [...upgraded, ...schoolSeedEvents];
+            safeStorage.setItem('artistocean_events', JSON.stringify(merged));
+            return merged;
+          }
+          return parsed;
+        }
       } catch (e) {
         // fallback
       }
     }
+    safeStorage.setItem('artistocean_school_events_seeded_v1', 'true');
     return INITIAL_EVENTS;
   });
 
@@ -1229,6 +1320,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (path === '/news-rooms' || path.startsWith('/news-rooms') || path === '/ao-news-rooms' || path === '/newsroom') {
         return 'newsroom';
       }
+      if (
+        path === '/art-encyclopedia' ||
+        path.startsWith('/art-encyclopedia') ||
+        path === '/artopedia' ||
+        path.startsWith('/artopedia/')
+      ) {
+        return 'art-encyclopedia';
+      }
+      if (path === '/admin' || path.startsWith('/admin/')) {
+        return 'admin';
+      }
       if (initialUrlCreator) {
         return 'profile';
       }
@@ -1254,11 +1356,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? '/why-artist-ocean'
           : view === 'newsroom'
           ? '/news-rooms'
+          : view === 'art-encyclopedia'
+          ? '/art-encyclopedia'
           : view === 'landing'
           ? '/'
           : `/${view}`);
-      if (window.location.pathname !== targetPath || window.location.hash) {
+      if (`${window.location.pathname}${window.location.search}` !== targetPath || window.location.hash) {
         window.history.pushState({ view }, '', targetPath);
+        window.dispatchEvent(new Event('ao-route-change'));
       }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1311,6 +1416,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCurrentViewState('why-ao');
       } else if (path === '/news-rooms' || path.startsWith('/news-rooms') || path === '/ao-news-rooms' || path === '/newsroom') {
         setCurrentViewState('newsroom');
+      } else if (
+        path === '/art-encyclopedia' ||
+        path.startsWith('/art-encyclopedia') ||
+        path === '/artopedia' ||
+        path.startsWith('/artopedia/')
+      ) {
+        setCurrentViewState('art-encyclopedia');
+      } else if (path === '/admin' || path.startsWith('/admin/')) {
+        setCurrentViewState('admin');
       } else if (path === '/home') {
         setCurrentViewState('home');
       } else if (path === '/discover') {
@@ -2140,7 +2254,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [shouldOpenMartCart, setShouldOpenMartCart] = useState(false);
   const [pendingMartItemId, setPendingMartItemId] = useState<string | null>(null);
-  const [pendingMartSellerId, setPendingMartSellerId] = useState<string | null>(null);
+  const [pendingMartSellerId, setPendingMartSellerId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const path = window.location.pathname.toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    if (path === '/ao-mart' || path.startsWith('/ao-mart') || path === '/mart' || params.get('view') === 'mart') {
+      return params.get('store') || null;
+    }
+    return null;
+  });
 
   const openAOMartCart = () => {
     setShouldOpenMartCart(true);
@@ -2151,14 +2273,64 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const openAOMartProduct = (itemId: string, sellerProfileId?: string) => {
     setPendingMartItemId(itemId);
     setPendingMartSellerId(sellerProfileId || null);
-    setCurrentView('mart');
+    trackAoEvent('mart_item_viewed', { module: 'mart', entityId: itemId });
+    setCurrentViewState((prev) => {
+      if (prev !== 'mart') {
+        setViewHistory((hist) => [...hist.slice(-19), prev]);
+      }
+      return 'mart';
+    });
+    applyViewUrl(
+      'mart',
+      sellerProfileId ? `/ao-mart?store=${encodeURIComponent(sellerProfileId)}` : '/ao-mart'
+    );
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const openAOMartStorefront = (sellerProfileId: string) => {
     setPendingMartItemId(null);
     setPendingMartSellerId(sellerProfileId);
-    setCurrentView('mart');
+    trackAoEvent('mart_store_viewed', { module: 'mart', entityId: sellerProfileId });
+    setCurrentViewState((prev) => {
+      if (prev !== 'mart') {
+        setViewHistory((hist) => [...hist.slice(-19), prev]);
+      }
+      return 'mart';
+    });
+    applyViewUrl(
+      'mart',
+      sellerProfileId ? `/ao-mart?store=${encodeURIComponent(sellerProfileId)}` : '/ao-mart'
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openAOMartFromMainMenu = () => {
+    if (currentUser) {
+      const ownProfile =
+        (currentUser.profileId ? creators.find((c) => c.id === currentUser.profileId) : undefined) ||
+        creators.find(
+          (c) =>
+            c.userId === currentUser.id &&
+            c.profileType !== 'Music Band / Ensemble' &&
+            !c.bandDetails
+        ) ||
+        creators.find((c) => c.userId === currentUser.id) ||
+        null;
+
+      const targetStoreProfileId = ownProfile?.id || currentUser.profileId || currentUser.id;
+      openAOMartStorefront(targetStoreProfileId);
+      return;
+    }
+
+    setPendingMartItemId(null);
+    setPendingMartSellerId(null);
+    setCurrentViewState((prev) => {
+      if (prev !== 'mart') {
+        setViewHistory((hist) => [...hist.slice(-19), prev]);
+      }
+      return 'mart';
+    });
+    applyViewUrl('mart', '/ao-mart');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -2257,6 +2429,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } else {
       showToast(`"${newItem.title}" published to AO Mart!`);
     }
+    trackAoEvent('mart_item_listed', {
+      module: 'mart',
+      entityId: newItem.id,
+      metadata: { category: newItem.category, editionType: newItem.editionType },
+    });
     return newItem;
   };
 
@@ -2318,6 +2495,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
       ];
     });
+    trackAoEvent('mart_cart_added', { module: 'mart', entityId: itemId });
     showToast(`Added "${item.title}" to your AO Mart bag`);
   };
 
@@ -2421,6 +2599,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setMartOrders((prev) => [newOrder, ...prev]);
     setMartCart([]);
+    trackAoEvent('mart_order_placed', {
+      module: 'mart',
+      entityId: newOrder.id,
+      metadata: { paymentMethod: newOrder.paymentMethod, itemsCount: newOrder.items.length },
+    });
+    void recordAoTransaction({
+      id: `mart_order_${newOrder.id}`,
+      transactionType: 'mart_order',
+      status: 'completed',
+      grossAmountINR: newOrder.grandTotal,
+      discountAmountINR: 0,
+      // AO Mart currently runs at 0% marketplace commission (100% pass-through to selling artists)
+      netPlatformRevenueINR: 0,
+      sellerEarningsINR: newOrder.grandTotal,
+      commissionRatePct: 0,
+      currency: 'INR',
+      userId: currentUser?.id,
+      profileId: activeProfile?.id,
+      userType: activeProfile?.userType,
+      country: activeProfile?.country || 'India',
+      region: newOrder.state,
+      city: newOrder.city,
+      paymentMethod: newOrder.paymentMethod,
+      module: 'mart',
+      referenceId: newOrder.orderNumber,
+      createdAt: newOrder.createdAt,
+    });
     showToast(`Order ${orderNumber} confirmed! Artist will pack & ship directly.`);
     return newOrder;
   };
@@ -2683,6 +2888,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return 'profile';
     });
     applyViewUrl('profile', targetPath);
+    trackAoEvent(
+      targetCreator?.profileType === 'Art School' ? 'school_viewed' : 'profile_viewed',
+      {
+        module: targetCreator?.profileType === 'Art School' ? 'academia' : 'profiles',
+        entityId: targetId,
+      }
+    );
 
     window.dispatchEvent(new CustomEvent('artistocean:set-profile-tab', { detail: { tab: 'public-profile', creatorId: targetId } }));
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2787,6 +2999,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
     );
 
+    trackAoEvent(isNowFollowing ? 'profile_follow' : 'profile_unfollow', {
+      module: 'social',
+      entityId: creatorId,
+    });
     showToast(isNowFollowing ? '✨ Followed artist' : 'Unfollowed artist');
   };
 
@@ -2804,6 +3020,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return p;
       })
     );
+    if (!isLiked) {
+      trackAoEvent('post_liked', { module: 'community', entityId: postId });
+    }
   };
 
   const toggleLikeCreation = (creationId: string) => {
@@ -2820,6 +3039,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return c;
       })
     );
+    if (!isLiked) {
+      trackAoEvent('creation_liked', { module: 'portfolios', entityId: creationId });
+    }
   };
 
   const toggleBookmarkPost = (postId: string) => {
@@ -2882,6 +3104,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       linkView: 'home',
       category: 'Feed',
     });
+    trackAoEvent('post_created', {
+      module: 'community',
+      entityId: newPost.id,
+      metadata: { category: newPost.category, postType: newPost.postType || 'artist' },
+    });
     showToast('Post published to your feed and profile');
   };
 
@@ -2912,6 +3139,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return p;
       })
     );
+    trackAoEvent('post_commented', { module: 'community', entityId: postId });
     showToast('Comment added');
   };
 
@@ -2947,6 +3175,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
     }
 
+    trackAoEvent('creation_uploaded', {
+      module: 'portfolios',
+      entityId: newCreation.id,
+      metadata: { category: newCreation.category, mediaType: newCreation.mediaType },
+    });
     return newCreation;
   };
 
@@ -2968,6 +3201,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCircles((prev) =>
       prev.map((c) => (c.id === circleId ? { ...c, memberCount: c.memberCount + 1 } : c))
     );
+    trackAoEvent(circleId.startsWith('school-circle-') ? 'school_circle_joined' : 'page_view', {
+      module: 'circles',
+      entityId: circleId,
+    });
     showToast('Joined circle');
   };
 
@@ -2996,6 +3233,77 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const isAttendingEvent = (eventId: string) => attendingEventIds.includes(eventId);
+
+  const addEvent = (
+    eventData: Omit<ArtEvent, 'id' | 'attendeesCount' | 'createdAt' | 'updatedAt'>
+  ): ArtEvent => {
+    const nowIso = new Date().toISOString();
+    const newEvent: ArtEvent = {
+      ...eventData,
+      id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      attendeesCount: 0,
+      status: eventData.status || 'Published',
+      visibility: eventData.visibility || 'Public',
+      isVirtual: eventData.eventMode === 'Online',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    setEvents((prev) => [newEvent, ...prev]);
+    showToast(
+      newEvent.status === 'Draft'
+        ? `Saved "${newEvent.title}" as draft`
+        : `Scheduled "${newEvent.title}" on your calendar`
+    );
+    return newEvent;
+  };
+
+  const updateEvent = (
+    eventId: string,
+    updates: Partial<ArtEvent>,
+    options?: { silent?: boolean }
+  ) => {
+    const nowIso = new Date().toISOString();
+    setEvents((prev) =>
+      prev.map((ev) => {
+        if (ev.id !== eventId) return ev;
+        const nextMode = updates.eventMode ?? ev.eventMode;
+        return {
+          ...ev,
+          ...updates,
+          isVirtual: nextMode ? nextMode === 'Online' : ev.isVirtual,
+          updatedAt: nowIso,
+        };
+      })
+    );
+    if (!options?.silent) {
+      showToast('Event schedule updated');
+    }
+  };
+
+  const deleteEvent = (eventId: string) => {
+    const target = events.find((e) => e.id === eventId);
+    setEvents((prev) => prev.filter((e) => e.id !== eventId));
+    setAttendingEventIds((prev) => prev.filter((id) => id !== eventId));
+    showToast(target ? `Deleted "${target.title}"` : 'Event deleted');
+  };
+
+  const duplicateEvent = (eventId: string): ArtEvent | null => {
+    const source = events.find((e) => e.id === eventId);
+    if (!source) return null;
+    const nowIso = new Date().toISOString();
+    const copy: ArtEvent = {
+      ...source,
+      id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      title: `${source.title} (Copy)`,
+      attendeesCount: 0,
+      status: 'Draft',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    setEvents((prev) => [copy, ...prev]);
+    showToast(`Duplicated "${source.title}" as Draft`);
+    return copy;
+  };
 
   const toggleSaveCreation = (creationId: string) => {
     if (savedCreationIds.includes(creationId)) {
@@ -3111,6 +3419,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCreators((prev) =>
       prev.map((c) => (c.id === activeProfile.id ? { ...c, verificationStatus: 'pending' } : c))
     );
+    trackAoEvent('verification_submitted', { module: 'verifications', entityId: newApp.id });
     showToast('Verification application submitted for review');
   };
 
@@ -3130,6 +3439,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         safeStorage.setItem('artistocean_creators', JSON.stringify(next));
         return next;
       });
+      if (status === 'verified') {
+        trackAoEvent('verification_approved', { module: 'verifications', entityId: id });
+      }
     }
     showToast(
       status === 'verified'
@@ -3412,6 +3724,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : `🎉 Upgraded to Prime Plan for ${yearLabel}! Prime Seal valid through ${formattedValidThrough}.`
       );
     }
+    const baseGross = PRIME_ANNUAL_PRICE * safeYears;
+    const discountAmt = effectiveCoupon ? effectiveCoupon.discountAmount : 0;
+    const finalPaid = effectiveCoupon ? effectiveCoupon.finalPrice : baseGross;
+    trackAoEvent(isRenewal ? 'prime_renewal_completed' : 'prime_upgrade_completed', {
+      module: 'prime',
+      profileId,
+      entityId: profileId,
+      metadata: { years: safeYears, couponUsed: Boolean(effectiveCoupon) },
+    });
+    if (effectiveCoupon) {
+      trackAoEvent('prime_coupon_redeemed', {
+        module: 'prime',
+        profileId,
+        entityId: effectiveCoupon.code,
+      });
+    }
+    void recordAoTransaction({
+      transactionType: isRenewal ? 'prime_renewal' : 'prime_subscription',
+      status: 'completed',
+      grossAmountINR: baseGross,
+      discountAmountINR: discountAmt,
+      netPlatformRevenueINR: finalPaid,
+      sellerEarningsINR: 0,
+      commissionRatePct: 100,
+      currency: 'INR',
+      userId: target?.userId,
+      profileId,
+      userType: target?.userType,
+      country: target?.country || 'India',
+      region: target?.state || target?.region,
+      city: target?.cityVillage || target?.locality,
+      paymentMethod: finalPaid === 0 ? 'coupon' : 'online',
+      couponCode: effectiveCoupon?.code,
+      module: 'prime',
+      referenceId: `${profileId}_${Date.now()}`,
+    });
   };
 
   const downgradeToBasic = (profileId: string) => {
@@ -3435,6 +3783,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
       return updated;
     });
+    trackAoEvent('prime_downgraded', { module: 'prime', profileId, entityId: profileId });
     showToast(
       isExplorer
         ? 'Profile reset to default Art Explorer Basic Seal.'
@@ -4384,6 +4733,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setSelectedCreatorId(newProfileId);
     setCurrentView('profile');
+    trackAoEvent('onboarding_completed', {
+      module: 'auth',
+      userId: newUserId,
+      profileId: newProfileId,
+      userType: data.userType,
+      country: data.country,
+      region: data.state,
+      city: data.cityVillage,
+      entityId: newProfileId,
+      metadata: { profileType: data.profileType, primaryCategory: data.primaryCategory },
+      immediate: true,
+    });
     if (invitedSchoolCreator) {
       const schoolLabel =
         invitedSchoolCreator.schoolDetails?.institutionName ||
@@ -4758,6 +5119,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSelectedCircleId(null);
       setCurrentView('circles');
     }
+    trackAoEvent('user_login', {
+      module: 'auth',
+      userId: target.userId,
+      profileId: target.id,
+      userType: target.userType,
+      country: target.country,
+      region: target.state || target.region,
+      city: target.cityVillage || target.locality,
+    });
     showToast(`Logged in as ${target.artistName || target.name}`);
   };
 
@@ -5297,6 +5667,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         appendDirectMessageIdempotent(data.message);
       }
 
+      trackAoEvent('chat_message_sent', {
+        module: 'direct_chat',
+        entityId: data.conversation?.id,
+      });
       return true;
     } catch (err) {
       console.error('Error sending direct message:', err);
@@ -5622,11 +5996,279 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Art School Image Gallery Categories (Admin-managed & persisted)
+  const [schoolGalleryCategories, setSchoolGalleryCategories] = useState<
+    ArtSchoolGalleryCategory[]
+  >(() => {
+    const saved = safeStorage.getItem('artistocean_school_gallery_categories_v1');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed
+            .map((cat: ArtSchoolGalleryCategory, idx: number) => ({
+              id: cat.id || `cat-${idx}-${Date.now()}`,
+              name: String(cat.name || '').trim(),
+              description: cat.description ? String(cat.description) : undefined,
+              isActive: cat.isActive !== false,
+              sortOrder: typeof cat.sortOrder === 'number' ? cat.sortOrder : idx,
+            }))
+            .filter((cat: ArtSchoolGalleryCategory) => Boolean(cat.name))
+            .sort((a: ArtSchoolGalleryCategory, b: ArtSchoolGalleryCategory) => a.sortOrder - b.sortOrder);
+        }
+      } catch {}
+    }
+    return DEFAULT_SCHOOL_GALLERY_CATEGORIES;
+  });
+
+  useEffect(() => {
+    safeStorage.setItem(
+      'artistocean_school_gallery_categories_v1',
+      JSON.stringify(schoolGalleryCategories)
+    );
+  }, [schoolGalleryCategories]);
+
+  const addSchoolGalleryCategory = (
+    name: string,
+    description?: string
+  ): ArtSchoolGalleryCategory | null => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      showToast('Please enter a category name.');
+      return null;
+    }
+    const exists = schoolGalleryCategories.some(
+      (c) => c.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (exists) {
+      showToast(`Category "${trimmed}" already exists.`);
+      return null;
+    }
+    const nextCat: ArtSchoolGalleryCategory = {
+      id: `cat-${trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
+      name: trimmed,
+      description: description?.trim() || undefined,
+      isActive: true,
+      sortOrder: schoolGalleryCategories.length,
+    };
+    setSchoolGalleryCategories((prev) => [...prev, nextCat]);
+    showToast(`Added gallery category "${trimmed}".`);
+    return nextCat;
+  };
+
+  const updateSchoolGalleryCategory = (
+    id: string,
+    updates: Partial<Omit<ArtSchoolGalleryCategory, 'id'>>
+  ) => {
+    const existing = schoolGalleryCategories.find((c) => c.id === id);
+    if (!existing) return;
+
+    const nextName = updates.name !== undefined ? updates.name.trim() : existing.name;
+    if (!nextName) {
+      showToast('Category name cannot be empty.');
+      return;
+    }
+    const duplicate = schoolGalleryCategories.some(
+      (c) => c.id !== id && c.name.toLowerCase() === nextName.toLowerCase()
+    );
+    if (duplicate) {
+      showToast(`Another category named "${nextName}" already exists.`);
+      return;
+    }
+
+    setSchoolGalleryCategories((prev) =>
+      prev.map((c) =>
+        c.id === id
+          ? {
+              ...c,
+              ...updates,
+              name: nextName,
+              description:
+                updates.description !== undefined
+                  ? updates.description.trim() || undefined
+                  : c.description,
+            }
+          : c
+      )
+    );
+
+    // If renamed, cascade updated label to Art School gallery images using the old name
+    if (nextName !== existing.name) {
+      setCreators((prev) => {
+        let changed = false;
+        const nextList = prev.map((creator) => {
+          const imgs = creator.schoolDetails?.galleryImages || creator.galleryImages;
+          if (!Array.isArray(imgs) || imgs.length === 0) return creator;
+          const hasMatch = imgs.some((img) => img.category === existing.name);
+          if (!hasMatch) return creator;
+          changed = true;
+          const updatedImgs = imgs.map((img) =>
+            img.category === existing.name ? { ...img, category: nextName } : img
+          );
+          return {
+            ...creator,
+            galleryImages: updatedImgs,
+            ...(creator.schoolDetails
+              ? {
+                  schoolDetails: {
+                    ...creator.schoolDetails,
+                    galleryImages: updatedImgs,
+                  },
+                }
+              : {}),
+          };
+        });
+        if (changed) {
+          safeStorage.setItem('artistocean_creators', JSON.stringify(nextList));
+        }
+        return changed ? nextList : prev;
+      });
+    }
+    showToast(`Updated gallery category "${nextName}".`);
+  };
+
+  const deleteSchoolGalleryCategory = (id: string) => {
+    const existing = schoolGalleryCategories.find((c) => c.id === id);
+    if (!existing) return;
+    if (schoolGalleryCategories.length <= 1) {
+      showToast('At least one gallery category must remain active.');
+      return;
+    }
+    setSchoolGalleryCategories((prev) =>
+      prev
+        .filter((c) => c.id !== id)
+        .map((c, idx) => ({ ...c, sortOrder: idx }))
+    );
+    showToast(`Removed gallery category "${existing.name}".`);
+  };
+
+  const reorderSchoolGalleryCategory = (id: string, direction: 'up' | 'down') => {
+    setSchoolGalleryCategories((prev) => {
+      const idx = prev.findIndex((c) => c.id === id);
+      if (idx === -1) return prev;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const copy = [...prev];
+      const [moved] = copy.splice(idx, 1);
+      copy.splice(targetIdx, 0, moved);
+      return copy.map((c, i) => ({ ...c, sortOrder: i }));
+    });
+  };
+
+  const resetSchoolGalleryCategories = () => {
+    setSchoolGalleryCategories(DEFAULT_SCHOOL_GALLERY_CATEGORIES);
+    showToast('Restored default Art School gallery categories.');
+  };
+
+  // One-time non-destructive backfill of seeded Art School galleryImages for existing sessions
+  const hasBackfilledSchoolGalleryRef = useRef(false);
+  useEffect(() => {
+    if (hasBackfilledSchoolGalleryRef.current) return;
+    hasBackfilledSchoolGalleryRef.current = true;
+    const demoSchools = buildDemoCreators().filter(
+      (c) => Array.isArray(c.schoolDetails?.galleryImages) && c.schoolDetails!.galleryImages!.length > 0
+    );
+    if (demoSchools.length === 0) return;
+    const galleryBySchoolId = new Map(
+      demoSchools.map((s) => [s.id, s.schoolDetails!.galleryImages!])
+    );
+    setCreators((prev) => {
+      let mutated = false;
+      const next = prev.map((c) => {
+        const seeded = galleryBySchoolId.get(c.id);
+        if (
+          seeded &&
+          c.schoolDetails &&
+          c.schoolDetails.galleryImages === undefined &&
+          c.galleryImages === undefined
+        ) {
+          mutated = true;
+          return {
+            ...c,
+            galleryImages: seeded,
+            schoolDetails: {
+              ...c.schoolDetails,
+              galleryImages: seeded,
+            },
+          };
+        }
+        return c;
+      });
+      if (mutated) {
+        safeStorage.setItem('artistocean_creators', JSON.stringify(next));
+      }
+      return mutated ? next : prev;
+    });
+  }, []);
+
   const isArtExplorer =
     activeProfile?.userType === 'Art Explorer' ||
     creators.find((c) => c.id === currentUser?.profileId)?.userType === 'Art Explorer' ||
     (!currentUser && creators.find((c) => c.id === selectedCreatorId)?.userType === 'Art Explorer') ||
     false;
+
+  // Global Analytics: lifecycle listeners, actor context sync, page_view tracking, and debounced platform snapshot sync
+  useEffect(() => {
+    initGlobalAnalyticsListeners();
+  }, []);
+
+  useEffect(() => {
+    setAnalyticsActorContext({
+      userId: currentUser?.id,
+      profileId: activeProfile?.id || currentUser?.profileId,
+      userType: activeProfile?.userType,
+      country: activeProfile?.country,
+      region: activeProfile?.state || activeProfile?.region,
+      city: activeProfile?.cityVillage || activeProfile?.locality,
+    });
+  }, [currentUser, activeProfile]);
+
+  useEffect(() => {
+    const path = typeof window !== 'undefined' ? window.location.pathname || '/' : `/${currentView}`;
+    trackAoEvent(currentView === 'art-encyclopedia' ? 'artopedia_page_viewed' : 'page_view', {
+      module: currentView,
+      entityId: path,
+    });
+  }, [currentView]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void syncPlatformSnapshotToAnalytics({
+        creators,
+        creations,
+        posts,
+        circles,
+        verifications,
+        events,
+        martItems,
+        martOrders,
+        primeCoupons,
+        platformFeedback,
+        awardNominations,
+        deletedProfiles,
+        userAlertsCount: userAlerts.length,
+        pushNotificationsCount: pushNotifications.length,
+        socialLinks,
+      });
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [
+    creators,
+    creations,
+    posts,
+    circles,
+    verifications,
+    events,
+    martItems,
+    martOrders,
+    primeCoupons,
+    platformFeedback,
+    awardNominations,
+    deletedProfiles,
+    userAlerts.length,
+    pushNotifications.length,
+    socialLinks,
+  ]);
 
   return (
     <AppContext.Provider
@@ -5674,6 +6316,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         likedCreationIds,
         bookmarkedPostIds,
         events,
+        addEvent,
+        updateEvent,
+        deleteEvent,
+        duplicateEvent,
         attendingEventIds,
         toggleAttendEvent,
         isAttendingEvent,
@@ -5824,6 +6470,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setPendingMartSellerId,
         openAOMartProduct,
         openAOMartStorefront,
+        openAOMartFromMainMenu,
         addMartItem,
         updateMartItem,
         deleteMartItem,
@@ -5833,6 +6480,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearMartCart,
         placeMartOrder,
         updateMartOrderItemStatus,
+        schoolGalleryCategories,
+        addSchoolGalleryCategory,
+        updateSchoolGalleryCategory,
+        deleteSchoolGalleryCategory,
+        reorderSchoolGalleryCategory,
+        resetSchoolGalleryCategories,
       }}
     >
       {children}
