@@ -105,6 +105,18 @@ export const ChatModal: React.FC = () => {
     }
   }, [isChatOpen, activeConversationId, currentMessages.length, directConversations, myProfileId]);
 
+  useEffect(() => {
+    if (!isChatOpen && !primeChatPromptOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (primeChatPromptOpen) closePrimeChatPrompt();
+        else if (isChatOpen) setIsChatOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isChatOpen, primeChatPromptOpen, closePrimeChatPrompt, setIsChatOpen]);
+
   // All other platform users (regardless of userType) for starting 1-to-1 chats
   const directoryMembers = useMemo(() => {
     let list = creators.filter((c) => c.id !== myProfileId);
@@ -232,7 +244,12 @@ export const ChatModal: React.FC = () => {
           if (e.target === e.currentTarget) closePrimeChatPrompt();
         }}
       >
-        <div className="ao-modal-card w-full max-w-lg text-slate-900 my-6 animate-in zoom-in-95 duration-150">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Prime Direct Chat Upgrade Required"
+          className="ao-modal-card w-full max-w-lg text-slate-900 my-6 animate-in zoom-in-95 duration-150"
+        >
           <div className="ao-card-ribbon" aria-hidden="true" />
           <div className="p-5 sm:p-7 space-y-5">
             <div className="flex items-start justify-between gap-4 border-b border-stone-200/80 pb-4">
@@ -342,7 +359,12 @@ export const ChatModal: React.FC = () => {
         if (e.target === e.currentTarget) setIsChatOpen(false);
       }}
     >
-      <div className="ao-modal-card w-full max-w-5xl h-[90vh] md:h-[85vh] max-h-[780px] flex flex-col overflow-hidden text-slate-900">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Artist Ocean Direct Chat"
+        className="ao-modal-card w-full max-w-5xl h-[90vh] md:h-[85vh] max-h-[780px] flex flex-col overflow-hidden text-slate-900"
+      >
         {/* Signature Atelier Top Accent Ribbon */}
         <div className="ao-card-ribbon shrink-0" aria-hidden="true" />
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
+import { formatCategoryDisplayLabel } from '../utils/categoryLabel';
 import {
   X,
   Smartphone,
@@ -221,6 +222,11 @@ export const LoginModal: React.FC = () => {
       );
 
       if (existingCreator) {
+        if (existingCreator.isSuspended) {
+          showToast('This account has been suspended by an administrator.');
+          setStep('number');
+          return;
+        }
         loginAsCreator(existingCreator.id);
         setActiveModal(null);
         showToast(`Welcome back, ${existingCreator.artistName || existingCreator.name}!`);
@@ -270,7 +276,12 @@ export const LoginModal: React.FC = () => {
         if (e.target === e.currentTarget) setActiveModal(null);
       }}
     >
-      <div className="ao-modal-card w-full max-w-xl max-h-[92vh] flex flex-col text-slate-900">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Sign In to ArtistOcean"
+        className="ao-modal-card w-full max-w-xl max-h-[92vh] flex flex-col text-slate-900"
+      >
         {/* Signature Atelier Top Accent Ribbon */}
         <div className="ao-card-ribbon" aria-hidden="true" />
 
@@ -300,6 +311,7 @@ export const LoginModal: React.FC = () => {
             type="button"
             onClick={() => setActiveModal(null)}
             className="rounded-xl p-2 text-slate-500 hover:text-[#0B1E38] hover:bg-white border border-transparent hover:border-stone-200 transition-colors cursor-pointer"
+            aria-label="Close sign in dialog"
             title="Close"
           >
             <X className="h-4 w-4" />
@@ -456,7 +468,7 @@ export const LoginModal: React.FC = () => {
                             : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
                         }`}
                       >
-                        {disc}
+                        {formatCategoryDisplayLabel(disc)}
                       </button>
                     );
                   })}
@@ -499,7 +511,7 @@ export const LoginModal: React.FC = () => {
                                 {artist.name}
                               </span>
                               <span className="shrink-0 text-xs font-bold px-1.5 py-0.5 rounded bg-[#fef7ee] text-[#e98d44] border border-[#f9d2a6]">
-                                {artist.primaryCategory}
+                                {formatCategoryDisplayLabel(artist.primaryCategory)}
                               </span>
                               {artist.profileType && artist.profileType !== 'Individual' && (
                                 <span className="shrink-0 text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
@@ -528,6 +540,10 @@ export const LoginModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => {
+                              if (artist.isSuspended) {
+                                showToast('This account has been suspended by an administrator.');
+                                return;
+                              }
                               loginAsCreator(artist.id);
                               setActiveModal(null);
                               showToast(`Logged in as ${artist.name} (${artist.primaryCategory})`);

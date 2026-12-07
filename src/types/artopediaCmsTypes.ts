@@ -6,6 +6,8 @@
  * as this file is imported by both the Express backend (server/) and React frontend (src/).
  */
 
+import type { CreativeCategory } from '../types.ts';
+
 export type CmsRole =
   | 'super_admin'
   | 'editor_in_chief'
@@ -216,10 +218,12 @@ export type CmsModuleId =
   | 'research-dashboard'
   | 'research-inventory'
   | 'research-batches'
+  | 'research-coverage'
   | 'volumes'
   | 'disciplines'
   | 'art-forms'
   | 'countries'
+  | 'article-production'
   | 'articles'
   | 'references'
   | 'assignments'
@@ -247,6 +251,8 @@ export type CmsWorkflowStage =
   | 'published'
   | 'periodic_review'
   | 'requires_revision'
+  | 'rejected'
+  | 'restricted'
   | 'archived';
 
 export const CMS_WORKFLOW_STAGES: Array<{
@@ -266,7 +272,9 @@ export const CMS_WORKFLOW_STAGES: Array<{
   { stage: 'published', label: 'Published', shortLabel: 'Published', order: 8, description: 'Live in Artopedia public encyclopedia and search index.' },
   { stage: 'periodic_review', label: 'Periodic Review', shortLabel: 'Periodic Review', order: 9, description: 'Scheduled scholarly refresh of a published article.' },
   { stage: 'requires_revision', label: 'Requires Revision', shortLabel: 'Revision Needed', order: 10, description: 'Returned to author with reviewer correction notes.' },
-  { stage: 'archived', label: 'Archived', shortLabel: 'Archived', order: 11, description: 'Withdrawn from public view; full version history preserved.' },
+  { stage: 'rejected', label: 'Rejected', shortLabel: 'Rejected', order: 11, description: 'Formally declined with documented academic or editorial grounds.' },
+  { stage: 'restricted', label: 'Restricted (Protected)', shortLabel: 'Restricted', order: 12, description: 'Protected cultural or sacred knowledge held back from public view.' },
+  { stage: 'archived', label: 'Archived', shortLabel: 'Archived', order: 13, description: 'Withdrawn from public view; full version history preserved.' },
 ];
 
 export type CmsArticleType =
@@ -279,7 +287,11 @@ export type CmsArticleType =
   | 'cultural-tradition'
   | 'materials-instruments'
   | 'historical-period'
-  | 'artist-biography';
+  | 'artist-biography'
+  | 'country-art-survey'
+  | 'institution-profile'
+  | 'glossary-entry'
+  | 'comparative-study';
 
 export const CMS_ARTICLE_TYPE_LABELS: Record<CmsArticleType, string> = {
   'major-discipline': 'Major Discipline',
@@ -292,6 +304,10 @@ export const CMS_ARTICLE_TYPE_LABELS: Record<CmsArticleType, string> = {
   'materials-instruments': 'Materials & Instruments',
   'historical-period': 'Historical Period',
   'artist-biography': 'Artist Biography',
+  'country-art-survey': 'Country Art Survey',
+  'institution-profile': 'Art Institution & School',
+  'glossary-entry': 'Glossary & Terminology Entry',
+  'comparative-study': 'Comparative Art Study',
 };
 
 export interface CmsStandardSectionTemplate {
@@ -383,16 +399,26 @@ export interface CmsDisciplineOverride {
 
 export type CountryArtAssociationType =
   | 'country_of_origin'
+  | 'historically_associated'
+  | 'traditionally_practised'
   | 'historical_practice'
   | 'current_practice'
+  | 'adapted_in'
+  | 'influenced_by'
+  | 'shared_across'
   | 'diaspora_practice'
   | 'multinational_tradition';
 
 export const COUNTRY_ASSOCIATION_TYPE_LABELS: Record<CountryArtAssociationType, string> = {
   country_of_origin: 'Country of Origin',
+  historically_associated: 'Historically Associated With',
+  traditionally_practised: 'Traditionally Practised In',
   historical_practice: 'Country of Historical Practice',
-  current_practice: 'Country of Current Practice',
-  diaspora_practice: 'Diaspora Practice',
+  current_practice: 'Currently Practised In',
+  adapted_in: 'Adapted In',
+  influenced_by: 'Influenced By',
+  shared_across: 'Shared Across Multiple Countries',
+  diaspora_practice: 'Practised by Diaspora Communities',
   multinational_tradition: 'Multinational Cultural Tradition',
 };
 
@@ -435,13 +461,32 @@ export interface CmsArticleTable {
   rows: string[][];
 }
 
+export type CmsCitationStyle = 'apa7' | 'chicago';
+
+export type CmsAiAssistMode =
+  | 'outline_structure'
+  | 'summarise_notes'
+  | 'draft_section'
+  | 'improve_clarity'
+  | 'identify_repetition'
+  | 'suggest_missing_topics'
+  | 'suggest_source_categories'
+  | 'compare_interpretations'
+  | 'glossary_suggestions'
+  | 'identify_missing_citations'
+  | 'recommend_related_records';
+
 export interface CmsArticleSection {
   key: string;
   sectionNumber: string;
   title: string;
   enabled: boolean;
+  isCustom?: boolean;
+  isNotApplicable?: boolean;
+  notApplicableReason?: string;
   order: number;
   body: string;
+  evidenceNotes?: string;
   tables: CmsArticleTable[];
   mediaIds: string[];
   citationIds: string[];
@@ -531,6 +576,18 @@ export interface CmsArticleRecord {
   mediaIds: string[];
   comments: CmsArticleComment[];
   approvals: CmsApprovalRecord[];
+  linkedResearchRecordIds?: string[];
+  articlePlanId?: string;
+  citationStyle?: CmsCitationStyle;
+  expectedWordRange?: string;
+  aiAssistanceLog?: Array<{
+    id: string;
+    mode: CmsAiAssistMode;
+    sectionKey?: string;
+    actorName: string;
+    timestamp: string;
+    note: string;
+  }>;
   versionNumber: string;
   versionHistory: CmsArticleVersionSnapshot[];
   originalPublishedAt?: string;
@@ -606,16 +663,20 @@ export interface CmsReferenceRecord {
   sourceType: CmsReferenceSourceType;
   sourceCategory?: CmsSourceCategory;
   sourceSubCategory?: string;
+  sourceTierRank?: number; // 1–12 source priority hierarchy
   publisherOrJournal: string;
   publicationYear: string;
   identifier: string; // ISBN, DOI, or archival ID
+  countryOrRegion?: string;
   url?: string;
   accessDate?: string;
+  relevantPagesOrSections?: string;
+  researchNotes?: string;
   articleIds: string[];
   researchRecordIds?: string[];
   reliabilityAssessment?: CmsSourceReliability;
   claimNotes?: string;
-  verificationStatus: 'unverified' | 'verified' | 'flagged';
+  verificationStatus: 'unverified' | 'verified' | 'unavailable' | 'flagged';
   verifiedBy?: string;
   createdAt: string;
   updatedAt: string;
@@ -741,6 +802,17 @@ export const CMS_MEDIA_PERMISSION_LABELS: Record<CmsMediaPermissionStatus, strin
 
 export interface CmsMediaAsset {
   id: string;
+  title?: string;
+  description?: string;
+  attributionText?: string;
+  mediaKind?:
+    | 'artwork'
+    | 'diagram'
+    | 'map'
+    | 'timeline'
+    | 'technique_process'
+    | 'archival_scan';
+  isAiGeneratedVisual?: boolean;
   fileName: string;
   storedFileName: string;
   mimeType: string;
@@ -808,6 +880,7 @@ export interface CmsAuditLogEntry {
   action: string;
   entityType:
     | 'auth'
+    | 'art_form'
     | 'volume'
     | 'discipline'
     | 'country'
@@ -830,7 +903,13 @@ export interface CmsAuditLogEntry {
     | 'research_record'
     | 'research_batch'
     | 'research_programme'
-    | 'seo';
+    | 'article_plan'
+    | 'article_production'
+    | 'gap_suggestion'
+    | 'seo'
+    | 'country_dossier'
+    | 'country_batch'
+    | 'json_import';
   entityId: string;
   summary: string;
 }
@@ -869,47 +948,232 @@ export const CMS_INVENTORY_CATEGORY_LABELS: Record<CmsInventoryCategory, { code:
 };
 
 export type CmsResearchStatus =
-  | 'not_started'
-  | 'research_planned'
-  | 'sources_collection'
+  | 'identified'
+  | 'pending_research'
+  | 'source_discovery'
   | 'research_in_progress'
   | 'dossier_completed'
-  | 'article_drafting'
+  | 'article_draft_required'
+  | 'article_drafted'
   | 'academic_review'
-  | 'cultural_review'
-  | 'editorial_review'
-  | 'approved'
+  | 'cultural_review_required'
+  | 'editorial_approval'
   | 'published'
-  | 'periodic_review_required';
+  | 'needs_revision'
+  | 'restricted'
+  | 'archived';
 
 export const CMS_RESEARCH_STATUS_META: Array<{
   status: CmsResearchStatus;
   order: number;
   label: string;
   shortLabel: string;
+  description: string;
 }> = [
-  { status: 'not_started', order: 1, label: 'Not Started', shortLabel: 'Not Started' },
-  { status: 'research_planned', order: 2, label: 'Research Planned', shortLabel: 'Planned' },
-  { status: 'sources_collection', order: 3, label: 'Sources Collection', shortLabel: 'Sources' },
-  { status: 'research_in_progress', order: 4, label: 'Research in Progress', shortLabel: 'Researching' },
-  { status: 'dossier_completed', order: 5, label: 'Research Dossier Completed', shortLabel: 'Dossier Ready' },
-  { status: 'article_drafting', order: 6, label: 'Article Drafting', shortLabel: 'Drafting' },
-  { status: 'academic_review', order: 7, label: 'Academic Review', shortLabel: 'Academic Review' },
-  { status: 'cultural_review', order: 8, label: 'Cultural Review', shortLabel: 'Cultural Review' },
-  { status: 'editorial_review', order: 9, label: 'Editorial Review', shortLabel: 'Editorial Review' },
-  { status: 'approved', order: 10, label: 'Approved', shortLabel: 'Approved' },
-  { status: 'published', order: 11, label: 'Published', shortLabel: 'Published' },
-  { status: 'periodic_review_required', order: 12, label: 'Periodic Review Required', shortLabel: 'Periodic Review' },
+  { status: 'identified', order: 1, label: 'Identified', shortLabel: 'Identified', description: 'Subject registered in master inventory; formal research not yet started.' },
+  { status: 'pending_research', order: 2, label: 'Pending Research', shortLabel: 'Pending Research', description: 'Scoped and prioritised for assignment and source discovery.' },
+  { status: 'source_discovery', order: 3, label: 'Source Discovery', shortLabel: 'Source Discovery', description: 'Identifying verified academic, museum, archival, or community sources.' },
+  { status: 'research_in_progress', order: 4, label: 'Research In Progress', shortLabel: 'Researching', description: 'Active evidence compilation and dossier preparation underway.' },
+  { status: 'dossier_completed', order: 5, label: 'Research Dossier Completed', shortLabel: 'Dossier Ready', description: 'Structured evidence dossier compiled with supporting sources.' },
+  { status: 'article_draft_required', order: 6, label: 'Article Draft Required', shortLabel: 'Draft Required', description: 'Dossier cleared for conversion into structured article manuscript.' },
+  { status: 'article_drafted', order: 7, label: 'Article Drafted', shortLabel: 'Article Drafted', description: 'Full encyclopaedic draft completed and ready for scholarly review.' },
+  { status: 'academic_review', order: 8, label: 'Academic Review', shortLabel: 'Academic Review', description: 'Undergoing peer review and citation verification.' },
+  { status: 'cultural_review_required', order: 9, label: 'Cultural Review Required', shortLabel: 'Cultural Review', description: 'Requires community or cultural consultant review and clearance.' },
+  { status: 'editorial_approval', order: 10, label: 'Editorial Approval', shortLabel: 'Editorial Approval', description: 'Passed scholarly/cultural review; cleared by Senior Editors.' },
+  { status: 'published', order: 11, label: 'Published', shortLabel: 'Published', description: 'Formally approved and published in Artopedia.' },
+  { status: 'needs_revision', order: 12, label: 'Needs Revision', shortLabel: 'Needs Revision', description: 'Returned for corrections, citation verification, or revision.' },
+  { status: 'restricted', order: 13, label: 'Restricted', shortLabel: 'Restricted', description: 'Protected cultural/sacred knowledge held back from public publication.' },
+  { status: 'archived', order: 14, label: 'Archived', shortLabel: 'Archived', description: 'Retired, merged, or historical record preserved in audit trail.' },
 ];
 
-export const CMS_ARTICLE_DEPTH_TARGETS: Record<string, { label: string; wordRange: string }> = {
+const LEGACY_RESEARCH_STATUS_MAP: Record<string, CmsResearchStatus> = {
+  not_started: 'identified',
+  research_planned: 'pending_research',
+  sources_collection: 'source_discovery',
+  article_drafting: 'article_draft_required',
+  cultural_review: 'cultural_review_required',
+  editorial_review: 'editorial_approval',
+  approved: 'editorial_approval',
+  periodic_review_required: 'needs_revision',
+};
+
+export function normalizeResearchStatus(raw: string | undefined | null): CmsResearchStatus {
+  if (!raw) return 'identified';
+  if (raw in LEGACY_RESEARCH_STATUS_MAP) {
+    return LEGACY_RESEARCH_STATUS_MAP[raw];
+  }
+  const match = CMS_RESEARCH_STATUS_META.find((m) => m.status === raw);
+  return match ? match.status : 'identified';
+}
+
+export type CmsClassificationLevel = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6';
+
+export const CMS_CLASSIFICATION_LEVEL_META: Record<
+  CmsClassificationLevel,
+  { level: CmsClassificationLevel; rank: number; label: string; shortLabel: string }
+> = {
+  L1: { level: 'L1', rank: 1, label: '1. Volume', shortLabel: 'Volume' },
+  L2: { level: 'L2', rank: 2, label: '2. Discipline', shortLabel: 'Discipline' },
+  L3: { level: 'L3', rank: 3, label: '3. Sub-discipline', shortLabel: 'Sub-discipline' },
+  L4: { level: 'L4', rank: 4, label: '4. Art Form', shortLabel: 'Art Form' },
+  L5: { level: 'L5', rank: 5, label: '5. Style or Tradition', shortLabel: 'Style / Tradition' },
+  L6: { level: 'L6', rank: 6, label: '6. Specialisation', shortLabel: 'Specialisation' },
+};
+
+export type CmsResearchPriority = 1 | 2 | 3 | 4 | 5;
+
+export const CMS_RESEARCH_PRIORITY_META: Record<
+  CmsResearchPriority,
+  { priority: CmsResearchPriority; label: string; shortLabel: string; description: string }
+> = {
+  1: {
+    priority: 1,
+    label: 'Priority 1 — Foundational / Core Knowledge',
+    shortLabel: 'P1 · Foundational',
+    description: 'Core disciplines, major national art pillars, and primary foundational encyclopaedic concepts.',
+  },
+  2: {
+    priority: 2,
+    label: 'Priority 2 — Essential Disciplines & Art Forms',
+    shortLabel: 'P2 · Essential',
+    description: 'Essential sub-disciplines, principal art forms, and major global styles.',
+  },
+  3: {
+    priority: 3,
+    label: 'Priority 3 — Major Cultural & Regional Traditions',
+    shortLabel: 'P3 · Cultural / Regional',
+    description: 'Key country-specific, regional, folk, and indigenous art traditions.',
+  },
+  4: {
+    priority: 4,
+    label: 'Priority 4 — Detailed & Supporting Knowledge',
+    shortLabel: 'P4 · Supporting',
+    description: 'Specific techniques, materials, instruments, periods, and notable institutions.',
+  },
+  5: {
+    priority: 5,
+    label: 'Priority 5 — Specialist & Emerging Knowledge',
+    shortLabel: 'P5 · Specialist',
+    description: 'Specialised variations, hybrid/emerging practices, and secondary glossary entries.',
+  },
+};
+
+export type CmsSourceDiscoveryStatus =
+  | 'not_started'
+  | 'planned'
+  | 'in_progress'
+  | 'initial_sources_mapped'
+  | 'verified';
+
+export const CMS_SOURCE_DISCOVERY_LABELS: Record<CmsSourceDiscoveryStatus, string> = {
+  not_started: 'Not Started',
+  planned: 'Source Plan Defined',
+  in_progress: 'Source Discovery Active',
+  initial_sources_mapped: 'Initial Sources Logged (Unverified)',
+  verified: 'Primary & Scholarly Sources Verified',
+};
+
+export type CmsPlannedSourceCategory =
+  | 'academic_book'
+  | 'peer_reviewed_journal'
+  | 'university_publication'
+  | 'museum_collection'
+  | 'national_archive'
+  | 'government_cultural_institution'
+  | 'unesco_documentation'
+  | 'thesis_dissertation'
+  | 'historical_manuscript'
+  | 'primary_source'
+  | 'community_oral_history'
+  | 'cultural_institution_documentation';
+
+export const CMS_PLANNED_SOURCE_CATEGORY_LABELS: Record<CmsPlannedSourceCategory, string> = {
+  academic_book: 'Academic Book',
+  peer_reviewed_journal: 'Peer-Reviewed Journal',
+  university_publication: 'University Publication',
+  museum_collection: 'Museum Collection & Catalogue',
+  national_archive: 'National Archive',
+  government_cultural_institution: 'Government Cultural Institution',
+  unesco_documentation: 'UNESCO Documentation',
+  thesis_dissertation: 'Thesis or Dissertation',
+  historical_manuscript: 'Historical Manuscript',
+  primary_source: 'Primary Source Document / Artifact',
+  community_oral_history: 'Community-Approved Oral History',
+  cultural_institution_documentation: 'Cultural Institution Documentation',
+};
+
+export interface CmsResearchCulturalEthics {
+  communityAttribution: string;
+  traditionalTerminology: string;
+  provenanceNote: string;
+  consultationRequired: boolean;
+  publicationPermissionStatus:
+    | 'open'
+    | 'conditional_attribution'
+    | 'consultation_pending'
+    | 'restricted_no_publish';
+  isRestrictedSacred: boolean;
+  communityReviewApproved: boolean;
+}
+
+export type CmsCountryCoverageTier =
+  | 'no_record_identified'
+  | 'identified'
+  | 'research_underway'
+  | 'research_completed'
+  | 'published_content_available';
+
+export const CMS_COUNTRY_COVERAGE_LABELS: Record<CmsCountryCoverageTier, string> = {
+  no_record_identified: 'No Record Identified',
+  identified: 'Identified',
+  research_underway: 'Research Underway',
+  research_completed: 'Research Completed',
+  published_content_available: 'Published Content Available',
+};
+
+export interface CmsInventoryGapSuggestion {
+  id: string;
+  gapType:
+    | 'missing_discipline'
+    | 'missing_sub_disciplines'
+    | 'incomplete_classification'
+    | 'potential_duplicate'
+    | 'missing_country_links'
+    | 'missing_relationships'
+    | 'missing_alternative_names'
+    | 'missing_source_discovery'
+    | 'unassigned_topic'
+    | 'incomplete_volume';
+  severity: 'high' | 'medium' | 'low';
+  volumeId?: string;
+  targetRecordId?: string;
+  targetDisciplineId?: string;
+  title: string;
+  description: string;
+  suggestedAction: string;
+  status: 'open' | 'accepted' | 'dismissed';
+  reviewerNote?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  detectedAt: string;
+}
+
+export const CMS_ARTICLE_DEPTH_TARGETS: Record<CmsArticleType | 'country-survey', { label: string; wordRange: string }> = {
   'major-discipline': { label: 'Major Disciplines', wordRange: '3,000–5,000 words' },
   'individual-art-form': { label: 'Individual Art Forms', wordRange: '1,500–3,000 words' },
   'sub-discipline': { label: 'Sub-disciplines', wordRange: '1,000–2,000 words' },
-  'technique-methodology': { label: 'Techniques', wordRange: '800–1,500 words' },
+  'artistic-style': { label: 'Artistic Styles', wordRange: '1,200–2,500 words' },
+  'technique-methodology': { label: 'Techniques & Methodologies', wordRange: '800–1,500 words' },
   'historical-movement': { label: 'Historical Movements', wordRange: '1,500–3,000 words' },
+  'cultural-tradition': { label: 'Cultural Traditions', wordRange: '1,500–3,500 words' },
+  'materials-instruments': { label: 'Materials, Tools & Instruments', wordRange: '800–1,800 words' },
+  'historical-period': { label: 'Historical Periods', wordRange: '1,500–3,000 words' },
   'artist-biography': { label: 'Artist Biographies', wordRange: '1,000–2,000 words' },
+  'country-art-survey': { label: 'Country Art Surveys', wordRange: '3,000–6,000 words' },
   'country-survey': { label: 'Country Art Surveys', wordRange: '3,000–6,000 words' },
+  'institution-profile': { label: 'Art Institutions & Schools', wordRange: '1,000–2,200 words' },
+  'glossary-entry': { label: 'Glossary & Terminology Entries', wordRange: '350–800 words' },
+  'comparative-study': { label: 'Comparative Art Studies', wordRange: '2,000–4,000 words' },
 };
 
 export interface CmsResearchCountryLink {
@@ -932,6 +1196,7 @@ export interface CmsResearchClaimEvidence {
 
 export interface CmsResearchDossier {
   subjectAndScope: string;
+  executiveSummary?: string;
   workingDefinition: string;
   historicalBackground: string;
   geographicCulturalContext: string;
@@ -941,8 +1206,12 @@ export interface CmsResearchDossier {
   techniquesAndMethodologies: string;
   materialsAndInstruments: string;
   importantPractitioners: string;
+  institutionsAndTraditions?: string;
   professionalApplications: string;
   contemporaryDevelopments: string;
+  relatedArtFormsSummary?: string;
+  conflictingInterpretations?: string;
+  researchLimitations?: string;
   unresolvedResearchQuestions: string;
   supportingReferenceIds: string[];
   expertCulturalValidationAreas: string;
@@ -1026,16 +1295,36 @@ export interface CmsResearchRecord {
   id: string;
   slug: string;
   title: string;
+  alternativeNames?: string[];
+  regionalNames?: string[];
+  transliterations?: string[];
   category: CmsInventoryCategory;
+  classificationLevel?: CmsClassificationLevel;
   primaryVolumeId: string;
   volumeIds: string[];
+  parentRecordId?: string;
+  relatedRecordIds?: string[];
   linkedDisciplineId?: string;
   linkedArticleId?: string;
   articleTypeTarget: CmsArticleType;
   status: CmsResearchStatus;
+  priority?: CmsResearchPriority;
+  batchGroup?: 'A' | 'B' | 'C';
+  domainSlug?: string;
+  priorityRationale?: string;
+  sourceDiscoveryStatus?: CmsSourceDiscoveryStatus;
+  plannedSourceCategories?: CmsPlannedSourceCategory[];
+  documentedGaps?: string[];
+  researchDescription?: string;
+  researchQuestions?: string;
+  keywords?: string[];
+  regionalAssociations?: string[];
+  culturalTraditionSummary?: string;
+  historicalPeriodSummary?: string;
   isPilotTopic: boolean;
   requiresCulturalValidation: boolean;
   restrictedSacredKnowledge: boolean;
+  culturalEthics?: CmsResearchCulturalEthics;
   aiAssistedOutlineUsed: boolean;
   assignedResearcherId?: string;
   assignedReviewerId?: string;
@@ -1087,14 +1376,174 @@ export interface CmsResearchBatchJob {
   id: string;
   name: string;
   volumeId: string;
+  batchKind?: 'research_dossier' | 'article_production';
+  batchGroup?: 'A' | 'B' | 'C';
+  lockedUntilBatchAComplete?: boolean;
   mode: 'structured_scaffold' | 'ai_assisted_outline';
-  status: 'queued' | 'in_progress' | 'paused' | 'completed' | 'failed';
+  status: 'planned' | 'queued' | 'in_progress' | 'paused' | 'completed' | 'failed';
   recordIds: string[];
+  countryIds?: string[];
+  regionScope?: string;
+  requiredSourceCategories?: CmsPlannedSourceCategory[];
+  dependencies?: string;
+  expectedDeliverables?: string;
+  assignedResearcherId?: string;
+  reassignedToResearcherId?: string;
+  reviewRequirements?: string;
+  editorialApprovalDecision?: 'pending' | 'approved' | 'rejected';
+  editorialApprovalNote?: string;
+  editorialReviewedBy?: string;
+  editorialReviewedAt?: string;
+  pausedAt?: string;
   currentIndex: number;
   results: CmsResearchBatchItemResult[];
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export type CmsArticlePlanReadiness =
+  | 'source_discovery_needed'
+  | 'dossier_preparation'
+  | 'ready_for_drafting'
+  | 'draft_in_progress'
+  | 'under_review'
+  | 'approved'
+  | 'published';
+
+export interface CmsArticlePlanOutlineItem {
+  sectionKey: string;
+  sectionNumber: string;
+  title: string;
+  include: boolean;
+  notApplicableReason?: string;
+  plannedNotes: string;
+  targetWordCount: number;
+}
+
+export interface CmsArticlePlan {
+  id: string;
+  title: string;
+  articleType: CmsArticleType;
+  primaryVolumeId: string;
+  domainSlug?: string;
+  batchGroup?: 'A' | 'B' | 'C';
+  primaryResearchRecordId: string;
+  researchRecordIds: string[];
+  linkedArticleId?: string;
+  readinessStage: CmsArticlePlanReadiness;
+  researchObjective: string;
+  scopeBoundaries: string;
+  keyResearchQuestions: string[];
+  workingDefinitions: string;
+  historicalPeriodCoverage: string;
+  geographicCoverage: string;
+  culturalCommunities: string;
+  classificationNotes: string;
+  relatedDisciplines: string[];
+  expectedDepth: string;
+  requiredSourceCategories: CmsPlannedSourceCategory[];
+  citationStyle: CmsCitationStyle;
+  limitations: string;
+  specialistReviewRequirements: string;
+  assignedAuthorId?: string;
+  outlineSections: CmsArticlePlanOutlineItem[];
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface Volume01DomainSummary {
+  domainSlug: string;
+  domainTitle: string;
+  primaryRecordId: string;
+  batchGroup: 'A' | 'B' | 'C';
+  totalSubjects: number;
+  levelsBreakdown: Record<'L2' | 'L3' | 'L4' | 'L5' | 'L6', number>;
+  countryLinksCount: number;
+  dossiersCompleted: number;
+  articlesPlanned: number;
+  articlesDrafted: number;
+  articlesUnderReview: number;
+  articlesApproved: number;
+  articlesPublished: number;
+  articlesRequiringRevision: number;
+  referencesVerified: number;
+  referencesUnverified: number;
+  openGapsCount: number;
+}
+
+export interface Volume01DuplicateReport {
+  checkedAt: string;
+  totalVolume01Records: number;
+  canonicalCrossVolumeLinks: Array<{
+    recordId: string;
+    title: string;
+    volumeIds: string[];
+  }>;
+  detectedDuplicates: Array<{
+    reason: string;
+    recordIds: string[];
+    titles: string[];
+  }>;
+  status: 'clean' | 'duplicates_found';
+}
+
+export interface Volume01ProgrammeStatusPayload {
+  metrics: {
+    totalResearchSubjects: number;
+    articlesPlanned: number;
+    articlesAwaitingResearch: number;
+    researchDossiersCompleted: number;
+    articlesDrafted: number;
+    articlesUnderReview: number;
+    articlesApproved: number;
+    articlesPublished: number;
+    articlesRequiringRevision: number;
+    sourcesVerified: number;
+    sourcesUnverified: number;
+    sourcesFlaggedOrUnavailable: number;
+    volumeCompletionPct: number;
+    batchACompletionPct: number;
+  };
+  domains: Volume01DomainSummary[];
+  duplicateReport: Volume01DuplicateReport;
+  missingResearchAreas: Array<{
+    id: string;
+    domainSlug: string;
+    title: string;
+    severity: 'high' | 'medium' | 'low';
+    description: string;
+  }>;
+  batchStatuses: {
+    batchA: { id: string; status: string; completed: number; total: number };
+    batchB: { id: string; status: string; completed: number; total: number; locked: boolean };
+    batchC: { id: string; status: string; completed: number; total: number; locked: boolean };
+  };
+}
+
+export interface CmsCitationAuditReport {
+  articleId: string;
+  citationStyle: CmsCitationStyle;
+  totalWordCount: number;
+  totalLinkedReferences: number;
+  totalCitedUnique: number;
+  citedRefIds: string[];
+  uncitedLinkedRefIds: string[];
+  missingFromLibraryIds: string[];
+  unverifiedRefIds: string[];
+  unavailableRefIds: string[];
+  flaggedRefIds: string[];
+  invalidUrlRefIds: string[];
+  incompleteMetadataRefs: Array<{ refId: string; missingFields: string[] }>;
+  sectionsWithProseButNoCitations: Array<{ sectionKey: string; title: string; wordCount: number }>;
+  emptyEnabledRequiredSections: Array<{ sectionKey: string; title: string }>;
+  notApplicableSections: Array<{ sectionKey: string; title: string; reason: string }>;
+  repetitionWarnings: string[];
+  liveBibliographyApa: Array<{ refId: string; citationText: string; verificationStatus: string }>;
+  liveBibliographyChicago: Array<{ refId: string; citationText: string; verificationStatus: string }>;
+  readyForAcademicReview: boolean;
+  blockers: string[];
 }
 
 export type CmsSeoPageType =
@@ -1694,12 +2143,241 @@ export interface ContributorDashboardPayload {
   auditActivity: CmsAuditLogEntry[];
 }
 
+// =========================================================================
+// PROMPT 19 – GLOBAL COUNTRY-WISE ARTS & CULTURAL HERITAGE DOCUMENTATION
+// =========================================================================
+
+export type CmsCountryMacroRegion =
+  | 'Asia'
+  | 'Africa'
+  | 'Europe'
+  | 'North America'
+  | 'South America'
+  | 'Oceania';
+
+export const COUNTRY_MACRO_REGIONS: CmsCountryMacroRegion[] = [
+  'Asia',
+  'Africa',
+  'Europe',
+  'North America',
+  'South America',
+  'Oceania',
+];
+
+export type CmsCountryBatchGroup = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+
+export const COUNTRY_BATCH_REGION_MAP: Record<CmsCountryBatchGroup, CmsCountryMacroRegion> = {
+  A: 'Asia',
+  B: 'Africa',
+  C: 'Europe',
+  D: 'North America',
+  E: 'South America',
+  F: 'Oceania',
+};
+
+export type CmsCountryResearchProgramStatus =
+  | 'not_started'
+  | 'identified'
+  | 'research_in_progress'
+  | 'dossier_completed'
+  | 'article_drafting'
+  | 'published_content_available'
+  | 'further_research_required';
+
+export const COUNTRY_PROGRAM_STATUS_LABELS: Record<CmsCountryResearchProgramStatus, string> = {
+  not_started: 'Not Started',
+  identified: 'Identified',
+  research_in_progress: 'Research in Progress',
+  dossier_completed: 'Dossier Completed',
+  article_drafting: 'Article Drafting',
+  published_content_available: 'Published Content Available',
+  further_research_required: 'Further Research Required',
+};
+
+export type CmsCountryDossierApprovalStatus =
+  | 'draft'
+  | 'academic_review'
+  | 'cultural_review'
+  | 'editorial_review'
+  | 'approved'
+  | 'requires_revision';
+
+export interface CmsCountryTraditionEntry {
+  id: string;
+  title: string;
+  localName: string;
+  alternativeNames: string[];
+  communityAssociation: string;
+  regionalZone: string;
+  primaryVolumeId: string;
+  associationNature: CountryArtAssociationType;
+  historicalContext: string;
+  materialsAndTechniques: string;
+  culturalSignificance: string;
+  currentPractice: string;
+  transmissionAndEducation: string;
+  documentedPractitioners: string[];
+  requiresCulturalConsultation: boolean;
+  restrictedSacredKnowledge: boolean;
+  communityPermissionStatus:
+    | 'open'
+    | 'conditional_attribution'
+    | 'consultation_pending'
+    | 'restricted_no_publish';
+  culturalEthicsNote: string;
+  referenceIds: string[];
+  verificationStatus: 'pending' | 'verified' | 'disputed';
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface CmsCountryVolumeScopeItem {
+  volumeId: string;
+  relevance: 'documented' | 'research_needed' | 'not_applicable';
+  identifiedTopics: string[];
+  dossierCoverageNote: string;
+  articlePlanIds: string[];
+  publishedArticleIds: string[];
+}
+
+export interface CmsCountryResearchDossier {
+  countryId: string; // Strictly references AO-CTY-<ISO3>
+  iso2: string;
+  iso3: string;
+  commonName: string;
+  officialName: string;
+  macroRegion: CmsCountryMacroRegion;
+  unRegion: string;
+  subregion: string;
+  batchGroup: CmsCountryBatchGroup;
+  researchStatus: CmsCountryResearchProgramStatus;
+  approvalStatus: CmsCountryDossierApprovalStatus;
+  requiresCulturalConsultation: boolean;
+  culturalConsultationStatus: 'not_required' | 'pending' | 'completed' | 'restricted_hold';
+  culturalConsultationNotes: string;
+  sectionAOverview: {
+    historicalSummary: string;
+    geographicCulturalContext: string;
+    majorLanguagesNote: string;
+    culturalRegions: string[];
+    ethnolinguisticCommunities: string[];
+    diasporaAndTransnationalLinks: string;
+  };
+  sectionBArtisticHeritage: {
+    classicalAndCourt: string;
+    traditionalAndFolk: string;
+    indigenousAndCommunity: string;
+    religiousAndCeremonial: string;
+    regionalProvincialVariations: string;
+    contemporaryArtsEcosystem: string;
+    contemporaryResearchedDate: string;
+  };
+  sectionCHistoricalDevelopment: {
+    earliestEvidenceAndAntiquity: string;
+    classicalAndMedievalEras: string;
+    colonialModernTransitions: string;
+    postIndependenceContemporary: string;
+    chronologicalEvidenceNote: string;
+  };
+  sectionDDisciplines: Record<string, CmsCountryVolumeScopeItem>;
+  sectionEPractitionersAndInstitutions: {
+    historicalPractitioners: string[];
+    traditionalCommunityPractitioners: string[];
+    contemporaryPractitioners: string[];
+    museumsAndGalleries: string[];
+    academiesAndSchools: string[];
+    researchInstitutesAndArchives: string[];
+  };
+  sectionFReferences: {
+    supportingReferenceIds: string[];
+    preferredSourceCategories: CmsPlannedSourceCategory[];
+    citationAuditNote: string;
+  };
+  traditionEntries: CmsCountryTraditionEntry[];
+  missingResearchAreas: string[];
+  evidenceGaps: string[];
+  linkedArticleIds: string[];
+  linkedArticlePlanIds: string[];
+  lastResearchUpdate: string;
+  updatedBy: string;
+  reviewedByAcademic?: string;
+  reviewedByCultural?: string;
+  approvedAt?: string;
+}
+
+export interface PublicCountryDossierSummary {
+  countryId: string;
+  researchStatus: CmsCountryResearchProgramStatus;
+  approvalStatus: CmsCountryDossierApprovalStatus;
+  lastResearchUpdate: string;
+  sectionAOverview: CmsCountryResearchDossier['sectionAOverview'];
+  sectionBArtisticHeritage: CmsCountryResearchDossier['sectionBArtisticHeritage'];
+  sectionCHistoricalDevelopment: CmsCountryResearchDossier['sectionCHistoricalDevelopment'];
+  sectionDDisciplines: Record<string, CmsCountryVolumeScopeItem>;
+  sectionEPractitionersAndInstitutions: CmsCountryResearchDossier['sectionEPractitionersAndInstitutions'];
+  traditionEntries: CmsCountryTraditionEntry[];
+  supportingReferenceIds: string[];
+}
+
+export interface CmsCountryRegionSummary {
+  macroRegion: CmsCountryMacroRegion;
+  batchId: string;
+  batchGroup: CmsCountryBatchGroup;
+  batchStatus: string;
+  totalCountries: number;
+  notStarted: number;
+  identified: number;
+  researchInProgress: number;
+  dossierCompleted: number;
+  articleDrafting: number;
+  publishedContentAvailable: number;
+  furtherResearchRequired: number;
+  traditionEntriesCount: number;
+  publishedArticlesCount: number;
+}
+
+export interface CmsCountryProgrammeStatusPayload {
+  metrics: {
+    totalCountries: number;
+    unMemberStates: number;
+    observerStates: number;
+    separateGeographicEntities: number;
+    researchInitiated: number;
+    dossiersCompleted: number;
+    countriesWithArticleDrafts: number;
+    countriesWithPublishedArticles: number;
+    countriesRequiringFurtherResearch: number;
+    awaitingCulturalConsultation: number;
+    totalTraditionEntries: number;
+  };
+  regionSummaries: CmsCountryRegionSummary[];
+  volumeCoverageSummary: Array<{
+    volumeId: string;
+    order: number;
+    title: string;
+    documentedCountriesCount: number;
+    researchNeededCount: number;
+    publishedArticlesCount: number;
+  }>;
+  batches: Array<{
+    id: string;
+    batchGroup: CmsCountryBatchGroup;
+    macroRegion: CmsCountryMacroRegion;
+    name: string;
+    status: string;
+    completedCount: number;
+    totalCount: number;
+  }>;
+}
+
 export interface CmsBootstrapPayload {
   currentUser: CmsContributor;
   permissions: CmsPermission[];
   volumes: CmsVolumeOverride[];
   disciplines: CmsDisciplineOverride[];
   countryOverrides: Record<string, CmsCountryMetadataOverride>;
+  countryDossiers?: Record<string, CmsCountryResearchDossier>;
+  countryProgrammeStatus?: CmsCountryProgrammeStatusPayload;
   articles: CmsArticleRecord[];
   references: CmsReferenceRecord[];
   assignments: CmsResearchAssignment[];
@@ -1720,6 +2398,9 @@ export interface CmsBootstrapPayload {
   researchProgramVolumes: CmsResearchVolumeProgramState[];
   researchRecords: CmsResearchRecord[];
   researchBatches: CmsResearchBatchJob[];
+  articlePlans?: CmsArticlePlan[];
+  gapSuggestions?: CmsInventoryGapSuggestion[];
+  volume01Status?: Volume01ProgrammeStatusPayload;
   seoOverrides: CmsSeoOverride[];
   externalResearchStatus: {
     geminiConfigured: boolean;
@@ -1731,4 +2412,330 @@ export interface CmsBootstrapPayload {
     mediaDir: string;
     note: string;
   };
+  artFormsCatalog?: ArtopediaArtFormRecord[];
+  importHistory?: ArtopediaJsonImportBatch[];
 }
+
+export type ArtopediaArtFormStatus = 'draft' | 'published';
+
+export type ArtopediaContentType = 'ART_FORM' | 'CREATIVE_FIELD';
+
+export type ArtopediaRecordImageStatus =
+  | 'image_available'
+  | 'image_required'
+  | 'image_upload_failed';
+
+export interface ArtopediaVisualCharacteristics {
+  summary: string;
+  coloursAndPatterns: string;
+  shapesAndComposition: string;
+  materialsAndStyle: string;
+}
+
+export interface ArtopediaArtFormGalleryImage {
+  id: string;
+  url: string;
+  caption?: string;
+  altText?: string;
+}
+
+export interface ArtopediaArtFormReference {
+  id: string;
+  title: string;
+  authorOrInstitution?: string;
+  year?: string;
+  url?: string;
+  notes?: string;
+}
+
+export interface ArtopediaBodyContent {
+  overview?: string;
+  howItLooks?: string;
+  materialsAndTechniques?: string;
+  themesAndMeaning?: string;
+  regionalContext?: string;
+  learningNote?: string;
+}
+
+export type ArtopediaImageRightsStatus = 'verified' | 'unverified';
+
+export type ArtopediaImageUsageStatus =
+  | 'licensed_permission_granted'
+  | 'public_domain'
+  | 'creative_commons'
+  | 'attribution_required'
+  | 'copyright_status_unknown'
+  | 'permission_pending';
+
+export const ARTOPEDIA_IMAGE_USAGE_STATUS_LABELS: Record<ArtopediaImageUsageStatus, string> = {
+  licensed_permission_granted: 'Licensed / Permission Granted',
+  public_domain: 'Public Domain',
+  creative_commons: 'Creative Commons',
+  attribution_required: 'Attribution Required',
+  copyright_status_unknown: 'Copyright Status Unknown',
+  permission_pending: 'Permission Pending',
+};
+
+export const ARTOPEDIA_UNKNOWN_COPYRIGHT_CONFIRMATION =
+  'Copyright status for this image has not been verified. Please ensure the image is appropriate for educational reference use and provide source information wherever available.';
+
+export const ARTOPEDIA_COPYRIGHT_NOTICE_PARAGRAPHS = [
+  'Artopedia is an educational and cultural knowledge platform dedicated to documenting and showcasing art forms, creative practices and cultural heritage from around the world.',
+  'Images displayed on this platform are used for educational, informational, identification and cultural documentation purposes. Copyright and ownership of images remain with their respective creators or rights holders.',
+  'We endeavour to acknowledge image sources and creators wherever information is available. If you are a copyright owner or authorised representative and believe an image has been used improperly, please contact us with the relevant details. We will review the request and take appropriate action, including removal where warranted.',
+] as const;
+
+export interface ArtopediaCoverImageAttribution {
+  mediaAssetId?: string;
+  sourceUrl?: string;
+  sourceWebsite?: string;
+  creator?: string;
+  usageStatus?: ArtopediaImageUsageStatus;
+  licence?: string;
+  licenceUrl?: string;
+  attributionText?: string;
+  rightsStatus: ArtopediaImageRightsStatus;
+  rightsNote?: string;
+  sourceProvider?: 'wikimedia_commons' | 'openverse' | 'manual_upload';
+  unknownRightsAcknowledgedAt?: string;
+  unknownRightsAcknowledgedBy?: string;
+  assignedAt?: string;
+}
+
+export interface ArtopediaImageSearchCandidate {
+  id: string;
+  title: string;
+  previewUrl: string;
+  sourceUrl: string;
+  sourceWebsite?: string;
+  creator: string;
+  usageStatus: ArtopediaImageUsageStatus;
+  licence: string;
+  licenceUrl?: string;
+  attributionText?: string;
+  rightsStatus: ArtopediaImageRightsStatus;
+  rightsNote: string;
+  mimeType: string;
+  width?: number;
+  height?: number;
+  provider: 'wikimedia_commons' | 'openverse';
+}
+
+export type ArtopediaCopyrightComplaintStatus =
+  | 'open'
+  | 'under_review'
+  | 'image_removed'
+  | 'image_replaced'
+  | 'dismissed';
+
+export interface ArtopediaCopyrightComplaint {
+  id: string;
+  recordId?: string;
+  recordName: string;
+  imageUrlOrPageLink: string;
+  proofOfOwnership?: string;
+  contactInfo: string;
+  concernDescription: string;
+  status: ArtopediaCopyrightComplaintStatus;
+  resolutionNote?: string;
+  resolvedBy?: string;
+  resolvedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ArtopediaArtFormRecord {
+  id: string;
+  slug: string;
+  name: string;
+  content_type?: ArtopediaContentType;
+  alternativeNames: string[];
+  originCountryId?: string;
+  countryIds: string[];
+  regionalScopeNote?: string;
+  disciplineIds: CreativeCategory[];
+  shortDescription: string;
+  detailedDescription: string;
+  bodyContent?: ArtopediaBodyContent;
+  coverImage: string;
+  coverImageAlt: string;
+  imageStatus?: ArtopediaRecordImageStatus;
+  imageUploadError?: string;
+  coverImageSearchQuery?: string;
+  coverImageVisualBrief?: string;
+  coverImageAttribution?: ArtopediaCoverImageAttribution;
+  galleryImages: ArtopediaArtFormGalleryImage[];
+  visualCharacteristics: ArtopediaVisualCharacteristics;
+  materialsAndTechniques: string;
+  culturalAndHistoricalContext: string;
+  regionalVariations?: string;
+  relatedArtFormIds: string[];
+  associatedArtistIds?: string[];
+  sourceReferences: ArtopediaArtFormReference[];
+  publicationStatus: ArtopediaArtFormStatus;
+  isSampleRecord?: boolean;
+  importBatchId?: string;
+  importedAt?: string;
+  importedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ArtopediaJsonImportDuplicateAction = 'skip' | 'update_existing' | 'review_manually';
+
+export interface ArtopediaJsonImportIssue {
+  artFormName: string;
+  index: number;
+  field: string;
+  severity: 'error' | 'warning';
+  message: string;
+}
+
+export interface ArtopediaJsonImportDuplicateMatch {
+  existingId: string;
+  existingSlug: string;
+  existingName: string;
+  existingStatus: ArtopediaArtFormStatus;
+  matchReason: 'exact_name' | 'alternative_name' | 'slug' | 'batch_duplicate';
+  matchedTerm: string;
+}
+
+export interface ArtopediaJsonImportPreviewRecord {
+  index: number;
+  artFormName: string;
+  nameSource?: 'art_form_name' | 'name';
+  contentType: ArtopediaContentType;
+  contentTypeProvided?: boolean;
+  alternativeNames: string[];
+  disciplinesRaw: string[];
+  matchedDisciplineIds: CreativeCategory[];
+  matchedDisciplineNames: string[];
+  invalidDisciplines: string[];
+  primaryCountryRaw: string;
+  otherCountriesRaw: string[];
+  matchedCountryIds: string[];
+  originCountryId: string | null;
+  invalidCountries: string[];
+  originRegion: string;
+  description: string;
+  shortDescription?: string;
+  descriptionSource?: 'description' | 'short_description' | 'body_content.overview';
+  visualCharacteristics: string;
+  materialsAndTechniques: string;
+  culturalSignificance: string;
+  regionalVariations?: string;
+  bodyContent?: ArtopediaBodyContent;
+  coverImage: {
+    url: string;
+    altText: string;
+    imageStatus?: 'valid' | 'empty' | 'search_query' | 'invalid';
+    searchQuery?: string;
+    visualBrief?: string;
+  };
+  galleryImages: Array<{
+    url: string;
+    caption?: string;
+    altText?: string;
+  }>;
+  references: Array<{
+    title: string;
+    authorOrInstitution?: string;
+    year?: string;
+    url?: string;
+    notes?: string;
+  }>;
+  requestedStatus: string;
+  effectiveImportStatus: 'draft';
+  associatedArtistIds?: string[];
+  associatedArtistProvided?: boolean;
+  invalidArtistIds?: string[];
+  hasMissingImage: boolean;
+  hasImageSearchQueryOnly?: boolean;
+  hasMissingDescription: boolean;
+  hasInvalidDisciplines: boolean;
+  hasInvalidCountries: boolean;
+  hasInvalidArtists?: boolean;
+  isValid: boolean;
+  duplicateMatch: ArtopediaJsonImportDuplicateMatch | null;
+  recommendedAction: ArtopediaJsonImportDuplicateAction | 'create';
+  issues: ArtopediaJsonImportIssue[];
+}
+
+export interface ArtopediaJsonImportPreviewReport {
+  validJson: boolean;
+  schemaVersion: string;
+  country: {
+    matchedId: string | null;
+    name: string;
+    isoCode: string;
+    commonName?: string;
+    flag?: string;
+  };
+  dataset: {
+    title: string;
+    description: string;
+    language: string;
+    preparedDate: string;
+  };
+  summary: {
+    totalArtForms: number;
+    artFormsCount?: number;
+    creativeFieldsCount?: number;
+    newRecords: number;
+    validNewRecords: number;
+    possibleDuplicates: number;
+    invalidRecords: number;
+    missingImages: number;
+    missingDescriptions: number;
+    invalidDisciplinesCount: number;
+    invalidCountriesCount: number;
+    invalidArtistsCount?: number;
+    disciplineCounts: Array<{
+      disciplineId: CreativeCategory;
+      disciplineName: string;
+      count: number;
+    }>;
+  };
+  topLevelIssues: ArtopediaJsonImportIssue[];
+  records: ArtopediaJsonImportPreviewRecord[];
+  canConfirmImport: boolean;
+}
+
+export interface ArtopediaJsonImportRecordOutcome {
+  index: number;
+  artFormName: string;
+  outcome: 'imported' | 'updated' | 'skipped' | 'flagged_manual_review' | 'failed';
+  recordId?: string;
+  status?: ArtopediaArtFormStatus;
+  message: string;
+}
+
+export interface ArtopediaJsonImportBatch {
+  id: string;
+  batchName: string;
+  fileName: string;
+  countryId: string;
+  countryName: string;
+  countryFlag: string;
+  isoCode: string;
+  datasetTitle: string;
+  datasetDescription?: string;
+  datasetLanguage?: string;
+  preparedDate?: string;
+  importedById: string;
+  importedByName: string;
+  importedByEmail: string;
+  importedAt: string;
+  status: 'completed' | 'partial' | 'failed';
+  totalRecords: number;
+  importedCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  manualReviewCount: number;
+  failedCount: number;
+  outcomes: ArtopediaJsonImportRecordOutcome[];
+  errors: ArtopediaJsonImportIssue[];
+}
+
+
+

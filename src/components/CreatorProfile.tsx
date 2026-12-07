@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Creation, Post, CreativeCategory, CreatorProfile as CreatorProfileData } from '../types';
-import { ArtExplorerProfile } from './ArtExplorerProfile';
-import { ArtStudentProfile } from './ArtStudentProfile';
-import { ProfessionalArtistProfile } from './ProfessionalArtistProfile';
-import { BandProfileLanding } from './BandProfileLanding';
 import { MembershipSeal } from './seals/MembershipSeal';
+
+const ArtExplorerProfile = lazy(() =>
+  import('./ArtExplorerProfile').then((m) => ({ default: m.ArtExplorerProfile }))
+);
+const BandProfileLanding = lazy(() =>
+  import('./BandProfileLanding').then((m) => ({ default: m.BandProfileLanding }))
+);
 import { ProfileMainCardTitle } from './ProfileMainCardTitle';
 import { getUserPersona } from '../utils/userPersona';
 import { getArtistOceanId } from '../utils/artistOceanId';
@@ -254,7 +257,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
       return;
     }
     const text = encodeURIComponent(`Hi ${creator.artistName}, I saw your profile on Artistocean and would love to connect about your works!`);
-    window.open(`https://wa.me/91${creatorMobile}?text=${text}`, '_blank');
+    window.open(`https://wa.me/91${creatorMobile}?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   const handlePhoneClick = () => {
@@ -2012,9 +2015,36 @@ export const CreatorProfile: React.FC = () => {
     selectedCreatorId,
     activeProfile,
     setActiveModal,
+    isAdmin,
+    currentUser,
+    setCurrentView,
   } = useApp();
 
   const creator = creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
+
+  if (creator?.isSuspended && !isAdmin && !currentUser?.isAdmin) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 py-12 text-center max-w-2xl mx-auto">
+        <div className="w-full rounded-2xl border border-stone-200 bg-white p-8 text-slate-900 shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 border border-amber-200 text-amber-700 mb-4">
+            <Lock className="h-6 w-6" />
+          </div>
+          <h2 className="text-xl font-bold text-slate-900 mb-2">Profile Unavailable</h2>
+          <p className="text-sm text-slate-600 mb-6">
+            This creator profile has been suspended by an administrator and is currently unavailable for public viewing.
+          </p>
+          <button
+            type="button"
+            onClick={() => setCurrentView('discover')}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#0B1E38] hover:bg-[#132E52] px-5 py-2.5 text-xs font-bold text-white cursor-pointer"
+          >
+            <Compass className="h-4 w-4" />
+            <span>Explore Active Artists</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // If no creator exists in the application yet, show clean recreate and test console
   if (!creator) {
@@ -2060,11 +2090,19 @@ export const CreatorProfile: React.FC = () => {
     );
   }
 
-  // Dedicated Band Profile Landing Page & Command Dashboard for Music Band / Ensemble
-  if (creator.profileType === 'Music Band / Ensemble' || Boolean(creator.bandDetails)) {
-    return <BandProfileLanding creator={creator} />;
-  }
-
-  // Unified Master Standard Profile across Individual user types (Art Explorer, Art Student, Professional Artist)
-  return <ArtExplorerProfile creator={creator} />;
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] flex items-center justify-center p-8 text-xs font-medium text-slate-500">
+          Loading profile workspace...
+        </div>
+      }
+    >
+      {creator.profileType === 'Music Band / Ensemble' || Boolean(creator.bandDetails) ? (
+        <BandProfileLanding creator={creator} />
+      ) : (
+        <ArtExplorerProfile creator={creator} />
+      )}
+    </Suspense>
+  );
 };

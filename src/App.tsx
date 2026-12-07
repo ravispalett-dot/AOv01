@@ -3,40 +3,92 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
-import { HomeFeed } from './components/HomeFeed';
-import { CreatorProfile } from './components/CreatorProfile';
-import { DiscoverView } from './components/DiscoverView';
-import { CirclesView } from './components/CirclesView';
-import { AdminPanel } from './components/AdminPanel';
-import { AcademiaView } from './components/AcademiaView';
-import { AlertsPage } from './components/AlertsPage';
-import { AOMartPage } from './components/AOMartPage';
-import { AOAwardsPage } from './components/AOAwardsPage';
-import { AOOpportunitiesPage } from './components/AOOpportunitiesPage';
-import { WhyArtistOceanPage } from './components/WhyArtistOceanPage';
-import { AONewsRoomPage } from './components/AONewsRoomPage';
-import { ArtEncyclopediaPage } from './components/ArtEncyclopediaPage';
 import { Footer } from './components/Footer';
 import { MobileNavDrawer } from './components/MobileNavDrawer';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
 
-// Modals
-import { OnboardingModal } from './components/OnboardingModal';
-import { VerificationModal } from './components/VerificationModal';
-import { PrimeModal } from './components/PrimeModal';
-import { CreationModal } from './components/CreationModal';
-import { CreateCreationModal } from './components/CreateCreationModal';
-import { PostComposerModal } from './components/PostComposerModal';
-import { ShareProfileModal } from './components/ShareProfileModal';
-import { LoginModal } from './components/LoginModal';
-import { DemoProfilesModal } from './components/DemoProfilesModal';
-import { CreateBandModal } from './components/CreateBandModal';
-import { ChatModal } from './components/ChatModal';
-import { ArtistSignupOfferModal } from './components/ArtistSignupOfferModal';
+const HomeFeed = lazy(() => import('./components/HomeFeed').then((m) => ({ default: m.HomeFeed })));
+const CreatorProfile = lazy(() =>
+  import('./components/CreatorProfile').then((m) => ({ default: m.CreatorProfile }))
+);
+const DiscoverView = lazy(() =>
+  import('./components/DiscoverView').then((m) => ({ default: m.DiscoverView }))
+);
+const CirclesView = lazy(() =>
+  import('./components/CirclesView').then((m) => ({ default: m.CirclesView }))
+);
+const AdminPanel = lazy(() =>
+  import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel }))
+);
+const AcademiaView = lazy(() =>
+  import('./components/AcademiaView').then((m) => ({ default: m.AcademiaView }))
+);
+const AlertsPage = lazy(() =>
+  import('./components/AlertsPage').then((m) => ({ default: m.AlertsPage }))
+);
+const AOMartPage = lazy(() =>
+  import('./components/AOMartPage').then((m) => ({ default: m.AOMartPage }))
+);
+const AOAwardsPage = lazy(() =>
+  import('./components/AOAwardsPage').then((m) => ({ default: m.AOAwardsPage }))
+);
+const AOOpportunitiesPage = lazy(() =>
+  import('./components/AOOpportunitiesPage').then((m) => ({ default: m.AOOpportunitiesPage }))
+);
+const WhyArtistOceanPage = lazy(() =>
+  import('./components/WhyArtistOceanPage').then((m) => ({ default: m.WhyArtistOceanPage }))
+);
+const AONewsRoomPage = lazy(() =>
+  import('./components/AONewsRoomPage').then((m) => ({ default: m.AONewsRoomPage }))
+);
+const ArtEncyclopediaPage = lazy(() =>
+  import('./components/ArtEncyclopediaPage').then((m) => ({ default: m.ArtEncyclopediaPage }))
+);
+const NotFoundView = lazy(() =>
+  import('./components/NotFoundView').then((m) => ({ default: m.NotFoundView }))
+);
+
+// Modals (lazy-loaded on demand to keep initial entry bundle fast)
+const OnboardingModal = lazy(() =>
+  import('./components/OnboardingModal').then((m) => ({ default: m.OnboardingModal }))
+);
+const VerificationModal = lazy(() =>
+  import('./components/VerificationModal').then((m) => ({ default: m.VerificationModal }))
+);
+const PrimeModal = lazy(() =>
+  import('./components/PrimeModal').then((m) => ({ default: m.PrimeModal }))
+);
+const CreationModal = lazy(() =>
+  import('./components/CreationModal').then((m) => ({ default: m.CreationModal }))
+);
+const CreateCreationModal = lazy(() =>
+  import('./components/CreateCreationModal').then((m) => ({ default: m.CreateCreationModal }))
+);
+const PostComposerModal = lazy(() =>
+  import('./components/PostComposerModal').then((m) => ({ default: m.PostComposerModal }))
+);
+const ShareProfileModal = lazy(() =>
+  import('./components/ShareProfileModal').then((m) => ({ default: m.ShareProfileModal }))
+);
+const LoginModal = lazy(() =>
+  import('./components/LoginModal').then((m) => ({ default: m.LoginModal }))
+);
+const DemoProfilesModal = lazy(() =>
+  import('./components/DemoProfilesModal').then((m) => ({ default: m.DemoProfilesModal }))
+);
+const CreateBandModal = lazy(() =>
+  import('./components/CreateBandModal').then((m) => ({ default: m.CreateBandModal }))
+);
+const ChatModal = lazy(() =>
+  import('./components/ChatModal').then((m) => ({ default: m.ChatModal }))
+);
+const ArtistSignupOfferModal = lazy(() =>
+  import('./components/ArtistSignupOfferModal').then((m) => ({ default: m.ArtistSignupOfferModal }))
+);
 
 import { getUserPersona } from './utils/userPersona';
 import {
@@ -47,7 +99,22 @@ import {
 import { buildAbsoluteUrl, sanitizeMetaText } from './data/artopediaSeoEngine';
 
 const AppContent: React.FC = () => {
-  const { currentView, activeProfileTab, toastMessage, currentUser, activeProfile, creators, selectedCreatorId, isMobileMenuOpen, setIsMobileMenuOpen } = useApp();
+  const {
+    currentView,
+    activeProfileTab,
+    activeModal,
+    selectedCreation,
+    isChatOpen,
+    primeChatPromptOpen,
+    isAdmin,
+    toastMessage,
+    currentUser,
+    activeProfile,
+    creators,
+    selectedCreatorId,
+    isMobileMenuOpen,
+    setIsMobileMenuOpen,
+  } = useApp();
   const viewingCreator = creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
   const isProfileView = currentView === 'profile';
   const isBandProfileView = Boolean(
@@ -72,7 +139,8 @@ const AppContent: React.FC = () => {
   const isNewsRoomView = currentView === 'newsroom';
   const isArtEncyclopediaView = currentView === 'art-encyclopedia';
   const isAdminView = currentView === 'admin';
-  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView || isAcademiaView || isAlertsView || isMartView || isAwardsView || isOpportunitiesView || isWhyAoView || isNewsRoomView || isArtEncyclopediaView || isAdminView;
+  const isNotFoundView = currentView === 'not-found';
+  const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView || isAcademiaView || isAlertsView || isMartView || isAwardsView || isOpportunitiesView || isWhyAoView || isNewsRoomView || isArtEncyclopediaView || isAdminView || isNotFoundView;
 
   const activeUserType =
     activeProfile?.userType ||
@@ -87,7 +155,7 @@ const AppContent: React.FC = () => {
     canvasColor = '#F8F6F1';
   } else if (isAwardsView) {
     canvasColor = '#26040C';
-  } else if (isMartView || isOpportunitiesView || isWhyAoView || isNewsRoomView || isArtEncyclopediaView || isAlertsView) {
+  } else if (isMartView || isOpportunitiesView || isWhyAoView || isNewsRoomView || isArtEncyclopediaView || isAlertsView || isNotFoundView) {
     canvasColor = '#F8F6F1';
   } else if (currentUser) {
     if (isHomeView) {
@@ -169,13 +237,16 @@ const AppContent: React.FC = () => {
     } else if (isAdminView) {
       pageTitle = 'Admin Console — Platform Operations | Artistocean';
       pageDescription = 'Restricted administrative and editorial management console for ArtistOcean.';
+    } else if (isNotFoundView) {
+      pageTitle = 'Page Not Found (404) — Artistocean';
+      pageDescription = 'The requested ArtistOcean page could not be found.';
     } else if (isAlertsView || isHomeView || isProfileView) {
       pageTitle = 'Member Workspace — ArtistOcean';
       pageDescription = 'Private ArtistOcean member workspace, alerts, and studio account settings.';
     }
 
     const isPrivateNonIndexable =
-      isAdminView || isAlertsView || isHomeView || (isProfileView && !isPublicProfileView);
+      isAdminView || isNotFoundView || isAlertsView || isHomeView || (isProfileView && !isPublicProfileView);
     const robotsValue = isPrivateNonIndexable ? 'noindex, nofollow' : 'index, follow';
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const canonicalUrl =
@@ -213,6 +284,7 @@ const AppContent: React.FC = () => {
     isCirclesView,
     isArtEncyclopediaView,
     isAdminView,
+    isNotFoundView,
   ]);
 
   const hideTopNavbar =
@@ -222,7 +294,8 @@ const AppContent: React.FC = () => {
     isOpportunitiesView ||
     isWhyAoView ||
     isNewsRoomView ||
-    isAlertsView;
+    isAlertsView ||
+    isArtEncyclopediaView;
 
   return (
     <div
@@ -238,20 +311,29 @@ const AppContent: React.FC = () => {
 
       {/* Main View Router */}
       <main className="flex-1 w-full" style={{ backgroundColor: canvasColor }}>
-        {currentView === 'landing' && <LandingPage />}
-        {currentView === 'academia' && <AcademiaView />}
-        {currentView === 'home' && <HomeFeed />}
-        {currentView === 'mart' && <AOMartPage />}
-        {currentView === 'profile' && <CreatorProfile />}
-        {currentView === 'discover' && <DiscoverView />}
-        {(currentView === 'circles' || currentView === 'circle-detail') && <CirclesView />}
-        {currentView === 'alerts' && <AlertsPage />}
-        {currentView === 'awards' && <AOAwardsPage />}
-        {currentView === 'opportunities' && <AOOpportunitiesPage />}
-        {currentView === 'why-ao' && <WhyArtistOceanPage />}
-        {currentView === 'newsroom' && <AONewsRoomPage />}
-        {currentView === 'art-encyclopedia' && <ArtEncyclopediaPage />}
-        {currentView === 'admin' && <AdminPanel />}
+        <Suspense
+          fallback={
+            <div className="min-h-[60vh] flex items-center justify-center p-8 text-xs font-medium text-slate-500">
+              Loading ArtistOcean workspace...
+            </div>
+          }
+        >
+          {currentView === 'landing' && <LandingPage />}
+          {currentView === 'academia' && <AcademiaView />}
+          {currentView === 'home' && <HomeFeed />}
+          {currentView === 'mart' && <AOMartPage />}
+          {currentView === 'profile' && <CreatorProfile />}
+          {currentView === 'discover' && <DiscoverView />}
+          {(currentView === 'circles' || currentView === 'circle-detail') && <CirclesView />}
+          {currentView === 'alerts' && <AlertsPage />}
+          {currentView === 'awards' && <AOAwardsPage />}
+          {currentView === 'opportunities' && <AOOpportunitiesPage />}
+          {currentView === 'why-ao' && <WhyArtistOceanPage />}
+          {currentView === 'newsroom' && <AONewsRoomPage />}
+          {currentView === 'art-encyclopedia' && <ArtEncyclopediaPage />}
+          {currentView === 'admin' && <AdminPanel />}
+          {currentView === 'not-found' && <NotFoundView />}
+        </Suspense>
       </main>
 
       {/* Footer (AO Mart provides its own dedicated brand footer) */}
@@ -265,19 +347,21 @@ const AppContent: React.FC = () => {
         />
       )}
 
-      {/* Modals & Overlays */}
-      <OnboardingModal />
-      <VerificationModal />
-      <PrimeModal />
-      <CreationModal />
-      <CreateCreationModal />
-      <PostComposerModal />
-      <ShareProfileModal />
-      <LoginModal />
-      <DemoProfilesModal />
-      <CreateBandModal />
-      <ChatModal />
-      <ArtistSignupOfferModal />
+      {/* Modals & Overlays (mounted on demand) */}
+      <Suspense fallback={null}>
+        {activeModal === 'onboarding' && <OnboardingModal />}
+        {activeModal === 'verification' && <VerificationModal />}
+        {activeModal === 'prime' && <PrimeModal />}
+        {Boolean(selectedCreation) && <CreationModal />}
+        {activeModal === 'create-creation' && <CreateCreationModal />}
+        {activeModal === 'create-post' && <PostComposerModal />}
+        {activeModal === 'share-profile' && <ShareProfileModal />}
+        {activeModal === 'login' && <LoginModal />}
+        {activeModal === 'demo-profiles' && <DemoProfilesModal />}
+        {activeModal === 'create-band' && <CreateBandModal />}
+        {(isChatOpen || primeChatPromptOpen) && <ChatModal />}
+        {!currentUser && !isAdmin && <ArtistSignupOfferModal />}
+      </Suspense>
 
       {/* Global Floating Scroll-to-Top Arrow Button (Bottom-Right Across All Pages) */}
       <ScrollToTopButton

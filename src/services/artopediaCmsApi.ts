@@ -1,8 +1,13 @@
+import type { ArtopediaAssociatedArtistSummary } from '../data/artopediaArtistDirectory';
 import type {
+  CmsAiAssistMode,
   CmsArticleCollaborator,
+  CmsArticlePlan,
   CmsArticleRecord,
   CmsAuthorshipDisputeRecord,
   CmsBootstrapPayload,
+  CmsCitationAuditReport,
+  CmsCitationStyle,
   CmsCommunityKnowledgeMetadata,
   CmsContributionSubmission,
   CmsContributionType,
@@ -12,16 +17,21 @@ import type {
   CmsContributorVerificationCategory,
   CmsContributorVerificationRequest,
   CmsCountryArtAssociation,
+  CmsCountryDossierApprovalStatus,
   CmsCountryMetadataOverride,
+  CmsCountryProgrammeStatusPayload,
+  CmsCountryResearchDossier,
   CmsDisciplineOverride,
   CmsInstitutionRecord,
   CmsInstitutionType,
+  CmsInventoryGapSuggestion,
   CmsKnowledgeRelationship,
   CmsMediaAsset,
   CmsPeerReviewCriterionKey,
   CmsPeerReviewOutcome,
   CmsPeerReviewRecord,
   CmsPermission,
+  CmsPlannedSourceCategory,
   CmsPublishingPolicies,
   CmsRecognitionCategory,
   CmsReferenceRecord,
@@ -44,6 +54,20 @@ import type {
   CmsWorkflowStage,
   ContributorDashboardPayload,
   PublicContributorSummary,
+  PublicCountryDossierSummary,
+  Volume01ProgrammeStatusPayload,
+  ArtopediaArtFormRecord,
+  ArtopediaArtFormStatus,
+  ArtopediaContentType,
+  ArtopediaCopyrightComplaint,
+  ArtopediaCopyrightComplaintStatus,
+  ArtopediaCoverImageAttribution,
+  ArtopediaImageSearchCandidate,
+  ArtopediaImageUsageStatus,
+  ArtopediaJsonImportBatch,
+  ArtopediaJsonImportDuplicateAction,
+  ArtopediaJsonImportPreviewReport,
+  ArtopediaRecordImageStatus,
 } from '../types/artopediaCmsTypes';
 
 export interface PublicArtopediaOverlayPayload {
@@ -54,10 +78,12 @@ export interface PublicArtopediaOverlayPayload {
   media: CmsMediaAsset[];
   references: CmsReferenceRecord[];
   countryAssociations: Record<string, CmsCountryArtAssociation[]>;
+  countryDossiers?: Record<string, PublicCountryDossierSummary>;
   synonyms: CmsSearchSynonym[];
   excludedRecordIds: string[];
   seoOverrides: CmsSeoOverride[];
   contributorNames: Record<string, string>;
+  artForms?: ArtopediaArtFormRecord[];
 }
 
 // Security: CMS & Contributor session Bearer tokens are held strictly in JS memory (never localStorage/sessionStorage)
@@ -234,7 +260,12 @@ export const artopediaCmsApi = {
 
   updateArticle: (
     articleId: string,
-    payload: Partial<CmsArticleRecord> & { isAutosave?: boolean; changeSummary?: string }
+    payload: Partial<CmsArticleRecord> & {
+      isAutosave?: boolean;
+      changeSummary?: string;
+      expectedVersionNumber?: string;
+      forceOverwrite?: boolean;
+    }
   ) =>
     cmsRequest<{ article: CmsArticleRecord; autosaved: boolean }>(
       `/api/admin/artopedia/articles/${encodeURIComponent(articleId)}`,
@@ -349,9 +380,14 @@ export const artopediaCmsApi = {
   uploadMedia: (payload: {
     dataUrl: string;
     fileName: string;
+    title?: string;
+    description?: string;
+    attributionText?: string;
+    mediaKind?: CmsMediaAsset['mediaKind'];
+    isAiGeneratedVisual?: boolean;
     category: CmsMediaAsset['category'];
     caption: string;
-    creatorOrPhotographer: string;
+    creatorOrPhotographer?: string;
     copyrightOwner: string;
     licenceType: string;
     sourceUrl?: string;
@@ -463,11 +499,38 @@ export const artopediaCmsApi = {
     volumeId: string;
     mode: CmsResearchBatchJob['mode'];
     recordIds: string[];
+    status?: 'planned' | 'queued';
+    countryIds?: string[];
+    regionScope?: string;
+    requiredSourceCategories?: CmsPlannedSourceCategory[];
+    dependencies?: string;
+    expectedDeliverables?: string;
+    assignedResearcherId?: string;
+    reviewRequirements?: string;
   }) =>
     cmsRequest<{ batch: CmsResearchBatchJob }>('/api/admin/artopedia/research/batches', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  updateResearchBatch: (
+    batchId: string,
+    payload: {
+      name?: string;
+      countryIds?: string[];
+      regionScope?: string;
+      requiredSourceCategories?: CmsPlannedSourceCategory[];
+      dependencies?: string;
+      expectedDeliverables?: string;
+      assignedResearcherId?: string;
+      reviewRequirements?: string;
+      addRecordIds?: string[];
+    }
+  ) =>
+    cmsRequest<{ batch: CmsResearchBatchJob }>(
+      `/api/admin/artopedia/research/batches/${encodeURIComponent(batchId)}`,
+      { method: 'PUT', body: JSON.stringify(payload) }
+    ),
 
   processNextBatchItem: (batchId: string) =>
     cmsRequest<{
@@ -478,10 +541,28 @@ export const artopediaCmsApi = {
       method: 'POST',
     }),
 
-  updateResearchBatchStatus: (batchId: string, status: 'paused' | 'queued' | 'in_progress') =>
+  updateResearchBatchStatus: (
+    batchId: string,
+    status: 'planned' | 'paused' | 'queued' | 'in_progress'
+  ) =>
     cmsRequest<{ batch: CmsResearchBatchJob }>(
       `/api/admin/artopedia/research/batches/${encodeURIComponent(batchId)}/status`,
       { method: 'PATCH', body: JSON.stringify({ status }) }
+    ),
+
+  runInventoryGapScan: () =>
+    cmsRequest<{ suggestions: CmsInventoryGapSuggestion[] }>(
+      '/api/admin/artopedia/research/gaps/scan',
+      { method: 'POST' }
+    ),
+
+  reviewGapSuggestion: (
+    gapId: string,
+    payload: { decision: 'accept' | 'dismiss' | 'reopen'; reviewerNote?: string }
+  ) =>
+    cmsRequest<{ gap: CmsInventoryGapSuggestion; createdSkeletonRecord: CmsResearchRecord | null }>(
+      `/api/admin/artopedia/research/gaps/${encodeURIComponent(gapId)}/review`,
+      { method: 'POST', body: JSON.stringify(payload) }
     ),
 
   // Public Catalog Overlay & SEO Management
@@ -815,4 +896,390 @@ export const artopediaCmsApi = {
       `/api/admin/artopedia/authorship-disputes/${encodeURIComponent(disputeId)}/resolve`,
       { method: 'POST', body: JSON.stringify(payload) }
     ),
+
+  // =========================================================================
+  // PROMPT 17 – ACADEMIC ARTICLE RESEARCH & WRITING ENGINE
+  // =========================================================================
+
+  saveArticlePlan: (payload: Partial<CmsArticlePlan> & { title: string; primaryResearchRecordId: string }) =>
+    cmsRequest<{ plan: CmsArticlePlan }>('/api/admin/artopedia/article-plans', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  createArticleFromPlan: (planId: string, returnExisting = false) =>
+    cmsRequest<{ article: CmsArticleRecord; plan: CmsArticlePlan; alreadyExisted: boolean }>(
+      `/api/admin/artopedia/article-plans/${encodeURIComponent(planId)}/create-article`,
+      { method: 'POST', body: JSON.stringify({ returnExisting }) }
+    ),
+
+  getArticleCitationAudit: (articleId: string) =>
+    cmsRequest<{ report: CmsCitationAuditReport }>(
+      `/api/admin/artopedia/articles/${encodeURIComponent(articleId)}/citation-audit`
+    ),
+
+  importReferences: (payload: {
+    items: Array<Partial<CmsReferenceRecord>>;
+    researchRecordIds?: string[];
+    articleIds?: string[];
+  }) =>
+    cmsRequest<{
+      created: CmsReferenceRecord[];
+      skipped: Array<{ index: number; reason: string }>;
+    }>('/api/admin/artopedia/references/import', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  decideArticleProductionBatch: (
+    batchId: string,
+    payload: {
+      action: 'approve_batch' | 'reject_batch' | 'reassign' | 'retry_failed' | 'pause' | 'resume';
+      note?: string;
+      assignedResearcherId?: string;
+    }
+  ) =>
+    cmsRequest<{ batch: CmsResearchBatchJob }>(
+      `/api/admin/artopedia/article-production/batches/${encodeURIComponent(batchId)}/decision`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
+
+  runArticleAiAssist: (payload: {
+    mode: CmsAiAssistMode;
+    articleId?: string;
+    planId?: string;
+    researchRecordId?: string;
+    sectionKey?: string;
+    sectionDraftText?: string;
+    userGuidance?: string;
+  }) =>
+    cmsRequest<{
+      mode: CmsAiAssistMode;
+      aiUnverifiedWarning: string;
+      outputText: string;
+      evidenceGaps: string[];
+      referencedIdsUsed: string[];
+      suggestedNextSteps: string[];
+      linkedReferencesCount: number;
+    }>('/api/admin/artopedia/article-production/ai-assist', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // =========================================================================
+  // PROMPT 18 – VOLUME 01 (VISUAL & FINE ARTS) ACADEMIC POPULATION PROGRAMME
+  // =========================================================================
+
+  getVolume01Status: () =>
+    cmsRequest<Volume01ProgrammeStatusPayload>('/api/admin/artopedia/volume-01/status'),
+
+  syncVolume01Programme: () =>
+    cmsRequest<{
+      syncResult: {
+        expandedRecordsAdded: number;
+        relationshipsAdded: number;
+        batchesAligned: number;
+        plansSynced: number;
+      };
+      status: Volume01ProgrammeStatusPayload;
+    }>('/api/admin/artopedia/volume-01/sync', { method: 'POST', body: JSON.stringify({}) }),
+
+  executeVolume01BatchA: (mode: 'step' | 'complete_batch_a' = 'step') =>
+    cmsRequest<{
+      result: {
+        processedRecords: Array<{
+          recordId: string;
+          title: string;
+          dossierStatus: string;
+          articleId?: string;
+          articleStage?: string;
+        }>;
+        remainingQueued: number;
+        batchResearch: CmsResearchBatchJob;
+        batchArticles: CmsResearchBatchJob;
+      };
+      status: Volume01ProgrammeStatusPayload;
+    }>('/api/admin/artopedia/volume-01/execute-batch-a', {
+      method: 'POST',
+      body: JSON.stringify({ mode }),
+    }),
+
+  // =========================================================================
+  // PROMPT 19 – GLOBAL 195-COUNTRY ARTS & CULTURAL HERITAGE DOCUMENTATION
+  // =========================================================================
+
+  getCountryProgrammeStatus: () =>
+    cmsRequest<CmsCountryProgrammeStatusPayload>('/api/admin/artopedia/countries/programme-status'),
+
+  saveCountryDossier: (countryId: string, payload: Partial<CmsCountryResearchDossier>) =>
+    cmsRequest<{
+      dossier: CmsCountryResearchDossier;
+      programmeStatus: CmsCountryProgrammeStatusPayload;
+    }>(`/api/admin/artopedia/countries/${encodeURIComponent(countryId)}/dossier`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  transitionCountryDossier: (
+    countryId: string,
+    payload: {
+      targetApprovalStatus: CmsCountryDossierApprovalStatus;
+      completeCulturalConsultation?: boolean;
+    }
+  ) =>
+    cmsRequest<{
+      dossier: CmsCountryResearchDossier;
+      programmeStatus: CmsCountryProgrammeStatusPayload;
+    }>(`/api/admin/artopedia/countries/${encodeURIComponent(countryId)}/dossier/transition`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  executeCountryBatch: (
+    batchId: string,
+    action: 'step' | 'complete_batch' | 'pause' | 'resume' | 'prepare' = 'step'
+  ) =>
+    cmsRequest<{
+      result: {
+        batch: CmsResearchBatchJob;
+        processedCountries: Array<{ countryId: string; commonName: string; status: string }>;
+        remainingQueued: number;
+      };
+      programmeStatus: CmsCountryProgrammeStatusPayload;
+    }>(`/api/admin/artopedia/countries/batches/${encodeURIComponent(batchId)}/execute`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
+    }),
+
+  createCountrySurveyPlan: (countryId: string) =>
+    cmsRequest<{
+      dossier: CmsCountryResearchDossier;
+      articlePlan: CmsArticlePlan;
+      researchRecord: CmsResearchRecord;
+      createdNewPlan: boolean;
+      programmeStatus: CmsCountryProgrammeStatusPayload;
+    }>(`/api/admin/artopedia/countries/${encodeURIComponent(countryId)}/create-article-plan`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+
+  // =========================================================================
+  // PROMPT 23 – SIMPLIFIED COUNTRY-BASED ART FORMS DISCOVERY & ADMIN CATALOG
+  // =========================================================================
+
+  getPublicArtForms: (params?: {
+    countryId?: string;
+    disciplineId?: string;
+    contentType?: 'ALL' | ArtopediaContentType;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.countryId) qs.set('countryId', params.countryId);
+    if (params?.disciplineId) qs.set('disciplineId', params.disciplineId);
+    if (params?.contentType && params.contentType !== 'ALL') {
+      qs.set('contentType', params.contentType);
+    }
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return cmsRequest<{ artForms: ArtopediaArtFormRecord[] }>(
+      `/api/artopedia/art-forms${suffix}`
+    );
+  },
+
+  getPublicArtFormDetail: (slugOrId: string) =>
+    cmsRequest<{
+      artForm: ArtopediaArtFormRecord;
+      relatedArtForms: ArtopediaArtFormRecord[];
+      associatedArtists?: ArtopediaAssociatedArtistSummary[];
+    }>(`/api/artopedia/art-forms/${encodeURIComponent(slugOrId)}`),
+
+  searchAdminEligibleArtists: (params?: { q?: string; type?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.q?.trim()) qs.set('q', params.q.trim());
+    if (params?.type && params.type !== 'all') qs.set('type', params.type);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return cmsRequest<{ artists: ArtopediaAssociatedArtistSummary[] }>(
+      `/api/admin/artopedia/artists/search${suffix}`
+    );
+  },
+
+  getAdminArtForms: () =>
+    cmsRequest<{
+      artForms: ArtopediaArtFormRecord[];
+      media: CmsMediaAsset[];
+    }>('/api/admin/artopedia/art-forms'),
+
+  saveAdminArtForm: (
+    payload: Partial<ArtopediaArtFormRecord> & {
+      id?: string;
+      acknowledgeUnknownCopyright?: boolean;
+    }
+  ) => {
+    if (payload.id) {
+      return cmsRequest<{ artForm: ArtopediaArtFormRecord }>(
+        `/api/admin/artopedia/art-forms/${encodeURIComponent(payload.id)}`,
+        {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        }
+      );
+    }
+    return cmsRequest<{ artForm: ArtopediaArtFormRecord }>('/api/admin/artopedia/art-forms', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  setAdminArtFormStatus: (id: string, publicationStatus: ArtopediaArtFormStatus) =>
+    cmsRequest<{ artForm: ArtopediaArtFormRecord }>(
+      `/api/admin/artopedia/art-forms/${encodeURIComponent(id)}/status`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ publicationStatus }),
+      }
+    ),
+
+  updateAdminArtFormImages: (
+    id: string,
+    payload: {
+      coverImage?: string;
+      coverImageAlt?: string;
+      coverImageAttribution?: Partial<ArtopediaCoverImageAttribution>;
+      acknowledgeUnknownCopyright?: boolean;
+      appendGalleryImages?: Array<{
+        id?: string;
+        url: string;
+        caption?: string;
+        altText?: string;
+      }>;
+      removeGalleryImageId?: string;
+      imageStatus?: ArtopediaRecordImageStatus;
+      imageUploadError?: string;
+    }
+  ) =>
+    cmsRequest<{ artForm: ArtopediaArtFormRecord }>(
+      `/api/admin/artopedia/art-forms/${encodeURIComponent(id)}/images`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  searchAdminArtFormImages: (payload: { query?: string; recordId?: string; limit?: number }) =>
+    cmsRequest<{
+      query: string;
+      effectiveQuery: string;
+      usedFallbackQuery: boolean;
+      candidates: ArtopediaImageSearchCandidate[];
+      warnings: string[];
+    }>('/api/admin/artopedia/art-forms/images/search', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  assignAdminArtFormImageCandidate: (
+    id: string,
+    payload: {
+      candidateId: string;
+      altText?: string;
+      target?: 'cover' | 'gallery';
+      sourceUrl?: string;
+      sourceWebsite?: string;
+      creator?: string;
+      usageStatus?: ArtopediaImageUsageStatus;
+      licence?: string;
+      attributionText?: string;
+      acknowledgeUnknownCopyright?: boolean;
+    }
+  ) =>
+    cmsRequest<{ artForm: ArtopediaArtFormRecord; asset: CmsMediaAsset }>(
+      `/api/admin/artopedia/art-forms/${encodeURIComponent(id)}/images/assign-candidate`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  submitCopyrightComplaint: (payload: {
+    recordId?: string;
+    recordName: string;
+    imageUrlOrPageLink: string;
+    proofOfOwnership?: string;
+    contactInfo: string;
+    concernDescription: string;
+  }) =>
+    cmsRequest<{
+      complaint: {
+        id: string;
+        recordName: string;
+        status: ArtopediaCopyrightComplaintStatus;
+        createdAt: string;
+      };
+    }>('/api/artopedia/copyright-complaints', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getAdminCopyrightComplaints: () =>
+    cmsRequest<{ complaints: ArtopediaCopyrightComplaint[] }>(
+      '/api/admin/artopedia/copyright-complaints'
+    ),
+
+  updateAdminCopyrightComplaint: (
+    id: string,
+    payload: {
+      status?: ArtopediaCopyrightComplaintStatus;
+      resolutionNote?: string;
+      action?: 'remove_image' | 'none';
+      moveRecordToDraft?: boolean;
+    }
+  ) =>
+    cmsRequest<{ complaint: ArtopediaCopyrightComplaint; artForm?: ArtopediaArtFormRecord }>(
+      `/api/admin/artopedia/copyright-complaints/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  deleteAdminArtForm: (id: string) =>
+    cmsRequest<{ ok: boolean; id: string }>(
+      `/api/admin/artopedia/art-forms/${encodeURIComponent(id)}`,
+      { method: 'DELETE' }
+    ),
+
+  // =========================================================================
+  // COUNTRY-WISE JSON DATA IMPORT & HISTORY
+  // =========================================================================
+
+  getCountryJsonImportHistory: () =>
+    cmsRequest<{ history: ArtopediaJsonImportBatch[] }>(
+      '/api/admin/artopedia/art-forms/import/history'
+    ),
+
+  validateCountryJsonImport: (payload: { rawJson?: string; payload?: unknown }) =>
+    cmsRequest<{ report: ArtopediaJsonImportPreviewReport }>(
+      '/api/admin/artopedia/art-forms/import/validate',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  executeCountryJsonImport: (payload: {
+    rawJson?: string;
+    payload?: unknown;
+    fileName: string;
+    duplicateActions?: Record<number, ArtopediaJsonImportDuplicateAction>;
+    confirmOverwritePublished?: boolean;
+    skipInvalidRecords?: boolean;
+  }) =>
+    cmsRequest<{
+      batch: ArtopediaJsonImportBatch;
+      artForms: ArtopediaArtFormRecord[];
+      preview: ArtopediaJsonImportPreviewReport;
+    }>('/api/admin/artopedia/art-forms/import/execute', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
+
+

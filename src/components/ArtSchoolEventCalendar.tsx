@@ -78,6 +78,7 @@ interface ArtSchoolEventCalendarProps {
   canManage?: boolean;
   onManageEvents?: () => void;
   showToast: (msg: string) => void;
+  compact?: boolean;
 }
 
 interface EventFormState {
@@ -238,6 +239,7 @@ export const ArtSchoolEventCalendar: React.FC<ArtSchoolEventCalendarProps> = ({
   canManage = false,
   onManageEvents,
   showToast,
+  compact = false,
 }) => {
   const {
     events,
@@ -882,12 +884,220 @@ export const ArtSchoolEventCalendar: React.FC<ArtSchoolEventCalendarProps> = ({
     return <MapPin className="h-3.5 w-3.5 shrink-0" />;
   };
 
+  if (compact) {
+    return (
+      <div className="space-y-4">
+        {/* Compact Header: Month/Year + Prev/Next */}
+        <div className="flex items-center justify-between pb-2 border-b border-[#EFE8D8]">
+          <h4 className="text-xs font-bold text-[#192868] ao-theme-heading">
+            {MONTH_NAMES[anchorMonth]} {anchorYear}
+          </h4>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handlePrev}
+              className="p-1 rounded-md text-slate-600 hover:bg-[#FAF6EA] transition-colors cursor-pointer"
+              aria-label="Previous month"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleToday}
+              className="px-2 py-0.5 rounded-md text-[11px] font-semibold text-[#192868] hover:bg-[#FAF6EA] transition-colors cursor-pointer"
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={handleNext}
+              className="p-1 rounded-md text-slate-600 hover:bg-[#FAF6EA] transition-colors cursor-pointer"
+              aria-label="Next month"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Compact Mini Grid */}
+        <div className="grid grid-cols-7 gap-1 text-center">
+          {WEEKDAY_SHORT.map((d) => (
+            <div key={d} className="text-[10px] font-bold text-slate-400 py-0.5">{d[0]}</div>
+          ))}
+          {monthGrid.map((cell) => {
+            const isToday = cell.ymd === todayYmd;
+            const cellEvents = filteredEvents.filter((ev) => doesEventOccurOnDate(ev, cell.ymd));
+            const hasEvents = cellEvents.length > 0;
+            return (
+              <div
+                key={cell.ymd}
+                onClick={() => {
+                  if (hasEvents) {
+                    setDetailEventId(cellEvents[0].id);
+                  }
+                }}
+                className={`h-7 rounded-lg flex flex-col items-center justify-center text-xs font-medium transition-all ${
+                  isToday ? 'bg-[#192868] text-white font-bold' : cell.inCurrentMonth ? 'text-slate-700 hover:bg-[#FAF3E0]' : 'text-slate-300'
+                } ${hasEvents ? 'cursor-pointer ring-1 ring-[#DFC686] bg-[#FAF6EA]/80 font-bold text-[#192868]' : ''}`}
+                title={hasEvents ? `${cellEvents.length} event(s) on ${formatDateShort(cell.ymd)}: ${cellEvents.map(e => e.title).join(', ')}` : undefined}
+              >
+                <span>{cell.date.getDate()}</span>
+                {hasEvents && (
+                  <span className="h-1 w-1 rounded-full bg-[#9E7422]" />
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Compact Upcoming Events List */}
+        <div className="space-y-2 pt-2 border-t border-[#EFE8D8]">
+          <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Upcoming ({filteredEvents.length})</div>
+          {filteredEvents.length > 0 ? (
+            <div className="space-y-2 max-h-48 overflow-y-auto">
+              {filteredEvents.slice(0, 3).map((ev) => {
+                const norm = normalizeArtEvent(ev);
+                return (
+                  <div
+                    key={ev.id}
+                    onClick={() => setDetailEventId(ev.id)}
+                    className="flex items-center justify-between p-2 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] hover:bg-[#FAF3E0] transition-colors cursor-pointer"
+                  >
+                    <div className="min-w-0 flex-1 pr-2">
+                      <h5 className="text-xs font-bold text-[#192868] ao-theme-heading truncate">{ev.title}</h5>
+                      <p className="text-[10px] text-slate-500">{formatDateRangeLabel(norm.startDate, norm.endDate)} · {formatTime12h(norm.startTime)}</p>
+                    </div>
+                    <span className="text-[10px] font-semibold text-[#9E7422] bg-[#FAF6EA] border border-[#DFC686]/60 px-2 py-0.5 rounded-full shrink-0">
+                      {norm.eventCategory}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500 py-2 text-center">No events scheduled.</p>
+          )}
+        </div>
+
+        {/* Detail Modal Overlay for Compact Mode */}
+        {activeDetailEvent && (() => {
+          const norm = normalizeArtEvent(activeDetailEvent);
+          const theme = EVENT_CATEGORY_THEMES[norm.eventCategory];
+          const meetingUrl = sanitizeExternalUrl(activeDetailEvent.meetingLink);
+          const registrationUrl = sanitizeExternalUrl(activeDetailEvent.registrationLink);
+          const attending = isAttendingEvent(activeDetailEvent.id);
+
+          return (
+            <div
+              className="fixed inset-0 z-[80] bg-[#0B1E38]/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+              onClick={() => {
+                setDetailEventId(null);
+                setConfirmDeleteId(null);
+              }}
+            >
+              <div
+                className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-[#DFC686] overflow-hidden my-auto"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="relative h-44 sm:h-52 w-full bg-[#192868]">
+                  <img
+                    src={activeDetailEvent.coverImage}
+                    alt={activeDetailEvent.title}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0B1E38]/90 via-[#0B1E38]/30 to-transparent" />
+                  <button
+                    type="button"
+                    onClick={() => setDetailEventId(null)}
+                    className="absolute top-3 right-3 h-8 w-8 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center transition-colors cursor-pointer"
+                    aria-label="Close modal"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                  <div className="absolute bottom-3 left-4 right-4 space-y-1">
+                    <span className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-semibold border ${theme.surfaceBg} ${theme.border} ${theme.text}`}>
+                      {norm.eventCategory}
+                    </span>
+                    <h3 className="text-lg sm:text-xl font-bold text-white leading-snug">
+                      {activeDetailEvent.title}
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="p-5 sm:p-6 space-y-4 max-h-[65vh] overflow-y-auto">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700 bg-[#FAF6EA]/60 p-3.5 rounded-xl border border-[#EFE8D8]">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-[#9E7422] shrink-0" />
+                      <div>
+                        <div className="font-bold uppercase tracking-wider text-[10px] text-slate-400">Date &amp; Time</div>
+                        <div className="font-semibold text-slate-800">{formatDateRangeLabel(norm.startDate, norm.endDate)}</div>
+                        <div className="text-[11px] text-slate-500 tabular-nums">{activeDetailEvent.time}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <MapPin className="h-4 w-4 text-[#9E7422] shrink-0" />
+                      <div>
+                        <div className="font-bold uppercase tracking-wider text-[10px] text-slate-400">Location</div>
+                        <div className="font-semibold text-slate-800 truncate">{activeDetailEvent.venue}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500">About This Event</div>
+                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">{activeDetailEvent.description}</p>
+                  </div>
+
+                  {(registrationUrl || meetingUrl || activeDetailEvent.contactDetails) && (
+                    <div className="space-y-2.5 pt-2 border-t border-[#EFE8D8]">
+                      <div className="flex flex-wrap gap-2">
+                        {registrationUrl && (
+                          <a href={registrationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-xl bg-[#192868] hover:bg-[#101C4D] text-white px-4 py-2 text-xs font-semibold">
+                            <ExternalLink className="h-3.5 w-3.5 text-[#F5CE67]" />
+                            <span>Register for Event</span>
+                          </a>
+                        )}
+                        {meetingUrl && (
+                          <a href={meetingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-[#0E7490] bg-[#F0F9FB] text-[#0C5E75] px-4 py-2 text-xs font-semibold">
+                            <Link2 className="h-3.5 w-3.5" />
+                            <span>Join Online Session</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2 pt-3 border-t border-[#EFE8D8]">
+                    <button
+                      type="button"
+                      onClick={() => handleRsvp(activeDetailEvent)}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${
+                        attending ? 'bg-[#192868] text-white' : 'border border-[#DFD4BC] bg-[#FAF6EA] text-[#192868]'
+                      }`}
+                    >
+                      {attending && <Check className="h-3.5 w-3.5 text-[#F5CE67]" />}
+                      <span>{attending ? 'Attending' : 'RSVP to Event'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDetailEventId(null)}
+                      className="ml-auto rounded-xl border border-stone-200 hover:bg-stone-50 px-4 py-2 text-xs font-semibold text-slate-700 cursor-pointer"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
-      {/* ===================================================================== */}
-      {/* HEADER + METRICS STRIP (Manage Mode) OR EDITORIAL INTRO (Public Mode) */}
-      {/* ===================================================================== */}
-      {mode === 'manage' ? (
+      {!compact && mode === 'manage' ? (
         <div className="rounded-2xl border border-stone-200/90 bg-white shadow-[0_8px_28px_-18px_rgba(11,30,56,0.18)] overflow-hidden">
           <div className="h-[3px] w-full bg-gradient-to-r from-[#0B1E38] via-[#C78C20] to-[#0E7490]" />
           <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">

@@ -943,6 +943,37 @@ export interface AoAnalyticsDashboardPayload {
       noindexCount: number;
       issuesCount: number;
     };
+    articleProduction?: {
+      plansTotal: number;
+      sourceDiscoveryNeeded: number;
+      readyForDrafting: number;
+      inDrafting: number;
+      academicReview: number;
+      culturalReview: number;
+      editorialReview: number;
+      revisionRequired: number;
+      published: number;
+      restricted: number;
+      rejected: number;
+      incompleteCitationsCount: number;
+    };
+    countryProgrammeSummary?: {
+      totalCountries: number;
+      separateGeographicEntities: number;
+      researchInitiated: number;
+      dossiersCompleted: number;
+      countriesWithArticleDrafts: number;
+      countriesWithPublishedArticles: number;
+      awaitingCulturalConsultation: number;
+      regionBreakdown: Array<{
+        macroRegion: string;
+        totalCountries: number;
+        initiated: number;
+        completed: number;
+        published: number;
+        batchStatus: string;
+      }>;
+    };
   };
   operations?: {
     kpis: KpiComparisonMetric[];

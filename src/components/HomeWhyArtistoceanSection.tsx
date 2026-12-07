@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Award,
+  BookOpen,
   Briefcase,
   CheckCircle2,
   Compass,
@@ -19,6 +20,7 @@ type EcosystemAction =
   | 'mart'
   | 'awards'
   | 'circles'
+  | 'art-encyclopedia'
   | 'discover'
   | 'opportunities'
   | 'home';
@@ -59,6 +61,13 @@ const ECOSYSTEM_NODES: EcosystemNode[] = [
     action: 'circles',
     icon: Users,
     accent: '#818CF8',
+  },
+  {
+    solution: 'Artopedia',
+    need: 'Global art encyclopedia',
+    action: 'art-encyclopedia',
+    icon: BookOpen,
+    accent: '#10B981',
   },
   {
     solution: 'AO Explore Artists',
@@ -175,8 +184,8 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
   };
 
   const topNode = ECOSYSTEM_NODES[0];
-  const leftNodes = [ECOSYSTEM_NODES[1], ECOSYSTEM_NODES[2], ECOSYSTEM_NODES[3]];
-  const rightNodes = [ECOSYSTEM_NODES[4], ECOSYSTEM_NODES[5], ECOSYSTEM_NODES[6]];
+  const leftNodes = [ECOSYSTEM_NODES[1], ECOSYSTEM_NODES[2], ECOSYSTEM_NODES[3], ECOSYSTEM_NODES[4]];
+  const rightNodes = [ECOSYSTEM_NODES[5], ECOSYSTEM_NODES[6], ECOSYSTEM_NODES[7]];
 
   const strokeColor = (idx: number) => (hoveredIdx === idx ? '#38BDF8' : '#93C5FD');
   const strokeWidth = (idx: number) => (hoveredIdx === idx ? 2.6 : 1.5);
@@ -372,55 +381,63 @@ export const HomeWhyArtistoceanSection: React.FC = () => {
                         strokeDasharray="4 6"
                       />
 
-                      {/* Left 3 Curved Connectors */}
+                      {/* Left 4 Curved Connectors */}
                       <path
-                        d="M130 122 C 78 122, 56 34, 0 34"
+                        d="M130 122 C 78 122, 56 25, 0 25"
                         stroke={strokeColor(1)}
                         strokeWidth={strokeWidth(1)}
                         strokeOpacity={strokeOpacity(1)}
                       />
-                      <circle cx="3.5" cy="34" r="3" fill={hoveredIdx === 1 ? '#38BDF8' : '#93C5FD'} />
+                      <circle cx="3.5" cy="25" r="3" fill={hoveredIdx === 1 ? '#38BDF8' : '#93C5FD'} />
 
                       <path
-                        d="M130 122 L 0 122"
+                        d="M130 122 C 78 122, 56 88, 0 88"
                         stroke={strokeColor(2)}
                         strokeWidth={strokeWidth(2)}
                         strokeOpacity={strokeOpacity(2)}
                       />
-                      <circle cx="3.5" cy="122" r="3" fill={hoveredIdx === 2 ? '#38BDF8' : '#93C5FD'} />
+                      <circle cx="3.5" cy="88" r="3" fill={hoveredIdx === 2 ? '#38BDF8' : '#93C5FD'} />
 
                       <path
-                        d="M130 122 C 78 122, 56 210, 0 210"
+                        d="M130 122 C 78 122, 56 156, 0 156"
                         stroke={strokeColor(3)}
                         strokeWidth={strokeWidth(3)}
                         strokeOpacity={strokeOpacity(3)}
                       />
-                      <circle cx="3.5" cy="210" r="3" fill={hoveredIdx === 3 ? '#38BDF8' : '#93C5FD'} />
+                      <circle cx="3.5" cy="156" r="3" fill={hoveredIdx === 3 ? '#38BDF8' : '#93C5FD'} />
 
-                      {/* Right 3 Curved Connectors */}
                       <path
-                        d="M130 122 C 182 122, 204 34, 260 34"
+                        d="M130 122 C 78 122, 56 219, 0 219"
                         stroke={strokeColor(4)}
                         strokeWidth={strokeWidth(4)}
                         strokeOpacity={strokeOpacity(4)}
                       />
-                      <circle cx="256.5" cy="34" r="3" fill={hoveredIdx === 4 ? '#38BDF8' : '#93C5FD'} />
+                      <circle cx="3.5" cy="219" r="3" fill={hoveredIdx === 4 ? '#38BDF8' : '#93C5FD'} />
 
+                      {/* Right 3 Curved Connectors */}
                       <path
-                        d="M130 122 L 260 122"
+                        d="M130 122 C 182 122, 204 44, 260 44"
                         stroke={strokeColor(5)}
                         strokeWidth={strokeWidth(5)}
                         strokeOpacity={strokeOpacity(5)}
                       />
-                      <circle cx="256.5" cy="122" r="3" fill={hoveredIdx === 5 ? '#38BDF8' : '#93C5FD'} />
+                      <circle cx="256.5" cy="44" r="3" fill={hoveredIdx === 5 ? '#38BDF8' : '#93C5FD'} />
 
                       <path
-                        d="M130 122 C 182 122, 204 210, 260 210"
+                        d="M130 122 L 260 122"
                         stroke={strokeColor(6)}
                         strokeWidth={strokeWidth(6)}
                         strokeOpacity={strokeOpacity(6)}
                       />
-                      <circle cx="256.5" cy="210" r="3" fill={hoveredIdx === 6 ? '#38BDF8' : '#93C5FD'} />
+                      <circle cx="256.5" cy="122" r="3" fill={hoveredIdx === 6 ? '#38BDF8' : '#93C5FD'} />
+
+                      <path
+                        d="M130 122 C 182 122, 204 200, 260 200"
+                        stroke={strokeColor(7)}
+                        strokeWidth={strokeWidth(7)}
+                        strokeOpacity={strokeOpacity(7)}
+                      />
+                      <circle cx="256.5" cy="200" r="3" fill={hoveredIdx === 7 ? '#38BDF8' : '#93C5FD'} />
                     </svg>
 
                     {/* Central Artist Ocean Hub Orb */}

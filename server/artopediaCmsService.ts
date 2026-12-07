@@ -5,11 +5,15 @@ import { fileURLToPath } from 'url';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import {
   CMS_16_SECTION_TEMPLATES,
+  CMS_ARTICLE_DEPTH_TARGETS,
   CMS_ROLE_PERMISSIONS,
   computeResearchQualityScore,
   roleHasPermission,
+  type CmsAiAssistMode,
   type CmsApprovalRecord,
   type CmsArticleComment,
+  type CmsArticlePlan,
+  type CmsArticlePlanOutlineItem,
   type CmsArticleRecord,
   type CmsArticleSection,
   type CmsArticleType,
@@ -18,6 +22,8 @@ import {
   type CmsAuditLogEntry,
   type CmsAuthorshipDisputeRecord,
   type CmsBootstrapPayload,
+  type CmsCitationStyle,
+  type CmsClassificationLevel,
   type CmsClassificationStatus,
   type CmsContributionSubmission,
   type CmsContributor,
@@ -27,22 +33,30 @@ import {
   type CmsContributorRecognitionRecord,
   type CmsContributorVerificationRequest,
   type CmsCountryArtAssociation,
+  type CmsCountryDossierApprovalStatus,
   type CmsCountryMetadataOverride,
+  type CmsCountryResearchDossier,
+  type CmsCountryResearchProgramStatus,
+  type CmsCountryTraditionEntry,
   type CmsDisciplineOverride,
   type CmsInstitutionRecord,
   type CmsInventoryCategory,
+  type CmsInventoryGapSuggestion,
   type CmsKnowledgeRelationship,
   type CmsMediaAsset,
   type CmsMediaCategory,
   type CmsMediaPermissionStatus,
   type CmsPeerReviewRecord,
   type CmsPermission,
+  type CmsPlannedSourceCategory,
   type CmsPrivateVerificationDocument,
   type CmsPublishingPolicies,
   type CmsReferenceRecord,
   type CmsReferenceSourceType,
   type CmsResearchAssignment,
   type CmsResearchBatchJob,
+  type CmsResearchCulturalEthics,
+  type CmsResearchPriority,
   type CmsResearchRecord,
   type CmsResearchStatus,
   type CmsResearchVolumeProgramState,
@@ -53,16 +67,31 @@ import {
   type CmsSeoOverride,
   type CmsSeoPageType,
   type CmsSourceCategory,
+  type CmsSourceDiscoveryStatus,
   type CmsSourceReliability,
   type CmsVolumeOverride,
   type CmsWorkflowStage,
   type CountryArtAssociationType,
+  type ArtopediaArtFormRecord,
+  type ArtopediaCopyrightComplaint,
+  type ArtopediaJsonImportBatch,
+  normalizeResearchStatus,
 } from '../src/types/artopediaCmsTypes.ts';
 import {
+  attachArtopediaArtFormsRoutes,
+  ensureStarterArtFormsSeeded,
+} from './artopediaArtFormsService.ts';
+import { ARTOPEDIA_COUNTRIES } from '../src/data/artopediaCountries.ts';
+import { ALL_DISCIPLINE_RECORDS } from '../src/data/artopediaClassification.ts';
+import { auditArticleCitationsAndQuality } from '../src/data/artopediaCitationEngine.ts';
+import {
+  computeHonestPlanReadiness,
   createBlankDossier,
   createBlankQualityAssessment,
   createBlankVerification,
+  detectInventoryGaps,
   ensureResearchProgrammeSeeded,
+  ensureVolume01ArticlePilotSeeded,
   hasQualityCriticalFailure,
   processSingleBatchRecord,
 } from './artopediaResearchPilot.ts';
@@ -76,6 +105,19 @@ import {
   attachArtopediaContributorRoutes,
   isCommunityKnowledgeBlockedFromPublic,
 } from './artopediaContributorService.ts';
+import {
+  computeVolume01ProgrammeStatus,
+  ensureVolume01HierarchyAndBatches,
+  executeVolume01BatchA,
+} from './artopediaVolume01Programme.ts';
+import {
+  buildPublicCountryOverlay,
+  computeCountryProgrammeStatus,
+  createCountryDossierScaffold,
+  executeCountryBatchAction,
+  prepareSingleCountryResearchStep,
+  syncCountryDossierLinksFromStore,
+} from './artopediaCountryProgramme.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -98,6 +140,7 @@ interface PersistedArtopediaCmsStore {
   volumes: Record<string, CmsVolumeOverride>;
   disciplines: Record<string, CmsDisciplineOverride>;
   countryOverrides: Record<string, CmsCountryMetadataOverride>;
+  countryDossiers: Record<string, CmsCountryResearchDossier>;
   articles: Record<string, CmsArticleRecord>;
   references: Record<string, CmsReferenceRecord>;
   assignments: Record<string, CmsResearchAssignment>;
@@ -109,7 +152,15 @@ interface PersistedArtopediaCmsStore {
   researchProgramVolumes: Record<string, CmsResearchVolumeProgramState>;
   researchRecords: Record<string, CmsResearchRecord>;
   researchBatches: Record<string, CmsResearchBatchJob>;
+  articlePlans: Record<string, CmsArticlePlan>;
+  gapSuggestions: Record<string, CmsInventoryGapSuggestion>;
   seoOverrides: Record<string, CmsSeoOverride>;
+  artFormsCatalog: Record<string, ArtopediaArtFormRecord>;
+  artFormsImportHistory: ArtopediaJsonImportBatch[];
+  artFormsCopyrightComplaints: ArtopediaCopyrightComplaint[];
+  starterCatalogSeededAt?: string;
+  volume01BatchAInitializedAt?: string;
+  countryBatchAInitializedAt?: string;
 }
 
 interface CmsAuthedRequest extends Request {
@@ -119,7 +170,9 @@ interface CmsAuthedRequest extends Request {
   };
 }
 
-const DATA_BASE_DIR = path.resolve(__dirname, '..', '.ao-runtime-data');
+const DATA_BASE_DIR = process.env.AO_CMS_DATA_DIR
+  ? path.resolve(process.env.AO_CMS_DATA_DIR)
+  : path.resolve(__dirname, '..', '.ao-runtime-data');
 const CMS_STORE_PATH = path.resolve(DATA_BASE_DIR, 'artopedia-cms-store.json');
 const CMS_MEDIA_DIR = path.resolve(DATA_BASE_DIR, 'artopedia-media');
 
@@ -129,6 +182,7 @@ const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 
 const revokedTokenIds = new Set<string>();
+const aiAssistRateLimits = new Map<string, { count: number; windowStart: number }>();
 
 const VALID_ROLES: CmsRole[] = [
   'super_admin',
@@ -151,6 +205,8 @@ const VALID_STAGES: CmsWorkflowStage[] = [
   'published',
   'periodic_review',
   'requires_revision',
+  'rejected',
+  'restricted',
   'archived',
 ];
 
@@ -165,6 +221,10 @@ const VALID_ARTICLE_TYPES: CmsArticleType[] = [
   'materials-instruments',
   'historical-period',
   'artist-biography',
+  'country-art-survey',
+  'institution-profile',
+  'glossary-entry',
+  'comparative-study',
 ];
 
 const VALID_REF_TYPES: CmsReferenceSourceType[] = [
@@ -203,8 +263,13 @@ const VALID_MEDIA_PERMISSIONS: CmsMediaPermissionStatus[] = [
 
 const VALID_COUNTRY_ASSOC_TYPES: CountryArtAssociationType[] = [
   'country_of_origin',
+  'historically_associated',
+  'traditionally_practised',
   'historical_practice',
   'current_practice',
+  'adapted_in',
+  'influenced_by',
+  'shared_across',
   'diaspora_practice',
   'multinational_tradition',
 ];
@@ -301,6 +366,7 @@ function sanitizeHttpUrl(value: unknown): string | undefined {
   try {
     const u = new URL(trimmed);
     if (u.protocol === 'http:' || u.protocol === 'https:') {
+      u.protocol = 'https:';
       return u.toString();
     }
     return undefined;
@@ -346,6 +412,7 @@ function createInitialStore(): PersistedArtopediaCmsStore {
     volumes: {},
     disciplines: {},
     countryOverrides: {},
+    countryDossiers: {},
     articles: {},
     references: {},
     assignments: {},
@@ -377,7 +444,12 @@ function createInitialStore(): PersistedArtopediaCmsStore {
     researchProgramVolumes: {},
     researchRecords: {},
     researchBatches: {},
+    articlePlans: {},
+    gapSuggestions: {},
     seoOverrides: {},
+    artFormsCatalog: {},
+    artFormsImportHistory: [],
+    artFormsCopyrightComplaints: [],
   };
 }
 
@@ -402,6 +474,7 @@ function loadStore(): PersistedArtopediaCmsStore {
         volumes: parsed.volumes ?? base.volumes,
         disciplines: parsed.disciplines ?? base.disciplines,
         countryOverrides: parsed.countryOverrides ?? base.countryOverrides,
+        countryDossiers: parsed.countryDossiers ?? base.countryDossiers,
         articles: parsed.articles ?? base.articles,
         references: parsed.references ?? base.references,
         assignments: parsed.assignments ?? base.assignments,
@@ -413,10 +486,38 @@ function loadStore(): PersistedArtopediaCmsStore {
         researchProgramVolumes: parsed.researchProgramVolumes ?? base.researchProgramVolumes,
         researchRecords: parsed.researchRecords ?? base.researchRecords,
         researchBatches: parsed.researchBatches ?? base.researchBatches,
+        articlePlans: parsed.articlePlans ?? base.articlePlans,
+        gapSuggestions: parsed.gapSuggestions ?? base.gapSuggestions,
         seoOverrides: parsed.seoOverrides ?? base.seoOverrides,
+        artFormsCatalog: parsed.artFormsCatalog ?? base.artFormsCatalog,
+        artFormsImportHistory: Array.isArray(parsed.artFormsImportHistory)
+          ? parsed.artFormsImportHistory
+          : [],
+        artFormsCopyrightComplaints: Array.isArray(parsed.artFormsCopyrightComplaints)
+          ? parsed.artFormsCopyrightComplaints
+          : [],
+        starterCatalogSeededAt: parsed.starterCatalogSeededAt,
+        volume01BatchAInitializedAt: parsed.volume01BatchAInitializedAt,
+        countryBatchAInitializedAt: parsed.countryBatchAInitializedAt,
       };
+      const prevPlanCount = Object.keys(loaded.articlePlans).length;
+      const hadBatchAInit = Boolean(parsed.volume01BatchAInitializedAt);
+      const hadCountryBatchAInit = Boolean(parsed.countryBatchAInitializedAt);
       const seeded = ensureResearchProgrammeSeeded(loaded);
-      if (seeded.volumesSeeded > 0 || seeded.pilotRecordsSeeded > 0) {
+      const seededArtForms = ensureStarterArtFormsSeeded(loaded);
+      const nextPlanCount = Object.keys(loaded.articlePlans).length;
+      if (
+        seeded.volumesSeeded > 0 ||
+        seeded.pilotRecordsSeeded > 0 ||
+        seeded.globalDisciplinesSeeded > 0 ||
+        seeded.batchesSeeded > 0 ||
+        seeded.volume01ExpandedAdded > 0 ||
+        seeded.countryDossiersSeeded > 0 ||
+        seededArtForms ||
+        !hadBatchAInit ||
+        !hadCountryBatchAInit ||
+        nextPlanCount !== prevPlanCount
+      ) {
         saveStore(loaded);
       }
       return loaded;
@@ -426,6 +527,7 @@ function loadStore(): PersistedArtopediaCmsStore {
   }
   const fresh = createInitialStore();
   ensureResearchProgrammeSeeded(fresh);
+  ensureStarterArtFormsSeeded(fresh);
   return fresh;
 }
 
@@ -605,13 +707,17 @@ function buildDefaultSections(): CmsArticleSection[] {
 
 function sanitizeArticleSections(raw: unknown): CmsArticleSection[] {
   if (!Array.isArray(raw) || raw.length === 0) return buildDefaultSections();
-  return raw.slice(0, 24).map((sec: any, idx: number) => ({
-    key: sanitizeId(sec?.key, 60) || `section-${idx + 1}`,
-    sectionNumber: sanitizeText(sec?.sectionNumber, 10) || String(idx + 1).padStart(2, '0'),
+  return raw.slice(0, 28).map((sec: any, idx: number) => ({
+    key: sanitizeId(sec?.key, 80) || `section-${idx + 1}`,
+    sectionNumber: sanitizeText(sec?.sectionNumber, 12) || String(idx + 1).padStart(2, '0'),
     title: sanitizeText(sec?.title, 160) || `Section ${idx + 1}`,
     enabled: Boolean(sec?.enabled),
+    isCustom: Boolean(sec?.isCustom),
+    isNotApplicable: Boolean(sec?.isNotApplicable),
+    notApplicableReason: sanitizeText(sec?.notApplicableReason, 400) || undefined,
     order: typeof sec?.order === 'number' && Number.isFinite(sec.order) ? sec.order : idx + 1,
     body: sanitizeText(sec?.body, 40000),
+    evidenceNotes: sanitizeText(sec?.evidenceNotes, 2000) || undefined,
     tables: Array.isArray(sec?.tables)
       ? sec.tables.slice(0, 10).map((t: any, tIdx: number) => ({
           id: sanitizeId(t?.id, 60) || `tbl-${idx}-${tIdx}`,
@@ -643,19 +749,50 @@ export function attachArtopediaCmsServer(app: Express): void {
   const hasClaimedSuperAdmin = (): boolean =>
     Object.values(store.contributors).some((c) => c.role === 'super_admin' && Boolean(c.passwordHash));
 
-  // Middleware: verify Bearer token on all protected CMS routes
+  const getDefaultPanelAdminContributor = (): StoredContributor => {
+    const existingSuperAdmin = Object.values(store.contributors).find(
+      (c) => c.role === 'super_admin' && c.status === 'active'
+    );
+    if (existingSuperAdmin) return existingSuperAdmin;
+    const now = new Date().toISOString();
+    return {
+      id: 'CMS-PANEL-ADMIN',
+      name: 'ArtistOcean Admin',
+      email: 'admin@artistocean.com',
+      role: 'super_admin',
+      assignedVolumeIds: [],
+      specialization: 'Encyclopedia Governance & Art Forms Management',
+      affiliation: 'ArtistOcean Admin Panel',
+      status: 'active',
+      canPublish: true,
+      passwordHash: '',
+      createdAt: now,
+      updatedAt: now,
+      lastLoginAt: now,
+    };
+  };
+
+  // Middleware: resolves signed CMS Bearer token if provided, or uses the Admin Panel context directly
   const requireCmsAuth = (req: CmsAuthedRequest, res: Response, next: NextFunction) => {
     const authHeader = req.headers.authorization || '';
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    const verified = verifyCmsToken(token);
-    if (!verified) {
-      return res.status(401).json({ error: 'Authentication required. Please sign in to the Artopedia CMS.' });
+    if (token) {
+      const verified = verifyCmsToken(token);
+      if (!verified) {
+        return res.status(401).json({ error: 'Invalid or expired editorial session token.' });
+      }
+      const contributor = store.contributors[verified.contributorId];
+      if (!contributor || contributor.status !== 'active') {
+        return res.status(403).json({ error: 'Account is inactive or has been revoked.' });
+      }
+      req.cmsAuth = { contributor, tokenId: verified.tokenId };
+      return next();
     }
-    const contributor = store.contributors[verified.contributorId];
-    if (!contributor || contributor.status !== 'active') {
-      return res.status(403).json({ error: 'Account is inactive or has been revoked.' });
-    }
-    req.cmsAuth = { contributor, tokenId: verified.tokenId };
+
+    req.cmsAuth = {
+      contributor: getDefaultPanelAdminContributor(),
+      tokenId: 'admin-panel-direct',
+    };
     next();
   };
 
@@ -756,6 +893,11 @@ export function attachArtopediaCmsServer(app: Express): void {
       publicContributors[p.id] = p.fullName;
     }
 
+    const publicCountryDossiers = buildPublicCountryOverlay(store);
+    const publicArtForms = Object.values(store.artFormsCatalog || {})
+      .filter((item) => item.publicationStatus === 'published')
+      .sort((a, b) => a.name.localeCompare(b.name));
+
     return res.json({
       volumes: publicVolumes,
       disciplines: publicDisciplines,
@@ -764,15 +906,36 @@ export function attachArtopediaCmsServer(app: Express): void {
       media: publicMedia,
       references: publicReferences,
       countryAssociations: publicCountryAssociations,
+      countryDossiers: publicCountryDossiers,
       synonyms: store.searchIndex.synonyms,
       excludedRecordIds: store.searchIndex.excludedRecordIds,
       seoOverrides: publicSeoOverrides,
       contributorNames: publicContributors,
+      artForms: publicArtForms,
     });
   });
 
   // Mount public robots.txt, modular XML sitemaps, and public SEO resolution routes
   attachArtopediaSeoPublicRoutes(app, () => store);
+
+  // Mount simplified Prompt 23 Art Forms Discovery & Management routes
+  attachArtopediaArtFormsRoutes({
+    app,
+    getStore: () => store,
+    saveStore: (nextStore) => saveStore(nextStore as PersistedArtopediaCmsStore),
+    appendAudit,
+    requireCmsAuth,
+    ensureSafePath,
+    dataBaseDir: DATA_BASE_DIR,
+    mediaDir: CMS_MEDIA_DIR,
+    maxUploadBytes: MAX_UPLOAD_BYTES,
+    validateRasterMagicBytes,
+    sanitizeText,
+    sanitizeStringArray,
+    sanitizeHttpUrl,
+    sanitizeId,
+    toSlug,
+  });
 
   // Mount ArtistOcean Contributor, Peer Review, Collaboration, Verification & Community Knowledge routes
   attachArtopediaContributorRoutes({
@@ -804,23 +967,20 @@ export function attachArtopediaCmsServer(app: Express): void {
   // =========================================================================
 
   app.get('/api/admin/artopedia/auth/status', (req: Request, res: Response) => {
-    const claimed = hasClaimedSuperAdmin();
-    const needsBootstrap = !claimed;
-
     const authHeader = req.headers.authorization || '';
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     const verified = verifyCmsToken(token);
-    const contributor = verified ? store.contributors[verified.contributorId] : undefined;
+    const tokenContributor = verified ? store.contributors[verified.contributorId] : undefined;
+    const activeActor =
+      tokenContributor && tokenContributor.status === 'active'
+        ? tokenContributor
+        : getDefaultPanelAdminContributor();
 
     return res.json({
-      needsBootstrap,
-      authenticated: Boolean(contributor && contributor.status === 'active'),
-      currentUser:
-        contributor && contributor.status === 'active' ? stripPassword(contributor) : null,
-      permissions:
-        contributor && contributor.status === 'active'
-          ? CMS_ROLE_PERMISSIONS[contributor.role]
-          : [],
+      needsBootstrap: false,
+      authenticated: true,
+      currentUser: stripPassword(activeActor),
+      permissions: CMS_ROLE_PERMISSIONS[activeActor.role],
     });
   });
 
@@ -947,6 +1107,8 @@ export function attachArtopediaCmsServer(app: Express): void {
       volumes: Object.values(store.volumes),
       disciplines: Object.values(store.disciplines),
       countryOverrides: store.countryOverrides,
+      countryDossiers: store.countryDossiers,
+      countryProgrammeStatus: computeCountryProgrammeStatus(store),
       articles: Object.values(store.articles),
       references: Object.values(store.references),
       assignments: Object.values(store.assignments),
@@ -983,11 +1145,16 @@ export function attachArtopediaCmsServer(app: Express): void {
       researchBatches: Object.values(store.researchBatches).sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       ),
+      articlePlans: Object.values(store.articlePlans),
+      gapSuggestions: Object.values(store.gapSuggestions),
+      volume01Status: computeVolume01ProgrammeStatus(store),
       seoOverrides: Object.values(store.seoOverrides),
+      artFormsCatalog: Object.values(store.artFormsCatalog || {}),
+      importHistory: Array.isArray(store.artFormsImportHistory) ? store.artFormsImportHistory : [],
       externalResearchStatus: {
         geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
         externalCataloguesNote:
-          'Optional Gemini AI outline assistance uses server-side GEMINI_API_KEY and is strictly marked unverified. External UNESCO/ICOM/ICCROM/academic sources require researcher collection and verification.',
+          'Optional Gemini AI outline & writing assistance uses server-side GEMINI_API_KEY, stays grounded in collected references/dossiers, and is strictly marked unverified.',
       },
       storageInfo: {
         engine: 'Server-Authoritative JSON Runtime Persistence (.ao-runtime-data)',
@@ -1627,6 +1794,18 @@ export function attachArtopediaCmsServer(app: Express): void {
         return res.status(403).json({ error: 'Researchers cannot directly edit published articles authored by others.' });
       }
 
+      const expectedVersionNumber = sanitizeText(req.body?.expectedVersionNumber, 20);
+      if (
+        expectedVersionNumber &&
+        !req.body?.forceOverwrite &&
+        expectedVersionNumber !== existing.versionNumber
+      ) {
+        return res.status(409).json({
+          error: `Editing conflict detected: server holds revision v${existing.versionNumber} (updated by ${existing.updatedBy}), while your draft was based on v${expectedVersionNumber}. Reload latest version or explicitly confirm overwrite.`,
+          currentVersion: existing.versionNumber,
+        });
+      }
+
       const title = sanitizeText(req.body?.title, 200) || existing.title;
       const subtitle = sanitizeText(req.body?.subtitle, 280);
       const sections = sanitizeArticleSections(req.body?.sections ?? existing.sections);
@@ -1659,6 +1838,12 @@ export function attachArtopediaCmsServer(app: Express): void {
           referenceIds,
         });
       }
+
+      const citationStyleRaw = req.body?.citationStyle;
+      const citationStyle: CmsCitationStyle =
+        citationStyleRaw === 'chicago' || citationStyleRaw === 'apa7'
+          ? citationStyleRaw
+          : existing.citationStyle || 'apa7';
 
       const updated: CmsArticleRecord = {
         ...existing,
@@ -1713,6 +1898,14 @@ export function attachArtopediaCmsServer(app: Express): void {
         sections,
         referenceIds,
         mediaIds,
+        linkedResearchRecordIds:
+          req.body?.linkedResearchRecordIds !== undefined
+            ? sanitizeStringArray(req.body.linkedResearchRecordIds, 20, 80)
+            : existing.linkedResearchRecordIds,
+        articlePlanId: sanitizeId(req.body?.articlePlanId, 80) || existing.articlePlanId,
+        citationStyle,
+        expectedWordRange:
+          sanitizeText(req.body?.expectedWordRange, 60) || existing.expectedWordRange,
         versionNumber: nextVersion,
         versionHistory: versionHistory.slice(0, 60),
         updatedAt: now,
@@ -1777,6 +1970,11 @@ export function attachArtopediaCmsServer(app: Express): void {
 
       // Strict role-by-stage backend enforcement
       if (targetStage === 'published') {
+        if (article.workflowStage === 'restricted' || article.workflowStage === 'rejected') {
+          return res.status(409).json({
+            error: `Cannot publish an article currently marked "${article.workflowStage}". Clear restrictions or revise before submission.`,
+          });
+        }
         if (!roleHasPermission(actor.role, 'publish_articles') || !actor.canPublish) {
           return res.status(403).json({
             error:
@@ -1787,7 +1985,7 @@ export function attachArtopediaCmsServer(app: Express): void {
           const hasAcademicApproval = article.approvals.some(
             (a) => a.stage === 'academic_review' && a.decision === 'approved'
           );
-          if (!hasAcademicApproval && actor.role !== 'super_admin') {
+          if (!hasAcademicApproval) {
             return res.status(409).json({
               error:
                 'Publishing policy requires an approved Academic Review record before publication.',
@@ -1805,10 +2003,38 @@ export function attachArtopediaCmsServer(app: Express): void {
             });
           }
         }
+        const citationAudit = auditArticleCitationsAndQuality(article, Object.values(store.references));
+        if (
+          citationAudit.missingFromLibraryIds.length > 0 ||
+          citationAudit.flaggedRefIds.length > 0 ||
+          citationAudit.unavailableRefIds.length > 0 ||
+          citationAudit.blockers.length > 0
+        ) {
+          return res.status(409).json({
+            error: `Publishing blocked by citation integrity checks: ${citationAudit.blockers.join(' ')}`,
+          });
+        }
+        const hasPendingCitationMarker = article.sections.some(
+          (s) => s.enabled && !s.isNotApplicable && /\[CITATION NEEDED/i.test(s.body || '')
+        );
+        if (hasPendingCitationMarker) {
+          return res.status(409).json({
+            error:
+              'Publishing blocked: manuscript still contains [CITATION NEEDED] markers awaiting verified references.',
+          });
+        }
         if (store.policies.blockPublishWithUnverifiedCitations) {
-          const unverifiedRefs = article.referenceIds
+          const linkedRefs = article.referenceIds
             .map((rid) => store.references[rid])
-            .filter((r) => r && r.verificationStatus !== 'verified');
+            .filter(Boolean);
+          const verifiedRefs = linkedRefs.filter((r) => r.verificationStatus === 'verified');
+          const unverifiedRefs = linkedRefs.filter((r) => r.verificationStatus !== 'verified');
+          if (verifiedRefs.length === 0) {
+            return res.status(409).json({
+              error:
+                'Publishing blocked: at least one verified scholarly reference must be attached and cited.',
+            });
+          }
           if (unverifiedRefs.length > 0) {
             return res.status(409).json({
               error: `Publishing blocked: ${unverifiedRefs.length} linked bibliography reference(s) are not yet verified.`,
@@ -1831,13 +2057,36 @@ export function attachArtopediaCmsServer(app: Express): void {
             });
           }
         }
-      } else if (targetStage === 'archived') {
-        if (!roleHasPermission(actor.role, 'archive_articles')) {
-          return res.status(403).json({ error: 'Only Super Administrators or Editors-in-Chief may archive articles.' });
+      } else if (targetStage === 'archived' || targetStage === 'restricted') {
+        if (
+          !roleHasPermission(actor.role, 'archive_articles') &&
+          !roleHasPermission(actor.role, 'review_cultural') &&
+          !roleHasPermission(actor.role, 'publish_articles')
+        ) {
+          return res.status(403).json({ error: 'Insufficient permissions to restrict or archive articles.' });
+        }
+      } else if (targetStage === 'rejected') {
+        if (!roleHasPermission(actor.role, 'review_editorial') && !roleHasPermission(actor.role, 'publish_articles')) {
+          return res.status(403).json({ error: 'Only Editors-in-Chief, Volume Editors, or Super Administrators may reject articles.' });
         }
       } else if (targetStage === 'approved') {
         if (!roleHasPermission(actor.role, 'review_editorial') && !roleHasPermission(actor.role, 'publish_articles')) {
           return res.status(403).json({ error: 'Only Editors-in-Chief, Volume Editors, or Super Administrators may approve drafts.' });
+        }
+        if (store.policies.blockPublishWithUnverifiedCitations) {
+          const linkedRefs = article.referenceIds
+            .map((rid) => store.references[rid])
+            .filter(Boolean);
+          const hasVerifiedRef = linkedRefs.some((r) => r.verificationStatus === 'verified');
+          const hasPendingMarker = article.sections.some(
+            (s) => s.enabled && !s.isNotApplicable && /\[CITATION NEEDED/i.test(s.body || '')
+          );
+          if (!hasVerifiedRef || hasPendingMarker) {
+            return res.status(409).json({
+              error:
+                'Editorial Approval blocked: attach verified bibliography references and resolve [CITATION NEEDED] markers first.',
+            });
+          }
         }
       } else if (targetStage === 'editorial_review') {
         const allowed =
@@ -1884,6 +2133,9 @@ export function attachArtopediaCmsServer(app: Express): void {
         approvalStage = 'editorial_review';
       } else if (targetStage === 'published') {
         approvalStage = 'publication';
+      } else if (targetStage === 'rejected') {
+        approvalStage = 'editorial_review';
+        approvalDecision = 'rejected';
       } else if (targetStage === 'requires_revision') {
         approvalStage =
           actor.role === 'cultural_consultant'
@@ -2126,7 +2378,11 @@ export function attachArtopediaCmsServer(app: Express): void {
       const canVerify = roleHasPermission(actor.role, 'verify_references');
       const reqVerif = req.body?.verificationStatus;
       const verificationStatus: CmsReferenceRecord['verificationStatus'] =
-        canVerify && (reqVerif === 'verified' || reqVerif === 'flagged' || reqVerif === 'unverified')
+        canVerify &&
+        (reqVerif === 'verified' ||
+          reqVerif === 'flagged' ||
+          reqVerif === 'unavailable' ||
+          reqVerif === 'unverified')
           ? reqVerif
           : existing?.verificationStatus ?? 'unverified';
 
@@ -2157,6 +2413,16 @@ export function attachArtopediaCmsServer(app: Express): void {
         80
       );
 
+      const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+      const cleanUrl = rawUrl ? sanitizeHttpUrl(rawUrl) : undefined;
+      if (rawUrl && !cleanUrl) {
+        return res.status(400).json({ error: 'Invalid reference URL: only http:// or https:// links are accepted.' });
+      }
+
+      const tierRaw = Number(req.body?.sourceTierRank ?? existing?.sourceTierRank);
+      const sourceTierRank =
+        Number.isFinite(tierRaw) && tierRaw >= 1 && tierRaw <= 12 ? tierRaw : existing?.sourceTierRank;
+
       const record: CmsReferenceRecord = {
         id,
         authorOrOrganization,
@@ -2164,11 +2430,16 @@ export function attachArtopediaCmsServer(app: Express): void {
         sourceType,
         sourceCategory,
         sourceSubCategory: sanitizeText(req.body?.sourceSubCategory ?? existing?.sourceSubCategory, 120) || undefined,
+        sourceTierRank,
         publisherOrJournal: sanitizeText(req.body?.publisherOrJournal, 200),
         publicationYear: sanitizeText(req.body?.publicationYear, 20),
         identifier,
-        url: sanitizeHttpUrl(req.body?.url),
+        countryOrRegion: sanitizeText(req.body?.countryOrRegion ?? existing?.countryOrRegion, 160) || undefined,
+        url: cleanUrl,
         accessDate: sanitizeText(req.body?.accessDate, 30) || undefined,
+        relevantPagesOrSections:
+          sanitizeText(req.body?.relevantPagesOrSections ?? existing?.relevantPagesOrSections, 200) || undefined,
+        researchNotes: sanitizeText(req.body?.researchNotes ?? existing?.researchNotes, 2000) || undefined,
         articleIds: existing?.articleIds ?? sanitizeStringArray(req.body?.articleIds, 40, 80),
         researchRecordIds,
         reliabilityAssessment,
@@ -2221,7 +2492,12 @@ export function attachArtopediaCmsServer(app: Express): void {
       if (!ref) return res.status(404).json({ error: 'Reference not found.' });
 
       const status = req.body?.verificationStatus;
-      if (status !== 'verified' && status !== 'unverified' && status !== 'flagged') {
+      if (
+        status !== 'verified' &&
+        status !== 'unverified' &&
+        status !== 'unavailable' &&
+        status !== 'flagged'
+      ) {
         return res.status(400).json({ error: 'Invalid verification status.' });
       }
       ref.verificationStatus = status;
@@ -2748,8 +3024,15 @@ export function attachArtopediaCmsServer(app: Express): void {
           : 'pending_clearance';
 
       const now = new Date().toISOString();
+      const validMediaKinds = ['artwork', 'diagram', 'map', 'timeline', 'technique_process', 'archival_scan'];
+      const mediaKind = validMediaKinds.includes(req.body?.mediaKind) ? req.body.mediaKind : undefined;
       const asset: CmsMediaAsset = {
         id,
+        title: sanitizeText(req.body?.title, 200) || undefined,
+        description: sanitizeText(req.body?.description, 1000) || undefined,
+        attributionText: sanitizeText(req.body?.attributionText, 300) || undefined,
+        mediaKind,
+        isAiGeneratedVisual: Boolean(req.body?.isAiGeneratedVisual),
         fileName,
         storedFileName,
         mimeType,
@@ -2805,6 +3088,12 @@ export function attachArtopediaCmsServer(app: Express): void {
 
       if (req.body?.caption !== undefined) asset.caption = sanitizeText(req.body.caption, 600) || asset.caption;
       if (req.body?.altText !== undefined) asset.altText = sanitizeText(req.body.altText, 300) || asset.altText;
+      if (req.body?.title !== undefined) asset.title = sanitizeText(req.body.title, 200) || undefined;
+      if (req.body?.description !== undefined) asset.description = sanitizeText(req.body.description, 1000) || undefined;
+      if (req.body?.attributionText !== undefined) asset.attributionText = sanitizeText(req.body.attributionText, 300) || undefined;
+      const validMediaKinds = ['artwork', 'diagram', 'map', 'timeline', 'technique_process', 'archival_scan'];
+      if (req.body?.mediaKind && validMediaKinds.includes(req.body.mediaKind)) asset.mediaKind = req.body.mediaKind;
+      if (req.body?.isAiGeneratedVisual !== undefined) asset.isAiGeneratedVisual = Boolean(req.body.isAiGeneratedVisual);
       if (req.body?.creatorOrPhotographer !== undefined) {
         asset.creatorOrPhotographer = sanitizeText(req.body.creatorOrPhotographer, 160);
       }
@@ -3050,18 +3339,43 @@ export function attachArtopediaCmsServer(app: Express): void {
   ];
 
   const VALID_RESEARCH_STATUSES: CmsResearchStatus[] = [
-    'not_started',
-    'research_planned',
-    'sources_collection',
+    'identified',
+    'pending_research',
+    'source_discovery',
     'research_in_progress',
     'dossier_completed',
-    'article_drafting',
+    'article_draft_required',
+    'article_drafted',
     'academic_review',
-    'cultural_review',
-    'editorial_review',
-    'approved',
+    'cultural_review_required',
+    'editorial_approval',
     'published',
-    'periodic_review_required',
+    'needs_revision',
+    'restricted',
+    'archived',
+  ];
+
+  const VALID_CLASSIFICATION_LEVELS: CmsClassificationLevel[] = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
+  const VALID_SOURCE_DISCOVERY: CmsSourceDiscoveryStatus[] = [
+    'not_started',
+    'planned',
+    'in_progress',
+    'initial_sources_mapped',
+    'verified',
+  ];
+  const VALID_PLANNED_SOURCES: CmsPlannedSourceCategory[] = [
+    'academic_book',
+    'peer_reviewed_journal',
+    'university_publication',
+    'museum_collection',
+    'national_archive',
+    'government_cultural_institution',
+    'unesco_documentation',
+    'thesis_dissertation',
+    'historical_manuscript',
+    'primary_source',
+    'community_oral_history',
+    'cultural_institution_documentation',
   ];
 
   app.post(
@@ -3077,13 +3391,15 @@ export function attachArtopediaCmsServer(app: Express): void {
         'INIT_VOLUME01_RESEARCH_PILOT',
         'research_programme',
         'artopedia-vol-01',
-        `Synchronised 15-volume programme (+${seeded.volumesSeeded} volumes) and Volume 01 13-discipline research pilot (+${seeded.pilotRecordsSeeded} records)`
+        `Synchronised 15-volume programme (+${seeded.volumesSeeded} volumes, +${seeded.globalDisciplinesSeeded} L2 records) and Volume 01 pilot (+${seeded.pilotRecordsSeeded} records, +${seeded.batchesSeeded} batches)`
       );
       saveStore(store);
       return res.json({
         ...seeded,
         researchProgramVolumes: Object.values(store.researchProgramVolumes).sort((a, b) => a.order - b.order),
         researchRecords: Object.values(store.researchRecords),
+        researchBatches: Object.values(store.researchBatches),
+        gapSuggestions: Object.values(store.gapSuggestions),
       });
     }
   );
@@ -3216,35 +3532,147 @@ export function attachArtopediaCmsServer(app: Express): void {
           })).filter((cl: any) => Boolean(cl.countryId))
         : existing?.countryLinks || [];
 
+      const rawClassLevel = req.body?.classificationLevel as CmsClassificationLevel;
+      const classificationLevel: CmsClassificationLevel = VALID_CLASSIFICATION_LEVELS.includes(rawClassLevel)
+        ? rawClassLevel
+        : existing?.classificationLevel || 'L4';
+
+      const rawPriority = Number(req.body?.priority ?? existing?.priority ?? 2);
+      const priority: CmsResearchPriority =
+        rawPriority >= 1 && rawPriority <= 5 ? (rawPriority as CmsResearchPriority) : 2;
+
+      const rawSrcDisc = req.body?.sourceDiscoveryStatus as CmsSourceDiscoveryStatus;
+      const sourceDiscoveryStatus: CmsSourceDiscoveryStatus = VALID_SOURCE_DISCOVERY.includes(rawSrcDisc)
+        ? rawSrcDisc
+        : existing?.sourceDiscoveryStatus || 'not_started';
+
+      const plannedSourceCategories = sanitizeStringArray(
+        req.body?.plannedSourceCategories ?? existing?.plannedSourceCategories ?? [],
+        12,
+        60
+      ).filter((s): s is CmsPlannedSourceCategory =>
+        VALID_PLANNED_SOURCES.includes(s as CmsPlannedSourceCategory)
+      );
+
+      const ethicsRaw = req.body?.culturalEthics || {};
+      const reqConsult = Boolean(
+        ethicsRaw.consultationRequired ??
+          req.body?.requiresCulturalValidation ??
+          existing?.requiresCulturalValidation ??
+          false
+      );
+      const reqRestricted = Boolean(
+        ethicsRaw.isRestrictedSacred ??
+          req.body?.restrictedSacredKnowledge ??
+          existing?.restrictedSacredKnowledge ??
+          false
+      );
+      const validPermStatuses = [
+        'open',
+        'conditional_attribution',
+        'consultation_pending',
+        'restricted_no_publish',
+      ] as const;
+      const permStatus = validPermStatuses.includes(ethicsRaw.publicationPermissionStatus)
+        ? ethicsRaw.publicationPermissionStatus
+        : existing?.culturalEthics?.publicationPermissionStatus ||
+          (reqRestricted ? 'restricted_no_publish' : reqConsult ? 'consultation_pending' : 'open');
+
+      const culturalEthics: CmsResearchCulturalEthics = {
+        communityAttribution: sanitizeText(
+          ethicsRaw.communityAttribution ?? existing?.culturalEthics?.communityAttribution,
+          400
+        ),
+        traditionalTerminology: sanitizeText(
+          ethicsRaw.traditionalTerminology ?? existing?.culturalEthics?.traditionalTerminology,
+          400
+        ),
+        provenanceNote: sanitizeText(
+          ethicsRaw.provenanceNote ?? existing?.culturalEthics?.provenanceNote,
+          800
+        ),
+        consultationRequired: reqConsult,
+        publicationPermissionStatus: permStatus,
+        isRestrictedSacred: reqRestricted,
+        communityReviewApproved: Boolean(
+          ethicsRaw.communityReviewApproved ?? existing?.culturalEthics?.communityReviewApproved ?? false
+        ),
+      };
+
       const record: CmsResearchRecord = {
         id,
         slug,
         title,
+        alternativeNames: sanitizeStringArray(req.body?.alternativeNames ?? existing?.alternativeNames ?? [], 30, 140),
+        regionalNames: sanitizeStringArray(req.body?.regionalNames ?? existing?.regionalNames ?? [], 30, 160),
+        transliterations: sanitizeStringArray(req.body?.transliterations ?? existing?.transliterations ?? [], 30, 140),
         category,
+        classificationLevel,
         primaryVolumeId,
         volumeIds,
+        parentRecordId:
+          req.body?.parentRecordId !== undefined
+            ? sanitizeId(req.body.parentRecordId, 80) || undefined
+            : existing?.parentRecordId,
+        relatedRecordIds: sanitizeStringArray(
+          req.body?.relatedRecordIds ?? existing?.relatedRecordIds ?? [],
+          30,
+          80
+        ),
         linkedDisciplineId,
         linkedArticleId: sanitizeId(req.body?.linkedArticleId, 80) || existing?.linkedArticleId,
         articleTypeTarget,
-        status: existing?.status || 'research_planned',
+        status: existing ? normalizeResearchStatus(existing.status) : 'identified',
+        priority,
+        priorityRationale: sanitizeText(req.body?.priorityRationale ?? existing?.priorityRationale, 500),
+        sourceDiscoveryStatus,
+        plannedSourceCategories,
+        documentedGaps: sanitizeStringArray(req.body?.documentedGaps ?? existing?.documentedGaps ?? [], 20, 300),
+        researchDescription: sanitizeText(
+          req.body?.researchDescription ?? req.body?.scopeNote ?? existing?.researchDescription,
+          2000
+        ),
+        researchQuestions: sanitizeText(req.body?.researchQuestions ?? existing?.researchQuestions, 2000),
+        keywords: sanitizeStringArray(req.body?.keywords ?? existing?.keywords ?? [], 30, 80),
+        regionalAssociations: sanitizeStringArray(
+          req.body?.regionalAssociations ?? existing?.regionalAssociations ?? [],
+          25,
+          160
+        ),
+        culturalTraditionSummary: sanitizeText(
+          req.body?.culturalTraditionSummary ?? existing?.culturalTraditionSummary,
+          600
+        ),
+        historicalPeriodSummary: sanitizeText(
+          req.body?.historicalPeriodSummary ?? existing?.historicalPeriodSummary,
+          600
+        ),
         isPilotTopic: existing?.isPilotTopic ?? Boolean(req.body?.isPilotTopic),
-        requiresCulturalValidation: Boolean(
-          req.body?.requiresCulturalValidation ?? existing?.requiresCulturalValidation ?? false
-        ),
-        restrictedSacredKnowledge: Boolean(
-          req.body?.restrictedSacredKnowledge ?? existing?.restrictedSacredKnowledge ?? false
-        ),
+        requiresCulturalValidation: reqConsult,
+        restrictedSacredKnowledge: reqRestricted,
+        culturalEthics,
         aiAssistedOutlineUsed: existing?.aiAssistedOutlineUsed ?? false,
         assignedResearcherId:
-          sanitizeId(req.body?.assignedResearcherId, 80) || existing?.assignedResearcherId,
+          req.body?.assignedResearcherId !== undefined
+            ? sanitizeId(req.body.assignedResearcherId, 80) || undefined
+            : existing?.assignedResearcherId,
         assignedReviewerId:
-          sanitizeId(req.body?.assignedReviewerId, 80) || existing?.assignedReviewerId,
+          req.body?.assignedReviewerId !== undefined
+            ? sanitizeId(req.body.assignedReviewerId, 80) || undefined
+            : existing?.assignedReviewerId,
         assignedCulturalConsultantId:
-          sanitizeId(req.body?.assignedCulturalConsultantId, 80) || existing?.assignedCulturalConsultantId,
+          req.body?.assignedCulturalConsultantId !== undefined
+            ? sanitizeId(req.body.assignedCulturalConsultantId, 80) || undefined
+            : existing?.assignedCulturalConsultantId,
         inventoryBranches,
         countryLinks,
         referenceIds: sanitizeStringArray(req.body?.referenceIds ?? existing?.referenceIds ?? [], 60, 80),
-        dossier: existing?.dossier || createBlankDossier(sanitizeText(req.body?.scopeNote, 2000), ''),
+        dossier:
+          existing?.dossier ||
+          createBlankDossier(
+            sanitizeText(req.body?.scopeNote ?? req.body?.researchDescription, 2000),
+            sanitizeText(req.body?.researchQuestions, 2000)
+          ),
         verification: existing?.verification || createBlankVerification(),
         qualityAssessment: existing?.qualityAssessment || createBlankQualityAssessment(),
         createdAt: existing?.createdAt || now,
@@ -3253,13 +3681,14 @@ export function attachArtopediaCmsServer(app: Express): void {
       };
 
       store.researchRecords[id] = record;
+      detectInventoryGaps(store);
       appendAudit(
         store,
         actor,
         existing ? 'UPDATE_RESEARCH_RECORD' : 'CREATE_RESEARCH_RECORD',
         'research_record',
         id,
-        `${existing ? 'Updated' : 'Created'} research inventory record "${title}" (${category})`
+        `${existing ? 'Updated' : 'Created'} research inventory record "${title}" (${category}, L=${classificationLevel}, P${priority})`
       );
       saveStore(store);
       return res.status(existing ? 200 : 201).json({ record });
@@ -3304,6 +3733,7 @@ export function attachArtopediaCmsServer(app: Express): void {
 
       record.dossier = {
         subjectAndScope: sanitizeText(raw.subjectAndScope ?? d.subjectAndScope, 8000),
+        executiveSummary: sanitizeText(raw.executiveSummary ?? d.executiveSummary, 8000) || undefined,
         workingDefinition: sanitizeText(raw.workingDefinition ?? d.workingDefinition, 8000),
         historicalBackground: sanitizeText(raw.historicalBackground ?? d.historicalBackground, 15000),
         geographicCulturalContext: sanitizeText(raw.geographicCulturalContext ?? d.geographicCulturalContext, 12000),
@@ -3313,8 +3743,12 @@ export function attachArtopediaCmsServer(app: Express): void {
         techniquesAndMethodologies: sanitizeText(raw.techniquesAndMethodologies ?? d.techniquesAndMethodologies, 12000),
         materialsAndInstruments: sanitizeText(raw.materialsAndInstruments ?? d.materialsAndInstruments, 12000),
         importantPractitioners: sanitizeText(raw.importantPractitioners ?? d.importantPractitioners, 12000),
+        institutionsAndTraditions: sanitizeText(raw.institutionsAndTraditions ?? d.institutionsAndTraditions, 10000) || undefined,
         professionalApplications: sanitizeText(raw.professionalApplications ?? d.professionalApplications, 10000),
         contemporaryDevelopments: sanitizeText(raw.contemporaryDevelopments ?? d.contemporaryDevelopments, 10000),
+        relatedArtFormsSummary: sanitizeText(raw.relatedArtFormsSummary ?? d.relatedArtFormsSummary, 8000) || undefined,
+        conflictingInterpretations: sanitizeText(raw.conflictingInterpretations ?? d.conflictingInterpretations, 10000) || undefined,
+        researchLimitations: sanitizeText(raw.researchLimitations ?? d.researchLimitations, 8000) || undefined,
         unresolvedResearchQuestions: sanitizeText(raw.unresolvedResearchQuestions ?? d.unresolvedResearchQuestions, 12000),
         supportingReferenceIds,
         expertCulturalValidationAreas: sanitizeText(
@@ -3327,6 +3761,7 @@ export function attachArtopediaCmsServer(app: Express): void {
       };
 
       record.referenceIds = Array.from(new Set([...record.referenceIds, ...supportingReferenceIds]));
+      const curSt = normalizeResearchStatus(record.status);
       if (req.body?.markDossierCompleted) {
         if (record.dossier.supportingReferenceIds.length === 0 && record.referenceIds.length === 0) {
           return res.status(409).json({
@@ -3334,7 +3769,7 @@ export function attachArtopediaCmsServer(app: Express): void {
           });
         }
         record.status = 'dossier_completed';
-      } else if (record.status === 'not_started' || record.status === 'research_planned') {
+      } else if (curSt === 'identified' || curSt === 'pending_research' || curSt === 'source_discovery') {
         record.status = 'research_in_progress';
       }
 
@@ -3437,12 +3872,42 @@ export function attachArtopediaCmsServer(app: Express): void {
         assessedBy: actor.name,
       };
 
-      const requestedStatus = req.body?.status as CmsResearchStatus | undefined;
-      if (requestedStatus && VALID_RESEARCH_STATUSES.includes(requestedStatus)) {
+      const rawStatus = req.body?.status as string | undefined;
+      const requestedStatus = rawStatus ? normalizeResearchStatus(rawStatus) : undefined;
+      if (rawStatus && !VALID_RESEARCH_STATUSES.includes(requestedStatus!)) {
+        return res.status(400).json({ error: 'Invalid research workflow status.' });
+      }
+      if (requestedStatus) {
+        const scholarlyDoneStages: CmsResearchStatus[] = [
+          'dossier_completed',
+          'article_draft_required',
+          'article_drafted',
+          'academic_review',
+          'editorial_approval',
+          'published',
+        ];
+        if (scholarlyDoneStages.includes(requestedStatus)) {
+          if (record.referenceIds.length === 0) {
+            return res.status(400).json({
+              error: `Cannot transition to "${requestedStatus}" without collected source references. Title and description alone do not qualify as researched.`,
+            });
+          }
+          if (!record.dossier.subjectAndScope.trim()) {
+            return res.status(400).json({
+              error: `Cannot transition to "${requestedStatus}" while research dossier scope is empty.`,
+            });
+          }
+        }
+
         if (requestedStatus === 'published') {
           if (!roleHasPermission(actor.role, 'publish_articles') || !actor.canPublish) {
             return res.status(403).json({
-              error: 'Only Super Administrators or Editors-in-Chief with publication rights can publish research records.',
+              error: 'Publication blocked: formal Editorial Approval and Super Admin / Editor-in-Chief publication rights are required.',
+            });
+          }
+          if (normalizeResearchStatus(record.status) === 'restricted' || record.culturalEthics?.publicationPermissionStatus === 'restricted_no_publish') {
+            return res.status(400).json({
+              error: 'Publication blocked: record carries Restricted / Sacred cultural protection status.',
             });
           }
           if (hasQualityCriticalFailure(nextQa)) {
@@ -3455,17 +3920,21 @@ export function attachArtopediaCmsServer(app: Express): void {
               error: `Publication blocked: Quality score (${weightedScore}/100) is below the 85/100 target threshold.`,
             });
           }
-          if (record.restrictedSacredKnowledge && !record.verification.cultural.communityValidationCompleted) {
-            return res.status(409).json({
-              error: 'Publication blocked: Restricted or sacred cultural knowledge requires completed community validation.',
+          if (
+            (record.restrictedSacredKnowledge || record.culturalEthics?.consultationRequired) &&
+            !record.verification.cultural.communityValidationCompleted &&
+            !record.culturalEthics?.communityReviewApproved
+          ) {
+            return res.status(400).json({
+              error: 'Publication blocked: cultural consultation or restricted knowledge requires completed community approval.',
             });
           }
-        } else if (requestedStatus === 'approved') {
+        } else if (requestedStatus === 'editorial_approval') {
           if (!roleHasPermission(actor.role, 'review_editorial') && !roleHasPermission(actor.role, 'publish_articles')) {
-            return res.status(403).json({ error: 'Only Editors may approve research records.' });
+            return res.status(403).json({ error: 'Only Senior Editors may grant Editorial Approval.' });
           }
           if (hasQualityCriticalFailure(nextQa)) {
-            return res.status(409).json({ error: 'Cannot approve while critical quality failures remain active.' });
+            return res.status(409).json({ error: 'Cannot grant Editorial Approval while critical quality failures remain active.' });
           }
         }
         record.status = requestedStatus;
@@ -3474,6 +3943,7 @@ export function attachArtopediaCmsServer(app: Express): void {
       record.qualityAssessment = nextQa;
       record.updatedAt = new Date().toISOString();
       record.updatedBy = actor.name;
+      detectInventoryGaps(store);
 
       appendAudit(
         store,
@@ -3596,7 +4066,7 @@ export function attachArtopediaCmsServer(app: Express): void {
 
       store.articles[articleId] = article;
       record.linkedArticleId = articleId;
-      record.status = 'article_drafting';
+      record.status = 'article_draft_required';
       record.updatedAt = now;
       record.updatedBy = actor.name;
 
@@ -3630,11 +4100,11 @@ export function attachArtopediaCmsServer(app: Express): void {
       const volumeId = sanitizeId(req.body?.volumeId, 80) || 'artopedia-vol-01';
       const mode: CmsResearchBatchJob['mode'] =
         req.body?.mode === 'ai_assisted_outline' ? 'ai_assisted_outline' : 'structured_scaffold';
-      const requestedIds = sanitizeStringArray(req.body?.recordIds ?? [], 10, 80);
+      const requestedIds = sanitizeStringArray(req.body?.recordIds ?? [], 20, 80);
 
       if (!name || requestedIds.length === 0) {
         return res.status(400).json({
-          error: 'Batch name and 1–10 research record IDs are required (controlled small-batch cap enforced).',
+          error: 'Batch name and 1–20 research record IDs are required (controlled batch cap enforced).',
         });
       }
 
@@ -3644,15 +4114,32 @@ export function attachArtopediaCmsServer(app: Express): void {
         return res.status(400).json({ error: 'No valid research records selected for this batch.' });
       }
 
+      const requiredSourceCategories = sanitizeStringArray(
+        req.body?.requiredSourceCategories ?? [],
+        12,
+        60
+      ).filter((s): s is CmsPlannedSourceCategory =>
+        VALID_PLANNED_SOURCES.includes(s as CmsPlannedSourceCategory)
+      );
+
       const now = new Date().toISOString();
-      const id = `AO-BATCH-${Date.now().toString(36).toUpperCase()}`;
+      const id = `BATCH-${volumeId.replace('artopedia-vol-', 'V')}-${Date.now().toString(36).toUpperCase().slice(-4)}`;
+      const initialStatus: CmsResearchBatchJob['status'] =
+        req.body?.status === 'planned' ? 'planned' : 'queued';
       const job: CmsResearchBatchJob = {
         id,
         name,
         volumeId,
         mode,
-        status: 'queued',
+        status: initialStatus,
         recordIds: validIds,
+        countryIds: sanitizeStringArray(req.body?.countryIds ?? [], 50, 80),
+        regionScope: sanitizeText(req.body?.regionScope, 300) || undefined,
+        requiredSourceCategories,
+        dependencies: sanitizeText(req.body?.dependencies, 500) || undefined,
+        expectedDeliverables: sanitizeText(req.body?.expectedDeliverables, 500) || undefined,
+        assignedResearcherId: sanitizeId(req.body?.assignedResearcherId, 80) || undefined,
+        reviewRequirements: sanitizeText(req.body?.reviewRequirements, 500) || undefined,
         currentIndex: 0,
         results: validIds.map((rid) => ({
           recordId: rid,
@@ -3680,6 +4167,83 @@ export function attachArtopediaCmsServer(app: Express): void {
     }
   );
 
+  // Revise or expand an existing research batch cleanly (preserving processed results)
+  app.put(
+    '/api/admin/artopedia/research/batches/:id',
+    requireCmsAuth,
+    requirePermission('manage_assignments'),
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const batchId = sanitizeId(req.params.id, 80);
+      const batch = store.researchBatches[batchId];
+      if (!batch) return res.status(404).json({ error: 'Research batch job not found.' });
+
+      if (req.body?.name) {
+        batch.name = sanitizeText(req.body.name, 160);
+      }
+      if (req.body?.regionScope !== undefined) {
+        batch.regionScope = sanitizeText(req.body.regionScope, 300) || undefined;
+      }
+      if (req.body?.dependencies !== undefined) {
+        batch.dependencies = sanitizeText(req.body.dependencies, 500) || undefined;
+      }
+      if (req.body?.expectedDeliverables !== undefined) {
+        batch.expectedDeliverables = sanitizeText(req.body.expectedDeliverables, 500) || undefined;
+      }
+      if (req.body?.reviewRequirements !== undefined) {
+        batch.reviewRequirements = sanitizeText(req.body.reviewRequirements, 500) || undefined;
+      }
+      if (req.body?.assignedResearcherId !== undefined) {
+        batch.assignedResearcherId = sanitizeId(req.body.assignedResearcherId, 80) || undefined;
+      }
+      if (Array.isArray(req.body?.countryIds)) {
+        batch.countryIds = sanitizeStringArray(req.body.countryIds, 50, 80);
+      }
+      if (Array.isArray(req.body?.requiredSourceCategories)) {
+        batch.requiredSourceCategories = sanitizeStringArray(
+          req.body.requiredSourceCategories,
+          12,
+          60
+        ).filter((s): s is CmsPlannedSourceCategory =>
+          VALID_PLANNED_SOURCES.includes(s as CmsPlannedSourceCategory)
+        );
+      }
+
+      // Append additional research topics when expanding batch
+      if (Array.isArray(req.body?.addRecordIds)) {
+        const additions = sanitizeStringArray(req.body.addRecordIds, 20, 80).filter(
+          (rid) => Boolean(store.researchRecords[rid]) && !batch.recordIds.includes(rid)
+        );
+        for (const rid of additions) {
+          if (batch.recordIds.length >= 25) break;
+          batch.recordIds.push(rid);
+          batch.results.push({
+            recordId: rid,
+            title: store.researchRecords[rid]?.title || rid,
+            status: 'queued',
+            mode: batch.mode,
+            message: 'Appended during batch expansion.',
+          });
+        }
+        if (batch.status === 'completed' && additions.length > 0) {
+          batch.status = 'queued';
+        }
+      }
+
+      batch.updatedAt = new Date().toISOString();
+      appendAudit(
+        store,
+        actor,
+        'REVISE_RESEARCH_BATCH',
+        'research_batch',
+        batch.id,
+        `Revised/expanded batch "${batch.name}" (${batch.recordIds.length} total topics)`
+      );
+      saveStore(store);
+      return res.json({ batch });
+    }
+  );
+
   app.post(
     '/api/admin/artopedia/research/batches/:id/process-next',
     requireCmsAuth,
@@ -3689,7 +4253,12 @@ export function attachArtopediaCmsServer(app: Express): void {
       const batchId = sanitizeId(req.params.id, 80);
       const batch = store.researchBatches[batchId];
       if (!batch) return res.status(404).json({ error: 'Research batch job not found.' });
-      if (batch.status === 'paused') {
+      if (batch.lockedUntilBatchAComplete && batch.batchGroup && batch.batchGroup !== 'A') {
+        return res.status(409).json({
+          error: `Batch ${batch.batchGroup} ("${batch.name}") is queued and locked until Volume 01 Batch A progress and quality verification are reviewed and saved.`,
+        });
+      }
+      if (batch.status === 'paused' || batch.status === 'planned') {
         batch.status = 'in_progress';
       }
 
@@ -3722,6 +4291,7 @@ export function attachArtopediaCmsServer(app: Express): void {
         batch.status = batch.results.every((r) => r.status === 'error') ? 'failed' : 'completed';
       }
       batch.updatedAt = new Date().toISOString();
+      detectInventoryGaps(store);
 
       appendAudit(
         store,
@@ -3751,7 +4321,12 @@ export function attachArtopediaCmsServer(app: Express): void {
       if (!batch) return res.status(404).json({ error: 'Research batch job not found.' });
 
       const nextStatus = req.body?.status;
-      if (nextStatus === 'paused' || nextStatus === 'queued' || nextStatus === 'in_progress') {
+      if (
+        nextStatus === 'planned' ||
+        nextStatus === 'paused' ||
+        nextStatus === 'queued' ||
+        nextStatus === 'in_progress'
+      ) {
         batch.status = nextStatus;
         batch.updatedAt = new Date().toISOString();
         appendAudit(
@@ -3765,6 +4340,137 @@ export function attachArtopediaCmsServer(app: Express): void {
         saveStore(store);
       }
       return res.json({ batch });
+    }
+  );
+
+  // =========================================================================
+  // INVENTORY COMPLETENESS & GAP DETECTION (Human-Reviewed Suggestions Only)
+  // =========================================================================
+
+  app.post(
+    '/api/admin/artopedia/research/gaps/scan',
+    requireCmsAuth,
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const suggestions = detectInventoryGaps(store);
+      appendAudit(
+        store,
+        actor,
+        'RUN_INVENTORY_GAP_SCAN',
+        'gap_suggestion',
+        'global-inventory',
+        `Ran inventory completeness & gap scan (${suggestions.filter((s) => s.status === 'open').length} open findings)`
+      );
+      saveStore(store);
+      return res.json({ suggestions });
+    }
+  );
+
+  app.post(
+    '/api/admin/artopedia/research/gaps/:id/review',
+    requireCmsAuth,
+    requirePermission('manage_classification'),
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const gapId = sanitizeId(req.params.id, 120);
+      const gap = store.gapSuggestions[gapId];
+      if (!gap) return res.status(404).json({ error: 'Gap suggestion not found.' });
+
+      const decision = req.body?.decision;
+      if (decision !== 'accept' && decision !== 'dismiss' && decision !== 'reopen') {
+        return res.status(400).json({ error: 'Valid decision (accept, dismiss, reopen) is required.' });
+      }
+
+      const now = new Date().toISOString();
+      let createdSkeletonRecord: CmsResearchRecord | null = null;
+
+      if (decision === 'accept') {
+        gap.status = 'accepted';
+        // Safe remediation ONLY for missing_discipline: registers an honest `identified` skeleton record (never an article)
+        if (gap.gapType === 'missing_discipline' && gap.targetDisciplineId) {
+          const disc = ALL_DISCIPLINE_RECORDS.find((d) => d.id === gap.targetDisciplineId);
+          if (disc) {
+            const existing = Object.values(store.researchRecords).find(
+              (r) => r.linkedDisciplineId === disc.id || r.slug === disc.slug
+            );
+            if (!existing) {
+              const recId = `AO-RES-${disc.primaryVolumeId.replace('artopedia-vol-', 'V')}-${disc.slug
+                .toUpperCase()
+                .replace(/[^A-Z0-9]+/g, '-')
+                .slice(0, 28)}`;
+              createdSkeletonRecord = {
+                id: recId,
+                slug: disc.slug,
+                title: disc.title,
+                alternativeNames: disc.alternativeNames.map((a) => a.term),
+                regionalNames: [],
+                transliterations: [],
+                category: 'major_discipline',
+                classificationLevel: 'L2',
+                primaryVolumeId: disc.primaryVolumeId,
+                volumeIds: Array.from(new Set([disc.primaryVolumeId, ...disc.relatedVolumeIds])),
+                relatedRecordIds: [],
+                linkedDisciplineId: disc.id,
+                articleTypeTarget: 'major-discipline',
+                status: 'identified',
+                priority: 1,
+                priorityRationale: 'Accepted from Gap Detection Scan (skeleton record only).',
+                sourceDiscoveryStatus: 'not_started',
+                plannedSourceCategories: ['academic_book', 'peer_reviewed_journal'],
+                documentedGaps: ['Source discovery and country links pending'],
+                researchDescription: disc.introduction,
+                researchQuestions: `Identify primary & peer-reviewed sources for ${disc.title}.`,
+                keywords: [disc.slug],
+                regionalAssociations: [],
+                isPilotTopic: false,
+                requiresCulturalValidation: false,
+                restrictedSacredKnowledge: false,
+                aiAssistedOutlineUsed: false,
+                inventoryBranches: {
+                  subDisciplines: [],
+                  individualArtForms: [],
+                  stylesAndMovements: [],
+                  techniquesAndMethods: [],
+                  materialsAndTools: [],
+                  historicalPeriods: [],
+                  regionalIndigenousPractices: [],
+                  notablePractitioners: [],
+                  professionalSpecialisations: [],
+                  relatedAcademicSubjects: [...disc.relatedEncyclopediaSubjects],
+                },
+                countryLinks: [],
+                referenceIds: [],
+                dossier: createBlankDossier(disc.introduction, ''),
+                verification: createBlankVerification(),
+                qualityAssessment: createBlankQualityAssessment(),
+                createdAt: now,
+                updatedAt: now,
+                updatedBy: actor.name,
+              };
+              store.researchRecords[recId] = createdSkeletonRecord;
+            }
+          }
+        }
+      } else if (decision === 'dismiss') {
+        gap.status = 'dismissed';
+      } else {
+        gap.status = 'open';
+      }
+
+      gap.reviewerNote = sanitizeText(req.body?.reviewerNote, 500) || undefined;
+      gap.reviewedBy = decision === 'reopen' ? undefined : actor.name;
+      gap.reviewedAt = decision === 'reopen' ? undefined : now;
+
+      appendAudit(
+        store,
+        actor,
+        'REVIEW_GAP_SUGGESTION',
+        'gap_suggestion',
+        gapId,
+        `${decision.toUpperCase()} gap suggestion "${gap.title}"${createdSkeletonRecord ? ` (registered skeleton ${createdSkeletonRecord.id})` : ''}`
+      );
+      saveStore(store);
+      return res.json({ gap, createdSkeletonRecord });
     }
   );
 
@@ -3878,6 +4584,1311 @@ export function attachArtopediaCmsServer(app: Express): void {
       );
       saveStore(store);
       return res.json({ override });
+    }
+  );
+
+  // =========================================================================
+  // PROMPT 17 — ACADEMIC ARTICLE PRODUCTION & RESEARCH ENGINE ROUTES
+  // =========================================================================
+
+  // 1. Save / Update Research Scope & Article Plan (blocks duplicate canonical coverage)
+  app.post(
+    '/api/admin/artopedia/article-plans',
+    requireCmsAuth,
+    requirePermission('draft_articles'),
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const providedId = sanitizeId(req.body?.id, 80);
+      const existing = providedId ? store.articlePlans[providedId] : undefined;
+
+      const primaryResearchRecordId =
+        sanitizeId(req.body?.primaryResearchRecordId, 80) || existing?.primaryResearchRecordId;
+      const primaryRec = primaryResearchRecordId
+        ? store.researchRecords[primaryResearchRecordId]
+        : undefined;
+      if (!primaryRec) {
+        return res.status(400).json({ error: 'Valid primary Research Inventory record is required.' });
+      }
+      if (!checkVolumeScope(actor, primaryRec.primaryVolumeId)) {
+        return res.status(403).json({ error: 'Primary research subject belongs to a volume outside your scope.' });
+      }
+
+      const duplicatePlan = Object.values(store.articlePlans).find(
+        (p) =>
+          p.id !== existing?.id &&
+          (p.primaryResearchRecordId === primaryResearchRecordId ||
+            (primaryRec.slug && toSlug(p.title) === primaryRec.slug))
+      );
+      if (duplicatePlan) {
+        return res.status(409).json({
+          error: `Duplicate article plan blocked: canonical production plan "${duplicatePlan.id}" already covers "${primaryRec.title}". Open or update the existing plan instead.`,
+          existingPlanId: duplicatePlan.id,
+        });
+      }
+
+      const articleTypeRaw = req.body?.articleType as CmsArticleType;
+      const articleType: CmsArticleType = VALID_ARTICLE_TYPES.includes(articleTypeRaw)
+        ? articleTypeRaw
+        : existing?.articleType || primaryRec.articleTypeTarget || 'major-discipline';
+
+      const resolvedPrimaryId = primaryRec.id;
+      const researchRecordIds: string[] = Array.from(
+        new Set([
+          resolvedPrimaryId,
+          ...sanitizeStringArray(req.body?.researchRecordIds ?? existing?.researchRecordIds ?? [], 20, 80).filter(
+            (rid) => Boolean(store.researchRecords[rid])
+          ),
+        ])
+      );
+
+      const title = sanitizeText(req.body?.title, 200) || existing?.title || primaryRec.title;
+      const now = new Date().toISOString();
+      const id =
+        existing?.id ||
+        `AO-PLAN-${primaryRec.primaryVolumeId.replace('artopedia-vol-', 'V')}-${crypto
+          .randomBytes(3)
+          .toString('hex')
+          .toUpperCase()}`;
+
+      const linkedArticleId = sanitizeId(req.body?.linkedArticleId, 80) || existing?.linkedArticleId || primaryRec.linkedArticleId;
+      const linkedArticle = linkedArticleId ? store.articles[linkedArticleId] : undefined;
+
+      const outlineSections = Array.isArray(req.body?.outlineSections)
+        ? req.body.outlineSections.slice(0, 28).map((item: any, idx: number) => ({
+            sectionKey: sanitizeId(item?.sectionKey, 80) || `sec-${idx + 1}`,
+            sectionNumber: sanitizeText(item?.sectionNumber, 12) || String(idx + 1).padStart(2, '0'),
+            title: sanitizeText(item?.title, 160) || `Section ${idx + 1}`,
+            include: item?.include !== false,
+            notApplicableReason: sanitizeText(item?.notApplicableReason, 300) || undefined,
+            plannedNotes: sanitizeText(item?.plannedNotes, 1500),
+            targetWordCount: Math.max(0, Math.min(5000, Number(item?.targetWordCount) || 250)),
+          }))
+        : existing?.outlineSections ||
+          CMS_16_SECTION_TEMPLATES.map((tpl, idx) => ({
+            sectionKey: tpl.key,
+            sectionNumber: tpl.sectionNumber,
+            title: tpl.title,
+            include: true,
+            plannedNotes: tpl.guidance,
+            targetWordCount: tpl.key === 'abstract' ? 180 : idx < 8 ? 350 : 220,
+          }));
+
+      const citationStyle: CmsCitationStyle =
+        req.body?.citationStyle === 'chicago' ? 'chicago' : existing?.citationStyle || 'apa7';
+
+      const plan: CmsArticlePlan = {
+        id,
+        title,
+        articleType,
+        primaryVolumeId: sanitizeId(req.body?.primaryVolumeId, 80) || primaryRec.primaryVolumeId,
+        primaryResearchRecordId: resolvedPrimaryId,
+        researchRecordIds,
+        linkedArticleId,
+        readinessStage: computeHonestPlanReadiness(primaryRec, linkedArticle),
+        researchObjective: sanitizeText(
+          req.body?.researchObjective ?? existing?.researchObjective ?? primaryRec.researchDescription,
+          2500
+        ),
+        scopeBoundaries: sanitizeText(req.body?.scopeBoundaries ?? existing?.scopeBoundaries, 2000),
+        keyResearchQuestions: Array.isArray(req.body?.keyResearchQuestions)
+          ? sanitizeStringArray(req.body.keyResearchQuestions, 16, 400)
+          : existing?.keyResearchQuestions || [],
+        workingDefinitions: sanitizeText(req.body?.workingDefinitions ?? existing?.workingDefinitions, 2500),
+        historicalPeriodCoverage: sanitizeText(
+          req.body?.historicalPeriodCoverage ?? existing?.historicalPeriodCoverage,
+          1000
+        ),
+        geographicCoverage: sanitizeText(req.body?.geographicCoverage ?? existing?.geographicCoverage, 1000),
+        culturalCommunities: sanitizeText(req.body?.culturalCommunities ?? existing?.culturalCommunities, 1000),
+        classificationNotes: sanitizeText(req.body?.classificationNotes ?? existing?.classificationNotes, 1000),
+        relatedDisciplines: sanitizeStringArray(
+          req.body?.relatedDisciplines ?? existing?.relatedDisciplines ?? [],
+          25,
+          120
+        ),
+        expectedDepth:
+          sanitizeText(req.body?.expectedDepth, 80) ||
+          existing?.expectedDepth ||
+          CMS_ARTICLE_DEPTH_TARGETS[articleType]?.wordRange ||
+          '1,500–3,000 words',
+        requiredSourceCategories: sanitizeStringArray(
+          req.body?.requiredSourceCategories ?? existing?.requiredSourceCategories ?? [],
+          12,
+          60
+        ) as CmsPlannedSourceCategory[],
+        citationStyle,
+        limitations: sanitizeText(req.body?.limitations ?? existing?.limitations, 1500),
+        specialistReviewRequirements: sanitizeText(
+          req.body?.specialistReviewRequirements ?? existing?.specialistReviewRequirements,
+          1000
+        ),
+        assignedAuthorId: sanitizeId(req.body?.assignedAuthorId, 80) || existing?.assignedAuthorId || actor.id,
+        outlineSections,
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+        updatedBy: actor.name,
+      };
+
+      store.articlePlans[id] = plan;
+      appendAudit(
+        store,
+        actor,
+        existing ? 'UPDATE_ARTICLE_PLAN' : 'CREATE_ARTICLE_PLAN',
+        'article_plan',
+        id,
+        `${existing ? 'Updated' : 'Created'} article production plan "${title}" (${articleType}, ${researchRecordIds.length} research records)`
+      );
+      saveStore(store);
+      return res.status(existing ? 200 : 201).json({ plan });
+    }
+  );
+
+  // 2. Convert / Open Canonical 16-Section Article from Article Plan + Linked Research Records
+  app.post(
+    '/api/admin/artopedia/article-plans/:id/create-article',
+    requireCmsAuth,
+    requirePermission('draft_articles'),
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const planId = sanitizeId(req.params.id, 80);
+      const plan = store.articlePlans[planId];
+      if (!plan) return res.status(404).json({ error: 'Article production plan not found.' });
+      if (!checkVolumeScope(actor, plan.primaryVolumeId)) {
+        return res.status(403).json({ error: 'Plan belongs to a volume outside your editorial scope.' });
+      }
+
+      // Duplicate canonical article protection
+      const existingLinked = plan.linkedArticleId ? store.articles[plan.linkedArticleId] : undefined;
+      const existingSameTopic = Object.values(store.articles).find(
+        (a) =>
+          a.workflowStage !== 'archived' &&
+          (a.id === plan.linkedArticleId ||
+            a.articlePlanId === plan.id ||
+            a.linkedResearchRecordIds?.includes(plan.primaryResearchRecordId) ||
+            (plan.primaryResearchRecordId &&
+              store.researchRecords[plan.primaryResearchRecordId]?.linkedArticleId === a.id) ||
+            toSlug(a.title) === toSlug(plan.title))
+      );
+      if (existingLinked || existingSameTopic) {
+        const targetArt = existingLinked || existingSameTopic!;
+        if (req.body?.returnExisting === true) {
+          return res.json({ article: targetArt, plan, alreadyExisted: true });
+        }
+        return res.status(409).json({
+          error: `Duplicate canonical article blocked: "${targetArt.title}" (${targetArt.id}) already covers this research subject. Open the existing manuscript instead.`,
+          existingArticleId: targetArt.id,
+        });
+      }
+
+      const linkedRecords = plan.researchRecordIds
+        .map((rid) => store.researchRecords[rid])
+        .filter(Boolean) as CmsResearchRecord[];
+      const primaryRec = store.researchRecords[plan.primaryResearchRecordId] || linkedRecords[0];
+
+      const mergedRefIds = Array.from(
+        new Set(
+          linkedRecords.flatMap((r) => [
+            ...(r.referenceIds || []),
+            ...(r.dossier?.supportingReferenceIds || []),
+          ])
+        )
+      );
+      const mergedCountryIds = Array.from(
+        new Set(linkedRecords.flatMap((r) => (r.countryLinks || []).map((c) => c.countryId)))
+      );
+      const mergedCulturalTraditions = Array.from(
+        new Set(linkedRecords.flatMap((r) => r.inventoryBranches?.regionalIndigenousPractices || []))
+      ).slice(0, 24);
+      const mergedKeywords = Array.from(
+        new Set([
+          ...(primaryRec?.keywords || []),
+          ...linkedRecords.flatMap((r) => r.inventoryBranches?.subDisciplines || []),
+          ...plan.relatedDisciplines,
+        ])
+      ).slice(0, 28);
+
+      const d = primaryRec?.dossier;
+      const dossierBodyMap: Record<string, string> = d
+        ? {
+            abstract: [d.executiveSummary, d.subjectAndScope].filter(Boolean).join('\n\n'),
+            introduction: [plan.workingDefinitions, d.workingDefinition].filter(Boolean).join('\n\n'),
+            'origins-history': d.historicalBackground || '',
+            'evolution-development': d.historicalTimeline || '',
+            'types-classification': d.classificationAndVariations || '',
+            'techniques-methodologies': d.techniquesAndMethodologies || '',
+            'materials-tools-instruments': d.materialsAndInstruments || '',
+            'regional-traditions': d.geographicCulturalContext || '',
+            'masters-practitioners': [d.importantPractitioners, d.institutionsAndTraditions]
+              .filter(Boolean)
+              .join('\n\n'),
+            'professional-practice': d.professionalApplications || '',
+            'contemporary-developments': [d.contemporaryDevelopments, d.conflictingInterpretations]
+              .filter(Boolean)
+              .join('\n\n'),
+            glossary: d.importantTerminology || '',
+            'related-articles': d.relatedArtFormsSummary || '',
+            'references-bibliography': [d.researchLimitations, d.unresolvedResearchQuestions]
+              .filter(Boolean)
+              .join('\n\n'),
+          }
+        : {};
+
+      const outlineSource: CmsArticlePlanOutlineItem[] =
+        plan.outlineSections.length > 0
+          ? plan.outlineSections
+          : CMS_16_SECTION_TEMPLATES.map((t) => ({
+              sectionKey: t.key,
+              sectionNumber: t.sectionNumber,
+              title: t.title,
+              include: true,
+              notApplicableReason: undefined,
+              plannedNotes: t.guidance,
+              targetWordCount: 300,
+            }));
+
+      const sections: CmsArticleSection[] = outlineSource.map((ol, idx) => ({
+        key: ol.sectionKey,
+        sectionNumber: ol.sectionNumber,
+        title: ol.title,
+        enabled: ol.include !== false,
+        isNotApplicable: Boolean(ol.notApplicableReason),
+        notApplicableReason: ol.notApplicableReason,
+        order: idx + 1,
+        body: sanitizeText(dossierBodyMap[ol.sectionKey] || '', 40000),
+        evidenceNotes: ol.plannedNotes,
+        tables: [],
+        mediaIds: [],
+        citationIds: ol.sectionKey === 'references-bibliography' ? [...mergedRefIds] : [],
+        footnotes: [],
+      }));
+
+      const now = new Date().toISOString();
+      const articleId = `AO-ART-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      const requiresCultural = linkedRecords.some(
+        (r) => r.requiresCulturalValidation || r.restrictedSacredKnowledge
+      );
+      const anyRestricted = linkedRecords.some((r) => r.restrictedSacredKnowledge);
+
+      const article: CmsArticleRecord = {
+        id: articleId,
+        slug: primaryRec?.slug || toSlug(plan.title) || articleId.toLowerCase(),
+        title: plan.title,
+        subtitle: `Scholarly Encyclopaedic Entry · ${plan.expectedDepth}`,
+        alternativeNames: primaryRec?.alternativeNames || [],
+        articleType: plan.articleType,
+        volumeId: plan.primaryVolumeId,
+        parentDisciplineId: primaryRec?.linkedDisciplineId || plan.primaryResearchRecordId,
+        associatedArtFormIds: [],
+        countryIds: mergedCountryIds,
+        culturalTraditions: mergedCulturalTraditions,
+        keywords: mergedKeywords,
+        requiresCulturalReview: requiresCultural,
+        culturalSensitivityFlag: anyRestricted
+          ? 'Linked research carries sacred/restricted cultural protection.'
+          : undefined,
+        workflowStage: anyRestricted ? 'restricted' : 'research_in_progress',
+        authorIds: [actor.id],
+        assignedReviewerIds: primaryRec?.assignedReviewerId ? [primaryRec.assignedReviewerId] : [],
+        assignedCulturalConsultantIds: primaryRec?.assignedCulturalConsultantId
+          ? [primaryRec.assignedCulturalConsultantId]
+          : [],
+        sections,
+        referenceIds: mergedRefIds,
+        mediaIds: [],
+        comments: [],
+        approvals: [],
+        linkedResearchRecordIds: plan.researchRecordIds,
+        articlePlanId: plan.id,
+        citationStyle: plan.citationStyle,
+        expectedWordRange: plan.expectedDepth,
+        versionNumber: '0.1',
+        versionHistory: [
+          {
+            versionNumber: '0.1',
+            savedAt: now,
+            savedById: actor.id,
+            savedByName: actor.name,
+            savedByRole: actor.role,
+            stageAtSave: anyRestricted ? 'restricted' : 'research_in_progress',
+            changeSummary: `Initialized 16-section article manuscript from Article Plan ${plan.id}`,
+            title: plan.title,
+            subtitle: `Scholarly Encyclopaedic Entry · ${plan.expectedDepth}`,
+            abstractText: sections.find((s) => s.key === 'abstract')?.body || '',
+            sections: JSON.parse(JSON.stringify(sections)),
+            referenceIds: mergedRefIds,
+          },
+        ],
+        createdAt: now,
+        updatedAt: now,
+        updatedBy: actor.name,
+      };
+
+      store.articles[articleId] = article;
+      plan.linkedArticleId = articleId;
+      plan.readinessStage = 'draft_in_progress';
+      plan.updatedAt = now;
+      plan.updatedBy = actor.name;
+
+      for (const rec of linkedRecords) {
+        if (!rec.linkedArticleId) rec.linkedArticleId = articleId;
+        const st = normalizeResearchStatus(rec.status);
+        if (st === 'dossier_completed' || st === 'article_draft_required' || st === 'research_in_progress') {
+          rec.status = 'article_draft_required';
+        }
+        rec.updatedAt = now;
+      }
+
+      for (const refId of mergedRefIds) {
+        const ref = store.references[refId];
+        if (ref && !ref.articleIds.includes(articleId)) {
+          ref.articleIds.push(articleId);
+        }
+      }
+
+      appendAudit(
+        store,
+        actor,
+        'CREATE_ARTICLE_FROM_PLAN',
+        'article_production',
+        articleId,
+        `Created canonical article "${article.title}" (${articleId}) from plan ${plan.id} linking ${plan.researchRecordIds.length} research topic(s)`
+      );
+      saveStore(store);
+      return res.status(201).json({ article, plan, alreadyExisted: false });
+    }
+  );
+
+  // 3. Deterministic Citation, Bibliography & Manuscript Completeness Audit
+  app.get(
+    '/api/admin/artopedia/articles/:id/citation-audit',
+    requireCmsAuth,
+    (req: CmsAuthedRequest, res: Response) => {
+      const articleId = sanitizeId(req.params.id, 80);
+      const article = store.articles[articleId];
+      if (!article) return res.status(404).json({ error: 'Article not found.' });
+      const plan = article.articlePlanId ? store.articlePlans[article.articlePlanId] : undefined;
+      const report = auditArticleCitationsAndQuality(article, Object.values(store.references), plan);
+      return res.json({ report });
+    }
+  );
+
+  // 4. Batch Reference Import (strict URL check, deduplication, always defaults to unverified)
+  app.post(
+    '/api/admin/artopedia/references/import',
+    requireCmsAuth,
+    requirePermission('manage_references'),
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const items = Array.isArray(req.body?.items) ? req.body.items.slice(0, 50) : [];
+      if (items.length === 0) {
+        return res.status(400).json({ error: 'Provide an array of reference items to import (1–50).' });
+      }
+
+      const defaultResearchIds = sanitizeStringArray(req.body?.researchRecordIds ?? [], 20, 80);
+      const defaultArticleIds = sanitizeStringArray(req.body?.articleIds ?? [], 20, 80);
+      const now = new Date().toISOString();
+
+      const created: CmsReferenceRecord[] = [];
+      const skipped: Array<{ index: number; reason: string }> = [];
+
+      items.forEach((raw: any, index: number) => {
+        const author = sanitizeText(raw?.authorOrOrganization, 200);
+        const title = sanitizeText(raw?.publicationTitle, 280);
+        if (!author || !title) {
+          skipped.push({ index, reason: 'Missing authorOrOrganization or publicationTitle' });
+          return;
+        }
+        const rawUrl = typeof raw?.url === 'string' ? raw.url.trim() : '';
+        const cleanUrl = rawUrl ? sanitizeHttpUrl(rawUrl) : undefined;
+        if (rawUrl && !cleanUrl) {
+          skipped.push({ index, reason: `Rejected unsafe/invalid URL "${rawUrl}"` });
+          return;
+        }
+        const identifier = sanitizeText(raw?.identifier, 120);
+        const dup = Object.values(store.references).find((r) => {
+          if (identifier && r.identifier.toLowerCase() === identifier.toLowerCase()) return true;
+          return (
+            r.publicationTitle.toLowerCase() === title.toLowerCase() &&
+            r.authorOrOrganization.toLowerCase() === author.toLowerCase()
+          );
+        });
+        if (dup) {
+          skipped.push({ index, reason: `Duplicate of existing ${dup.id}` });
+          return;
+        }
+
+        const sourceType = VALID_REF_TYPES.includes(raw?.sourceType)
+          ? (raw.sourceType as CmsReferenceSourceType)
+          : 'book';
+        const id = `AO-REF-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+        const rec: CmsReferenceRecord = {
+          id,
+          authorOrOrganization: author,
+          publicationTitle: title,
+          sourceType,
+          publisherOrJournal: sanitizeText(raw?.publisherOrJournal, 200),
+          publicationYear: sanitizeText(raw?.publicationYear, 20),
+          identifier,
+          countryOrRegion: sanitizeText(raw?.countryOrRegion, 160) || undefined,
+          url: cleanUrl,
+          accessDate: sanitizeText(raw?.accessDate, 30) || now.slice(0, 10),
+          relevantPagesOrSections: sanitizeText(raw?.relevantPagesOrSections, 200) || undefined,
+          researchNotes: sanitizeText(raw?.researchNotes, 2000) || undefined,
+          articleIds: [...defaultArticleIds],
+          researchRecordIds: [...defaultResearchIds],
+          verificationStatus: 'unverified', // Always unverified on import until verified by reviewer/editor
+          createdAt: now,
+          updatedAt: now,
+        };
+        store.references[id] = rec;
+        for (const rId of defaultResearchIds) {
+          const rRec = store.researchRecords[rId];
+          if (rRec && !rRec.referenceIds.includes(id)) rRec.referenceIds.push(id);
+        }
+        for (const aId of defaultArticleIds) {
+          const art = store.articles[aId];
+          if (art && !art.referenceIds.includes(id)) art.referenceIds.push(id);
+        }
+        created.push(rec);
+      });
+
+      appendAudit(
+        store,
+        actor,
+        'IMPORT_REFERENCES',
+        'reference',
+        'batch-import',
+        `Imported ${created.length} source record(s) (all defaulted to unverified); skipped ${skipped.length}`
+      );
+      saveStore(store);
+      return res.status(201).json({ created, skipped });
+    }
+  );
+
+  // 5. Controlled Article Production Batch Decisions (Approve, Reject, Reassign, Retry Failed)
+  app.post(
+    '/api/admin/artopedia/article-production/batches/:id/decision',
+    requireCmsAuth,
+    requirePermission('manage_assignments'),
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const batchId = sanitizeId(req.params.id, 80);
+      const batch = store.researchBatches[batchId];
+      if (!batch) return res.status(404).json({ error: 'Production batch not found.' });
+
+      const action = req.body?.action as
+        | 'approve_batch'
+        | 'reject_batch'
+        | 'reassign'
+        | 'retry_failed'
+        | 'pause'
+        | 'resume';
+      const note = sanitizeText(req.body?.note, 800);
+      const now = new Date().toISOString();
+
+      if (action === 'approve_batch' || action === 'reject_batch') {
+        if (!roleHasPermission(actor.role, 'review_editorial') && !roleHasPermission(actor.role, 'publish_articles')) {
+          return res.status(403).json({ error: 'Only Editors-in-Chief, Volume Editors, or Super Admins may approve or reject production batches.' });
+        }
+        batch.editorialApprovalDecision = action === 'approve_batch' ? 'approved' : 'rejected';
+        batch.editorialApprovalNote = note || undefined;
+        batch.editorialReviewedBy = actor.name;
+        batch.editorialReviewedAt = now;
+      } else if (action === 'reassign') {
+        const assigneeId = sanitizeId(req.body?.assignedResearcherId, 80);
+        if (!assigneeId) return res.status(400).json({ error: 'Target researcher/editor ID is required for reassignment.' });
+        batch.reassignedToResearcherId = assigneeId;
+        batch.assignedResearcherId = assigneeId;
+      } else if (action === 'retry_failed') {
+        // Only reset errored items back to queued — never discard completed items
+        batch.results = batch.results.map((r) =>
+          r.status === 'error'
+            ? { ...r, status: 'queued', message: 'Re-queued for retry (completed items preserved).' }
+            : r
+        );
+        if (batch.results.some((r) => r.status === 'queued')) {
+          batch.status = 'queued';
+        }
+      } else if (action === 'pause') {
+        batch.status = 'paused';
+        batch.pausedAt = now;
+      } else if (action === 'resume') {
+        batch.status = batch.results.some((r) => r.status === 'queued') ? 'queued' : 'completed';
+      } else {
+        return res.status(400).json({ error: 'Unsupported batch decision action.' });
+      }
+
+      batch.updatedAt = now;
+      appendAudit(
+        store,
+        actor,
+        `BATCH_${action.toUpperCase()}`,
+        'research_batch',
+        batch.id,
+        `Executed "${action}" on batch "${batch.name}"${note ? `: ${note}` : ''}`
+      );
+      saveStore(store);
+      return res.json({ batch });
+    }
+  );
+
+  // 6. Grounded AI-Assisted Academic Writing (Strict @google/genai gemini-4-hydrogen, ZERO fake outputs)
+  app.post(
+    '/api/admin/artopedia/article-production/ai-assist',
+    requireCmsAuth,
+    requirePermission('draft_articles'),
+    async (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const nowMs = Date.now();
+      const rate = aiAssistRateLimits.get(actor.id) || { count: 0, windowStart: nowMs };
+      if (nowMs - rate.windowStart > 60_000) {
+        rate.count = 0;
+        rate.windowStart = nowMs;
+      }
+      if (rate.count >= 15) {
+        return res.status(429).json({
+          error: 'AI academic assistance rate limit reached (max 15 requests/minute). Please wait briefly before running another query.',
+        });
+      }
+      rate.count += 1;
+      aiAssistRateLimits.set(actor.id, rate);
+
+      const VALID_MODES: CmsAiAssistMode[] = [
+        'outline_structure',
+        'summarise_notes',
+        'draft_section',
+        'improve_clarity',
+        'identify_repetition',
+        'suggest_missing_topics',
+        'suggest_source_categories',
+        'compare_interpretations',
+        'glossary_suggestions',
+        'identify_missing_citations',
+        'recommend_related_records',
+      ];
+      const mode = req.body?.mode as CmsAiAssistMode;
+      if (!VALID_MODES.includes(mode)) {
+        return res.status(400).json({ error: 'Valid AI academic assistance mode is required.' });
+      }
+
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        return res.status(503).json({
+          error:
+            'GEMINI_API_KEY is not configured in Settings -> Secrets. Grounded AI writing assistance requires a valid server-side Gemini API key and does not generate simulated prose.',
+          code: 'GEMINI_NOT_CONFIGURED',
+        });
+      }
+
+      const articleId = sanitizeId(req.body?.articleId, 80);
+      const planId = sanitizeId(req.body?.planId, 80);
+      const researchRecordId = sanitizeId(req.body?.researchRecordId, 80);
+      const sectionKey = sanitizeId(req.body?.sectionKey, 80);
+      const sectionDraftText = sanitizeText(req.body?.sectionDraftText, 12000);
+      const userGuidance = sanitizeText(req.body?.userGuidance, 1500);
+
+      const article = articleId ? store.articles[articleId] : undefined;
+      const plan = planId
+        ? store.articlePlans[planId]
+        : article?.articlePlanId
+        ? store.articlePlans[article.articlePlanId]
+        : undefined;
+      const primaryRec = researchRecordId
+        ? store.researchRecords[researchRecordId]
+        : plan?.primaryResearchRecordId
+        ? store.researchRecords[plan.primaryResearchRecordId]
+        : undefined;
+
+      const refIds = Array.from(
+        new Set([
+          ...(article?.referenceIds || []),
+          ...(primaryRec?.referenceIds || []),
+          ...(primaryRec?.dossier?.supportingReferenceIds || []),
+        ])
+      );
+      const linkedRefs = refIds
+        .map((rid) => store.references[rid])
+        .filter(Boolean) as CmsReferenceRecord[];
+
+      const contextTitle = article?.title || plan?.title || primaryRec?.title || 'Untitled Research Subject';
+      const groundingRefsText =
+        linkedRefs.length > 0
+          ? linkedRefs
+              .map(
+                (r) =>
+                  `- [${r.id}] (${r.verificationStatus}) ${r.authorOrOrganization} (${r.publicationYear}). ${r.publicationTitle}. ${r.publisherOrJournal}. Pages: ${r.relevantPagesOrSections || 'unspecified'}. Notes: ${r.researchNotes || r.claimNotes || 'none'}`
+              )
+              .join('\n')
+          : 'NONE — NO VERIFIED OR UNVERIFIED REFERENCES COLLECTED YET.';
+
+      const dossierNotes = primaryRec?.dossier
+        ? [
+            `Scope: ${primaryRec.dossier.subjectAndScope}`,
+            `Working Definition: ${primaryRec.dossier.workingDefinition}`,
+            `Historical Background: ${primaryRec.dossier.historicalBackground}`,
+            `Geographic/Cultural Context: ${primaryRec.dossier.geographicCulturalContext}`,
+            `Timeline: ${primaryRec.dossier.historicalTimeline}`,
+            `Techniques: ${primaryRec.dossier.techniquesAndMethodologies}`,
+            `Materials: ${primaryRec.dossier.materialsAndInstruments}`,
+            `Conflicting Interpretations: ${primaryRec.dossier.conflictingInterpretations || ''}`,
+            `Limitations: ${primaryRec.dossier.researchLimitations || ''}`,
+          ]
+            .filter((line) => !line.endsWith(': '))
+            .join('\n')
+        : 'No structured research dossier text yet.';
+
+      const modeInstructions: Record<CmsAiAssistMode, string> = {
+        outline_structure: 'Propose an academic 16-section outline tailored strictly to the scope boundaries and dossier notes.',
+        summarise_notes: 'Synthesise the provided Research Dossier notes and cite ONLY the provided [AO-REF-...] IDs where supported.',
+        draft_section: `Draft scholarly encyclopaedic prose for section "${sectionKey || 'selected section'}" grounded ONLY in the dossier notes and linked references below. Insert exact [AO-REF-...] tags where supported, and mark unsupported claims with [CITATION NEEDED].`,
+        improve_clarity: 'Improve academic precision, neutral tone, and clarity of the provided section draft without introducing any unverified facts.',
+        identify_repetition: 'Compare sections and flag repetitive statements or structural redundancy across the manuscript.',
+        suggest_missing_topics: 'Identify missing sub-topics, regional lineages, or historical gaps that researchers should investigate before review.',
+        suggest_source_categories: 'Recommend priority source institutions, archive types, and search strategies without fabricating publication titles.',
+        compare_interpretations: 'Compare scholarly debates or conflicting historical interpretations documented in the dossier/references.',
+        glossary_suggestions: 'Extract key specialist or vernacular terms from the provided draft/dossier for Glossary definition review.',
+        identify_missing_citations: 'Inspect the draft section and list specific factual/historical/chronological claims that lack an inline [AO-REF-...] citation.',
+        recommend_related_records: 'Suggest cross-volume and cross-disciplinary links within ArtistOcean Artopedia based on the classification context.',
+      };
+
+      try {
+        const { GoogleGenAI } = await import('@google/genai');
+        const ai = new GoogleGenAI({
+          apiKey,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        });
+
+        const prompt = [
+          `You are the Artopedia Academic Editorial Assistant helping a human scholar produce encyclopaedic content for ArtistOcean.`,
+          `SUBJECT: ${contextTitle}`,
+          `TASK (${mode}): ${modeInstructions[mode]}`,
+          `STRICT SCHOLARLY INTEGRITY RULES (MANDATORY):`,
+          `1. NEVER invent or fabricate citations, book titles, authors, ISBNs, DOIs, URLs, historical dates, or quotations.`,
+          `2. ONLY cite references listed under LINKED REFERENCE LIBRARY below using their exact bracketed ID e.g. [AO-REF-...].`,
+          `3. If evidence is missing in the dossier/references, explicitly write [CITATION NEEDED — HUMAN VERIFICATION REQUIRED] instead of guessing.`,
+          `4. Respond with clean JSON matching: { "outputText": string, "evidenceGaps": string[], "referencedIdsUsed": string[], "suggestedNextSteps": string[] }.`,
+          ``,
+          `PLAN OBJECTIVE & BOUNDARIES:`,
+          plan ? `${plan.researchObjective}\nBoundaries: ${plan.scopeBoundaries}\nQuestions: ${plan.keyResearchQuestions.join(' | ')}` : 'None supplied.',
+          ``,
+          `RESEARCH DOSSIER NOTES:`,
+          dossierNotes.slice(0, 8000),
+          ``,
+          `LINKED REFERENCE LIBRARY:`,
+          groundingRefsText,
+          ``,
+          sectionDraftText ? `CURRENT SECTION DRAFT:\n${sectionDraftText}` : '',
+          userGuidance ? `EDITOR GUIDANCE:\n${userGuidance}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        const resp = await ai.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents: prompt,
+          config: { responseMimeType: 'application/json' },
+        });
+
+        const rawText = resp.text?.trim() || '{}';
+        let parsed: {
+          outputText?: string;
+          evidenceGaps?: string[];
+          referencedIdsUsed?: string[];
+          suggestedNextSteps?: string[];
+        } = {};
+        try {
+          parsed = JSON.parse(rawText);
+        } catch {
+          parsed = { outputText: rawText };
+        }
+
+        const now = new Date().toISOString();
+        if (article) {
+          if (!article.aiAssistanceLog) article.aiAssistanceLog = [];
+          article.aiAssistanceLog.unshift({
+            id: `AI-${Date.now().toString(36).toUpperCase()}`,
+            mode,
+            sectionKey: sectionKey || undefined,
+            actorName: actor.name,
+            timestamp: now,
+            note: `Ran grounded AI mode "${mode}" (${linkedRefs.length} refs in context) — marked unverified pending human review.`,
+          });
+          article.aiAssistanceLog = article.aiAssistanceLog.slice(0, 40);
+          saveStore(store);
+        }
+
+        appendAudit(
+          store,
+          actor,
+          'AI_ASSIST_WRITING',
+          'article_production',
+          articleId || planId || researchRecordId || 'workbench',
+          `Invoked grounded Gemini (${mode}) for "${contextTitle}" with ${linkedRefs.length} reference(s)`
+        );
+        saveStore(store);
+
+        return res.json({
+          mode,
+          aiUnverifiedWarning:
+            'AI-assisted output is strictly marked UNVERIFIED. Human editors must validate every factual claim, cultural nuance, and citation tag before review or publication.',
+          outputText: String(parsed.outputText || ''),
+          evidenceGaps: Array.isArray(parsed.evidenceGaps) ? parsed.evidenceGaps.map(String) : [],
+          referencedIdsUsed: Array.isArray(parsed.referencedIdsUsed)
+            ? parsed.referencedIdsUsed.map(String)
+            : [],
+          suggestedNextSteps: Array.isArray(parsed.suggestedNextSteps)
+            ? parsed.suggestedNextSteps.map(String)
+            : [],
+          linkedReferencesCount: linkedRefs.length,
+        });
+      } catch (err: any) {
+        return res.status(502).json({
+          error: `Gemini API call failed: ${err?.message || 'Upstream model error'}`,
+          code: 'GEMINI_UPSTREAM_ERROR',
+        });
+      }
+    }
+  );
+
+  // =========================================================================
+  // PROMPT 18 – VOLUME 01 (VISUAL & FINE ARTS) ACADEMIC POPULATION PROGRAMME
+  // =========================================================================
+
+  app.get(
+    '/api/admin/artopedia/volume-01/status',
+    requireCmsAuth,
+    (_req: CmsAuthedRequest, res: Response) => {
+      return res.json(computeVolume01ProgrammeStatus(store));
+    }
+  );
+
+  app.post(
+    '/api/admin/artopedia/volume-01/sync',
+    requireCmsAuth,
+    requirePermission('manage_classification'),
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const syncResult = ensureVolume01HierarchyAndBatches(store);
+      detectInventoryGaps(store);
+      appendAudit(
+        store,
+        actor,
+        'SYNC_VOLUME_01_HIERARCHY',
+        'research_record',
+        'artopedia-vol-01',
+        `Synchronized Volume 01 hierarchy (+${syncResult.expandedRecordsAdded} nodes, +${syncResult.relationshipsAdded} links, ${syncResult.plansSynced} plans)`
+      );
+      saveStore(store);
+      return res.json({
+        syncResult,
+        status: computeVolume01ProgrammeStatus(store),
+      });
+    }
+  );
+
+  app.post(
+    '/api/admin/artopedia/volume-01/execute-batch-a',
+    requireCmsAuth,
+    requirePermission('draft_articles'),
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const mode = req.body?.mode === 'step' ? 'step' : 'complete_batch_a';
+      const limit = mode === 'step' ? 1 : undefined;
+
+      const result = executeVolume01BatchA(store, actor.name, actor.id, { limit });
+      store.volume01BatchAInitializedAt = store.volume01BatchAInitializedAt || new Date().toISOString();
+      detectInventoryGaps(store);
+
+      appendAudit(
+        store,
+        actor,
+        'EXECUTE_VOLUME_01_BATCH_A',
+        'research_batch',
+        'BATCH-V01-01',
+        `Executed Volume 01 Batch A (${mode}): processed ${result.processedRecords.length} record(s), ${result.remainingQueued} remaining queued`
+      );
+      saveStore(store);
+      return res.json({
+        result,
+        status: computeVolume01ProgrammeStatus(store),
+      });
+    }
+  );
+
+  // =========================================================================
+  // PROMPT 19 – GLOBAL 195-COUNTRY ARTS & CULTURAL HERITAGE DOCUMENTATION
+  // =========================================================================
+
+  app.get(
+    '/api/admin/artopedia/countries/programme-status',
+    requireCmsAuth,
+    (_req: CmsAuthedRequest, res: Response) => {
+      return res.json(computeCountryProgrammeStatus(store));
+    }
+  );
+
+  app.put(
+    '/api/admin/artopedia/countries/:countryId/dossier',
+    requireCmsAuth,
+    requirePermission('manage_countries'),
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const countryId = sanitizeId(req.params.countryId, 80);
+      const canonicalCountry = ARTOPEDIA_COUNTRIES.find((c) => c.id === countryId);
+      if (!canonicalCountry) {
+        return res.status(404).json({
+          error:
+            'Country dossier updates must reference a canonical 195-state record (AO-CTY-*). Dependent territories remain separate.',
+        });
+      }
+
+      const now = new Date().toISOString();
+      const current =
+        store.countryDossiers[countryId] ||
+        createCountryDossierScaffold(canonicalCountry, store.countryOverrides[countryId], actor.name);
+
+      const validProgStatuses: CmsCountryResearchProgramStatus[] = [
+        'not_started',
+        'identified',
+        'research_in_progress',
+        'dossier_completed',
+        'article_drafting',
+        'published_content_available',
+        'further_research_required',
+      ];
+      const requestedStatus = req.body?.researchStatus as CmsCountryResearchProgramStatus;
+      if (validProgStatuses.includes(requestedStatus)) {
+        // Never allow marking published_content_available manually if no published article exists
+        const hasPubArt = Object.values(store.articles).some(
+          (a) => a.workflowStage === 'published' && (a.countryIds || []).includes(countryId)
+        );
+        current.researchStatus =
+          requestedStatus === 'published_content_available' && !hasPubArt
+            ? 'dossier_completed'
+            : requestedStatus;
+      } else if (current.researchStatus === 'not_started') {
+        current.researchStatus = 'research_in_progress';
+      }
+
+      if (typeof req.body?.requiresCulturalConsultation === 'boolean') {
+        current.requiresCulturalConsultation = req.body.requiresCulturalConsultation;
+      }
+      const cStatus = req.body?.culturalConsultationStatus;
+      if (
+        cStatus === 'not_required' ||
+        cStatus === 'pending' ||
+        cStatus === 'completed' ||
+        cStatus === 'restricted_hold'
+      ) {
+        current.culturalConsultationStatus = cStatus;
+      }
+      if (typeof req.body?.culturalConsultationNotes === 'string') {
+        current.culturalConsultationNotes = sanitizeText(req.body.culturalConsultationNotes, 3000);
+      }
+
+      // Section A: Country Overview
+      if (req.body?.sectionAOverview && typeof req.body.sectionAOverview === 'object') {
+        const sA = req.body.sectionAOverview;
+        current.sectionAOverview = {
+          historicalSummary: sanitizeText(sA.historicalSummary ?? current.sectionAOverview.historicalSummary, 6000),
+          geographicCulturalContext: sanitizeText(
+            sA.geographicCulturalContext ?? current.sectionAOverview.geographicCulturalContext,
+            4000
+          ),
+          majorLanguagesNote: sanitizeText(sA.majorLanguagesNote ?? current.sectionAOverview.majorLanguagesNote, 2000),
+          culturalRegions: Array.isArray(sA.culturalRegions)
+            ? sanitizeStringArray(sA.culturalRegions, 40, 120)
+            : current.sectionAOverview.culturalRegions,
+          ethnolinguisticCommunities: Array.isArray(sA.ethnolinguisticCommunities)
+            ? sanitizeStringArray(sA.ethnolinguisticCommunities, 60, 140)
+            : current.sectionAOverview.ethnolinguisticCommunities,
+          diasporaAndTransnationalLinks: sanitizeText(
+            sA.diasporaAndTransnationalLinks ?? current.sectionAOverview.diasporaAndTransnationalLinks,
+            3000
+          ),
+        };
+      }
+
+      // Section B: Artistic Heritage (including explicitly dated contemporary creative ecosystem)
+      if (req.body?.sectionBArtisticHeritage && typeof req.body.sectionBArtisticHeritage === 'object') {
+        const sB = req.body.sectionBArtisticHeritage;
+        current.sectionBArtisticHeritage = {
+          classicalAndCourt: sanitizeText(sB.classicalAndCourt ?? current.sectionBArtisticHeritage.classicalAndCourt, 5000),
+          traditionalAndFolk: sanitizeText(sB.traditionalAndFolk ?? current.sectionBArtisticHeritage.traditionalAndFolk, 5000),
+          indigenousAndCommunity: sanitizeText(
+            sB.indigenousAndCommunity ?? current.sectionBArtisticHeritage.indigenousAndCommunity,
+            5000
+          ),
+          religiousAndCeremonial: sanitizeText(
+            sB.religiousAndCeremonial ?? current.sectionBArtisticHeritage.religiousAndCeremonial,
+            5000
+          ),
+          regionalProvincialVariations: sanitizeText(
+            sB.regionalProvincialVariations ?? current.sectionBArtisticHeritage.regionalProvincialVariations,
+            5000
+          ),
+          contemporaryArtsEcosystem: sanitizeText(
+            sB.contemporaryArtsEcosystem ?? current.sectionBArtisticHeritage.contemporaryArtsEcosystem,
+            5000
+          ),
+          contemporaryResearchedDate: sanitizeText(
+            sB.contemporaryResearchedDate ?? current.sectionBArtisticHeritage.contemporaryResearchedDate,
+            60
+          ),
+        };
+      }
+
+      // Section C: Historical Development
+      if (req.body?.sectionCHistoricalDevelopment && typeof req.body.sectionCHistoricalDevelopment === 'object') {
+        const sC = req.body.sectionCHistoricalDevelopment;
+        current.sectionCHistoricalDevelopment = {
+          earliestEvidenceAndAntiquity: sanitizeText(
+            sC.earliestEvidenceAndAntiquity ?? current.sectionCHistoricalDevelopment.earliestEvidenceAndAntiquity,
+            4000
+          ),
+          classicalAndMedievalEras: sanitizeText(
+            sC.classicalAndMedievalEras ?? current.sectionCHistoricalDevelopment.classicalAndMedievalEras,
+            4000
+          ),
+          colonialModernTransitions: sanitizeText(
+            sC.colonialModernTransitions ?? current.sectionCHistoricalDevelopment.colonialModernTransitions,
+            4000
+          ),
+          postIndependenceContemporary: sanitizeText(
+            sC.postIndependenceContemporary ?? current.sectionCHistoricalDevelopment.postIndependenceContemporary,
+            4000
+          ),
+          chronologicalEvidenceNote: sanitizeText(
+            sC.chronologicalEvidenceNote ?? current.sectionCHistoricalDevelopment.chronologicalEvidenceNote,
+            2500
+          ),
+        };
+      }
+
+      // Section D: Disciplines across Volumes 1-15
+      if (req.body?.sectionDDisciplines && typeof req.body.sectionDDisciplines === 'object') {
+        for (const [vid, item] of Object.entries(req.body.sectionDDisciplines as Record<string, any>)) {
+          if (!current.sectionDDisciplines[vid] || !item || typeof item !== 'object') continue;
+          const rel =
+            item.relevance === 'documented' ||
+            item.relevance === 'not_applicable' ||
+            item.relevance === 'research_needed'
+              ? item.relevance
+              : current.sectionDDisciplines[vid].relevance;
+          current.sectionDDisciplines[vid] = {
+            ...current.sectionDDisciplines[vid],
+            relevance: rel,
+            identifiedTopics: Array.isArray(item.identifiedTopics)
+              ? sanitizeStringArray(item.identifiedTopics, 40, 140)
+              : current.sectionDDisciplines[vid].identifiedTopics,
+            dossierCoverageNote:
+              typeof item.dossierCoverageNote === 'string'
+                ? sanitizeText(item.dossierCoverageNote, 2000)
+                : current.sectionDDisciplines[vid].dossierCoverageNote,
+          };
+        }
+      }
+
+      // Section E: Practitioners & Institutions
+      if (req.body?.sectionEPractitionersAndInstitutions && typeof req.body.sectionEPractitionersAndInstitutions === 'object') {
+        const sE = req.body.sectionEPractitionersAndInstitutions;
+        current.sectionEPractitionersAndInstitutions = {
+          historicalPractitioners: Array.isArray(sE.historicalPractitioners)
+            ? sanitizeStringArray(sE.historicalPractitioners, 60, 180)
+            : current.sectionEPractitionersAndInstitutions.historicalPractitioners,
+          traditionalCommunityPractitioners: Array.isArray(sE.traditionalCommunityPractitioners)
+            ? sanitizeStringArray(sE.traditionalCommunityPractitioners, 60, 180)
+            : current.sectionEPractitionersAndInstitutions.traditionalCommunityPractitioners,
+          contemporaryPractitioners: Array.isArray(sE.contemporaryPractitioners)
+            ? sanitizeStringArray(sE.contemporaryPractitioners, 60, 180)
+            : current.sectionEPractitionersAndInstitutions.contemporaryPractitioners,
+          museumsAndGalleries: Array.isArray(sE.museumsAndGalleries)
+            ? sanitizeStringArray(sE.museumsAndGalleries, 60, 200)
+            : current.sectionEPractitionersAndInstitutions.museumsAndGalleries,
+          academiesAndSchools: Array.isArray(sE.academiesAndSchools)
+            ? sanitizeStringArray(sE.academiesAndSchools, 60, 200)
+            : current.sectionEPractitionersAndInstitutions.academiesAndSchools,
+          researchInstitutesAndArchives: Array.isArray(sE.researchInstitutesAndArchives)
+            ? sanitizeStringArray(sE.researchInstitutesAndArchives, 60, 200)
+            : current.sectionEPractitionersAndInstitutions.researchInstitutesAndArchives,
+        };
+      }
+
+      // Section F: References
+      if (req.body?.sectionFReferences && typeof req.body.sectionFReferences === 'object') {
+        const sF = req.body.sectionFReferences;
+        const nextRefIds = Array.isArray(sF.supportingReferenceIds)
+          ? sanitizeStringArray(sF.supportingReferenceIds, 60, 100).filter((id) => Boolean(store.references[id]))
+          : current.sectionFReferences.supportingReferenceIds;
+        current.sectionFReferences = {
+          supportingReferenceIds: nextRefIds,
+          preferredSourceCategories: Array.isArray(sF.preferredSourceCategories)
+            ? (sanitizeStringArray(sF.preferredSourceCategories, 12, 80) as CmsPlannedSourceCategory[])
+            : current.sectionFReferences.preferredSourceCategories,
+          citationAuditNote: sanitizeText(
+            sF.citationAuditNote ?? current.sectionFReferences.citationAuditNote,
+            2500
+          ),
+        };
+      }
+
+      // Structured Tradition Entries (under-documented folk/indigenous/community practices)
+      if (Array.isArray(req.body?.traditionEntries)) {
+        const canVerifyTradition =
+          actor.role === 'super_admin' ||
+          actor.role === 'editor_in_chief' ||
+          actor.role === 'cultural_consultant' ||
+          actor.role === 'academic_reviewer';
+
+        const cleanedTraditions: CmsCountryTraditionEntry[] = [];
+        for (const rawT of req.body.traditionEntries.slice(0, 60)) {
+          if (!rawT || typeof rawT !== 'object') continue;
+          const title = sanitizeText(rawT.title, 200);
+          if (!title) continue;
+          const assocNature = VALID_COUNTRY_ASSOC_TYPES.includes(rawT.associationNature)
+            ? (rawT.associationNature as CountryArtAssociationType)
+            : 'traditionally_practised';
+          const verStat =
+            canVerifyTradition &&
+            (rawT.verificationStatus === 'verified' || rawT.verificationStatus === 'disputed')
+              ? rawT.verificationStatus
+              : 'pending';
+          const permStat =
+            rawT.communityPermissionStatus === 'open' ||
+            rawT.communityPermissionStatus === 'conditional_attribution' ||
+            rawT.communityPermissionStatus === 'consultation_pending' ||
+            rawT.communityPermissionStatus === 'restricted_no_publish'
+              ? rawT.communityPermissionStatus
+              : 'consultation_pending';
+          const reqConsult = Boolean(rawT.requiresCulturalConsultation);
+          const restrictedSacred = Boolean(rawT.restrictedSacredKnowledge);
+          if (reqConsult) {
+            current.requiresCulturalConsultation = true;
+            if (current.culturalConsultationStatus === 'not_required') {
+              current.culturalConsultationStatus = 'pending';
+            }
+          }
+          if (restrictedSacred || permStat === 'restricted_no_publish') {
+            current.requiresCulturalConsultation = true;
+          }
+
+          cleanedTraditions.push({
+            id: sanitizeId(rawT.id, 80) || `TRD-${canonicalCountry.iso3}-${crypto.randomBytes(2).toString('hex')}`,
+            title,
+            localName: sanitizeText(rawT.localName, 160),
+            alternativeNames: sanitizeStringArray(rawT.alternativeNames, 20, 120),
+            communityAssociation: sanitizeText(rawT.communityAssociation, 220),
+            regionalZone: sanitizeText(rawT.regionalZone, 200),
+            primaryVolumeId: sanitizeId(rawT.primaryVolumeId, 80) || 'artopedia-vol-14',
+            associationNature: assocNature,
+            historicalContext: sanitizeText(rawT.historicalContext, 2500),
+            materialsAndTechniques: sanitizeText(rawT.materialsAndTechniques, 2000),
+            culturalSignificance: sanitizeText(rawT.culturalSignificance, 2500),
+            currentPractice: sanitizeText(rawT.currentPractice, 2000),
+            transmissionAndEducation: sanitizeText(rawT.transmissionAndEducation, 2000),
+            documentedPractitioners: sanitizeStringArray(rawT.documentedPractitioners, 25, 160),
+            requiresCulturalConsultation: reqConsult,
+            restrictedSacredKnowledge: restrictedSacred,
+            communityPermissionStatus: permStat,
+            culturalEthicsNote: sanitizeText(rawT.culturalEthicsNote, 1500),
+            referenceIds: Array.isArray(rawT.referenceIds)
+              ? sanitizeStringArray(rawT.referenceIds, 20, 80).filter((rid) => Boolean(store.references[rid]))
+              : [],
+            verificationStatus: verStat,
+            updatedAt: now,
+            updatedBy: actor.name,
+          });
+        }
+        current.traditionEntries = cleanedTraditions;
+      }
+
+      if (Array.isArray(req.body?.missingResearchAreas)) {
+        current.missingResearchAreas = sanitizeStringArray(req.body.missingResearchAreas, 40, 240);
+      }
+      if (Array.isArray(req.body?.evidenceGaps)) {
+        current.evidenceGaps = sanitizeStringArray(req.body.evidenceGaps, 40, 240);
+      }
+
+      current.lastResearchUpdate = now;
+      current.updatedBy = actor.name;
+      syncCountryDossierLinksFromStore(current, store);
+      store.countryDossiers[countryId] = current;
+
+      appendAudit(
+        store,
+        actor,
+        'UPDATE_COUNTRY_DOSSIER',
+        'country_dossier',
+        countryId,
+        `Updated structured Country Research Dossier for ${canonicalCountry.commonName} (${current.researchStatus}, ${current.traditionEntries.length} traditions)`
+      );
+      saveStore(store);
+      return res.json({
+        dossier: current,
+        programmeStatus: computeCountryProgrammeStatus(store),
+      });
+    }
+  );
+
+  app.post(
+    '/api/admin/artopedia/countries/:countryId/dossier/transition',
+    requireCmsAuth,
+    requirePermission('manage_countries'),
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const countryId = sanitizeId(req.params.countryId, 80);
+      const dossier = store.countryDossiers[countryId];
+      if (!dossier) return res.status(404).json({ error: 'Country research dossier not found.' });
+
+      const targetApproval = req.body?.targetApprovalStatus as CmsCountryDossierApprovalStatus;
+      const validApprovals: CmsCountryDossierApprovalStatus[] = [
+        'draft',
+        'academic_review',
+        'cultural_review',
+        'editorial_review',
+        'approved',
+        'requires_revision',
+      ];
+      if (!validApprovals.includes(targetApproval)) {
+        return res.status(400).json({ error: 'Invalid country dossier workflow state.' });
+      }
+
+      const now = new Date().toISOString();
+
+      if (targetApproval === 'approved') {
+        if (
+          actor.role !== 'super_admin' &&
+          actor.role !== 'editor_in_chief' &&
+          actor.role !== 'volume_editor'
+        ) {
+          return res.status(403).json({
+            error: 'Only Senior Editors or Volume Editors may grant final approval for public exposure.',
+          });
+        }
+        if (dossier.culturalConsultationStatus === 'restricted_hold') {
+          return res.status(400).json({
+            error: 'Dossier is on Restricted Cultural Hold and cannot be approved for public exposure.',
+          });
+        }
+        if (
+          dossier.requiresCulturalConsultation &&
+          dossier.culturalConsultationStatus !== 'completed'
+        ) {
+          return res.status(400).json({
+            error: 'Cultural Consultation must be marked completed before final dossier approval.',
+          });
+        }
+        const verifiedRefs = (dossier.sectionFReferences?.supportingReferenceIds || []).filter(
+          (rid) => store.references[rid]?.verificationStatus === 'verified'
+        );
+        if (verifiedRefs.length === 0) {
+          return res.status(400).json({
+            error:
+              'Academic Integrity Gate: At least 1 verified Reference Library source must be linked in Section F before approval.',
+          });
+        }
+        dossier.approvedAt = now;
+        if (dossier.researchStatus === 'not_started' || dossier.researchStatus === 'identified' || dossier.researchStatus === 'research_in_progress') {
+          dossier.researchStatus = 'dossier_completed';
+        }
+      }
+
+      if (targetApproval === 'academic_review' && (actor.role === 'academic_reviewer' || actor.role === 'editor_in_chief' || actor.role === 'super_admin')) {
+        dossier.reviewedByAcademic = actor.name;
+      }
+      if (targetApproval === 'cultural_review' && (actor.role === 'cultural_consultant' || actor.role === 'super_admin')) {
+        dossier.reviewedByCultural = actor.name;
+        if (req.body?.completeCulturalConsultation === true) {
+          dossier.culturalConsultationStatus = 'completed';
+        }
+      }
+
+      dossier.approvalStatus = targetApproval;
+      dossier.lastResearchUpdate = now;
+      dossier.updatedBy = actor.name;
+      syncCountryDossierLinksFromStore(dossier, store);
+
+      appendAudit(
+        store,
+        actor,
+        'TRANSITION_COUNTRY_DOSSIER',
+        'country_dossier',
+        countryId,
+        `Transitioned ${dossier.commonName} dossier approval status to ${targetApproval}`
+      );
+      saveStore(store);
+      return res.json({
+        dossier,
+        programmeStatus: computeCountryProgrammeStatus(store),
+      });
+    }
+  );
+
+  app.post(
+    '/api/admin/artopedia/countries/batches/:batchId/execute',
+    requireCmsAuth,
+    requirePermission('draft_articles'),
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const batchId = sanitizeId(req.params.batchId, 80);
+      const actionRaw = req.body?.action;
+      const action: 'step' | 'complete_batch' | 'pause' | 'resume' | 'prepare' =
+        actionRaw === 'complete_batch' ||
+        actionRaw === 'pause' ||
+        actionRaw === 'resume' ||
+        actionRaw === 'prepare'
+          ? actionRaw
+          : 'step';
+
+      try {
+        const result = executeCountryBatchAction(store, batchId, action, actor.name);
+        detectInventoryGaps(store);
+        appendAudit(
+          store,
+          actor,
+          'EXECUTE_COUNTRY_BATCH',
+          'country_batch',
+          batchId,
+          `Country batch ${batchId} action="${action}": processed ${result.processedCountries.length} country record(s), ${result.remainingQueued} remaining queued (status=${result.batch.status})`
+        );
+        saveStore(store);
+        return res.json({
+          result,
+          programmeStatus: computeCountryProgrammeStatus(store),
+        });
+      } catch (err: any) {
+        return res.status(400).json({ error: err?.message || 'Country batch action failed.' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/artopedia/countries/:countryId/create-article-plan',
+    requireCmsAuth,
+    requirePermission('draft_articles'),
+    (req: CmsAuthedRequest, res: Response) => {
+      const actor = req.cmsAuth!.contributor;
+      const countryId = sanitizeId(req.params.countryId, 80);
+      const country = ARTOPEDIA_COUNTRIES.find((c) => c.id === countryId);
+      if (!country) return res.status(404).json({ error: 'Canonical country not found.' });
+
+      const stepRes = prepareSingleCountryResearchStep(store, country, actor.name);
+      appendAudit(
+        store,
+        actor,
+        'CREATE_COUNTRY_SURVEY_PLAN',
+        'article_plan',
+        stepRes.articlePlan.id,
+        `Prepared/linked Country Art Survey plan for ${country.commonName} (${stepRes.articlePlan.id})`
+      );
+      saveStore(store);
+      return res.json({
+        dossier: stepRes.dossier,
+        articlePlan: stepRes.articlePlan,
+        researchRecord: stepRes.researchRecord,
+        createdNewPlan: stepRes.createdNewPlan,
+        programmeStatus: computeCountryProgrammeStatus(store),
+      });
     }
   );
 

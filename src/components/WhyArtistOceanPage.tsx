@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Award,
+  BookOpen,
   Briefcase,
   Building2,
   CheckCircle2,
@@ -140,6 +141,23 @@ const ECOSYSTEM_ROWS = [
     ],
   },
   {
+    need: 'Global art encyclopedia & research',
+    shortNeed: 'Artopedia',
+    solution: 'Artopedia',
+    action: 'art-encyclopedia' as const,
+    icon: BookOpen,
+    accent: '#10B981',
+    fragmentedReality:
+      'Scattered, incomplete, or Eurocentric historical art documentation that ignores living cultural traditions, indigenous crafts, and non-Western fine arts.',
+    aoAdvantage:
+      'A comprehensive global encyclopedia of arts capturing paintings, crafts, theatre, music, and living cultural traditions across countries worldwide.',
+    highlights: [
+      'Comprehensive global records of paintings, crafts, theatre, music, and cultural traditions',
+      'Contribute, verify, and cite historical and contemporary art archives',
+      'Seamlessly integrated with ArtistOcean creator profiles and discover directories',
+    ],
+  },
+  {
     need: 'Discovering talent',
     shortNeed: 'Discover Talent',
     solution: 'AO Explore Artists',
@@ -248,8 +266,8 @@ const ArtistOceanEcosystemInfographic: React.FC<{
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const topPillar = ECOSYSTEM_ROWS[0]; // AO Artist Profile
-  const leftPillars = [ECOSYSTEM_ROWS[1], ECOSYSTEM_ROWS[2], ECOSYSTEM_ROWS[3]]; // AO Mart, AMAR RAMESH AWARDS, AO Circles
-  const rightPillars = [ECOSYSTEM_ROWS[4], ECOSYSTEM_ROWS[5], ECOSYSTEM_ROWS[6]]; // AO Explore Artists, AO Job Opportunities, AO Walls
+  const leftPillars = [ECOSYSTEM_ROWS[1], ECOSYSTEM_ROWS[2], ECOSYSTEM_ROWS[3], ECOSYSTEM_ROWS[4]]; // AO Mart, AMAR RAMESH AWARDS, AO Circles, Artopedia
+  const rightPillars = [ECOSYSTEM_ROWS[5], ECOSYSTEM_ROWS[6], ECOSYSTEM_ROWS[7]]; // AO Explore Artists, AO Job Opportunities, AO Walls
 
   const strokeColor = (idx: number) => (hoveredIdx === idx ? '#0066FF' : '#94A3B8');
   const strokeWidth = (idx: number) => (hoveredIdx === idx ? 2.6 : 1.6);
@@ -363,55 +381,63 @@ const ArtistOceanEcosystemInfographic: React.FC<{
                 strokeDasharray="4 6"
               />
 
-              {/* Left 3 Curved Connectors -> y=42, y=148, y=254 */}
+              {/* Left 4 Curved Connectors */}
               <path
-                d="M180 148 C 110 148, 80 42, 0 42"
+                d="M180 148 C 110 148, 80 30, 0 30"
                 stroke={strokeColor(1)}
                 strokeWidth={strokeWidth(1)}
                 strokeOpacity={strokeOpacity(1)}
               />
-              <circle cx="4" cy="42" r="3.5" fill={hoveredIdx === 1 ? '#0066FF' : '#0A2566'} />
+              <circle cx="4" cy="30" r="3.5" fill={hoveredIdx === 1 ? '#0066FF' : '#0A2566'} />
 
               <path
-                d="M180 148 L 0 148"
+                d="M180 148 C 110 148, 80 102, 0 102"
                 stroke={strokeColor(2)}
                 strokeWidth={strokeWidth(2)}
                 strokeOpacity={strokeOpacity(2)}
               />
-              <circle cx="4" cy="148" r="3.5" fill={hoveredIdx === 2 ? '#0066FF' : '#0A2566'} />
+              <circle cx="4" cy="102" r="3.5" fill={hoveredIdx === 2 ? '#0066FF' : '#0A2566'} />
 
               <path
-                d="M180 148 C 110 148, 80 254, 0 254"
+                d="M180 148 C 110 148, 80 194, 0 194"
                 stroke={strokeColor(3)}
                 strokeWidth={strokeWidth(3)}
                 strokeOpacity={strokeOpacity(3)}
               />
-              <circle cx="4" cy="254" r="3.5" fill={hoveredIdx === 3 ? '#0066FF' : '#0A2566'} />
+              <circle cx="4" cy="194" r="3.5" fill={hoveredIdx === 3 ? '#0066FF' : '#0A2566'} />
 
-              {/* Right 3 Curved Connectors -> y=42, y=148, y=254 */}
               <path
-                d="M180 148 C 250 148, 280 42, 360 42"
+                d="M180 148 C 110 148, 80 266, 0 266"
                 stroke={strokeColor(4)}
                 strokeWidth={strokeWidth(4)}
                 strokeOpacity={strokeOpacity(4)}
               />
-              <circle cx="356" cy="42" r="3.5" fill={hoveredIdx === 4 ? '#0066FF' : '#0A2566'} />
+              <circle cx="4" cy="266" r="3.5" fill={hoveredIdx === 4 ? '#0066FF' : '#0A2566'} />
 
+              {/* Right 3 Curved Connectors */}
               <path
-                d="M180 148 L 360 148"
+                d="M180 148 C 250 148, 280 52, 360 52"
                 stroke={strokeColor(5)}
                 strokeWidth={strokeWidth(5)}
                 strokeOpacity={strokeOpacity(5)}
               />
-              <circle cx="356" cy="148" r="3.5" fill={hoveredIdx === 5 ? '#0066FF' : '#0A2566'} />
+              <circle cx="356" cy="52" r="3.5" fill={hoveredIdx === 5 ? '#0066FF' : '#0A2566'} />
 
               <path
-                d="M180 148 C 250 148, 280 254, 360 254"
+                d="M180 148 L 360 148"
                 stroke={strokeColor(6)}
                 strokeWidth={strokeWidth(6)}
                 strokeOpacity={strokeOpacity(6)}
               />
-              <circle cx="356" cy="254" r="3.5" fill={hoveredIdx === 6 ? '#0066FF' : '#0A2566'} />
+              <circle cx="356" cy="148" r="3.5" fill={hoveredIdx === 6 ? '#0066FF' : '#0A2566'} />
+
+              <path
+                d="M180 148 C 250 148, 280 244, 360 244"
+                stroke={strokeColor(7)}
+                strokeWidth={strokeWidth(7)}
+                strokeOpacity={strokeOpacity(7)}
+              />
+              <circle cx="356" cy="244" r="3.5" fill={hoveredIdx === 7 ? '#0066FF' : '#0A2566'} />
             </svg>
 
             {/* Elevated Central Hub: Artist Ocean */}

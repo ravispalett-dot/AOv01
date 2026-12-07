@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getArtistOceanId } from '../utils/artistOceanId';
 import { AdminSectionId } from './admin/adminTypes';
@@ -10,8 +10,18 @@ import { AdminCommunitySection } from './admin/AdminCommunitySection';
 import { AdminAwardsEventsSection } from './admin/AdminAwardsEventsSection';
 import { AdminCouponsSection } from './admin/AdminCouponsSection';
 import { AdminGalleryCategoriesSection } from './admin/AdminGalleryCategoriesSection';
-import { ArtopediaCmsShell } from './admin/artopedia/ArtopediaCmsShell';
-import { AoAnalyticsDashboard } from './admin/analytics/AoAnalyticsDashboard';
+
+const ArtopediaCmsShell = lazy(() =>
+  import('./admin/artopedia/ArtopediaCmsShell').then((m) => ({ default: m.ArtopediaCmsShell }))
+);
+const AoAnalyticsDashboard = lazy(() =>
+  import('./admin/analytics/AoAnalyticsDashboard').then((m) => ({
+    default: m.AoAnalyticsDashboard,
+  }))
+);
+const AoQaDashboard = lazy(() =>
+  import('./admin/qa/AoQaDashboard').then((m) => ({ default: m.AoQaDashboard }))
+);
 import {
   Award,
   BarChart3,
@@ -19,6 +29,7 @@ import {
   BookOpen,
   CalendarDays,
   ChevronRight,
+  ClipboardCheck,
   Database,
   Images,
   LayoutDashboard,
@@ -74,6 +85,7 @@ export const AdminPanel: React.FC = () => {
       const p = window.location.pathname.toLowerCase();
       if (p.startsWith('/admin/analytics')) return 'analytics';
       if (p.startsWith('/admin/artopedia')) return 'artopedia-cms';
+      if (p.startsWith('/admin/qa')) return 'qa';
     }
     return 'overview';
   });
@@ -85,6 +97,8 @@ export const AdminPanel: React.FC = () => {
         setActiveSection('analytics');
       } else if (p.startsWith('/admin/artopedia')) {
         setActiveSection('artopedia-cms');
+      } else if (p.startsWith('/admin/qa')) {
+        setActiveSection('qa');
       }
     };
     window.addEventListener('popstate', syncFromPath);
@@ -110,6 +124,7 @@ export const AdminPanel: React.FC = () => {
       items: [
         { id: 'overview', label: 'Overview', icon: LayoutDashboard },
         { id: 'analytics', label: 'AO Analytics & BI', icon: BarChart3 },
+        { id: 'qa', label: 'QA Audit & Register', icon: ClipboardCheck },
       ],
     },
     {
@@ -187,7 +202,7 @@ export const AdminPanel: React.FC = () => {
         },
         {
           id: 'artopedia-cms',
-          label: 'Artopedia CMS',
+          label: 'Artopedia Art Forms',
           icon: BookOpen,
         },
       ],
@@ -240,8 +255,9 @@ export const AdminPanel: React.FC = () => {
     feedback: 'Suggestions & Feedback',
     moderation: 'Content & Circles',
     system: 'Audit & System',
-    'artopedia-cms': 'Artopedia CMS',
+    'artopedia-cms': 'Artopedia Art Forms',
     analytics: 'AO Analytics & BI',
+    qa: 'QA Audit & Register',
   };
 
   // Global Quick-Jump Search across Creators, News Rooms, Awards Nominations, and AO Mart
@@ -382,6 +398,8 @@ export const AdminPanel: React.FC = () => {
           ? '/admin/artopedia'
           : id === 'analytics'
           ? '/admin/analytics'
+          : id === 'qa'
+          ? '/admin/qa'
           : '/admin';
       if (window.location.pathname !== targetUrl) {
         window.history.pushState({ view: 'admin', section: id }, '', targetUrl);
@@ -653,12 +671,42 @@ export const AdminPanel: React.FC = () => {
             )}
 
             {activeSection === 'artopedia-cms' && (
-              <ArtopediaCmsShell
-                onOpenPublicEncyclopedia={() => setCurrentView('art-encyclopedia')}
-              />
+              <Suspense
+                fallback={
+                  <div className="rounded-lg border border-slate-200 bg-white p-8 text-xs text-slate-500">
+                    Loading Artopedia CMS...
+                  </div>
+                }
+              >
+                <ArtopediaCmsShell
+                  onOpenPublicEncyclopedia={() => setCurrentView('art-encyclopedia')}
+                />
+              </Suspense>
             )}
 
-            {activeSection === 'analytics' && <AoAnalyticsDashboard />}
+            {activeSection === 'analytics' && (
+              <Suspense
+                fallback={
+                  <div className="rounded-lg border border-slate-200 bg-white p-8 text-xs text-slate-500">
+                    Loading AO Analytics &amp; BI...
+                  </div>
+                }
+              >
+                <AoAnalyticsDashboard />
+              </Suspense>
+            )}
+
+            {activeSection === 'qa' && (
+              <Suspense
+                fallback={
+                  <div className="rounded-lg border border-slate-200 bg-white p-8 text-xs text-slate-500">
+                    Loading QA Audit &amp; Register...
+                  </div>
+                }
+              >
+                <AoQaDashboard />
+              </Suspense>
+            )}
 
             {(activeSection === 'verifications' ||
               activeSection === 'nominations' ||

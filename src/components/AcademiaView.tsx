@@ -451,6 +451,75 @@ export const AcademiaView: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F8F6F1] text-slate-900">
+      {/* Sticky Art School Sub-Navigation Bar */}
+      <div className="sticky top-16 sm:top-[70px] z-30 w-full border-b border-stone-200/90 bg-white/95 backdrop-blur-md shadow-xs">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-2.5">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+            <span className="text-xs font-bold uppercase tracking-[0.15em] text-[#0B556A] shrink-0 mr-2">
+              Academia Menu:
+            </span>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <School className="h-3.5 w-3.5 text-cyan-600" />
+              <span>Overview</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById('school-circles');
+                el?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Users className="h-3.5 w-3.5 text-amber-600" />
+              <span>School Circles</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById('discover-art-schools');
+                el?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <GraduationCap className="h-3.5 w-3.5 text-indigo-600" />
+              <span>Explore Schools</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById('art-students');
+                el?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Palette className="h-3.5 w-3.5 text-rose-600" />
+              <span>Art Students</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById('join-community');
+                el?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <UserPlus className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Join Community</span>
+            </button>
+          </div>
+
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
+            <span className="text-xs font-semibold text-stone-500">
+              {registeredArtSchools.length} Schools · {registeredArtStudents.length} Students
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* ===================================================================== */}
       {/* SECTION 1: ART SCHOOL SHOWCASE / HERO AREA                            */}
       {/* ===================================================================== */}

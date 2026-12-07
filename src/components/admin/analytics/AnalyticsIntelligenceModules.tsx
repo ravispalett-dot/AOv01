@@ -475,6 +475,89 @@ export const ArtopediaIntegrationModuleView: React.FC<{
       </div>
     </div>
 
+    {data.articleProduction && (
+      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">Academic Article Production Engine Pipeline</h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Live status across planned subjects, source discovery gates, editorial reviews, and citation audits
+          </p>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
+          <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+            <div className="font-sans text-[11px] text-slate-500">Article Plans</div>
+            <div className="text-base font-extrabold text-slate-900 mt-0.5">{data.articleProduction.plansTotal}</div>
+          </div>
+          <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+            <div className="font-sans text-[11px] text-slate-500">Source Discovery</div>
+            <div className="text-base font-extrabold text-slate-800 mt-0.5">{data.articleProduction.sourceDiscoveryNeeded}</div>
+          </div>
+          <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+            <div className="font-sans text-[11px] text-slate-500">Ready to Draft</div>
+            <div className="text-base font-extrabold text-[#0A2566] mt-0.5">{data.articleProduction.readyForDrafting}</div>
+          </div>
+          <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+            <div className="font-sans text-[11px] text-slate-500">In Drafting / Review</div>
+            <div className="text-base font-extrabold text-slate-900 mt-0.5">
+              {data.articleProduction.inDrafting +
+                data.articleProduction.academicReview +
+                data.articleProduction.culturalReview +
+                data.articleProduction.editorialReview}
+            </div>
+          </div>
+          <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+            <div className="font-sans text-[11px] text-slate-500">Published / Restricted</div>
+            <div className="text-base font-extrabold text-emerald-700 mt-0.5">
+              {data.articleProduction.published} / {data.articleProduction.restricted}
+            </div>
+          </div>
+          <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+            <div className="font-sans text-[11px] text-slate-500">Citation Warnings</div>
+            <div
+              className={`text-base font-extrabold mt-0.5 ${
+                data.articleProduction.incompleteCitationsCount > 0 ? 'text-amber-700' : 'text-emerald-700'
+              }`}
+            >
+              {data.articleProduction.incompleteCitationsCount}
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {data.countryProgrammeSummary && (
+      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">
+              Global 195-Country Arts Documentation Programme
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              195 sovereign states ({data.countryProgrammeSummary.separateGeographicEntities} dependent/associated territories tracked separately)
+            </p>
+          </div>
+          <div className="text-xs font-mono tabular-nums text-slate-600">
+            {data.countryProgrammeSummary.researchInitiated}/{data.countryProgrammeSummary.totalCountries} initiated ·{' '}
+            {data.countryProgrammeSummary.dossiersCompleted} completed ·{' '}
+            {data.countryProgrammeSummary.countriesWithPublishedArticles} published
+          </div>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
+          {data.countryProgrammeSummary.regionBreakdown.map((reg) => (
+            <div key={reg.macroRegion} className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+              <div className="font-sans font-bold text-slate-800 truncate">{reg.macroRegion}</div>
+              <div className="text-base font-extrabold text-[#0A2566] mt-0.5">
+                {reg.initiated}/{reg.totalCountries}
+              </div>
+              <div className="font-sans text-[11px] text-slate-500 mt-0.5">
+                {reg.published} pub · {reg.batchStatus.replace(/_/g, ' ')}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
       <div className="px-5 py-4 border-b border-slate-200">
         <h3 className="text-sm font-bold text-slate-900">

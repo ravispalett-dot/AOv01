@@ -141,7 +141,8 @@ export type ViewType =
   | 'opportunities'
   | 'why-ao'
   | 'newsroom'
-  | 'art-encyclopedia';
+  | 'art-encyclopedia'
+  | 'not-found';
 export type ModalType =
   | null
   | 'login'
@@ -620,6 +621,13 @@ interface AppContextType {
     status: MartOrderStatus,
     trackingNote?: string
   ) => void;
+  submitMartEnquiry: (data: {
+    itemId: string;
+    sellerProfileId: string;
+    buyerName: string;
+    buyerContact: string;
+    message: string;
+  }) => UserAlert | null;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -1331,8 +1339,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (path === '/admin' || path.startsWith('/admin/')) {
         return 'admin';
       }
+      if (path === '/home') {
+        return 'home';
+      }
+      if (path === '/discover') {
+        return 'discover';
+      }
+      if (path === '/circles' || path.startsWith('/circles')) {
+        return 'circles';
+      }
+      if (path === '/profile' || path.startsWith('/profile')) {
+        return 'profile';
+      }
       if (initialUrlCreator) {
         return 'profile';
+      }
+      if (path !== '/' && path !== '') {
+        return 'not-found';
       }
     }
     return 'landing';
@@ -1433,6 +1456,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCurrentViewState('circles');
       } else if (path === '/profile' || path.startsWith('/profile')) {
         setCurrentViewState('profile');
+      } else if (path === '/' || path === '') {
+        setCurrentViewState('landing');
       } else {
         const matchedCreator = findCreatorFromLocation(
           window.location.pathname,
@@ -1444,7 +1469,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setActiveProfileTab('public-profile');
           setCurrentViewState('profile');
         } else {
-          setCurrentViewState('landing');
+          setCurrentViewState('not-found');
         }
       }
     };
@@ -2317,9 +2342,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         creators.find((c) => c.userId === currentUser.id) ||
         null;
 
-      const targetStoreProfileId = ownProfile?.id || currentUser.profileId || currentUser.id;
-      openAOMartStorefront(targetStoreProfileId);
-      return;
+      const isSellerCapable =
+        Boolean(ownProfile) &&
+        ownProfile!.userType !== 'Art Explorer' &&
+        ownProfile!.userType !== 'Art Student';
+
+      if (isSellerCapable && ownProfile) {
+        openAOMartStorefront(ownProfile.id);
+        return;
+      }
     }
 
     setPendingMartItemId(null);
@@ -2475,7 +2506,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addToMartCart = (itemId: string, quantity = 1) => {
     const item = martItems.find((m) => m.id === itemId);
-    if (!item || !item.isActive || item.stock <= 0) {
+    const seller = item ? creators.find((c) => c.id === item.sellerProfileId) : undefined;
+    if (!item || !item.isActive || item.stock <= 0 || seller?.isSuspended) {
       showToast('This artwork is currently unavailable.');
       return;
     }
@@ -2522,6 +2554,53 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setMartCart([]);
   };
 
+  const submitMartEnquiry = (data: {
+    itemId: string;
+    sellerProfileId: string;
+    buyerName: string;
+    buyerContact: string;
+    message: string;
+  }): UserAlert | null => {
+    const cleanName = data.buyerName.trim().slice(0, 80);
+    const cleanContact = data.buyerContact.trim().slice(0, 120);
+    const cleanMessage = data.message.trim().slice(0, 600);
+    if (!cleanName || !cleanContact || !cleanMessage) return null;
+
+    const item = martItems.find((m) => m.id === data.itemId);
+    const recipient = creators.find((c) => c.id === data.sellerProfileId);
+    const newAlert: UserAlert = {
+      id: `alert-mart-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      recipientProfileId: recipient?.id || data.sellerProfileId,
+      recipientUserId: recipient?.userId || item?.sellerUserId,
+      recipientName: recipient?.artistName || recipient?.name || item?.sellerName || 'Artist Studio',
+      title: `AO Mart Artwork Enquiry: ${item?.title || 'Collector Artwork'}`,
+      message: `Enquiry from ${cleanName} (${cleanContact}) regarding "${item?.title || data.itemId}": ${cleanMessage}`,
+      category: 'announcement',
+      priority: 'high',
+      publishedBy: cleanName,
+      createdAt: new Date().toISOString(),
+      isRead: false,
+      isDeleted: false,
+    };
+
+    setUserAlerts((prev) => {
+      const updated = [newAlert, ...prev];
+      safeStorage.setItem('artistocean_user_alerts', JSON.stringify(updated));
+      return updated;
+    });
+
+    trackAoEvent('mart_item_enquired', {
+      module: 'mart',
+      entityId: data.itemId,
+      metadata: {
+        sellerProfileId: data.sellerProfileId,
+        itemTitle: item?.title || '',
+      },
+    });
+    showToast(`Enquiry delivered to ${recipient?.artistName || recipient?.name || 'the artist studio'}`);
+    return newAlert;
+  };
+
   const placeMartOrder = (checkoutData: {
     buyerName: string;
     buyerPhone: string;
@@ -2534,7 +2613,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }): MartOrder | null => {
     const validEntries = martCart
       .map((entry) => {
-        const item = martItems.find((m) => m.id === entry.itemId && m.isActive && m.stock > 0);
+        const item = martItems.find((m) => {
+          if (m.id !== entry.itemId || !m.isActive || m.stock <= 0) return false;
+          const seller = creators.find((c) => c.id === m.sellerProfileId);
+          return !seller?.isSuspended;
+        });
         if (!item) return null;
         return {
           item,
@@ -3740,7 +3823,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         entityId: effectiveCoupon.code,
       });
     }
+    const primeTxId = `prime_${profileId}_${Date.now()}`;
     void recordAoTransaction({
+      id: primeTxId,
       transactionType: isRenewal ? 'prime_renewal' : 'prime_subscription',
       status: 'completed',
       grossAmountINR: baseGross,
@@ -3758,7 +3843,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       paymentMethod: finalPaid === 0 ? 'coupon' : 'online',
       couponCode: effectiveCoupon?.code,
       module: 'prime',
-      referenceId: `${profileId}_${Date.now()}`,
+      referenceId: primeTxId,
     });
   };
 
@@ -5101,6 +5186,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const loginAsCreator = (creatorId: string) => {
     const target = creators.find((c) => c.id === creatorId);
     if (!target) return;
+    if (target.isSuspended) {
+      showToast('This account has been suspended by an administrator.');
+      return;
+    }
     const wasOnLoggedOutScreen = !currentUser && currentView === 'landing';
     const userAcc: UserAccount = {
       id: target.userId,
@@ -6480,6 +6569,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearMartCart,
         placeMartOrder,
         updateMartOrderItemStatus,
+        submitMartEnquiry,
         schoolGalleryCategories,
         addSchoolGalleryCategory,
         updateSchoolGalleryCategory,

@@ -3,9 +3,7 @@ import { useApp } from '../context/AppContext';
 import {
   ArrowUpRight,
   BookOpen,
-  RefreshCw,
   ShieldAlert,
-  Trash2,
   Users,
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
@@ -18,9 +16,6 @@ export const Footer: React.FC = () => {
     setIsAdmin,
     setActiveModal,
     creators,
-    resetToDefaults,
-    deleteAllUserData,
-    showToast,
     openAOMartFromMainMenu,
   } = useApp();
 
@@ -186,7 +181,7 @@ export const Footer: React.FC = () => {
               <li>
                 <button
                   type="button"
-                  onClick={() => navigateAndScrollTop('mart')}
+                  onClick={openAOMartFromMainMenu}
                   className={navLinkClass(false)}
                 >
                   <span className="group-hover:underline underline-offset-4 decoration-[#FFFFFF]/40">
@@ -275,29 +270,9 @@ export const Footer: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
-              <button
-                type="button"
-                onClick={resetToDefaults}
-                className={`inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${mutedTextClass} hover:text-[#FFFFFF]`}
-                title="Reset state to initial sample data"
-              >
-                <RefreshCw className="h-3 w-3 shrink-0 opacity-80" />
-                <span>Reset Data</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  deleteAllUserData();
-                  showToast('All user data deleted. Clean baseline ready.');
-                }}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FDA4AF] hover:text-[#FFE4E6] transition-colors cursor-pointer whitespace-nowrap"
-                title="Delete all user data and clear all client storage"
-              >
-                <Trash2 className="h-3 w-3 shrink-0" />
-                <span>Delete User Data</span>
-              </button>
-            </div>
+            <p className={`text-[11px] leading-relaxed ${subtleTextClass}`}>
+              Data reset and account management actions are restricted to the Admin Console under System Operations.
+            </p>
           </div>
         </div>
 

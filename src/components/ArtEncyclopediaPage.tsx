@@ -1,1634 +1,1470 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, BookOpen } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ARTOPEDIA_BASE_PATH,
-  ARTOPEDIA_COUNTRIES_BASE_PATH,
-  ARTOPEDIA_HERO_MEDIA,
-  ARTOPEDIA_RELATIONSHIPS_BASE_PATH,
-  ARTOPEDIA_SEARCH_BASE_PATH,
-  ARTOPEDIA_VOLUMES_CONFIG,
-  AcademicEditorialStatus,
-  ArtopediaSearchRecord,
-  DISCIPLINE_FAMILY_FILTERS,
-  DisciplineFamily,
-  EDITORIAL_STATUS_MAP,
-  KnowledgeNodeRecord,
-  SearchContentType,
-  UNGeoRegion,
-  getAcademicArticleBySlug,
-  getArtopediaArticlePath,
-  getArtopediaCountryPath,
-  getArtopediaDisciplinePath,
-  getArtopediaSearchPath,
-  getArtopediaTerritoryPath,
-  getArtopediaVolumeBySlug,
-  getArtopediaVolumePath,
-  getCountryBySlug,
-  getCountryDirectoryStats,
-  getDisciplineBySlug,
-  getGeographicEntityBySlug,
-  getGlobalTaxonomyStats,
-  parseArtopediaArticleSlugFromPath,
-  parseArtopediaCountriesRouteFromPath,
-  parseArtopediaDisciplineSlugFromPath,
-  parseArtopediaRelationshipsRouteFromPath,
-  parseArtopediaSearchRouteFromPath,
-  parseArtopediaVolumeSlugFromPath,
-} from '../data/artopediaData';
-import { ArtopediaVolumeCard } from './artopedia/ArtopediaVolumeCard';
-import { ArtopediaVolumeNav } from './artopedia/ArtopediaVolumeNav';
-import { ArtopediaVolumePage } from './artopedia/ArtopediaVolumePage';
-import { ArtopediaDisciplineDetailPage } from './artopedia/ArtopediaDisciplineDetailPage';
-import { ArtopediaAcademicArticlePage } from './artopedia/ArtopediaAcademicArticlePage';
-import { ArtopediaCountriesDirectory } from './artopedia/ArtopediaCountriesDirectory';
-import { ArtopediaCountryProfilePage } from './artopedia/ArtopediaCountryProfilePage';
-import { ArtopediaSearchBar } from './artopedia/ArtopediaSearchBar';
-import { ArtopediaSearchResultsPage } from './artopedia/ArtopediaSearchResultsPage';
-import { ArtopediaDiscoveryHub } from './artopedia/ArtopediaDiscoveryHub';
-import { ArtopediaRelationshipManager } from './artopedia/ArtopediaRelationshipManager';
-import { ArtopediaClassificationExplorer } from './artopedia/ArtopediaClassificationExplorer';
-import { ArtopediaWorldExplorer } from './artopedia/ArtopediaWorldExplorer';
-import { ArtopediaKnowledgeSection } from './artopedia/ArtopediaKnowledgeSection';
-import { ArtopediaFeaturedArticles } from './artopedia/ArtopediaFeaturedArticles';
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Globe2,
+  Palette,
+  Search,
+  X,
+} from 'lucide-react';
+import type { CreativeCategory } from '../types';
+import type {
+  ArtopediaArtFormRecord,
+  ArtopediaContentType,
+} from '../types/artopediaCmsTypes';
+import { ART_DISCIPLINES } from '../data/artDisciplines';
+import { ARTOPEDIA_COUNTRIES } from '../data/artopediaCountries';
+import { ARTOPEDIA_STARTER_ART_FORMS } from '../data/artopediaStarterCatalog';
 import {
-  ArtopediaInspectorModal,
-  ArtopediaInspectorPayload,
-} from './artopedia/ArtopediaInspectorModal';
-import {
-  ArtopediaGlossaryPage,
-  buildPublishedGlossaryEntries,
-} from './artopedia/ArtopediaGlossaryPage';
-import { ArtopediaContributorsDirectory } from './artopedia/ArtopediaContributorsDirectory';
-import { ArtopediaContributorDashboard } from './artopedia/ArtopediaContributorDashboard';
-import { useApp } from '../context/AppContext';
-import {
-  artopediaCmsApi,
-  type PublicArtopediaOverlayPayload,
-} from '../services/artopediaCmsApi';
-import type { CmsArticleRecord, PublicContributorSummary } from '../types/artopediaCmsTypes';
-import type { ArtopediaAcademicArticle } from '../data/artopediaData';
-import {
-  ARTOPEDIA_CONTRIBUTORS_BASE_PATH,
-  ARTOPEDIA_CONTRIBUTOR_DASHBOARD_PATH,
-  ARTOPEDIA_GLOSSARY_BASE_PATH,
-  buildArtopediaJsonLd,
-  buildCmsArticleSeo,
-  buildCountriesDirectorySeo,
-  buildCountryOrTerritorySeo,
-  buildDisciplineSeo,
-  buildGlossarySeo,
-  buildHomepageSeo,
-  buildProtectedRouteSeo,
-  buildVolumeSeo,
-  normalizeCanonicalPath,
-  resolveSeoForRequestPath,
-  sanitizeMetaText,
-} from '../data/artopediaSeoEngine';
-import { applySeoMetadataToDocument, upsertJsonLdScript, upsertMetaTag } from '../utils/seoHeadSync';
+  type ArtopediaDiscoveryMode,
+  COUNTRY_RECORD_MAP,
+  buildArtopediaDiscoveryUrl,
+  filterPublishedArtForms,
+  getCountriesWithPublishedArtForms,
+  parseArtopediaDiscoveryRoute,
+  resolveArtopediaContentType,
+} from '../data/artopediaDiscoveryHelpers';
+import type { ArtopediaAssociatedArtistSummary } from '../data/artopediaArtistDirectory';
+import { artopediaCmsApi } from '../services/artopediaCmsApi';
+import { sanitizeMetaText } from '../data/artopediaSeoEngine';
+import { upsertCanonicalLink, upsertJsonLdScript, upsertMetaTag } from '../utils/seoHeadSync';
+import { ArtopediaArtFormCard } from './artopedia/ArtopediaArtFormCard';
+import { ArtopediaArtFormDetailPage } from './artopedia/ArtopediaArtFormDetailPage';
+import { ArtopediaCopyrightNoticeModal } from './artopedia/ArtopediaCopyrightNoticeModal';
+import { StandaloneHeroHeader } from './StandaloneHeroHeader';
 
-function parseContributorsRouteFromPath(pathname: string): {
-  isDirectory: boolean;
-  contributorSlug: string | null;
-  isDashboard: boolean;
-} {
-  const clean = normalizeCanonicalPath(pathname).toLowerCase();
-  if (
-    clean === ARTOPEDIA_CONTRIBUTOR_DASHBOARD_PATH ||
-    clean.startsWith(`${ARTOPEDIA_CONTRIBUTOR_DASHBOARD_PATH}/`)
-  ) {
-    return { isDirectory: false, contributorSlug: null, isDashboard: true };
-  }
-  if (clean === ARTOPEDIA_CONTRIBUTORS_BASE_PATH) {
-    return { isDirectory: true, contributorSlug: null, isDashboard: false };
-  }
-  if (clean.startsWith(`${ARTOPEDIA_CONTRIBUTORS_BASE_PATH}/`)) {
-    const slug = decodeURIComponent(
-      clean.slice(`${ARTOPEDIA_CONTRIBUTORS_BASE_PATH}/`.length).split('/')[0]
-    );
-    return { isDirectory: true, contributorSlug: slug || null, isDashboard: false };
-  }
-  return { isDirectory: false, contributorSlug: null, isDashboard: false };
-}
+const INITIAL_PUBLISHED_FALLBACK = ARTOPEDIA_STARTER_ART_FORMS.filter(
+  (a) => a.publicationStatus === 'published'
+);
 
-function parseArtopediaGlossaryRouteFromPath(pathname: string): boolean {
-  const clean = normalizeCanonicalPath(pathname).toLowerCase();
-  return (
-    clean === ARTOPEDIA_GLOSSARY_BASE_PATH ||
-    clean.startsWith(`${ARTOPEDIA_GLOSSARY_BASE_PATH}/`)
-  );
-}
+const HOME_DISCIPLINE_BY_CATEGORY = ART_DISCIPLINES.reduce(
+  (acc, item) => {
+    acc[item.category] = item;
+    return acc;
+  },
+  {} as Record<CreativeCategory, (typeof ART_DISCIPLINES)[number]>
+);
 
-function mapPublishedCmsArticleToPublic(
-  cmsArticle: CmsArticleRecord,
-  overlay: PublicArtopediaOverlayPayload
-): ArtopediaAcademicArticle {
-  const vol = getArtopediaVolumeBySlug(cmsArticle.volumeId) || ARTOPEDIA_VOLUMES_CONFIG[0];
-  const parentDisc = getDisciplineBySlug(cmsArticle.parentDisciplineId) || null;
-  const mediaList = overlay.media || [];
-  const firstMedia = cmsArticle.mediaIds
-    .map((id) => mediaList.find((m) => m.id === id))
-    .find(Boolean);
-  const coverImage = firstMedia?.url || vol.image;
-  const coverImageAlt = firstMedia?.altText || vol.imageAlt;
-
-  const refMap = new Map((overlay.references || []).map((r) => [r.id, r]));
-  const authorNames = cmsArticle.authorIds
-    .map((id) => overlay.contributorNames?.[id] || id)
-    .filter(Boolean);
-  const reviewerNames = cmsArticle.assignedReviewerIds
-    .map((id) => overlay.contributorNames?.[id] || id)
-    .filter(Boolean);
-
-  const abstractSec = cmsArticle.sections.find((s) => s.key === 'abstract');
-  const wordCount = cmsArticle.sections
-    .filter((s) => s.enabled)
-    .map((s) => s.body)
-    .join(' ')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
-
-  return {
-    id: cmsArticle.id,
-    slug: cmsArticle.slug,
-    title: cmsArticle.title,
-    alternativeNames: cmsArticle.alternativeNames,
-    articleType: cmsArticle.articleType,
-    volumeId: vol.id,
-    volumeSlug: vol.slug,
-    parentDisciplineId: parentDisc?.id || cmsArticle.parentDisciplineId,
-    parentDisciplineSlug: parentDisc?.slug || 'painting',
-    subDisciplineId: cmsArticle.subDisciplineId,
-    associatedArtFormIds: cmsArticle.associatedArtFormIds,
-    countryAssociations: cmsArticle.countryIds,
-    culturalTraditions: cmsArticle.culturalTraditions,
-    keywords: cmsArticle.keywords,
-    authorAttribution: authorNames.join(', ') || 'ArtistOcean Artopedia Research Desk',
-    reviewerAttribution: reviewerNames.join(', ') || 'Artopedia Peer Review Board',
-    editorialStatus: 'published',
-    isSamplePreview: false,
-    originalPublicationDate: (cmsArticle.originalPublishedAt || cmsArticle.createdAt).slice(0, 10),
-    lastReviewedDate: (cmsArticle.lastReviewedAt || cmsArticle.updatedAt).slice(0, 10),
-    versionNumber: cmsArticle.versionNumber,
-    coverImage,
-    coverImageAlt,
-    estimatedReadMinutes: Math.max(4, Math.round(wordCount / 200)),
-    abstract: {
-      summary: abstractSec?.body?.trim() || cmsArticle.subtitle || cmsArticle.title,
-      subjectOverview: cmsArticle.subtitle || `${cmsArticle.title} (${vol.title})`,
-      scope: `${vol.title} · Peer-reviewed academic encyclopedia entry`,
-      keyThemes: cmsArticle.keywords.slice(0, 6),
-    },
-    keyFacts: [
-      { label: 'Encyclopedia Volume', value: `${vol.volumeNumber}: ${vol.title}` },
-      { label: 'Article Type', value: cmsArticle.articleType.replace(/-/g, ' ') },
-      { label: 'Version', value: `v${cmsArticle.versionNumber}` },
-    ],
-    sections: cmsArticle.sections
-      .filter((s) => s.enabled)
-      .sort((a, b) => a.order - b.order)
-      .map((s) => ({
-        key: s.key as any,
-        sectionNumber: s.sectionNumber,
-        title: s.title,
-        defaultTitle: s.title,
-        enabled: s.enabled,
-        order: s.order,
-        blocks: [
-          ...(s.body
-            ? s.body
-                .split(/\n{2,}/)
-                .map((p) => p.trim())
-                .filter(Boolean)
-                .map((text) => ({ type: 'paragraph' as const, text, citationIds: s.citationIds }))
-            : []),
-          ...s.tables.map((t) => ({
-            type: 'table' as const,
-            caption: t.caption,
-            headers: t.headers,
-            rows: t.rows,
-          })),
-        ],
-      })),
-    footnotes: [],
-    bibliography: cmsArticle.referenceIds
-      .map((rid, idx) => {
-        const ref = refMap.get(rid);
-        if (!ref) return null;
-        return {
-          id: ref.id,
-          refNumber: idx + 1,
-          category: 'academic-book' as const,
-          isSampleSlot: false,
-          authors: ref.authorOrOrganization,
-          shortAuthor: ref.authorOrOrganization,
-          year: ref.publicationYear,
-          title: ref.publicationTitle,
-          publisher: ref.publisherOrJournal,
-          url: ref.url,
-          doi: ref.identifier,
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => Boolean(x)),
-    relatedArticleSlugs: [],
-    seo: {
-      metaTitle: sanitizeMetaText(`${cmsArticle.title} — ${vol.title} | Artopedia`, 68),
-      metaDescription: sanitizeMetaText(
-        abstractSec?.body?.trim() || cmsArticle.subtitle || cmsArticle.title,
-        160
-      ),
-      canonicalPath: getArtopediaArticlePath(cmsArticle.slug),
-      keywords: cmsArticle.keywords,
-    },
-  };
-}
+const ALPHABET_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+type CountryAlphaFilter = 'FEATURED' | 'ALL' | string;
+type DisciplineContentTypeFilter = 'ALL' | ArtopediaContentType;
 
 export const ArtEncyclopediaPage: React.FC = () => {
-  const { setCurrentView } = useApp();
-  const [activeVolumeSlug, setActiveVolumeSlug] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return parseArtopediaVolumeSlugFromPath(window.location.pathname);
-  });
-  const [activeDisciplineSlug, setActiveDisciplineSlug] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return parseArtopediaDisciplineSlugFromPath(window.location.pathname);
-  });
-  const [activeArticleSlug, setActiveArticleSlug] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return parseArtopediaArticleSlugFromPath(window.location.pathname);
-  });
-  const [isCountriesDirectory, setIsCountriesDirectory] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return parseArtopediaCountriesRouteFromPath(window.location.pathname).isDirectoryIndex;
-  });
-  const [countriesInitialRegion, setCountriesInitialRegion] = useState<UNGeoRegion | 'all'>('all');
-  const [activeCountrySlug, setActiveCountrySlug] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return parseArtopediaCountriesRouteFromPath(window.location.pathname).countrySlug;
-  });
-  const [activeTerritorySlug, setActiveTerritorySlug] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return parseArtopediaCountriesRouteFromPath(window.location.pathname).territorySlug;
-  });
-  const [isSearchPage, setIsSearchPage] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return parseArtopediaSearchRouteFromPath(window.location.pathname, window.location.search)
-      .isSearchRoute;
-  });
-  const [searchRouteQuery, setSearchRouteQuery] = useState<string>(() => {
-    if (typeof window === 'undefined') return '';
-    return parseArtopediaSearchRouteFromPath(window.location.pathname, window.location.search)
-      .query;
-  });
-  const [searchRouteContentType, setSearchRouteContentType] = useState<
-    SearchContentType | 'all'
-  >(() => {
-    if (typeof window === 'undefined') return 'all';
-    return parseArtopediaSearchRouteFromPath(window.location.pathname, window.location.search)
-      .initialContentType;
-  });
-  const [isRelationshipsManager, setIsRelationshipsManager] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return parseArtopediaRelationshipsRouteFromPath(window.location.pathname);
-  });
-  const [isGlossaryPage, setIsGlossaryPage] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return parseArtopediaGlossaryRouteFromPath(window.location.pathname);
-  });
-  const [isContributorsDirectory, setIsContributorsDirectory] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return parseContributorsRouteFromPath(window.location.pathname).isDirectory;
-  });
-  const [activeContributorSlug, setActiveContributorSlug] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return parseContributorsRouteFromPath(window.location.pathname).contributorSlug;
-  });
-  const [isContributorDashboard, setIsContributorDashboard] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return parseContributorsRouteFromPath(window.location.pathname).isDashboard;
-  });
-  const [resolvedContributorProfile, setResolvedContributorProfile] =
-    useState<PublicContributorSummary | null>(null);
-  const [publicOverlay, setPublicOverlay] = useState<PublicArtopediaOverlayPayload | null>(null);
-  const [previewEditorialStatus, setPreviewEditorialStatus] =
-    useState<AcademicEditorialStatus | null>(null);
-  const [selectedFamily, setSelectedFamily] = useState<DisciplineFamily>('all');
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const [inspectorPayload, setInspectorPayload] =
-    useState<ArtopediaInspectorPayload | null>(null);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const globalTaxonomyStats = useMemo(() => getGlobalTaxonomyStats(), []);
-  const countryDirectoryStats = useMemo(() => getCountryDirectoryStats(), []);
+  const rightDisciplineContentRef = useRef<HTMLDivElement | null>(null);
+  const countryContentRef = useRef<HTMLDivElement | null>(null);
+  const countryRailRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    artopediaCmsApi
-      .getPublicOverlay()
-      .then((data) => {
-        if (active) setPublicOverlay(data);
-      })
-      .catch(() => null);
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const seoOverrideMap = useMemo(() => {
-    const map: Record<string, (typeof publicOverlay extends null ? never : NonNullable<typeof publicOverlay>['seoOverrides'][number])> = {};
-    for (const ov of publicOverlay?.seoOverrides || []) {
-      map[ov.entityKey] = ov;
+  const initialRoute = useMemo(() => {
+    if (typeof window === 'undefined') {
+      return {
+        page: 'discovery' as const,
+        mode: 'discipline' as ArtopediaDiscoveryMode,
+        countryId: null,
+        disciplineId: 'Visual Art' as CreativeCategory | null,
+        artFormSlug: null,
+      };
     }
-    return map;
-  }, [publicOverlay]);
+    return parseArtopediaDiscoveryRoute(window.location.pathname, window.location.search);
+  }, []);
 
-  const publishedCmsArticles = useMemo(() => {
-    if (!publicOverlay) return [];
-    const excluded = new Set(publicOverlay.excludedRecordIds || []);
-    return (publicOverlay.articles || [])
-      .filter((a) => a.workflowStage === 'published' && !excluded.has(a.id))
-      .map((a) => ({
-        raw: a,
-        publicArticle: mapPublishedCmsArticleToPublic(a, publicOverlay),
-      }));
-  }, [publicOverlay]);
-
-  const activeVolume = useMemo(
-    () => getArtopediaVolumeBySlug(activeVolumeSlug),
-    [activeVolumeSlug]
+  const [discoveryMode, setDiscoveryMode] = useState<ArtopediaDiscoveryMode>(initialRoute.mode);
+  const [selectedDisciplineId, setSelectedDisciplineId] = useState<CreativeCategory | null>(
+    initialRoute.disciplineId || (initialRoute.mode === 'discipline' ? 'Visual Art' : null)
+  );
+  const [selectedCountryId, setSelectedCountryId] = useState<string | null>(initialRoute.countryId);
+  const [activeArtFormSlug, setActiveArtFormSlug] = useState<string | null>(
+    initialRoute.page === 'detail' ? initialRoute.artFormSlug : null
   );
 
-  const activeDiscipline = useMemo(
-    () => getDisciplineBySlug(activeDisciplineSlug),
-    [activeDisciplineSlug]
+  // Discipline panel search, content-type distinction & mobile collapse
+  const [disciplineSearch, setDisciplineSearch] = useState('');
+  const [disciplineContentTypeFilter, setDisciplineContentTypeFilter] =
+    useState<DisciplineContentTypeFilter>('ALL');
+  const [mobileDisciplineExpanded, setMobileDisciplineExpanded] = useState(true);
+
+  // Country alphabetical filter + horizontal search + content-type filter
+  const [countryAlphaFilter, setCountryAlphaFilter] = useState<CountryAlphaFilter>(
+    initialRoute.countryId ? 'ALL' : 'FEATURED'
   );
+  const [countrySearch, setCountrySearch] = useState('');
+  const [countryContentTypeFilter, setCountryContentTypeFilter] =
+    useState<DisciplineContentTypeFilter>('ALL');
 
-  const activeCmsArticleMatch = useMemo(() => {
-    if (!activeArticleSlug) return null;
-    const norm = activeArticleSlug.toLowerCase();
-    return (
-      publishedCmsArticles.find(
-        (item) => item.raw.slug.toLowerCase() === norm || item.raw.id.toLowerCase() === norm
-      ) || null
-    );
-  }, [activeArticleSlug, publishedCmsArticles]);
-
-  const activeArticle = useMemo(() => {
-    if (activeCmsArticleMatch) return activeCmsArticleMatch.publicArticle;
-    return getAcademicArticleBySlug(activeArticleSlug);
-  }, [activeArticleSlug, activeCmsArticleMatch]);
-
-  const activeCountry = useMemo(
-    () => getCountryBySlug(activeCountrySlug),
-    [activeCountrySlug]
+  const [publishedArtForms, setPublishedArtForms] = useState<ArtopediaArtFormRecord[]>(
+    INITIAL_PUBLISHED_FALLBACK
   );
+  const [detailArtForm, setDetailArtForm] = useState<ArtopediaArtFormRecord | null>(null);
+  const [detailRelatedForms, setDetailRelatedForms] = useState<ArtopediaArtFormRecord[]>([]);
+  const [detailAssociatedArtists, setDetailAssociatedArtists] = useState<
+    ArtopediaAssociatedArtistSummary[]
+  >([]);
+  const [loadingCatalog, setLoadingCatalog] = useState<boolean>(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [copyrightModalTab, setCopyrightModalTab] = useState<'notice' | 'report' | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
+  const [detailNotFound, setDetailNotFound] = useState<boolean>(false);
 
-  const activeTerritory = useMemo(
-    () => getGeographicEntityBySlug(activeTerritorySlug),
-    [activeTerritorySlug]
-  );
-
-  const activeDisciplineParentVolume = useMemo(() => {
-    if (!activeDiscipline) return null;
-    return getArtopediaVolumeBySlug(activeDiscipline.primaryVolumeSlug) || activeVolume;
-  }, [activeDiscipline, activeVolume]);
-
-  // Sync dedicated relationship, glossary, search, country, territory, article, discipline & volume routes with browser history
-  useEffect(() => {
-    const syncRouteFromLocation = () => {
-      if (typeof window === 'undefined') return;
-      const pathname = window.location.pathname;
-      const search = window.location.search;
-      const searchRoute = parseArtopediaSearchRouteFromPath(pathname, search);
-      const countriesRoute = parseArtopediaCountriesRouteFromPath(pathname);
-      const contribRoute = parseContributorsRouteFromPath(pathname);
-      setIsRelationshipsManager(parseArtopediaRelationshipsRouteFromPath(pathname));
-      setIsGlossaryPage(parseArtopediaGlossaryRouteFromPath(pathname));
-      setIsContributorsDirectory(contribRoute.isDirectory);
-      setActiveContributorSlug(contribRoute.contributorSlug);
-      setIsContributorDashboard(contribRoute.isDashboard);
-      setIsSearchPage(searchRoute.isSearchRoute);
-      setSearchRouteQuery(searchRoute.query);
-      setSearchRouteContentType(searchRoute.initialContentType);
-      setIsCountriesDirectory(countriesRoute.isDirectoryIndex);
-      setActiveCountrySlug(countriesRoute.countrySlug);
-      setActiveTerritorySlug(countriesRoute.territorySlug);
-      setActiveArticleSlug(parseArtopediaArticleSlugFromPath(pathname));
-      setActiveVolumeSlug(parseArtopediaVolumeSlugFromPath(pathname));
-      setActiveDisciplineSlug(parseArtopediaDisciplineSlugFromPath(pathname));
-    };
-    window.addEventListener('popstate', syncRouteFromLocation);
-    window.addEventListener('ao-route-change', syncRouteFromLocation);
-    return () => {
-      window.removeEventListener('popstate', syncRouteFromLocation);
-      window.removeEventListener('ao-route-change', syncRouteFromLocation);
-    };
+  // Fetch published art forms from backend (reflects newly published admin art forms live)
+  const loadPublishedCatalog = useCallback(async () => {
+    setLoadingCatalog(true);
+    setCatalogError(null);
+    try {
+      const res = await artopediaCmsApi.getPublicArtForms();
+      if (Array.isArray(res?.artForms)) {
+        setPublishedArtForms(
+          res.artForms.filter((item) => item.publicationStatus === 'published')
+        );
+      }
+    } catch {
+      setPublishedArtForms((prev) => (prev.length > 0 ? prev : INITIAL_PUBLISHED_FALLBACK));
+      setCatalogError('Unable to refresh the live catalogue. Showing saved entries.');
+    } finally {
+      setLoadingCatalog(false);
+    }
   }, []);
 
   useEffect(() => {
-    if (!activeContributorSlug) {
-      setResolvedContributorProfile(null);
+    loadPublishedCatalog();
+  }, [loadPublishedCatalog]);
+
+  // Listen to browser back/forward navigation
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      const parsed = parseArtopediaDiscoveryRoute(
+        window.location.pathname,
+        window.location.search
+      );
+      setDiscoveryMode(parsed.mode);
+      setSelectedCountryId(parsed.countryId);
+      setSelectedDisciplineId(parsed.disciplineId);
+      setActiveArtFormSlug(parsed.page === 'detail' ? parsed.artFormSlug : null);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Load detail record whenever activeArtFormSlug changes
+  useEffect(() => {
+    if (!activeArtFormSlug) {
+      setDetailArtForm(null);
+      setDetailRelatedForms([]);
+      setDetailAssociatedArtists([]);
+      setDetailNotFound(false);
       return;
     }
-    let active = true;
+
+    let cancelled = false;
+    const localMatch = publishedArtForms.find(
+      (a) => a.slug === activeArtFormSlug || a.id === activeArtFormSlug
+    );
+    if (localMatch) {
+      setDetailArtForm(localMatch);
+      setDetailNotFound(false);
+    }
+
+    setLoadingDetail(true);
     artopediaCmsApi
-      .getPublicContributorProfile(activeContributorSlug)
+      .getPublicArtFormDetail(activeArtFormSlug)
       .then((res) => {
-        if (active) setResolvedContributorProfile(res.contributor || null);
+        if (cancelled) return;
+        setDetailArtForm(res.artForm);
+        setDetailRelatedForms(res.relatedArtForms || []);
+        setDetailAssociatedArtists(res.associatedArtists || []);
+        setDetailNotFound(false);
       })
       .catch(() => {
-        if (active) setResolvedContributorProfile(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [activeContributorSlug]);
-
-  // Keep SEO page title, meta descriptions, robots indexing gate, OpenGraph, Twitter cards, canonical URL, and JSON-LD synchronized
-  useEffect(() => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const excluded = new Set(publicOverlay?.excludedRecordIds || []);
-    const cmsVolMap = new Map((publicOverlay?.volumes || []).map((v) => [v.id, v]));
-    const cmsDiscMap = new Map((publicOverlay?.disciplines || []).map((d) => [d.id, d]));
-
-    // 0. Contributor Workspace Dashboard -> strictly noindex, nofollow
-    if (isContributorDashboard) {
-      applySeoMetadataToDocument(
-        buildProtectedRouteSeo('user_private', ARTOPEDIA_CONTRIBUTOR_DASHBOARD_PATH),
-        null
-      );
-      return;
-    }
-
-    // 0B. Global Contributors Directory & Public Contributor Profiles
-    if (isContributorsDirectory) {
-      if (activeContributorSlug) {
-        if (resolvedContributorProfile) {
-          const syntheticProfile = {
-            ...resolvedContributorProfile,
-            aoUserId: '',
-            disciplineIds: resolvedContributorProfile.disciplineIds || [],
-            roles: [],
-            assignedVolumeIds: [],
-            accountStatus: 'active' as const,
-            publicVisibility: 'public' as const,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            lastActiveAt: new Date().toISOString(),
-          };
-          const resolved = resolveSeoForRequestPath(
-            `${ARTOPEDIA_CONTRIBUTORS_BASE_PATH}/${resolvedContributorProfile.slug}`,
-            '',
-            origin,
-            {
-              contributorProfiles: { [resolvedContributorProfile.id]: syntheticProfile },
-            }
-          );
-          if (resolved) {
-            applySeoMetadataToDocument(resolved.meta, resolved.jsonLd);
-            return;
-          }
+        if (cancelled) return;
+        if (localMatch) {
+          const fallbackRelated = publishedArtForms
+            .filter(
+              (a) =>
+                a.id !== localMatch.id &&
+                (localMatch.relatedArtFormIds.includes(a.id) ||
+                  a.countryIds.some((c) => localMatch.countryIds.includes(c)) ||
+                  a.disciplineIds.some((d) => localMatch.disciplineIds.includes(d)))
+            )
+            .slice(0, 3);
+          setDetailRelatedForms(fallbackRelated);
+          setDetailAssociatedArtists([]);
+          setDetailNotFound(false);
+        } else {
+          setDetailArtForm(null);
+          setDetailRelatedForms([]);
+          setDetailAssociatedArtists([]);
+          setDetailNotFound(true);
         }
-        applySeoMetadataToDocument(
-          buildProtectedRouteSeo(
-            'user_private',
-            `${ARTOPEDIA_CONTRIBUTORS_BASE_PATH}/${activeContributorSlug}`
-          ),
-          null
-        );
-        return;
-      }
-      const dirSeo = resolveSeoForRequestPath(ARTOPEDIA_CONTRIBUTORS_BASE_PATH, '', origin, {});
-      if (dirSeo) {
-        applySeoMetadataToDocument(dirSeo.meta, dirSeo.jsonLd);
-        return;
-      }
-    }
-
-    // A. Direct URL pointing to an unpublished/draft or non-existent article slug -> strictly noindex
-    if (activeArticleSlug && !activeArticle) {
-      const meta = buildProtectedRouteSeo(
-        'unpublished_draft',
-        typeof window !== 'undefined' ? window.location.pathname : ARTOPEDIA_BASE_PATH
-      );
-      applySeoMetadataToDocument(meta, null);
-      return;
-    }
-
-    // B. Academic Article (published CMS article or static preview article)
-    if (activeArticle) {
-      const effectiveStatus = previewEditorialStatus || activeArticle.editorialStatus;
-      const allowIndex =
-        EDITORIAL_STATUS_MAP[effectiveStatus].searchIndexingAllowed &&
-        !excluded.has(activeArticle.id);
-      const articleVol = getArtopediaVolumeBySlug(activeArticle.volumeSlug);
-
-      if (activeCmsArticleMatch) {
-        const meta = buildCmsArticleSeo(
-          activeCmsArticleMatch.raw,
-          articleVol?.title || 'Artopedia',
-          [activeArticle.authorAttribution],
-          activeArticle.coverImage,
-          activeArticle.coverImageAlt,
-          !allowIndex,
-          seoOverrideMap[`article:${activeCmsArticleMatch.raw.id}`]
-        );
-        const jsonLd = buildArtopediaJsonLd(meta, origin, {
-          articleIdentifier: activeArticle.id,
-          versionNumber: activeArticle.versionNumber,
-          volumeTitle: articleVol?.title,
-          breadcrumbs: [
-            { name: 'Home', path: '/' },
-            { name: 'Artopedia', path: ARTOPEDIA_BASE_PATH },
-            ...(articleVol ? [{ name: articleVol.title, path: articleVol.routePath }] : []),
-            { name: activeArticle.title, path: meta.canonicalUrl },
-          ],
-        });
-        applySeoMetadataToDocument(meta, jsonLd);
-        return;
-      }
-
-      // Static preview templates remain strictly noindex unless editorialStatus === 'published'
-      const ov = seoOverrideMap[`article:${activeArticle.id}`];
-      const meta = {
-        entityKey: `article:${activeArticle.id}`,
-        seoTitle: ov?.seoTitle || activeArticle.seo.metaTitle,
-        metaDescription: ov?.metaDescription || activeArticle.seo.metaDescription,
-        canonicalUrl: ov?.canonicalUrl || activeArticle.seo.canonicalPath,
-        primaryKeyword: ov?.primaryKeyword || activeArticle.seo.keywords[0] || activeArticle.title,
-        secondaryKeywords: ov?.secondaryKeywords || activeArticle.seo.keywords.slice(1),
-        contentType: 'academic_article' as const,
-        authorOrResearcher: ov?.authorOrResearcher || activeArticle.authorAttribution,
-        lastUpdatedDate: activeArticle.lastReviewedDate || '2026-03-01',
-        publicationDate: activeArticle.originalPublicationDate || '2026-02-01',
-        featuredImage: ov?.featuredImage || activeArticle.coverImage,
-        imageAltText: ov?.imageAltText || activeArticle.coverImageAlt,
-        indexingStatus: (allowIndex ? 'index' : 'noindex') as 'index' | 'noindex',
-        robotsDirective: allowIndex ? 'index, follow' : 'noindex, nofollow',
-        indexingReason: allowIndex
-          ? 'Published academic article'
-          : 'Sample preview or pre-publication editorial status excluded from indexing',
-        isOverridden: Boolean(ov),
-      };
-      const jsonLd = buildArtopediaJsonLd(meta, origin, {
-        articleIdentifier: activeArticle.id,
-        versionNumber: activeArticle.versionNumber,
-        volumeTitle: articleVol?.title,
-        breadcrumbs: [
-          { name: 'Home', path: '/' },
-          { name: 'Artopedia', path: ARTOPEDIA_BASE_PATH },
-          ...(articleVol ? [{ name: articleVol.title, path: articleVol.routePath }] : []),
-          { name: activeArticle.title, path: meta.canonicalUrl },
-        ],
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDetail(false);
       });
-      applySeoMetadataToDocument(meta, jsonLd);
-      return;
-    }
 
-    // C. Relationships Manager (editorial only -> noindex)
-    if (isRelationshipsManager) {
-      applySeoMetadataToDocument(
-        buildProtectedRouteSeo('relationships', ARTOPEDIA_RELATIONSHIPS_BASE_PATH),
-        null
-      );
-      return;
-    }
-
-    // D. Search Results & Filter Combinations -> strictly noindex
-    if (isSearchPage) {
-      applySeoMetadataToDocument(
-        buildProtectedRouteSeo('search', ARTOPEDIA_SEARCH_BASE_PATH, searchRouteQuery),
-        null
-      );
-      return;
-    }
-
-    // E. Glossary Page
-    if (isGlossaryPage) {
-      const glossaryEntries = buildPublishedGlossaryEntries(
-        publishedCmsArticles.map((p) => p.publicArticle)
-      );
-      const meta = buildGlossarySeo(glossaryEntries.length, seoOverrideMap['glossary']);
-      const jsonLd = buildArtopediaJsonLd(meta, origin, {
-        glossaryTerms: glossaryEntries.map((g) => ({ term: g.term, definition: g.definition })),
-        breadcrumbs: [
-          { name: 'Home', path: '/' },
-          { name: 'Artopedia', path: ARTOPEDIA_BASE_PATH },
-          { name: 'Glossary & Terminology', path: ARTOPEDIA_GLOSSARY_BASE_PATH },
-        ],
-      });
-      applySeoMetadataToDocument(meta, jsonLd);
-      return;
-    }
-
-    // F. Country or Geographic Entity Profile
-    if (activeCountry || activeTerritory) {
-      const rec = activeCountry || activeTerritory!;
-      const isSovereign = Boolean(activeCountry);
-      const key = `${isSovereign ? 'country' : 'territory'}:${rec.id}`;
-      const meta = buildCountryOrTerritorySeo(
-        rec,
-        isSovereign,
-        null,
-        excluded.has(rec.id),
-        seoOverrideMap[key]
-      );
-      const jsonLd = buildArtopediaJsonLd(meta, origin, {
-        countryCode: rec.iso2,
-        breadcrumbs: [
-          { name: 'Home', path: '/' },
-          { name: 'Artopedia', path: ARTOPEDIA_BASE_PATH },
-          { name: 'Global Country Directory', path: ARTOPEDIA_COUNTRIES_BASE_PATH },
-          { name: rec.commonName, path: rec.profileUrl },
-        ],
-      });
-      applySeoMetadataToDocument(meta, jsonLd);
-      return;
-    }
-
-    // G. Countries Directory
-    if (isCountriesDirectory) {
-      const meta = buildCountriesDirectorySeo(seoOverrideMap['countries-directory']);
-      const jsonLd = buildArtopediaJsonLd(meta, origin, {
-        breadcrumbs: [
-          { name: 'Home', path: '/' },
-          { name: 'Artopedia', path: ARTOPEDIA_BASE_PATH },
-          { name: 'Global Country Directory', path: ARTOPEDIA_COUNTRIES_BASE_PATH },
-        ],
-      });
-      applySeoMetadataToDocument(meta, jsonLd);
-      return;
-    }
-
-    // H. Discipline / Sub-discipline / Art Form / Style Detail Page
-    if (activeDiscipline && activeDisciplineParentVolume) {
-      const canonicalPath = getArtopediaDisciplinePath(
-        activeDisciplineParentVolume.slug,
-        activeDiscipline.slug
-      );
-      const parentVolCms = cmsVolMap.get(activeDisciplineParentVolume.id);
-      const parentVolPublic =
-        !excluded.has(activeDisciplineParentVolume.id) &&
-        !parentVolCms?.archived &&
-        (parentVolCms?.visibility || 'public') === 'public';
-
-      const meta = buildDisciplineSeo(
-        activeDiscipline,
-        parentVolCms?.title || activeDisciplineParentVolume.title,
-        parentVolPublic,
-        cmsDiscMap.get(activeDiscipline.id),
-        excluded.has(activeDiscipline.id),
-        seoOverrideMap[`discipline:${activeDiscipline.id}`]
-      );
-      const jsonLd = buildArtopediaJsonLd(meta, origin, {
-        volumeTitle: activeDisciplineParentVolume.title,
-        breadcrumbs: [
-          { name: 'Home', path: '/' },
-          { name: 'Artopedia', path: ARTOPEDIA_BASE_PATH },
-          { name: activeDisciplineParentVolume.title, path: activeDisciplineParentVolume.routePath },
-          { name: activeDiscipline.title, path: canonicalPath },
-        ],
-      });
-      applySeoMetadataToDocument(meta, jsonLd);
-
-      if (typeof window !== 'undefined' && window.location.pathname !== canonicalPath) {
-        window.history.replaceState(
-          {
-            view: 'art-encyclopedia',
-            volumeSlug: activeDisciplineParentVolume.slug,
-            disciplineSlug: activeDiscipline.slug,
-          },
-          '',
-          canonicalPath
-        );
-      }
-      return;
-    }
-
-    // I. Volume Page
-    if (activeVolume) {
-      const meta = buildVolumeSeo(
-        activeVolume,
-        cmsVolMap.get(activeVolume.id),
-        excluded.has(activeVolume.id),
-        seoOverrideMap[`volume:${activeVolume.id}`]
-      );
-      if (!meta.featuredImage) {
-        meta.featuredImage = activeVolume.image;
-      }
-      const jsonLd = buildArtopediaJsonLd(meta, origin, {
-        breadcrumbs: [
-          { name: 'Home', path: '/' },
-          { name: 'Artopedia', path: ARTOPEDIA_BASE_PATH },
-          { name: activeVolume.title, path: activeVolume.routePath },
-        ],
-      });
-      applySeoMetadataToDocument(meta, jsonLd);
-
-      if (typeof window !== 'undefined' && window.location.pathname !== activeVolume.routePath) {
-        window.history.replaceState(
-          { view: 'art-encyclopedia', volumeSlug: activeVolume.slug },
-          '',
-          activeVolume.routePath
-        );
-      }
-      return;
-    }
-
-    // J. Artopedia Homepage
-    const homeMeta = buildHomepageSeo(seoOverrideMap['homepage']);
-    if (!homeMeta.featuredImage) {
-      homeMeta.featuredImage = ARTOPEDIA_HERO_MEDIA.image;
-    }
-    const homeJsonLd = buildArtopediaJsonLd(homeMeta, origin, {
-      breadcrumbs: [
-        { name: 'Home', path: '/' },
-        { name: 'Artopedia', path: ARTOPEDIA_BASE_PATH },
-      ],
-    });
-    applySeoMetadataToDocument(homeMeta, homeJsonLd);
-  }, [
-    activeArticleSlug,
-    activeArticle,
-    activeCmsArticleMatch,
-    previewEditorialStatus,
-    isContributorDashboard,
-    isContributorsDirectory,
-    activeContributorSlug,
-    resolvedContributorProfile,
-    isRelationshipsManager,
-    isSearchPage,
-    searchRouteQuery,
-    isGlossaryPage,
-    isCountriesDirectory,
-    activeCountry,
-    activeTerritory,
-    activeVolume,
-    activeDiscipline,
-    activeDisciplineParentVolume,
-    publicOverlay,
-    seoOverrideMap,
-    publishedCmsArticles,
-  ]);
-
-  useEffect(() => {
     return () => {
-      upsertJsonLdScript('artopedia-jsonld', null);
-      upsertMetaTag('name', 'robots', 'index, follow');
+      cancelled = true;
     };
+  }, [activeArtFormSlug, publishedArtForms]);
+
+  // Update browser URL cleanly without page reloads
+  const syncBrowserUrl = useCallback(
+    (
+      nextMode: ArtopediaDiscoveryMode,
+      countryId: string | null,
+      disciplineId: CreativeCategory | null,
+      artFormSlug: string | null
+    ) => {
+      if (typeof window === 'undefined') return;
+      const target = buildArtopediaDiscoveryUrl({
+        mode: nextMode,
+        countryId,
+        disciplineId,
+        artFormSlug,
+      });
+      const current = `${window.location.pathname}${window.location.search}`;
+      if (current !== target) {
+        window.history.pushState({ view: 'art-encyclopedia' }, '', target);
+      }
+    },
+    []
+  );
+
+  // Sync <head> SEO metadata cleanly
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+
+    const selectedCountry = selectedCountryId ? COUNTRY_RECORD_MAP[selectedCountryId] : null;
+    const selectedDiscipline = selectedDisciplineId
+      ? HOME_DISCIPLINE_BY_CATEGORY[selectedDisciplineId]
+      : null;
+
+    let title = 'Artopedia — Global Encyclopedia of Arts | ArtistOcean';
+    let description =
+      "Explore culturally significant painting, craft, theatre, dance, music, design, and living traditions from countries across the globe — organised using ArtistOcean's existing Art Disciplines.";
+    let canonicalPath = buildArtopediaDiscoveryUrl({
+      mode: discoveryMode,
+      countryId: selectedCountryId,
+      disciplineId: selectedDisciplineId,
+      artFormSlug: activeArtFormSlug,
+    });
+
+    if (activeArtFormSlug && detailArtForm) {
+      const firstCountry = detailArtForm.countryIds
+        .map((id) => COUNTRY_RECORD_MAP[id]?.commonName)
+        .filter(Boolean)[0];
+      title = `${detailArtForm.name}${firstCountry ? ` (${firstCountry})` : ''} — Artopedia | ArtistOcean`;
+      description = sanitizeMetaText(detailArtForm.shortDescription, 160);
+      canonicalPath = `/art-encyclopedia/art-form/${detailArtForm.slug}`;
+    } else if (discoveryMode === 'country' && selectedCountry) {
+      title = `Explore the Arts of ${selectedCountry.commonName} — Artopedia | ArtistOcean`;
+      description = `Discover culturally significant art forms from ${selectedCountry.commonName} on Artopedia, organised by ArtistOcean Art Disciplines.`;
+    } else if (discoveryMode === 'discipline' && selectedDiscipline) {
+      title = `Explore ${selectedDiscipline.name} Around the World — Artopedia | ArtistOcean`;
+      description = `Discover ${selectedDiscipline.name} art forms across countries on Artopedia.`;
+    }
+
+    const absUrl = `${window.location.origin}${canonicalPath}`;
+    document.title = title;
+    upsertMetaTag('name', 'description', description);
+    upsertMetaTag('name', 'robots', 'index, follow');
+    upsertCanonicalLink(absUrl);
+    upsertMetaTag('property', 'og:title', title);
+    upsertMetaTag('property', 'og:description', description);
+    upsertMetaTag('property', 'og:url', absUrl);
+    upsertJsonLdScript('artopedia-jsonld', null);
+  }, [activeArtFormSlug, detailArtForm, discoveryMode, selectedCountryId, selectedDisciplineId]);
+
+  const handleSwitchMode = useCallback(
+    (nextMode: ArtopediaDiscoveryMode) => {
+      setActiveArtFormSlug(null);
+      setDiscoveryMode(nextMode);
+      if (nextMode === 'discipline') {
+        setMobileDisciplineExpanded(true);
+      }
+      syncBrowserUrl(nextMode, selectedCountryId, selectedDisciplineId, null);
+    },
+    [selectedCountryId, selectedDisciplineId, syncBrowserUrl]
+  );
+
+  const handleSelectDiscipline = useCallback(
+    (disciplineId: CreativeCategory | null) => {
+      setActiveArtFormSlug(null);
+      setDiscoveryMode('discipline');
+      if (disciplineId !== selectedDisciplineId || disciplineId === null) {
+        setDisciplineContentTypeFilter('ALL');
+      }
+      setSelectedDisciplineId(disciplineId);
+      syncBrowserUrl('discipline', selectedCountryId, disciplineId, null);
+      if (
+        disciplineId &&
+        typeof window !== 'undefined' &&
+        window.innerWidth < 1024 &&
+        rightDisciplineContentRef.current
+      ) {
+        setMobileDisciplineExpanded(false);
+        rightDisciplineContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [selectedCountryId, selectedDisciplineId, syncBrowserUrl]
+  );
+
+  const handleSelectCountry = useCallback(
+    (countryId: string | null) => {
+      setActiveArtFormSlug(null);
+      setDiscoveryMode('country');
+      if (countryId !== selectedCountryId || countryId === null) {
+        setCountryContentTypeFilter('ALL');
+      }
+      setSelectedCountryId(countryId);
+      syncBrowserUrl('country', countryId, selectedDisciplineId, null);
+      if (countryId && countryContentRef.current && typeof window !== 'undefined' && window.innerWidth < 768) {
+        countryContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [selectedCountryId, selectedDisciplineId, syncBrowserUrl]
+  );
+
+  const handleOpenArtForm = useCallback(
+    (slug: string) => {
+      setActiveArtFormSlug(slug);
+      syncBrowserUrl(discoveryMode, selectedCountryId, selectedDisciplineId, slug);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [discoveryMode, selectedCountryId, selectedDisciplineId, syncBrowserUrl]
+  );
+
+  const handleBackFromDetail = useCallback(() => {
+    setActiveArtFormSlug(null);
+    syncBrowserUrl(discoveryMode, selectedCountryId, selectedDisciplineId, null);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [discoveryMode, selectedCountryId, selectedDisciplineId, syncBrowserUrl]);
+
+  const scrollCountryRail = (direction: 'left' | 'right') => {
+    if (!countryRailRef.current) return;
+    const distance = Math.max(320, countryRailRef.current.clientWidth * 0.65);
+    countryRailRef.current.scrollBy({
+      left: direction === 'left' ? -distance : distance,
+      behavior: 'smooth',
+    });
+  };
+
+  // Country index computations
+  const countriesWithArt = useMemo(
+    () => getCountriesWithPublishedArtForms(publishedArtForms),
+    [publishedArtForms]
+  );
+
+  const countryPublishedCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of countriesWithArt) {
+      counts.set(entry.country.id, entry.count);
+    }
+    return counts;
+  }, [countriesWithArt]);
+
+  const letterCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const letter of ALPHABET_LETTERS) map.set(letter, 0);
+    for (const c of ARTOPEDIA_COUNTRIES) {
+      const initial = c.commonName.trim().charAt(0).toUpperCase();
+      if (map.has(initial)) {
+        map.set(initial, (map.get(initial) || 0) + 1);
+      }
+    }
+    return map;
   }, []);
 
-  const clearAllSubRoutes = () => {
-    setInspectorPayload(null);
-    setIsRelationshipsManager(false);
-    setIsGlossaryPage(false);
-    setIsContributorsDirectory(false);
-    setActiveContributorSlug(null);
-    setIsContributorDashboard(false);
-    setIsSearchPage(false);
-    setIsCountriesDirectory(false);
-    setActiveCountrySlug(null);
-    setActiveTerritorySlug(null);
-    setActiveArticleSlug(null);
-    setPreviewEditorialStatus(null);
-    setActiveDisciplineSlug(null);
-    setActiveVolumeSlug(null);
-  };
-
-  const navigateToVolume = (slug: string) => {
-    const targetVolume = getArtopediaVolumeBySlug(slug);
-    if (!targetVolume) return;
-    clearAllSubRoutes();
-    setActiveVolumeSlug(targetVolume.slug);
-    if (typeof window !== 'undefined') {
-      const targetPath = getArtopediaVolumePath(targetVolume.slug);
-      if (window.location.pathname !== targetPath) {
-        window.history.pushState(
-          { view: 'art-encyclopedia', volumeSlug: targetVolume.slug },
-          '',
-          targetPath
-        );
-      }
+  const horizontalCountryList = useMemo(() => {
+    const query = countrySearch.trim().toLowerCase();
+    if (query) {
+      return [...ARTOPEDIA_COUNTRIES]
+        .filter(
+          (c) =>
+            c.commonName.toLowerCase().includes(query) ||
+            c.officialName.toLowerCase().includes(query) ||
+            c.iso2.toLowerCase() === query ||
+            c.iso3.toLowerCase() === query
+        )
+        .sort((a, b) => {
+          const ca = countryPublishedCounts.get(a.id) || 0;
+          const cb = countryPublishedCounts.get(b.id) || 0;
+          if (ca !== cb) return cb - ca;
+          return a.commonName.localeCompare(b.commonName);
+        });
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
-  const navigateToDiscipline = (volumeSlug: string, disciplineSlug: string) => {
-    const targetDiscipline = getDisciplineBySlug(disciplineSlug);
-    if (!targetDiscipline) {
-      navigateToVolume(volumeSlug);
-      return;
+    if (countryAlphaFilter === 'FEATURED') {
+      return countriesWithArt.map((item) => item.country);
     }
-    const canonicalVolumeSlug = targetDiscipline.primaryVolumeSlug || volumeSlug;
-    clearAllSubRoutes();
-    setActiveVolumeSlug(canonicalVolumeSlug);
-    setActiveDisciplineSlug(targetDiscipline.slug);
-    if (typeof window !== 'undefined') {
-      const targetPath = getArtopediaDisciplinePath(
-        canonicalVolumeSlug,
-        targetDiscipline.slug
+
+    if (countryAlphaFilter === 'ALL') {
+      return [...ARTOPEDIA_COUNTRIES].sort((a, b) => a.commonName.localeCompare(b.commonName));
+    }
+
+    return ARTOPEDIA_COUNTRIES.filter(
+      (c) => c.commonName.trim().charAt(0).toUpperCase() === countryAlphaFilter
+    ).sort((a, b) => {
+      const ca = countryPublishedCounts.get(a.id) || 0;
+      const cb = countryPublishedCounts.get(b.id) || 0;
+      if (ca !== cb) return cb - ca;
+      return a.commonName.localeCompare(b.commonName);
+    });
+  }, [countryAlphaFilter, countryPublishedCounts, countrySearch, countriesWithArt]);
+
+  // Discipline index computations using ArtistOcean's exact ART_DISCIPLINES master list & home icons
+  const disciplinePublishedCounts = useMemo(() => {
+    const counts = new Map<CreativeCategory, number>();
+    for (const d of ART_DISCIPLINES) {
+      counts.set(
+        d.category,
+        publishedArtForms.filter((item) => item.disciplineIds.includes(d.category)).length
       );
-      if (window.location.pathname !== targetPath) {
-        window.history.pushState(
-          {
-            view: 'art-encyclopedia',
-            volumeSlug: canonicalVolumeSlug,
-            disciplineSlug: targetDiscipline.slug,
-          },
-          '',
-          targetPath
-        );
-      }
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+    return counts;
+  }, [publishedArtForms]);
 
-  const navigateToArticle = (articleSlug: string) => {
-    const cmsMatch = publishedCmsArticles.find(
-      (item) =>
-        item.raw.slug.toLowerCase() === articleSlug.toLowerCase() ||
-        item.raw.id.toLowerCase() === articleSlug.toLowerCase()
+  const leftDisciplineList = useMemo(() => {
+    const q = disciplineSearch.trim().toLowerCase();
+    if (!q) return ART_DISCIPLINES;
+    return ART_DISCIPLINES.filter(
+      (d) =>
+        d.name.toLowerCase().includes(q) ||
+        d.subtitle.toLowerCase().includes(q) ||
+        d.category.toLowerCase().includes(q)
     );
-    const target = cmsMatch?.publicArticle || getAcademicArticleBySlug(articleSlug);
-    if (!target) return;
-    clearAllSubRoutes();
-    setPreviewEditorialStatus(target.editorialStatus);
-    setActiveArticleSlug(target.slug);
-    if (typeof window !== 'undefined') {
-      const targetPath = getArtopediaArticlePath(target.slug);
-      if (window.location.pathname !== targetPath) {
-        window.history.pushState(
-          { view: 'art-encyclopedia', articleSlug: target.slug },
-          '',
-          targetPath
-        );
-      }
+  }, [disciplineSearch]);
+
+  // Content for selected Discipline or Country
+  const selectedHomeDiscipline = selectedDisciplineId
+    ? HOME_DISCIPLINE_BY_CATEGORY[selectedDisciplineId] || null
+    : null;
+  const disciplineAllEntries = useMemo(
+    () =>
+      selectedDisciplineId
+        ? filterPublishedArtForms(publishedArtForms, null, selectedDisciplineId, 'ALL')
+        : [],
+    [publishedArtForms, selectedDisciplineId]
+  );
+  const disciplineArtFormItems = useMemo(
+    () =>
+      disciplineAllEntries.filter((item) => resolveArtopediaContentType(item) === 'ART_FORM'),
+    [disciplineAllEntries]
+  );
+  const disciplineCreativeFieldItems = useMemo(
+    () =>
+      disciplineAllEntries.filter((item) => resolveArtopediaContentType(item) === 'CREATIVE_FIELD'),
+    [disciplineAllEntries]
+  );
+  const disciplineVisibleEntries = useMemo(() => {
+    if (disciplineContentTypeFilter === 'ART_FORM') return disciplineArtFormItems;
+    if (disciplineContentTypeFilter === 'CREATIVE_FIELD') return disciplineCreativeFieldItems;
+    return disciplineAllEntries;
+  }, [
+    disciplineContentTypeFilter,
+    disciplineAllEntries,
+    disciplineArtFormItems,
+    disciplineCreativeFieldItems,
+  ]);
+
+  const selectedCountry = selectedCountryId ? COUNTRY_RECORD_MAP[selectedCountryId] || null : null;
+  const countryAllEntries = useMemo(
+    () =>
+      selectedCountryId
+        ? filterPublishedArtForms(publishedArtForms, selectedCountryId, null, 'ALL')
+        : [],
+    [publishedArtForms, selectedCountryId]
+  );
+  const countryArtFormItems = useMemo(
+    () => countryAllEntries.filter((item) => resolveArtopediaContentType(item) === 'ART_FORM'),
+    [countryAllEntries]
+  );
+  const countryCreativeFieldItems = useMemo(
+    () =>
+      countryAllEntries.filter((item) => resolveArtopediaContentType(item) === 'CREATIVE_FIELD'),
+    [countryAllEntries]
+  );
+  const countryVisibleEntries = useMemo(() => {
+    if (countryContentTypeFilter === 'ART_FORM') return countryArtFormItems;
+    if (countryContentTypeFilter === 'CREATIVE_FIELD') return countryCreativeFieldItems;
+    return countryAllEntries;
+  }, [
+    countryContentTypeFilter,
+    countryAllEntries,
+    countryArtFormItems,
+    countryCreativeFieldItems,
+  ]);
+
+  // =========================================================================
+  // DETAIL PAGE ROUTE (/art-encyclopedia/art-form/:slug)
+  // =========================================================================
+  if (activeArtFormSlug) {
+    if (loadingDetail && !detailArtForm) {
+      return (
+        <div className="w-full min-h-[70vh] bg-[#F8F6F1] text-[#01332f] flex items-center justify-center p-8">
+          <p className="text-sm text-stone-600">Loading Artopedia art form…</p>
+        </div>
+      );
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
-  const navigateToGlossary = () => {
-    clearAllSubRoutes();
-    setIsGlossaryPage(true);
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname !== ARTOPEDIA_GLOSSARY_BASE_PATH) {
-        window.history.pushState(
-          { view: 'art-encyclopedia', glossary: true },
-          '',
-          ARTOPEDIA_GLOSSARY_BASE_PATH
-        );
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const navigateToCountriesDirectory = (regionFilter: UNGeoRegion | 'all' = 'all') => {
-    clearAllSubRoutes();
-    setCountriesInitialRegion(regionFilter);
-    setIsCountriesDirectory(true);
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname !== ARTOPEDIA_COUNTRIES_BASE_PATH) {
-        window.history.pushState(
-          { view: 'art-encyclopedia', countriesDirectory: true },
-          '',
-          ARTOPEDIA_COUNTRIES_BASE_PATH
-        );
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const navigateToCountry = (countrySlug: string) => {
-    const target = getCountryBySlug(countrySlug);
-    if (!target) return;
-    clearAllSubRoutes();
-    setActiveCountrySlug(target.slug);
-    if (typeof window !== 'undefined') {
-      const targetPath = getArtopediaCountryPath(target.slug);
-      if (window.location.pathname !== targetPath) {
-        window.history.pushState(
-          { view: 'art-encyclopedia', countrySlug: target.slug },
-          '',
-          targetPath
-        );
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const navigateToTerritory = (territorySlug: string) => {
-    const target = getGeographicEntityBySlug(territorySlug);
-    if (!target) return;
-    clearAllSubRoutes();
-    setActiveTerritorySlug(target.slug);
-    if (typeof window !== 'undefined') {
-      const targetPath = getArtopediaTerritoryPath(target.slug);
-      if (window.location.pathname !== targetPath) {
-        window.history.pushState(
-          { view: 'art-encyclopedia', territorySlug: target.slug },
-          '',
-          targetPath
-        );
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const navigateToSearch = (
-    query: string,
-    contentType: SearchContentType | 'all' = 'all'
-  ) => {
-    clearAllSubRoutes();
-    setSearchRouteQuery(query.trim());
-    setSearchRouteContentType(contentType);
-    setIsSearchPage(true);
-    if (typeof window !== 'undefined') {
-      const targetPath = getArtopediaSearchPath(query, contentType);
-      const currentFull = `${window.location.pathname}${window.location.search}`;
-      if (currentFull !== targetPath) {
-        window.history.pushState(
-          { view: 'art-encyclopedia', searchQuery: query.trim(), contentType },
-          '',
-          targetPath
-        );
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const navigateToSearchRecord = (record: ArtopediaSearchRecord) => {
-    switch (record.target.kind) {
-      case 'volume':
-        navigateToVolume(record.target.volumeSlug);
-        return;
-      case 'discipline':
-        navigateToDiscipline(record.target.volumeSlug, record.target.disciplineSlug);
-        return;
-      case 'article':
-        navigateToArticle(record.target.articleSlug);
-        return;
-      case 'country':
-        navigateToCountry(record.target.countrySlug);
-        return;
-      case 'territory':
-        navigateToTerritory(record.target.territorySlug);
-        return;
-      case 'region':
-        navigateToArtopediaHome();
-        setInspectorPayload({ kind: 'region', data: record.target.region });
-        return;
-      case 'pillar':
-        navigateToArtopediaHome();
-        setInspectorPayload({ kind: 'pillar', data: record.target.pillar });
-        return;
-    }
-  };
-
-  const navigateToRelationshipManager = () => {
-    clearAllSubRoutes();
-    setIsRelationshipsManager(true);
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname !== ARTOPEDIA_RELATIONSHIPS_BASE_PATH) {
-        window.history.pushState(
-          { view: 'art-encyclopedia', relationshipsManager: true },
-          '',
-          ARTOPEDIA_RELATIONSHIPS_BASE_PATH
-        );
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const navigateToKnowledgeNode = (node: KnowledgeNodeRecord) => {
-    switch (node.target.kind) {
-      case 'volume':
-        navigateToVolume(node.target.volumeSlug);
-        return;
-      case 'discipline':
-        navigateToDiscipline(node.target.volumeSlug, node.target.disciplineSlug);
-        return;
-      case 'article':
-        navigateToArticle(node.target.articleSlug);
-        return;
-      case 'country':
-        navigateToCountry(node.target.countrySlug);
-        return;
-      case 'territory':
-        navigateToTerritory(node.target.territorySlug);
-        return;
-      case 'region':
-        navigateToArtopediaHome();
-        setInspectorPayload({ kind: 'region', data: node.target.region });
-        return;
-      case 'pillar':
-        navigateToArtopediaHome();
-        setInspectorPayload({ kind: 'pillar', data: node.target.pillar });
-        return;
-    }
-  };
-
-  const navigateToArtopediaHome = () => {
-    clearAllSubRoutes();
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname !== ARTOPEDIA_BASE_PATH || window.location.search) {
-        window.history.pushState({ view: 'art-encyclopedia' }, '', ARTOPEDIA_BASE_PATH);
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const navigateToDisciplinesLanding = () => {
-    navigateToArtopediaHome();
-    window.setTimeout(() => {
-      const el = document.getElementById('artopedia-volumes');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 80);
-  };
-
-  const filteredVolumes = useMemo(() => {
-    if (selectedFamily === 'all') return ARTOPEDIA_VOLUMES_CONFIG;
-    return ARTOPEDIA_VOLUMES_CONFIG.filter((v) => v.family === selectedFamily);
-  }, [selectedFamily]);
-
-  const scrollToSection = (sectionId: string) => {
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const handleSearchFromInspector = (term: string) => {
-    setInspectorPayload(null);
-    navigateToSearch(term, 'all');
-  };
-
-  const navigateToContributorsDirectory = (slug: string | null = null) => {
-    clearAllSubRoutes();
-    setIsContributorsDirectory(true);
-    setActiveContributorSlug(slug);
-    if (typeof window !== 'undefined') {
-      const targetPath = slug
-        ? `${ARTOPEDIA_CONTRIBUTORS_BASE_PATH}/${encodeURIComponent(slug)}`
-        : ARTOPEDIA_CONTRIBUTORS_BASE_PATH;
-      if (window.location.pathname !== targetPath) {
-        window.history.pushState(
-          { view: 'art-encyclopedia', contributors: true, contributorSlug: slug },
-          '',
-          targetPath
-        );
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const navigateToContributorDashboard = () => {
-    clearAllSubRoutes();
-    setIsContributorDashboard(true);
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname !== ARTOPEDIA_CONTRIBUTOR_DASHBOARD_PATH) {
-        window.history.pushState(
-          { view: 'art-encyclopedia', contributorDashboard: true },
-          '',
-          ARTOPEDIA_CONTRIBUTOR_DASHBOARD_PATH
-        );
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const navigateToArtopediaPath = (rawPath: string) => {
-    const clean = normalizeCanonicalPath(rawPath);
-    if (typeof window !== 'undefined' && window.location.pathname !== clean) {
-      window.history.pushState({ view: 'art-encyclopedia' }, '', clean);
-      window.dispatchEvent(new Event('ao-route-change'));
-    } else {
-      const contrib = parseContributorsRouteFromPath(clean);
-      if (contrib.isDashboard) {
-        navigateToContributorDashboard();
-      } else if (contrib.isDirectory) {
-        navigateToContributorsDirectory(contrib.contributorSlug);
-      } else if (clean === ARTOPEDIA_BASE_PATH) {
-        navigateToArtopediaHome();
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Dedicated Contributor Workspace Dashboard (/artopedia/contributor/dashboard)
-  if (isContributorDashboard) {
-    return <ArtopediaContributorDashboard onNavigate={navigateToArtopediaPath} />;
-  }
-
-  // Dedicated Global Contributors Directory & Public Profiles (/artopedia/contributors[/ :slug])
-  if (isContributorsDirectory) {
-    return (
-      <ArtopediaContributorsDirectory
-        selectedSlug={activeContributorSlug}
-        onNavigate={navigateToArtopediaPath}
-        onOpenContributorDashboard={navigateToContributorDashboard}
-      />
-    );
-  }
-
-  // Dedicated Editorial Relationship Management Interface (/art-encyclopedia/relationships)
-  if (isRelationshipsManager) {
-    return (
-      <ArtopediaRelationshipManager
-        onNavigateNode={navigateToKnowledgeNode}
-        onNavigateArtopediaHome={navigateToArtopediaHome}
-        onNavigateSiteHome={() => {
-          setCurrentView('landing');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-    );
-  }
-
-  // Dedicated Global Search & Discovery Results View (/art-encyclopedia/search?q=...)
-  if (isSearchPage) {
-    return (
-      <ArtopediaSearchResultsPage
-        query={searchRouteQuery}
-        initialContentType={searchRouteContentType}
-        onExecuteSearch={navigateToSearch}
-        onSelectRecord={navigateToSearchRecord}
-        onBrowseByDiscipline={navigateToDisciplinesLanding}
-        onBrowseByCountry={() => navigateToCountriesDirectory('all')}
-        onNavigateArtopediaHome={navigateToArtopediaHome}
-        onNavigateSiteHome={() => {
-          setCurrentView('landing');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-    );
-  }
-
-  // Dedicated Country or Separate Geographic Entity Profile View
-  if (activeCountry || activeTerritory) {
-    return (
-      <ArtopediaCountryProfilePage
-        country={activeCountry}
-        geographicEntity={activeTerritory}
-        onSelectCountry={navigateToCountry}
-        onSelectVolume={navigateToVolume}
-        onSelectDiscipline={navigateToDiscipline}
-        onSelectArticle={navigateToArticle}
-        onNavigateCountriesDirectory={() => navigateToCountriesDirectory('all')}
-        onNavigateArtopediaHome={navigateToArtopediaHome}
-        onNavigateSiteHome={() => {
-          setCurrentView('landing');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-    );
-  }
-
-  // Dedicated 195-Country Global Art & Cultural Traditions Directory (/art-encyclopedia/countries)
-  if (isCountriesDirectory) {
-    return (
-      <ArtopediaCountriesDirectory
-        initialRegionFilter={countriesInitialRegion}
-        onSelectCountry={navigateToCountry}
-        onSelectTerritory={navigateToTerritory}
-        onSelectVolume={navigateToVolume}
-        onNavigateArtopediaHome={navigateToArtopediaHome}
-        onNavigateSiteHome={() => {
-          setCurrentView('landing');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-    );
-  }
-
-  // Dedicated Glossary & Terminology Page (/art-encyclopedia/glossary)
-  if (isGlossaryPage) {
-    return (
-      <ArtopediaGlossaryPage
-        publishedArticles={publishedCmsArticles.map((p) => p.publicArticle)}
-        onSelectArticle={navigateToArticle}
-        onSelectDiscipline={navigateToDiscipline}
-        onNavigateArtopediaHome={navigateToArtopediaHome}
-        onNavigateSiteHome={() => {
-          setCurrentView('landing');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-    );
-  }
-
-  // Strictly block direct URL access to unpublished/draft/non-existent articles (noindex, nofollow)
-  if (activeArticleSlug && !activeArticle) {
-    return (
-      <div className="w-full bg-[#F8F6F1] text-[#0B1E38] min-h-[70vh] flex items-center justify-center px-6 py-16">
-        <div className="max-w-lg border border-stone-200 bg-white p-8 space-y-4">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#9A5B32]">
-            Editorial Verification Gate · Non-Indexed
-          </p>
-          <h1 className="text-2xl font-bold text-[#0B1E38]">
-            Encyclopedia Entry Not Yet Published
-          </h1>
-          <p className="text-sm text-stone-600 leading-relaxed">
-            This Artopedia article is either still undergoing scholarly, cultural, and editorial review or does not exist at this URL. Draft and private research records remain inaccessible to public search engines.
-          </p>
-          <div className="pt-2 flex flex-wrap gap-3">
+    if (detailNotFound || !detailArtForm) {
+      return (
+        <div className="w-full min-h-[70vh] bg-[#F8F6F1] text-[#01332f]">
+          <div className="mx-auto max-w-[780px] px-6 py-20 text-center space-y-5">
+            <h1 className="text-3xl font-serif font-bold text-[#01332f]">Art Form Not Found</h1>
+            <p className="text-sm text-stone-600 leading-relaxed">
+              This Artopedia entry is unavailable or has not been published yet. Return to
+              Artopedia to explore published cultural art forms by Discipline or Country.
+            </p>
             <button
               type="button"
-              onClick={navigateToArtopediaHome}
-              className="bg-[#0B1E38] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-white onboarding-white-text cursor-pointer"
+              onClick={handleBackFromDetail}
+              className="inline-flex items-center gap-2 bg-[#01332f] hover:bg-[#132F55] text-white onboarding-white-text px-5 py-2.5 text-xs font-semibold cursor-pointer"
             >
               Return to Artopedia
             </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <ArtopediaArtFormDetailPage
+        artForm={detailArtForm}
+        relatedArtForms={detailRelatedForms}
+        associatedArtists={detailAssociatedArtists}
+        countryMap={COUNTRY_RECORD_MAP}
+        onBackToDiscovery={handleBackFromDetail}
+        onSelectCountry={handleSelectCountry}
+        onSelectDiscipline={handleSelectDiscipline}
+        onOpenArtForm={handleOpenArtForm}
+      />
+    );
+  }
+
+  // =========================================================================
+  // MAIN ARTOPEDIA SCREEN
+  // =========================================================================
+  return (
+    <div className="w-full min-h-screen bg-[#F8F6F1] text-[#01332f]">
+      <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 pt-6">
+        <StandaloneHeroHeader theme="light" />
+      </div>
+      {/* ================================================================= */}
+      {/* 1. EDITORIAL HERO HEADER (LEFT: TITLE, RIGHT: MODE SELECTION)      */}
+      {/* ================================================================= */}
+      <header className="relative overflow-hidden border-b border-stone-200/90 bg-[#F8F6F1]">
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-30 pointer-events-none"
+          style={{ backgroundImage: 'url(/assets/aistudio/image_b11f11e5.png)' }}
+          aria-hidden="true"
+        />
+        <div className="relative z-10 mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 py-4 sm:py-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 lg:gap-12">
+            {/* Left Side: Big Artopedia Tree Logo with Tagline */}
+            <div className="shrink-0">
+              <img
+                src="/assets/aistudio/Artopedia_Tree_Logo_with_Tagline_e9995048.png"
+                alt="Artopedia — Explore Art & Culture"
+                className="w-full max-w-lg sm:max-w-xl lg:max-w-2xl object-contain drop-shadow-sm"
+              />
+            </div>
+
+            {/* Right Side: Explanation text on top, with discovery buttons placed below it */}
+            <div className="flex flex-col items-start lg:items-end gap-5 max-w-xl">
+              <div className="space-y-2.5 lg:text-right">
+                <div className="text-xs font-semibold tracking-widest uppercase text-[#0E7490]">
+                  Global Encyclopedia of Arts
+                </div>
+                <p className="text-base sm:text-lg text-stone-700 leading-relaxed">
+                  Explore culturally significant painting, craft, theatre, dance, music, design, and
+                  living traditions from countries across the globe — organised using ArtistOcean&apos;s
+                  existing Art Disciplines.
+                </p>
+              </div>
+
+              <div className="flex flex-col items-start lg:items-end gap-2.5 w-full">
+                <div
+                  role="tablist"
+                  aria-label="Artopedia discovery mode"
+                  className="inline-flex w-full sm:w-auto border border-stone-300 bg-white p-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={discoveryMode === 'discipline'}
+                    onClick={() => handleSwitchMode('discipline')}
+                    className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      discoveryMode === 'discipline'
+                        ? 'bg-[#01332f] text-white onboarding-white-text'
+                        : 'text-stone-700 hover:text-[#01332f]'
+                    }`}
+                  >
+                    <Palette className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Select by Discipline</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={discoveryMode === 'country'}
+                    onClick={() => handleSwitchMode('country')}
+                    className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      discoveryMode === 'country'
+                        ? 'bg-[#01332f] text-white onboarding-white-text'
+                        : 'text-stone-700 hover:text-[#01332f]'
+                    }`}
+                  >
+                    <Globe2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Select by Country</span>
+                  </button>
+                </div>
+
+                <div className="text-xs text-stone-500 tabular-nums">
+                  {loadingCatalog && publishedArtForms.length === 0
+                    ? 'Loading collection…'
+                    : `${publishedArtForms.length} published entries · ${countriesWithArt.length} countries`}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {catalogError && (
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 pt-4">
+          <div className="border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 flex items-center justify-between gap-3">
+            <span>{catalogError}</span>
             <button
               type="button"
-              onClick={() => navigateToSearch('', 'all')}
-              className="border border-stone-300 bg-white px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-[#0B1E38] cursor-pointer"
+              onClick={loadPublishedCatalog}
+              className="font-semibold underline cursor-pointer shrink-0"
             >
-              Search Published Records
+              Retry
             </button>
           </div>
         </div>
-      </div>
-    );
-  }
+      )}
 
-  // Dedicated Standard Academic Article View (/art-encyclopedia/article/:slug)
-  if (activeArticle) {
-    return (
-      <ArtopediaAcademicArticlePage
-        article={activeArticle}
-        onSelectVolume={navigateToVolume}
-        onSelectDiscipline={navigateToDiscipline}
-        onSelectArticle={navigateToArticle}
-        onSelectSearchRecord={navigateToSearchRecord}
-        onNavigateKnowledgeNode={navigateToKnowledgeNode}
-        onSearchKeyword={(kw) => navigateToSearch(kw, 'all')}
-        onOpenRelationshipManager={navigateToRelationshipManager}
-        onExploreCountriesDirectory={() => navigateToCountriesDirectory('all')}
-        onExploreGlobalSearch={() => navigateToSearch('', 'all')}
-        onNavigateArtopediaHome={navigateToArtopediaHome}
-        onNavigateSiteHome={() => {
-          setCurrentView('landing');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        onEditorialStatusPreviewChange={setPreviewEditorialStatus}
-      />
-    );
-  }
-
-  // Dedicated Discipline Detail Page View (/art-encyclopedia/:volumeSlug/:disciplineSlug)
-  if (activeDiscipline && activeDisciplineParentVolume) {
-    return (
-      <ArtopediaDisciplineDetailPage
-        discipline={activeDiscipline}
-        parentVolume={activeDisciplineParentVolume}
-        onSelectVolume={navigateToVolume}
-        onSelectDiscipline={navigateToDiscipline}
-        onSelectArticle={navigateToArticle}
-        onNavigateKnowledgeNode={navigateToKnowledgeNode}
-        onOpenRelationshipManager={navigateToRelationshipManager}
-        onExploreCountriesDirectory={() => navigateToCountriesDirectory('all')}
-        onExploreGlobalSearch={() => navigateToSearch('', 'all')}
-        onNavigateArtopediaHome={navigateToArtopediaHome}
-        onNavigateSiteHome={() => {
-          setCurrentView('landing');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-    );
-  }
-
-  // Dedicated Volume Listing Page View (/art-encyclopedia/:slug)
-  if (activeVolume) {
-    return (
-      <ArtopediaVolumePage
-        volume={activeVolume}
-        onSelectVolume={navigateToVolume}
-        onSelectDiscipline={navigateToDiscipline}
-        onNavigateArtopediaHome={navigateToArtopediaHome}
-        onNavigateSiteHome={() => {
-          setCurrentView('landing');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-    );
-  }
-
-  return (
-    <div className="w-full bg-[#F8F6F1] text-[#0B1E38]">
       {/* ================================================================= */}
-      {/* 1. EDITORIAL HERO SECTION                                         */}
+      {/* MODE 1: SELECT BY DISCIPLINE (LEFT DISCIPLINE PANEL + RIGHT GRID) */}
       {/* ================================================================= */}
-      <section
-        aria-labelledby="artopedia-hero-heading"
-        className="w-full border-b border-stone-200/90 bg-[#F8F6F1]"
-      >
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-            {/* Left Editorial Masthead & Live Search */}
-            <div className="lg:col-span-7 flex flex-col justify-center">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[#0E7490]">
-                <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>ArtistOcean Global Reference Archive</span>
-              </div>
-
-              <h1
-                id="artopedia-hero-heading"
-                className="mt-4 fredericka-the-great-regular font-fredericka text-5xl sm:text-6xl lg:text-[64px] leading-[1.02] tracking-wide text-[#0B1E38]"
-              >
-                ARTOPEDIA
-              </h1>
-
-              <p className="mt-3 text-xl sm:text-2xl font-bold text-[#0B1E38] tracking-tight text-balance">
-                A Global Encyclopedia of Arts
-              </p>
-
-              <p className="mt-2 text-sm sm:text-base font-medium text-[#9A5B32]">
-                Explore the World of Art, Knowledge and Creativity.
-              </p>
-
-              <p className="mt-4 text-sm sm:text-base text-stone-600 leading-relaxed max-w-2xl">
-                Discover the world&apos;s artistic disciplines, art forms, cultural traditions, techniques, history and creative knowledge through a comprehensive global encyclopedia.
-              </p>
-
-              {/* Prominent Global Search & Discovery Bar */}
-              <div className="mt-7 max-w-2xl">
-                <ArtopediaSearchBar
-                  inputRef={searchInputRef}
-                  onSubmitSearch={(q) => navigateToSearch(q, 'all')}
-                  onSelectRecord={navigateToSearchRecord}
-                />
-              </div>
-
-              {/* Primary CTA & Quiet Editorial Jump Link */}
-              <div className="mt-7 flex flex-wrap items-center gap-5">
+      {discoveryMode === 'discipline' && (
+        <section className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 py-8 sm:py-10">
+          <div className="flex flex-col md:flex-row items-start gap-7 lg:gap-10">
+            {/* Left Side Panel: Existing ArtistOcean Art Disciplines & Home Icons */}
+            <aside
+              aria-label="Art Disciplines selection"
+              className="w-full md:w-[33%] lg:w-[30%] lg:min-w-[280px] lg:max-w-[370px] shrink-0 md:sticky md:top-5 border border-stone-200 bg-white"
+            >
+              <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3.5">
+                <div>
+                  <h2 className="text-sm font-bold text-[#01332f]">Art Disciplines</h2>
+                  <p className="text-xs text-stone-500 mt-0.5">
+                    {selectedHomeDiscipline
+                      ? `Selected: ${selectedHomeDiscipline.name}`
+                      : 'Choose an ArtistOcean discipline'}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => scrollToSection('artopedia-volumes')}
-                  className="inline-flex items-center gap-2 bg-[#0B1E38] hover:bg-[#071A48] px-6 py-3 text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-white onboarding-white-text transition-colors cursor-pointer whitespace-nowrap"
+                  onClick={() => setMobileDisciplineExpanded((prev) => !prev)}
+                  aria-expanded={mobileDisciplineExpanded}
+                  className="md:hidden inline-flex items-center gap-1 border border-stone-300 px-2.5 py-1.5 text-xs font-semibold text-[#01332f] cursor-pointer"
                 >
-                  <span>Explore Artopedia</span>
-                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                  <span>{mobileDisciplineExpanded ? 'Hide' : 'Choose'}</span>
+                  {mobileDisciplineExpanded ? (
+                    <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
                 </button>
+              </div>
 
-                <button
-                  type="button"
-                  onClick={() => scrollToSection('artopedia-world')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1E38] hover:text-[#0E7490] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <span>Discover Art Around the World</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+              <div className={`${mobileDisciplineExpanded ? 'block' : 'hidden'} md:block p-4 space-y-3`}>
+                <div className="relative">
+                  <Search
+                    className="h-3.5 w-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    value={disciplineSearch}
+                    onChange={(e) => setDisciplineSearch(e.target.value)}
+                    placeholder="Search art disciplines…"
+                    aria-label="Search art disciplines"
+                    className="w-full border border-stone-300 bg-[#F8F6F1]/50 pl-8 pr-8 py-2 text-xs text-[#01332f] placeholder:text-stone-400 focus:outline-none focus:border-[#01332f]"
+                  />
+                  {disciplineSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setDisciplineSearch('')}
+                      aria-label="Clear discipline search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#01332f] cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="max-h-[460px] md:max-h-[580px] overflow-y-auto divide-y divide-stone-100 border border-stone-200/80">
+                  {leftDisciplineList.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-stone-500">
+                      No Art Disciplines match &ldquo;{disciplineSearch}&rdquo;.
+                    </div>
+                  ) : (
+                    leftDisciplineList.map((cat) => {
+                      const Icon = cat.icon;
+                      const isSelected = selectedDisciplineId === cat.category;
+                      const count = disciplinePublishedCounts.get(cat.category) || 0;
+                      return (
+                        <button
+                          key={cat.category}
+                          type="button"
+                          onClick={() => handleSelectDiscipline(cat.category)}
+                          aria-pressed={isSelected}
+                          className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#01332f] text-white onboarding-white-text'
+                              : 'bg-white text-[#01332f] hover:bg-[#F8F6F1]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 border ${
+                                isSelected
+                                  ? 'bg-white/15 text-white border-white/20'
+                                  : `${cat.accentBg} ${cat.accentText} border-stone-200/80`
+                              }`}
+                            >
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold truncate">{cat.name}</div>
+                              <div
+                                className={`text-[11px] truncate ${
+                                  isSelected ? 'text-stone-300' : 'text-stone-500'
+                                }`}
+                              >
+                                {cat.subtitle}
+                              </div>
+                            </div>
+                          </div>
+                          <span
+                            className={`text-xs font-semibold tabular-nums shrink-0 ${
+                              isSelected
+                                ? 'text-white'
+                                : count > 0
+                                ? 'text-[#0E7490]'
+                                : 'text-stone-400'
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </aside>
+
+            {/* Right Content Area */}
+            <div ref={rightDisciplineContentRef} className="flex-1 min-w-0 w-full">
+              {!selectedHomeDiscipline ? (
+                <div className="border border-stone-200 bg-white p-8 sm:p-12 space-y-4">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#9A5B32]">
+                    Explore by Art Discipline
+                  </div>
+                  <h2
+                    className="text-2xl sm:text-3xl font-serif font-bold text-[#01332f]"
+                    style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+                  >
+                    Select an Art Discipline from the Left Panel
+                  </h2>
+                  <p className="text-sm sm:text-base text-stone-600 max-w-xl leading-relaxed">
+                    Choose any of ArtistOcean&apos;s Art Disciplines on the left to discover
+                    famous art forms and creative fields belonging to that discipline across
+                    countries around the world.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-7">
+                  <header className="border-b border-stone-200 pb-6 space-y-5">
+                    <div className="flex flex-wrap items-end justify-between gap-4">
+                      <div className="space-y-2.5 max-w-2xl">
+                        <div className="text-xs font-semibold uppercase tracking-wider text-[#9A5B32]">
+                          ArtistOcean Art Discipline
+                        </div>
+                        <div className="flex items-center gap-3.5">
+                          <div
+                            className={`flex h-11 w-11 items-center justify-center rounded-xl border border-stone-200 shrink-0 ${selectedHomeDiscipline.accentBg} ${selectedHomeDiscipline.accentText}`}
+                          >
+                            <selectedHomeDiscipline.icon className="h-5 w-5" aria-hidden="true" />
+                          </div>
+                          <h2
+                            className="text-3xl sm:text-4xl font-serif font-bold text-[#01332f]"
+                            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+                          >
+                            Explore {selectedHomeDiscipline.name} Around the World
+                          </h2>
+                        </div>
+                        <p className="text-sm text-stone-600 leading-relaxed">
+                          {selectedHomeDiscipline.subtitle}. Click any entry to view its full guide,
+                          or click a country label to explore all arts from that nation.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-4 text-xs text-stone-600 shrink-0">
+                        <span className="tabular-nums">
+                          <strong className="text-sm font-bold text-[#01332f]">
+                            {disciplineVisibleEntries.length}
+                          </strong>{' '}
+                          {disciplineContentTypeFilter === 'ART_FORM'
+                            ? disciplineVisibleEntries.length === 1
+                              ? 'art form'
+                              : 'art forms'
+                            : disciplineContentTypeFilter === 'CREATIVE_FIELD'
+                            ? disciplineVisibleEntries.length === 1
+                              ? 'creative field'
+                              : 'creative fields'
+                            : disciplineVisibleEntries.length === 1
+                            ? 'entry'
+                            : 'entries'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectDiscipline(null)}
+                          className="font-semibold text-[#0E7490] hover:underline cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Main Content Area Content Filter Tabs: All | Art Forms | Creative Fields */}
+                    <div
+                      role="tablist"
+                      aria-label={`Filter ${selectedHomeDiscipline.name} content`}
+                      className="inline-flex w-full sm:w-auto border border-stone-300 bg-white p-1"
+                    >
+                      {(
+                        [
+                          {
+                            value: 'ALL',
+                            label: 'All',
+                            count: disciplineAllEntries.length,
+                          },
+                          {
+                            value: 'ART_FORM',
+                            label: 'Art Forms',
+                            count: disciplineArtFormItems.length,
+                          },
+                          {
+                            value: 'CREATIVE_FIELD',
+                            label: 'Creative Fields',
+                            count: disciplineCreativeFieldItems.length,
+                          },
+                        ] as const
+                      ).map((tab) => {
+                        const active = disciplineContentTypeFilter === tab.value;
+                        return (
+                          <button
+                            key={tab.value}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => setDisciplineContentTypeFilter(tab.value)}
+                            className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                              active
+                                ? 'bg-[#01332f] text-white onboarding-white-text'
+                                : 'text-stone-700 hover:text-[#01332f]'
+                            }`}
+                          >
+                            <span>{tab.label}</span>
+                            <span
+                              className={`text-[11px] tabular-nums ${
+                                active ? 'text-stone-300' : 'text-stone-400'
+                              }`}
+                            >
+                              ({tab.count})
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </header>
+
+                  {disciplineVisibleEntries.length > 0 ? (
+                    disciplineContentTypeFilter === 'ALL' ? (
+                      <div className="space-y-10">
+                        {disciplineArtFormItems.length > 0 && (
+                          <section
+                            aria-label={`${selectedHomeDiscipline.name} Art Forms`}
+                            className="space-y-5"
+                          >
+                            <div className="flex items-center justify-between gap-3 border-b border-stone-200/80 pb-2.5">
+                              <h3 className="text-lg sm:text-xl font-bold text-[#01332f]">
+                                Art Forms
+                              </h3>
+                              <span className="text-xs font-semibold text-stone-500 tabular-nums shrink-0">
+                                {disciplineArtFormItems.length}{' '}
+                                {disciplineArtFormItems.length === 1 ? 'entry' : 'entries'}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                              {disciplineArtFormItems.map((artForm) => (
+                                <ArtopediaArtFormCard
+                                  key={artForm.id}
+                                  artForm={artForm}
+                                  countryMap={COUNTRY_RECORD_MAP}
+                                  onOpenArtForm={handleOpenArtForm}
+                                  onSelectCountry={handleSelectCountry}
+                                  onSelectDiscipline={handleSelectDiscipline}
+                                />
+                              ))}
+                            </div>
+                          </section>
+                        )}
+
+                        {disciplineCreativeFieldItems.length > 0 && (
+                          <section
+                            aria-label={`${selectedHomeDiscipline.name} Creative Fields`}
+                            className="space-y-5"
+                          >
+                            <div className="flex items-center justify-between gap-3 border-b border-stone-200/80 pb-2.5">
+                              <h3 className="text-lg sm:text-xl font-bold text-[#01332f]">
+                                Creative Fields
+                              </h3>
+                              <span className="text-xs font-semibold text-stone-500 tabular-nums shrink-0">
+                                {disciplineCreativeFieldItems.length}{' '}
+                                {disciplineCreativeFieldItems.length === 1 ? 'entry' : 'entries'}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                              {disciplineCreativeFieldItems.map((artForm) => (
+                                <ArtopediaArtFormCard
+                                  key={artForm.id}
+                                  artForm={artForm}
+                                  countryMap={COUNTRY_RECORD_MAP}
+                                  onOpenArtForm={handleOpenArtForm}
+                                  onSelectCountry={handleSelectCountry}
+                                  onSelectDiscipline={handleSelectDiscipline}
+                                />
+                              ))}
+                            </div>
+                          </section>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                        {disciplineVisibleEntries.map((artForm) => (
+                          <ArtopediaArtFormCard
+                            key={artForm.id}
+                            artForm={artForm}
+                            countryMap={COUNTRY_RECORD_MAP}
+                            onOpenArtForm={handleOpenArtForm}
+                            onSelectCountry={handleSelectCountry}
+                            onSelectDiscipline={handleSelectDiscipline}
+                          />
+                        ))}
+                      </div>
+                    )
+                  ) : (
+                    <div className="border border-stone-200 bg-white p-10 text-center space-y-3">
+                      <h3 className="text-lg font-bold text-[#01332f]">
+                        {disciplineContentTypeFilter === 'CREATIVE_FIELD'
+                          ? `No Published ${selectedHomeDiscipline.name} Creative Fields Yet`
+                          : disciplineContentTypeFilter === 'ART_FORM'
+                          ? `No Published ${selectedHomeDiscipline.name} Art Forms Yet`
+                          : `No Published ${selectedHomeDiscipline.name} Entries Yet`}
+                      </h3>
+                      <p className="text-sm text-stone-600 max-w-lg mx-auto leading-relaxed">
+                        {disciplineContentTypeFilter === 'ALL'
+                          ? `There are currently no published entries assigned to ${selectedHomeDiscipline.name}. Choose another Art Discipline from the left panel to continue exploring.`
+                          : `There are currently no published ${
+                              disciplineContentTypeFilter === 'CREATIVE_FIELD'
+                                ? 'creative fields'
+                                : 'art forms'
+                            } assigned to ${selectedHomeDiscipline.name}.`}
+                      </p>
+                      {disciplineContentTypeFilter !== 'ALL' && (
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => setDisciplineContentTypeFilter('ALL')}
+                            className="inline-flex items-center border border-[#01332f] bg-[#01332f] hover:bg-[#132F55] text-white onboarding-white-text px-4 py-2 text-xs font-semibold cursor-pointer"
+                          >
+                            Show All {selectedHomeDiscipline.name} Entries
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ================================================================= */}
+      {/* MODE 2: SELECT BY COUNTRY                                         */}
+      {/* Alphabetical Horizontal Filter + Horizontal Larger Flags & Names  */}
+      {/* ================================================================= */}
+      {discoveryMode === 'country' && (
+        <section className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 py-8 sm:py-10 space-y-9">
+          {/* Alphabetical Horizontal Filter Bar + Country Search */}
+          <div className="border border-stone-200 bg-white p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-[#01332f]">
+                  Select a Country
+                </h2>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Filter alphabetically A–Z or browse countries horizontally below
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="relative flex-1 sm:w-64">
+                  <Search
+                    className="h-3.5 w-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    value={countrySearch}
+                    onChange={(e) => setCountrySearch(e.target.value)}
+                    placeholder="Search country…"
+                    aria-label="Search countries"
+                    className="w-full border border-stone-300 bg-[#F8F6F1]/50 pl-8 pr-8 py-2 text-xs text-[#01332f] placeholder:text-stone-400 focus:outline-none focus:border-[#01332f]"
+                  />
+                  {countrySearch && (
+                    <button
+                      type="button"
+                      onClick={() => setCountrySearch('')}
+                      aria-label="Clear country search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#01332f] cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Horizontal Rail Scroll Controls */}
+                <div className="hidden sm:flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => scrollCountryRail('left')}
+                    aria-label="Scroll countries left"
+                    className="h-8 w-8 inline-flex items-center justify-center border border-stone-300 bg-white hover:border-[#01332f] text-[#01332f] cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollCountryRail('right')}
+                    aria-label="Scroll countries right"
+                    className="h-8 w-8 inline-flex items-center justify-center border border-stone-300 bg-white hover:border-[#01332f] text-[#01332f] cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </div>
 
-            {/* Right Curatorial Archival Figure */}
-            <figure className="lg:col-span-5 flex flex-col">
-              <div className="relative flex-1 min-h-[260px] sm:min-h-[340px] lg:min-h-0 overflow-hidden bg-[#ECE8E0] border border-stone-200/90">
-                {!heroImgFailed ? (
-                  <img
-                    src={ARTOPEDIA_HERO_MEDIA.image}
-                    alt={ARTOPEDIA_HERO_MEDIA.imageAlt}
-                    referrerPolicy="no-referrer"
-                    onError={() => setHeroImgFailed(true)}
-                    className="block h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-8 text-center text-[#0B1E38]/60">
-                    <BookOpen className="h-10 w-10 text-[#0E7490]" aria-hidden="true" />
-                    <span className="text-xs font-bold uppercase tracking-[0.2em]">
-                      Artopedia Archival Library
-                    </span>
-                  </div>
-                )}
-              </div>
-              <figcaption className="mt-2.5 text-xs text-stone-500">
-                {ARTOPEDIA_HERO_MEDIA.caption}
-              </figcaption>
-            </figure>
-          </div>
-
-          {/* Full-Width Editorial Index Ribbon Below Hero Split */}
-          <nav
-            aria-label="Artopedia Page Sections"
-            className="mt-10 pt-6 border-t border-stone-200/90 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-xs sm:text-sm"
-          >
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-stone-600">
-              <button
-                type="button"
-                onClick={() => navigateToSearch('', 'all')}
-                className="font-semibold text-[#0E7490] hover:text-[#0B1E38] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Global Search
-              </button>
-              <span className="text-stone-300" aria-hidden="true">/</span>
-              <button
-                type="button"
-                onClick={() => scrollToSection('artopedia-volumes')}
-                className="font-semibold text-[#0B1E38] hover:text-[#0E7490] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                15 Encyclopedia Volumes
-              </button>
-              <span className="text-stone-300" aria-hidden="true">/</span>
-              <button
-                type="button"
-                onClick={() => scrollToSection('artopedia-classification')}
-                className="font-semibold text-stone-700 hover:text-[#0E7490] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Classification (L1–L6)
-              </button>
-              <span className="text-stone-300" aria-hidden="true">/</span>
-              <button
-                type="button"
-                onClick={() => navigateToCountriesDirectory('all')}
-                className="font-semibold text-[#0E7490] hover:text-[#0B1E38] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {countryDirectoryStats.totalStates} Countries Directory
-              </button>
-              <span className="text-stone-300" aria-hidden="true">/</span>
-              <button
-                type="button"
-                onClick={() => scrollToSection('artopedia-knowledge')}
-                className="font-semibold text-stone-700 hover:text-[#0E7490] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                7 Knowledge Pathways
-              </button>
-              <span className="text-stone-300" aria-hidden="true">/</span>
-              <button
-                type="button"
-                onClick={() => scrollToSection('artopedia-featured')}
-                className="font-semibold text-stone-700 hover:text-[#0E7490] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Featured Articles
-              </button>
-              <span className="text-stone-300" aria-hidden="true">/</span>
-              <button
-                type="button"
-                onClick={navigateToGlossary}
-                className="font-semibold text-stone-700 hover:text-[#0E7490] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Glossary
-              </button>
-              <span className="text-stone-300" aria-hidden="true">/</span>
-              <button
-                type="button"
-                onClick={navigateToRelationshipManager}
-                className="font-semibold text-[#9A5B32] hover:text-[#0B1E38] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Knowledge Connections
-              </button>
-              <span className="text-stone-300" aria-hidden="true">/</span>
-              <button
-                type="button"
-                onClick={() => navigateToContributorsDirectory(null)}
-                className="font-semibold text-[#0E7490] hover:text-[#0B1E38] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Global Contributors
-              </button>
-              <span className="text-stone-300" aria-hidden="true">/</span>
-              <button
-                type="button"
-                onClick={navigateToContributorDashboard}
-                className="font-semibold text-[#0B1E38] hover:text-[#0E7490] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Contributor Workspace
-              </button>
-              <span className="text-stone-300" aria-hidden="true">/</span>
+            {/* Alphabetical Horizontal Filter */}
+            <div
+              role="group"
+              aria-label="Alphabetical country filter"
+              className="flex items-center gap-1.5 overflow-x-auto pb-1"
+            >
               <button
                 type="button"
                 onClick={() => {
-                  window.history.pushState({ view: 'admin', section: 'artopedia-cms' }, '', '/admin/artopedia');
-                  window.dispatchEvent(new PopStateEvent('popstate'));
+                  setCountrySearch('');
+                  setCountryAlphaFilter('FEATURED');
                 }}
-                className="font-semibold text-[#0B1E38] hover:text-[#0E7490] transition-colors cursor-pointer whitespace-nowrap"
+                aria-pressed={!countrySearch && countryAlphaFilter === 'FEATURED'}
+                className={`px-3 py-1.5 text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  !countrySearch && countryAlphaFilter === 'FEATURED'
+                    ? 'border-[#01332f] bg-[#01332f] text-white onboarding-white-text'
+                    : 'border-stone-200 bg-[#F8F6F1]/70 text-[#01332f] hover:border-[#01332f]/50'
+                }`}
               >
-                Artopedia CMS
+                Featured ({countriesWithArt.length})
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCountrySearch('');
+                  setCountryAlphaFilter('ALL');
+                }}
+                aria-pressed={!countrySearch && countryAlphaFilter === 'ALL'}
+                className={`px-3 py-1.5 text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  !countrySearch && countryAlphaFilter === 'ALL'
+                    ? 'border-[#01332f] bg-[#01332f] text-white onboarding-white-text'
+                    : 'border-stone-200 bg-[#F8F6F1]/70 text-[#01332f] hover:border-[#01332f]/50'
+                }`}
+              >
+                All A–Z ({ARTOPEDIA_COUNTRIES.length})
+              </button>
+
+              <span className="h-4 w-px bg-stone-200 mx-0.5 shrink-0" aria-hidden="true" />
+
+              {ALPHABET_LETTERS.map((letter) => {
+                const count = letterCounts.get(letter) || 0;
+                const isActive = !countrySearch && countryAlphaFilter === letter;
+                return (
+                  <button
+                    key={letter}
+                    type="button"
+                    disabled={count === 0}
+                    onClick={() => {
+                      setCountrySearch('');
+                      setCountryAlphaFilter(letter);
+                    }}
+                    aria-pressed={isActive}
+                    className={`min-w-[32px] px-2 py-1.5 text-xs font-semibold border text-center transition-colors whitespace-nowrap shrink-0 ${
+                      count === 0
+                        ? 'border-stone-100 bg-stone-50 text-stone-300 cursor-not-allowed'
+                        : isActive
+                        ? 'border-[#01332f] bg-[#01332f] text-white onboarding-white-text cursor-pointer'
+                        : 'border-stone-200 bg-white text-[#01332f] hover:border-[#01332f]/60 cursor-pointer'
+                    }`}
+                  >
+                    {letter}
+                  </button>
+                );
+              })}
             </div>
 
-            <p className="text-xs text-stone-500 tabular-nums">
-              {ARTOPEDIA_VOLUMES_CONFIG.length} Volumes · {globalTaxonomyStats.totalMajorDisciplines} Major Disciplines · {countryDirectoryStats.totalStates} Sovereign States
-            </p>
-          </nav>
-        </div>
-      </section>
-
-      {/* ================================================================= */}
-      {/* 1B. ADVANCED DISCOVERY PATHWAYS (6 DEDICATED BROWSE MODES)        */}
-      {/* ================================================================= */}
-      <ArtopediaDiscoveryHub
-        onBrowseByDiscipline={() => scrollToSection('artopedia-volumes')}
-        onBrowseByCountry={() => navigateToCountriesDirectory('all')}
-        onBrowseByCategory={(category) => navigateToSearch('', category)}
-      />
-
-      {/* ================================================================= */}
-      {/* 2. EXPLORE BY MAJOR DISCIPLINES (15-VOLUME NAVIGATION + CARDS)    */}
-      {/* ================================================================= */}
-      <section
-        id="artopedia-volumes"
-        aria-labelledby="artopedia-volumes-heading"
-        className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-16 sm:py-22 scroll-mt-20"
-      >
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-stone-200">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#0E7490]">
-              Encyclopedia Volumes I – XV
-            </p>
-            <h2
-              id="artopedia-volumes-heading"
-              className="mt-2 fredericka-the-great-regular font-fredericka text-3xl sm:text-4xl text-[#0B1E38] tracking-tight text-balance"
+            {/* Horizontal Strip of Larger Country Flags & Country Names */}
+            <div
+              ref={countryRailRef}
+              aria-label="Horizontal list of countries"
+              className="flex items-stretch gap-3.5 overflow-x-auto pt-1 pb-2 scroll-smooth"
             >
-              Explore by Major Disciplines
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-stone-600 leading-relaxed">
-              Browse the fifteen foundational volumes of Artopedia, structured to expand into hundreds of specialized disciplines and thousands of researched art-form entries.
-            </p>
+              {horizontalCountryList.length === 0 ? (
+                <div className="w-full py-6 text-center text-xs text-stone-500">
+                  No countries match &ldquo;{countrySearch}&rdquo;.
+                </div>
+              ) : (
+                horizontalCountryList.map((country) => {
+                  const isSelected = selectedCountryId === country.id;
+                  const count = countryPublishedCounts.get(country.id) || 0;
+                  return (
+                    <button
+                      key={country.id}
+                      type="button"
+                      onClick={() => handleSelectCountry(country.id)}
+                      aria-pressed={isSelected}
+                      className={`group min-w-[158px] sm:min-w-[182px] max-w-[200px] shrink-0 border px-4 py-4 flex flex-col items-center justify-center text-center gap-2 transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'border-[#01332f] bg-[#01332f] text-white onboarding-white-text'
+                          : 'border-stone-200 bg-[#F8F6F1]/45 text-[#01332f] hover:border-[#01332f]/60 hover:bg-white'
+                      }`}
+                    >
+                      <span
+                        className="text-4xl sm:text-5xl leading-none select-none transition-transform duration-150 group-hover:scale-105"
+                        aria-hidden="true"
+                      >
+                        {country.flag}
+                      </span>
+                      <span className="text-sm sm:text-base font-bold leading-snug line-clamp-2">
+                        {country.commonName}
+                      </span>
+                      <span
+                        className={`text-[11px] font-medium tabular-nums ${
+                          isSelected
+                            ? 'text-stone-300'
+                            : count > 0
+                            ? 'text-[#0E7490]'
+                            : 'text-stone-400'
+                        }`}
+                      >
+                        {count > 0
+                          ? `${count} ${count === 1 ? 'art form' : 'art forms'}`
+                          : country.unRegion}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
           </div>
 
-          {/* Functional Discipline Family Filter Bar */}
-          <div
-            role="group"
-            aria-label="Filter encyclopedia volumes by discipline family"
-            className="flex flex-wrap items-center gap-1.5"
-          >
-            {DISCIPLINE_FAMILY_FILTERS.map((fam) => {
-              const isActive = selectedFamily === fam.id;
-              return (
-                <button
-                  key={fam.id}
-                  type="button"
-                  onClick={() => setSelectedFamily(fam.id)}
-                  className={`px-3.5 py-2 text-xs font-bold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    isActive
-                      ? 'border-[#0B1E38] bg-[#0B1E38] text-white onboarding-white-text'
-                      : 'border-stone-300 bg-white text-stone-700 hover:border-[#0B1E38]/50 hover:text-[#0B1E38]'
-                  }`}
+          {/* Selected Country Art Discovery Area Below */}
+          <div ref={countryContentRef}>
+            {!selectedCountry ? (
+              <div className="border border-stone-200 bg-white p-8 sm:p-12 space-y-3 text-center">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[#0E7490]">
+                  Country Discovery
+                </div>
+                <h2
+                  className="text-2xl sm:text-3xl font-serif font-bold text-[#01332f]"
+                  style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
                 >
-                  {fam.label}
-                </button>
-              );
-            })}
+                  Select a Country Above to Explore Its Arts
+                </h2>
+                <p className="text-sm sm:text-base text-stone-600 max-w-xl mx-auto leading-relaxed">
+                  Click any country card above to browse its culturally significant art forms
+                  grouped under ArtistOcean&apos;s Art Disciplines.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-8">
+                <header className="border-b border-stone-200 pb-6 space-y-5">
+                  <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div className="space-y-2 max-w-3xl">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[#0E7490]">
+                        {selectedCountry.unRegion} · {selectedCountry.subregion}
+                      </div>
+                      <h2
+                        className="text-3xl sm:text-4xl font-serif font-bold text-[#01332f] flex items-center gap-3.5"
+                        style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+                      >
+                        <span className="text-4xl sm:text-5xl leading-none" aria-hidden="true">
+                          {selectedCountry.flag}
+                        </span>
+                        <span>Explore the Arts of {selectedCountry.commonName}</span>
+                      </h2>
+                      <p className="text-sm text-stone-600 leading-relaxed">
+                        {selectedCountry.geographicDescription}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-4 text-xs text-stone-600 shrink-0">
+                      <span className="tabular-nums">
+                        <strong className="text-sm font-bold text-[#01332f]">
+                          {countryVisibleEntries.length}
+                        </strong>{' '}
+                        {countryContentTypeFilter === 'ART_FORM'
+                          ? countryVisibleEntries.length === 1
+                            ? 'art form'
+                            : 'art forms'
+                          : countryContentTypeFilter === 'CREATIVE_FIELD'
+                          ? countryVisibleEntries.length === 1
+                            ? 'creative field'
+                            : 'creative fields'
+                          : countryVisibleEntries.length === 1
+                          ? 'entry'
+                          : 'entries'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectCountry(null)}
+                        className="font-semibold text-[#0E7490] hover:underline cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Main Content Area Content Filter Tabs: All | Art Forms | Creative Fields */}
+                  <div
+                    role="tablist"
+                    aria-label={`Filter ${selectedCountry.commonName} content`}
+                    className="inline-flex w-full sm:w-auto border border-stone-300 bg-white p-1"
+                  >
+                    {(
+                      [
+                        {
+                          value: 'ALL',
+                          label: 'All',
+                          count: countryAllEntries.length,
+                        },
+                        {
+                          value: 'ART_FORM',
+                          label: 'Art Forms',
+                          count: countryArtFormItems.length,
+                        },
+                        {
+                          value: 'CREATIVE_FIELD',
+                          label: 'Creative Fields',
+                          count: countryCreativeFieldItems.length,
+                        },
+                      ] as const
+                    ).map((tab) => {
+                      const active = countryContentTypeFilter === tab.value;
+                      return (
+                        <button
+                          key={tab.value}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setCountryContentTypeFilter(tab.value)}
+                          className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                            active
+                              ? 'bg-[#01332f] text-white onboarding-white-text'
+                              : 'text-stone-700 hover:text-[#01332f]'
+                          }`}
+                        >
+                          <span>{tab.label}</span>
+                          <span
+                            className={`text-[11px] tabular-nums ${
+                              active ? 'text-stone-300' : 'text-stone-400'
+                            }`}
+                          >
+                            ({tab.count})
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </header>
+
+                {countryVisibleEntries.length > 0 ? (
+                  countryContentTypeFilter === 'ALL' ? (
+                    <div className="space-y-10">
+                      {countryArtFormItems.length > 0 && (
+                        <section
+                          aria-label={`Art Forms in ${selectedCountry.commonName}`}
+                          className="space-y-5"
+                        >
+                          <div className="flex items-center justify-between gap-3 border-b border-stone-200/80 pb-2.5">
+                            <h3 className="text-lg sm:text-xl font-bold text-[#01332f]">
+                              Art Forms
+                            </h3>
+                            <span className="text-xs font-semibold text-stone-500 tabular-nums shrink-0">
+                              {countryArtFormItems.length}{' '}
+                              {countryArtFormItems.length === 1 ? 'entry' : 'entries'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {countryArtFormItems.map((artForm) => (
+                              <ArtopediaArtFormCard
+                                key={artForm.id}
+                                artForm={artForm}
+                                countryMap={COUNTRY_RECORD_MAP}
+                                onOpenArtForm={handleOpenArtForm}
+                                onSelectCountry={handleSelectCountry}
+                                onSelectDiscipline={handleSelectDiscipline}
+                              />
+                            ))}
+                          </div>
+                        </section>
+                      )}
+
+                      {countryCreativeFieldItems.length > 0 && (
+                        <section
+                          aria-label={`Creative Fields in ${selectedCountry.commonName}`}
+                          className="space-y-5"
+                        >
+                          <div className="flex items-center justify-between gap-3 border-b border-stone-200/80 pb-2.5">
+                            <h3 className="text-lg sm:text-xl font-bold text-[#01332f]">
+                              Creative Fields
+                            </h3>
+                            <span className="text-xs font-semibold text-stone-500 tabular-nums shrink-0">
+                              {countryCreativeFieldItems.length}{' '}
+                              {countryCreativeFieldItems.length === 1 ? 'entry' : 'entries'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {countryCreativeFieldItems.map((artForm) => (
+                              <ArtopediaArtFormCard
+                                key={artForm.id}
+                                artForm={artForm}
+                                countryMap={COUNTRY_RECORD_MAP}
+                                onOpenArtForm={handleOpenArtForm}
+                                onSelectCountry={handleSelectCountry}
+                                onSelectDiscipline={handleSelectDiscipline}
+                              />
+                            ))}
+                          </div>
+                        </section>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {countryVisibleEntries.map((artForm) => (
+                        <ArtopediaArtFormCard
+                          key={artForm.id}
+                          artForm={artForm}
+                          countryMap={COUNTRY_RECORD_MAP}
+                          onOpenArtForm={handleOpenArtForm}
+                          onSelectCountry={handleSelectCountry}
+                          onSelectDiscipline={handleSelectDiscipline}
+                        />
+                      ))}
+                    </div>
+                  )
+                ) : (
+                  <div className="border border-stone-200 bg-white p-10 text-center space-y-3">
+                    <h3 className="text-lg font-bold text-[#01332f]">
+                      {countryContentTypeFilter === 'CREATIVE_FIELD'
+                        ? `No Published Creative Fields for ${selectedCountry.commonName} Yet`
+                        : countryContentTypeFilter === 'ART_FORM'
+                        ? `No Published Art Forms for ${selectedCountry.commonName} Yet`
+                        : `No Published Entries for ${selectedCountry.commonName} Yet`}
+                    </h3>
+                    <p className="text-sm text-stone-600 max-w-lg mx-auto leading-relaxed">
+                      {countryContentTypeFilter === 'ALL'
+                        ? `Published entries for ${selectedCountry.commonName} have not been added yet. Select a country from the Featured list above to browse documented traditions.`
+                        : `There are currently no published ${
+                            countryContentTypeFilter === 'CREATIVE_FIELD'
+                              ? 'creative fields'
+                              : 'art forms'
+                          } for ${selectedCountry.commonName}.`}
+                    </p>
+                    {countryContentTypeFilter !== 'ALL' && (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setCountryContentTypeFilter('ALL')}
+                          className="inline-flex items-center border border-[#01332f] bg-[#01332f] hover:bg-[#132F55] text-white onboarding-white-text px-4 py-2 text-xs font-semibold cursor-pointer"
+                        >
+                          Show All {selectedCountry.commonName} Entries
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Artopedia Footer — Copyright & Educational Use Notice */}
+      <footer className="border-t border-stone-200/90 bg-[#F8F6F1]">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-stone-600">
+          <p className="max-w-2xl leading-relaxed">
+            Artopedia is an educational and cultural knowledge platform. Images are displayed for
+            educational, informational, identification, and cultural documentation purposes;
+            copyright remains with respective rights holders.
+          </p>
+          <div className="flex flex-wrap items-center gap-4 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCopyrightModalTab('notice')}
+              className="font-semibold text-[#01332f] hover:text-[#0E7490] underline underline-offset-2 cursor-pointer"
+            >
+              Copyright &amp; Educational Use Notice
+            </button>
+            <button
+              type="button"
+              onClick={() => setCopyrightModalTab('report')}
+              className="font-semibold text-[#0E7490] hover:underline cursor-pointer"
+            >
+              Report an Image Concern
+            </button>
           </div>
         </div>
+      </footer>
 
-        {/* Reusable Responsive 15-Volume Quick Navigation Directory */}
-        <div className="mt-8">
-          <ArtopediaVolumeNav
-            variant="directory"
-            activeVolumeSlug={activeVolumeSlug}
-            onSelectVolume={navigateToVolume}
-          />
-        </div>
-
-        {/* 15 Volume Cards Grid (Each Navigates to Dedicated Volume Route) */}
-        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
-          {filteredVolumes.map((volume) => (
-            <ArtopediaVolumeCard
-              key={volume.id}
-              volume={volume}
-              onNavigate={navigateToVolume}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* ================================================================= */}
-      {/* 2B. GLOBAL ART DISCIPLINE CLASSIFICATION SYSTEM (L1 – L6)         */}
-      {/* ================================================================= */}
-      <ArtopediaClassificationExplorer
-        mode="global"
-        onOpenVolume={navigateToVolume}
-        onOpenDiscipline={navigateToDiscipline}
-      />
-
-      {/* ================================================================= */}
-      {/* 3. DISCOVER ART AROUND THE WORLD                                  */}
-      {/* ================================================================= */}
-      <ArtopediaWorldExplorer
-        onSelectRegion={(region) => setInspectorPayload({ kind: 'region', data: region })}
-        onOpenCountriesDirectory={navigateToCountriesDirectory}
-        onOpenCountryProfile={navigateToCountry}
-      />
-
-      {/* ================================================================= */}
-      {/* 4. EXPLORE KNOWLEDGE (7 STRUCTURED SECTIONS)                      */}
-      {/* ================================================================= */}
-      <ArtopediaKnowledgeSection
-        onSelectPillar={(pillar) => setInspectorPayload({ kind: 'pillar', data: pillar })}
-      />
-
-      {/* ================================================================= */}
-      {/* 5. FEATURED ENCYCLOPEDIA ARTICLES (ACADEMIC TEMPLATE PREVIEWS)    */}
-      {/* ================================================================= */}
-      <ArtopediaFeaturedArticles onOpenArticle={navigateToArticle} />
-
-      {/* ================================================================= */}
-      {/* ACCESSIBLE PREVIEW MODAL (REGIONS, COUNTRIES, PILLARS, ARTICLES)  */}
-      {/* ================================================================= */}
-      <ArtopediaInspectorModal
-        payload={inspectorPayload}
-        onClose={() => setInspectorPayload(null)}
-        onSearchTopic={handleSearchFromInspector}
-      />
+      {copyrightModalTab && (
+        <ArtopediaCopyrightNoticeModal
+          initialTab={copyrightModalTab}
+          imageUrlOrPageLink={typeof window !== 'undefined' ? window.location.href : '/art-encyclopedia'}
+          onClose={() => setCopyrightModalTab(null)}
+        />
+      )}
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { X, ShieldCheck, Check, Link2 } from 'lucide-react';
 
@@ -18,6 +18,15 @@ export const VerificationModal: React.FC = () => {
   ]);
   const [evidenceNotes, setEvidenceNotes] = useState('');
   const [evidenceUrl, setEvidenceUrl] = useState('');
+
+  useEffect(() => {
+    if (activeModal !== 'verification') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeModal, setActiveModal]);
 
   if (activeModal !== 'verification') return null;
 
@@ -44,7 +53,12 @@ export const VerificationModal: React.FC = () => {
         if (e.target === e.currentTarget) setActiveModal(null);
       }}
     >
-      <div className="ao-modal-card w-full max-w-lg text-slate-900">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Identity Verification"
+        className="ao-modal-card w-full max-w-lg text-slate-900"
+      >
         <div className="ao-card-ribbon" aria-hidden="true" />
 
         <div className="p-6 sm:p-7">

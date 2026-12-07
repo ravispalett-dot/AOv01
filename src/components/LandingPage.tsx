@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import { CreatorCard } from './CreatorCard';
-import { ART_DISCIPLINES } from './OnboardingModal';
+import { ART_DISCIPLINES } from '../data/artDisciplines';
 import { HomeWhyArtistoceanSection } from './HomeWhyArtistoceanSection';
 import {
   Sparkles,
@@ -11,6 +11,13 @@ import {
   LayoutGrid,
   Music,
   ChevronDown,
+  Search,
+  X,
+  Palette,
+  ShoppingBag,
+  BookOpen,
+  User,
+  ExternalLink,
 } from 'lucide-react';
 
 export const LandingPage: React.FC = () => {
@@ -23,7 +30,69 @@ export const LandingPage: React.FC = () => {
     activeProfile,
     setWallSearchQuery,
     getArtistCreatedBand,
+    martItems,
+    showToast,
   } = useApp();
+
+  const [isSearchLightboxOpen, setIsSearchLightboxOpen] = useState(false);
+  const [globalQuery, setGlobalQuery] = useState('');
+  const [searchTab, setSearchTab] = useState<'all' | 'artists' | 'disciplines' | 'artopedia' | 'mart'>('all');
+
+  const globalSearchResults = useMemo(() => {
+    const q = globalQuery.trim().toLowerCase();
+    if (!q) {
+      return {
+        artists: creators.slice(0, 5),
+        disciplines: ART_DISCIPLINES.slice(0, 5),
+        artopedia: [
+          { id: 'madhubani', title: 'Madhubani Painting', category: 'Visual Art', description: 'Traditional folk art from Mithila, Bihar featuring natural dyes and intricate geometrical patterns.' },
+          { id: 'thanjavur', title: 'Thanjavur Gold Leaf Painting', category: 'Visual Art', description: 'Classical South Indian painting style distinguished by rich gold leaf foil, semi-precious stones and vibrant hues.' },
+          { id: 'kathakali', title: 'Kathakali Classical Theatre', category: 'Theatre', description: 'Classical Indian dance-drama known for elaborate makeup, colorful costumes and expressive gestures from Kerala.' },
+          { id: 'carnatic', title: 'Carnatic Classical Music', category: 'Music', description: 'South Indian classical music tradition emphasizing raga improvisations and sacred compositions.' },
+          { id: 'pashmina', title: 'Pashmina Handwoven Textiles', category: 'Textile & Fiber Art', description: 'Luxurious cashmere wool handspun and embroidered by master artisans in Kashmir.' }
+        ],
+        mart: (martItems || []).slice(0, 5),
+      };
+    }
+
+    const matchedArtists = creators.filter((c) => {
+      const hay = `${c.name} ${c.artistName} ${c.aoId || ''} ${c.id} ${c.username || ''} ${c.primaryCategory} ${c.cityVillage || ''} ${c.bio}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    const matchedDisciplines = ART_DISCIPLINES.filter((d) => {
+      const hay = `${d.name} ${d.subtitle} ${d.category}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    const artopediaTopics = [
+      { id: 'madhubani', title: 'Madhubani Painting', category: 'Visual Art', description: 'Traditional folk art from Mithila, Bihar featuring natural dyes and intricate geometrical patterns.' },
+      { id: 'thanjavur', title: 'Thanjavur Gold Leaf Painting', category: 'Visual Art', description: 'Classical South Indian painting style distinguished by rich gold leaf foil, semi-precious stones and vibrant hues.' },
+      { id: 'kathakali', title: 'Kathakali Classical Theatre', category: 'Theatre', description: 'Classical Indian dance-drama known for elaborate makeup, colorful costumes and expressive gestures from Kerala.' },
+      { id: 'carnatic', title: 'Carnatic Classical Music', category: 'Music', description: 'South Indian classical music tradition emphasizing raga improvisations and sacred compositions.' },
+      { id: 'pashmina', title: 'Pashmina Handwoven Textiles', category: 'Textile & Fiber Art', description: 'Luxurious cashmere wool handspun and embroidered by master artisans in Kashmir.' },
+      { id: 'terracotta', title: 'Terracotta Pottery & Sculptures', category: 'Sculpture & Ceramics', description: 'Ancient fired clay craft traditions across rural Indian subcontinent.' },
+      { id: 'warli', title: 'Warli Tribal Art', category: 'Visual Art', description: 'Indigenous tribal paintings using geometric motifs depicting nature and social life from Maharashtra.' },
+      { id: 'pattachitra', title: 'Pattachitra Scroll Painting', category: 'Visual Art', description: 'Traditional cloth-based scroll painting from Odisha and West Bengal.' },
+    ];
+
+    const matchedArtopedia = artopediaTopics.filter((t) => {
+      const hay = `${t.title} ${t.category} ${t.description}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    const matchedMart = (martItems || []).filter((item) => {
+      const hay = `${item.title} ${item.sellerName} ${item.category} ${item.medium} ${item.description}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    return {
+      artists: matchedArtists.slice(0, 8),
+      disciplines: matchedDisciplines.slice(0, 8),
+      artopedia: matchedArtopedia.slice(0, 8),
+      mart: matchedMart.slice(0, 8),
+    };
+  }, [globalQuery, creators, martItems]);
 
   const createdBand = getArtistCreatedBand();
   const currentProfile = activeProfile || creators.find((c) => c.id === currentUser?.profileId) || creators.find((c) => c.userId === currentUser?.id);
@@ -102,6 +171,8 @@ export const LandingPage: React.FC = () => {
           <p className="mt-4 md:mt-5 text-base sm:text-lg max-w-xl mx-auto font-normal leading-relaxed text-balance text-slate-600">
             Build your artist profile, showcase your creations and connect with creators around the world.
           </p>
+
+
 
           <div className="mt-6 md:mt-7 flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
             {currentUser && canCreateBand && (
@@ -264,7 +335,7 @@ export const LandingPage: React.FC = () => {
       {/* Featured Creators Strip / Community Spotlight */}
       <section className="border-t border-stone-200/90 bg-[#F8F6F1] py-20">
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-3">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
                 Community Spotlight
@@ -276,13 +347,32 @@ export const LandingPage: React.FC = () => {
                 Creators already making waves
               </h2>
             </div>
-            <button
-              onClick={() => setCurrentView('discover')}
-              className="ao-btn-stone self-start sm:self-auto px-4 py-2 text-xs cursor-pointer"
-            >
-              <span>Explore all artists</span>
-              <ArrowRight className="h-3.5 w-3.5 text-[#0B556A]" />
-            </button>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto flex-1 max-w-md">
+              <button
+                type="button"
+                onClick={() => setIsSearchLightboxOpen(true)}
+                className="w-full group flex items-center justify-between rounded-2xl border border-stone-300 bg-white hover:border-[#0B556A] px-4 py-3 shadow-sm transition-all cursor-pointer text-left"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Search className="h-4 w-4 text-[#0B556A] shrink-0" />
+                  <span className="text-xs font-medium text-slate-700 truncate group-hover:text-[#0B1E38]">
+                    Search artists, AO ID, disciplines...
+                  </span>
+                </div>
+                <span className="text-[11px] font-semibold text-stone-500 bg-stone-100 px-2 py-0.5 rounded shrink-0">
+                  Search
+                </span>
+              </button>
+
+              <button
+                onClick={() => setCurrentView('discover')}
+                className="ao-btn-stone whitespace-nowrap px-4 py-3 text-xs cursor-pointer shrink-0"
+              >
+                <span>Explore all artists</span>
+                <ArrowRight className="h-3.5 w-3.5 text-[#0B556A]" />
+              </button>
+            </div>
           </div>
 
           {creators.length === 0 ? (
@@ -374,6 +464,264 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Global Search Lightbox Modal */}
+      {isSearchLightboxOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/60 backdrop-blur-md p-4 sm:p-6 md:p-12 overflow-y-auto animate-fade-in">
+          <div className="relative w-full max-w-3xl rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50/70">
+              <div className="flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-lg bg-cyan-600 text-white flex items-center justify-center shadow-xs">
+                  <Search className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Global Search — Artist Ocean</h3>
+                  <p className="text-xs text-slate-500">Find artists by AO ID, art disciplines, Artopedia, & AO Mart</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsSearchLightboxOpen(false)}
+                className="h-8 w-8 rounded-full bg-slate-200/70 hover:bg-slate-300 flex items-center justify-center text-slate-700 transition-colors cursor-pointer"
+                aria-label="Close search"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Input Bar */}
+            <div className="p-6 border-b border-slate-100 bg-white">
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={globalQuery}
+                  onChange={(e) => setGlobalQuery(e.target.value)}
+                  placeholder="Search artist name, AO ID (e.g. AO-1001), art discipline, Artopedia topic, or artwork..."
+                  className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50/50 pl-12 pr-10 py-4 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:bg-white focus:outline-none transition-all shadow-inner"
+                />
+                {globalQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setGlobalQuery('')}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              {/* Category Filter Tabs */}
+              <div className="flex flex-wrap items-center gap-2 mt-4">
+                {[
+                  { id: 'all', label: 'All Results' },
+                  { id: 'artists', label: 'Artists & AO ID' },
+                  { id: 'disciplines', label: 'Art Disciplines' },
+                  { id: 'artopedia', label: 'Artopedia' },
+                  { id: 'mart', label: 'AO Mart' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSearchTab(tab.id as any)}
+                    className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                      searchTab === tab.id
+                        ? 'bg-slate-900 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Results Container */}
+            <div className="max-h-[60vh] overflow-y-auto p-6 space-y-6 bg-slate-50/40">
+              {/* Artists Section */}
+              {(searchTab === 'all' || searchTab === 'artists') && globalSearchResults.artists.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                      <User className="h-3.5 w-3.5 text-cyan-600" />
+                      <span>Artists & Creator Profiles ({globalSearchResults.artists.length})</span>
+                    </h4>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {globalSearchResults.artists.map((artist: any) => (
+                      <div
+                        key={artist.id}
+                        onClick={() => {
+                          navigateToProfile(artist.id);
+                          setIsSearchLightboxOpen(false);
+                          showToast(`Opened profile for ${artist.artistName || artist.name}`);
+                        }}
+                        className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 hover:border-cyan-500 hover:shadow-md transition-all cursor-pointer group"
+                      >
+                        <img
+                          src={artist.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
+                          alt={artist.artistName || artist.name}
+                          className="h-12 w-12 rounded-xl object-cover shrink-0 shadow-xs"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-bold text-slate-900 truncate group-hover:text-cyan-700 transition-colors">
+                            {artist.artistName || artist.name}
+                          </div>
+                          <div className="text-xs text-slate-500 truncate">
+                            {artist.aoId ? `AO ID: ${artist.aoId}` : `ID: ${artist.id}`} • {artist.primaryCategory}
+                          </div>
+                          <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                            {artist.cityVillage || artist.country}
+                          </div>
+                        </div>
+                        <ExternalLink className="h-4 w-4 text-slate-300 group-hover:text-cyan-600 transition-colors shrink-0" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Art Disciplines Section */}
+              {(searchTab === 'all' || searchTab === 'disciplines') && globalSearchResults.disciplines.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                      <Palette className="h-3.5 w-3.5 text-indigo-600" />
+                      <span>Art Disciplines ({globalSearchResults.disciplines.length})</span>
+                    </h4>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {globalSearchResults.disciplines.map((disc: any) => (
+                      <div
+                        key={disc.name}
+                        onClick={() => {
+                          setCurrentView('discover');
+                          setIsSearchLightboxOpen(false);
+                          showToast(`Exploring discipline: ${disc.name}`);
+                        }}
+                        className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 hover:border-indigo-500 hover:shadow-md transition-all cursor-pointer group"
+                      >
+                        <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 font-bold text-sm">
+                          {disc.name.charAt(0)}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                            {disc.name}
+                          </div>
+                          <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">
+                            {disc.subtitle}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Artopedia Content Section */}
+              {(searchTab === 'all' || searchTab === 'artopedia') && globalSearchResults.artopedia.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                      <BookOpen className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Artopedia Encyclopedia ({globalSearchResults.artopedia.length})</span>
+                    </h4>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {globalSearchResults.artopedia.map((item: any) => (
+                      <div
+                        key={item.id}
+                        onClick={() => {
+                          setCurrentView('art-encyclopedia');
+                          setIsSearchLightboxOpen(false);
+                          showToast(`Opened Artopedia: ${item.title}`);
+                        }}
+                        className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 hover:border-emerald-500 hover:shadow-md transition-all cursor-pointer group"
+                      >
+                        <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                          <BookOpen className="h-5 w-5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                            {item.title}
+                          </div>
+                          <div className="text-xs font-semibold text-emerald-600 mt-0.5">
+                            {item.category}
+                          </div>
+                          <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">
+                            {item.description}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* AO Mart Content Section */}
+              {(searchTab === 'all' || searchTab === 'mart') && globalSearchResults.mart.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                      <ShoppingBag className="h-3.5 w-3.5 text-amber-600" />
+                      <span>AO Mart Artworks & Products ({globalSearchResults.mart.length})</span>
+                    </h4>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {globalSearchResults.mart.map((art: any) => (
+                      <div
+                        key={art.id}
+                        onClick={() => {
+                          setCurrentView('mart');
+                          setIsSearchLightboxOpen(false);
+                          showToast(`Opened AO Mart: ${art.title}`);
+                        }}
+                        className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 hover:border-amber-500 hover:shadow-md transition-all cursor-pointer group"
+                      >
+                        <img
+                          src={art.images?.[0] || 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=200&q=80'}
+                          alt={art.title}
+                          className="h-12 w-12 rounded-xl object-cover shrink-0 shadow-xs"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-bold text-slate-900 truncate group-hover:text-amber-700 transition-colors">
+                            {art.title}
+                          </div>
+                          <div className="text-xs text-slate-500 truncate">
+                            {art.category} • ₹{art.price.toLocaleString('en-IN')}
+                          </div>
+                          <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                            By {art.sellerName}
+                          </div>
+                        </div>
+                        <ExternalLink className="h-4 w-4 text-slate-300 group-hover:text-amber-600 transition-colors shrink-0" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Empty State */}
+              {globalSearchResults.artists.length === 0 &&
+               globalSearchResults.disciplines.length === 0 &&
+               globalSearchResults.artopedia.length === 0 &&
+               globalSearchResults.mart.length === 0 && (
+                <div className="text-center py-12">
+                  <p className="text-sm font-medium text-slate-500">No results found for "{globalQuery}". Try searching for an artist AO ID, discipline, or artwork.</p>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="border-t border-slate-100 bg-slate-50 px-6 py-3 flex items-center justify-between text-xs text-slate-500">
+              <span>Press ESC or click X to close</span>
+              <span className="font-semibold text-cyan-600">Artist Ocean Global Index</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

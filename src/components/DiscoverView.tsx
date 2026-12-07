@@ -6,7 +6,7 @@ import {
   ART_DISCIPLINES,
   USER_TYPES,
   PROFILE_TYPES,
-} from './OnboardingModal';
+} from '../data/artDisciplines';
 import {
   Search,
   MapPin,
@@ -81,6 +81,7 @@ export const DiscoverView: React.FC = () => {
   const professionalArtists = useMemo(() => {
     return creators.filter(
       (c) =>
+        !c.isSuspended &&
         c.userType === 'Professional Artist' &&
         c.profileType !== 'Music Band / Ensemble' &&
         !c.bandDetails
@@ -88,7 +89,7 @@ export const DiscoverView: React.FC = () => {
   }, [creators]);
 
   const aoFamilyCount = useMemo(() => {
-    return creators.length;
+    return creators.filter((c) => !c.isSuspended).length;
   }, [creators]);
 
   // Search & Filters State directly mapped to Onboarding data
@@ -229,6 +230,9 @@ export const DiscoverView: React.FC = () => {
     const cleanQ = searchQuery.trim().toLowerCase();
 
     const result = creators.filter((c) => {
+      if (c.isSuspended) {
+        return false;
+      }
       // 0. STRICT RESTRICTION: Explore Artists page strictly restricts other user types (Art Student, Art Explorer, etc.)
       // MUST ONLY show User cards of "Professional Artists".
       if (c.userType !== 'Professional Artist') {

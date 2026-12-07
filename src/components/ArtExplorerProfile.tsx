@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useRef, useEffect } from 'react';
 import { useApp, PRIME_ANNUAL_PRICE } from '../context/AppContext';
 import { CreatorProfile, Creation, Post, ArtEvent, Circle, CreativeCategory, UserType, ProfileType, PrimeCouponValidationResult } from '../types';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
@@ -12,10 +12,8 @@ import {
   getSealRoleLabel,
   isIndividualProfileForSeal,
 } from './seals/MembershipSeal';
-import { ProfilePhotoCropModal } from './ProfilePhotoCropModal';
 import { getUserPersona } from '../utils/userPersona';
 import { MySocialTab, SocialIconsStrip } from './MySocialTab';
-import { DigitalVisitingCardTool } from './DigitalVisitingCardTool';
 import { getArtistOceanId } from '../utils/artistOceanId';
 import { getPublicProfileDisplayUrl } from '../utils/publicProfileUrl';
 import {
@@ -23,39 +21,97 @@ import {
   getPrimeSubscriptionStatus,
   MAX_PRIME_RENEWAL_YEARS,
 } from '../utils/primeSubscription';
-import { MusicAlbumShowcase } from './MusicAlbumShowcase';
-import { VisualArtShowcase } from './VisualArtShowcase';
-import { PhotographyShowcase } from './PhotographyShowcase';
-import { WritingShowcase } from './WritingShowcase';
-import { DanceShowcase } from './DanceShowcase';
-import { FilmShowcase } from './FilmShowcase';
-import { MakeupArtistShowcase } from './MakeupArtistShowcase';
-import { CheffShowcase } from './CheffShowcase';
-import { DigitalITShowcase } from './DigitalITShowcase';
-import { ContentCreatorShowcase } from './ContentCreatorShowcase';
-import { TheatreShowcase } from './TheatreShowcase';
-import { CraftShowcase } from './CraftShowcase';
-import { DesignShowcase } from './DesignShowcase';
-import { OtherShowcase } from './OtherShowcase';
-import { MyAwardsTab, getDefaultAwardsForCreator } from './MyAwardsTab';
-import { PublicProfileView } from './PublicProfileView';
-import { ArtistMartManager } from './ArtistMartManager';
-import { HeroBannerManagerTab } from './HeroBannerManagerTab';
-import { SchoolCircleManagerTab } from './SchoolCircleManagerTab';
-import { SchoolCoursesManagerTab } from './SchoolCoursesManagerTab';
-import { SchoolGalleryManagerTab } from './SchoolGalleryManagerTab';
-import { ArtSchoolEventCalendar } from './ArtSchoolEventCalendar';
-import { AboutSchoolManagerTab } from './AboutSchoolManagerTab';
+import { getDefaultAwardsForCreator } from '../utils/awardsUtils';
 import { extractAboutSchoolPreview } from '../utils/aboutSchoolRichText';
-import { SchoolWallTab } from './SchoolWallTab';
-import { MyCirclesExperience } from './MyCirclesExperience';
 import { ProfileMainCardTitle } from './ProfileMainCardTitle';
 import { resolveRegisteredAccountType } from '../utils/profileMainCardTitle';
 import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
 import { getSchoolCourses } from '../utils/schoolCourses';
 import { getSchoolGalleryImages } from '../utils/schoolGallery';
-import { ART_DISCIPLINES } from './OnboardingModal';
+import { ART_DISCIPLINES } from '../data/artDisciplines';
 import { compressImageFile } from '../utils/imageUtils';
+
+const ProfilePhotoCropModal = lazy(() =>
+  import('./ProfilePhotoCropModal').then((m) => ({ default: m.ProfilePhotoCropModal }))
+);
+const DigitalVisitingCardTool = lazy(() =>
+  import('./DigitalVisitingCardTool').then((m) => ({ default: m.DigitalVisitingCardTool }))
+);
+const MusicAlbumShowcase = lazy(() =>
+  import('./MusicAlbumShowcase').then((m) => ({ default: m.MusicAlbumShowcase }))
+);
+const VisualArtShowcase = lazy(() =>
+  import('./VisualArtShowcase').then((m) => ({ default: m.VisualArtShowcase }))
+);
+const PhotographyShowcase = lazy(() =>
+  import('./PhotographyShowcase').then((m) => ({ default: m.PhotographyShowcase }))
+);
+const WritingShowcase = lazy(() =>
+  import('./WritingShowcase').then((m) => ({ default: m.WritingShowcase }))
+);
+const DanceShowcase = lazy(() =>
+  import('./DanceShowcase').then((m) => ({ default: m.DanceShowcase }))
+);
+const FilmShowcase = lazy(() =>
+  import('./FilmShowcase').then((m) => ({ default: m.FilmShowcase }))
+);
+const MakeupArtistShowcase = lazy(() =>
+  import('./MakeupArtistShowcase').then((m) => ({ default: m.MakeupArtistShowcase }))
+);
+const CheffShowcase = lazy(() =>
+  import('./CheffShowcase').then((m) => ({ default: m.CheffShowcase }))
+);
+const DigitalITShowcase = lazy(() =>
+  import('./DigitalITShowcase').then((m) => ({ default: m.DigitalITShowcase }))
+);
+const ContentCreatorShowcase = lazy(() =>
+  import('./ContentCreatorShowcase').then((m) => ({ default: m.ContentCreatorShowcase }))
+);
+const TheatreShowcase = lazy(() =>
+  import('./TheatreShowcase').then((m) => ({ default: m.TheatreShowcase }))
+);
+const CraftShowcase = lazy(() =>
+  import('./CraftShowcase').then((m) => ({ default: m.CraftShowcase }))
+);
+const DesignShowcase = lazy(() =>
+  import('./DesignShowcase').then((m) => ({ default: m.DesignShowcase }))
+);
+const OtherShowcase = lazy(() =>
+  import('./OtherShowcase').then((m) => ({ default: m.OtherShowcase }))
+);
+const MyAwardsTab = lazy(() =>
+  import('./MyAwardsTab').then((m) => ({ default: m.MyAwardsTab }))
+);
+const PublicProfileView = lazy(() =>
+  import('./PublicProfileView').then((m) => ({ default: m.PublicProfileView }))
+);
+const ArtistMartManager = lazy(() =>
+  import('./ArtistMartManager').then((m) => ({ default: m.ArtistMartManager }))
+);
+const HeroBannerManagerTab = lazy(() =>
+  import('./HeroBannerManagerTab').then((m) => ({ default: m.HeroBannerManagerTab }))
+);
+const SchoolCircleManagerTab = lazy(() =>
+  import('./SchoolCircleManagerTab').then((m) => ({ default: m.SchoolCircleManagerTab }))
+);
+const SchoolCoursesManagerTab = lazy(() =>
+  import('./SchoolCoursesManagerTab').then((m) => ({ default: m.SchoolCoursesManagerTab }))
+);
+const SchoolGalleryManagerTab = lazy(() =>
+  import('./SchoolGalleryManagerTab').then((m) => ({ default: m.SchoolGalleryManagerTab }))
+);
+const ArtSchoolEventCalendar = lazy(() =>
+  import('./ArtSchoolEventCalendar').then((m) => ({ default: m.ArtSchoolEventCalendar }))
+);
+const AboutSchoolManagerTab = lazy(() =>
+  import('./AboutSchoolManagerTab').then((m) => ({ default: m.AboutSchoolManagerTab }))
+);
+const SchoolWallTab = lazy(() =>
+  import('./SchoolWallTab').then((m) => ({ default: m.SchoolWallTab }))
+);
+const MyCirclesExperience = lazy(() =>
+  import('./MyCirclesExperience').then((m) => ({ default: m.MyCirclesExperience }))
+);
 
 // Curated 1:1 artist & explorer avatar presets for quick portrait changes
 const SAMPLE_AVATAR_PRESETS = [
@@ -608,7 +664,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       return;
     }
     const text = encodeURIComponent(`Hi ${creator.name}, I saw your art profile on Artistocean and would love to connect!`);
-    window.open(`https://wa.me/91${explorerMobile}?text=${text}`, '_blank');
+    window.open(`https://wa.me/91${explorerMobile}?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   const handlePhoneClick = () => {
@@ -881,7 +937,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const [activeSecondaryTab, setActiveSecondaryTabState] = useState<ExplorerSecondaryTab>(() => {
     if (!currentUser) return 'public-profile';
     if (activeProfileTab) {
-      if (activeProfileTab === 'artists' && isExplorer) return 'circles';
+      if ((activeProfileTab === 'artists' && isExplorer) || (activeProfileTab === 'artists' && isArtSchool)) return 'details';
       return activeProfileTab;
     }
     return 'details';
@@ -908,7 +964,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       setActiveSecondaryTabState('following');
     } else if (activeProfileTab) {
       setIsFollowingPageOpen(false);
-      setActiveSecondaryTabState(activeProfileTab === 'artists' && isExplorer ? 'circles' : activeProfileTab);
+      setActiveSecondaryTabState((activeProfileTab === 'artists' && isExplorer) || (activeProfileTab === 'artists' && isArtSchool) ? 'details' : activeProfileTab);
     } else {
       setIsFollowingPageOpen(false);
       setActiveSecondaryTabState('details');
@@ -2113,18 +2169,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         },
                       ]
                     : []),
-                  ...(isStudent && isOwnProfile
-                    ? [
-                        {
-                          id: 'school-wall' as const,
-                          label: 'School Wall',
-                          subtitle: 'Updates From Your Art Schools',
-                          icon: GraduationCap,
-                          count: studentSchoolWallPostsCount,
-                        },
-                      ]
-                    : []),
-                  ...(!isExplorer
+                  ...(!isExplorer && !isArtSchool
                     ? [
                         {
                           id: 'artists' as const,
@@ -2255,6 +2300,17 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     icon: UserCheck,
                     count: followedCreators.length,
                   },
+                  ...(isStudent
+                    ? [
+                        {
+                          id: 'school-wall' as const,
+                          label: 'School Wall',
+                          subtitle: 'Updates From Your Art Schools',
+                          icon: GraduationCap,
+                          count: studentSchoolWallPostsCount,
+                        },
+                      ]
+                    : []),
                 ].map((tab) => {
                   const isActive = activeSecondaryTab === tab.id;
                   const Icon = tab.icon;
@@ -2474,6 +2530,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           {/* or col-span-8/9 beside side panel for sub-pages                        */}
           {/* ===================================================================== */}
           <main className={activeSecondaryTab === 'public-profile' ? 'w-full min-w-0 transition-all duration-300 ease-in-out' : 'col-span-1 md:col-span-8 lg:col-span-9 min-w-0 transition-all duration-300 ease-in-out'}>
+          <Suspense
+            fallback={
+              <div className="min-h-[40vh] flex items-center justify-center p-8 text-xs font-medium text-slate-500">
+                Loading section...
+              </div>
+            }
+          >
           {/* ========================================================================= */}
           {/* TAB: PUBLIC PROFILE (Complete System-Generated Non-Editable View)         */}
           {/* ========================================================================= */}
@@ -3871,7 +3934,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           )}
 
           {/* TAB 1 (Non-Explorer): MY SHOWCASE & PORTFOLIO (Pure Showcase - No "Artists I Follow" sub-tab) */}
-          {activeSecondaryTab === 'artists' && !isExplorer && (
+          {activeSecondaryTab === 'artists' && !isExplorer && !isArtSchool && (
             <div id="my-artists-section" className="space-y-8 animate-in fade-in duration-300">
               {/* SECTION 1: OTHER, DESIGN, CRAFT, THEATRE, CONTENT CREATOR, DIGITAL/IT, CHEFF, MAKUP ARTIST & FILM SHOWCASE */}
               {isOtherDiscipline ? (
@@ -8249,6 +8312,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               </div>
             </div>
           )}
+          </Suspense>
           </main>
         </div>
       </div>
@@ -10236,17 +10300,19 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
       {/* 1:1 Profile Photo Cropper Modal */}
       {photoCropModalOpen && (
-        <ProfilePhotoCropModal
-          isOpen={photoCropModalOpen}
-          imageSrc={tempPhotoSrc}
-          accentColor={persona.mainColor}
-          onCropComplete={(croppedDataUrl) => {
-            setEditFormData((prev) => ({ ...prev, avatar: croppedDataUrl }));
-            setPhotoCropModalOpen(false);
-            showToast('✅ New profile photo cropped and ready to save!');
-          }}
-          onClose={() => setPhotoCropModalOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <ProfilePhotoCropModal
+            isOpen={photoCropModalOpen}
+            imageSrc={tempPhotoSrc}
+            accentColor={persona.mainColor}
+            onCropComplete={(croppedDataUrl) => {
+              setEditFormData((prev) => ({ ...prev, avatar: croppedDataUrl }));
+              setPhotoCropModalOpen(false);
+              showToast('✅ New profile photo cropped and ready to save!');
+            }}
+            onClose={() => setPhotoCropModalOpen(false)}
+          />
+        </Suspense>
       )}
 
       {/* Confirm Permanent Profile Deletion Popup Modal */}

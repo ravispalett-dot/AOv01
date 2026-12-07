@@ -44,6 +44,7 @@ import {
   ChevronDown,
   ChevronRight,
   LayoutGrid,
+  MessageSquare,
 } from 'lucide-react';
 
 const MART_CATEGORIES: ('All' | MartCategory)[] = [
@@ -149,6 +150,7 @@ export const AOMartPage: React.FC = () => {
     updateMartCartQuantity,
     removeFromMartCart,
     placeMartOrder,
+    submitMartEnquiry,
     creators,
     currentUser,
     activeProfile,
@@ -157,6 +159,7 @@ export const AOMartPage: React.FC = () => {
     navigateToPublicProfile,
     navigateToProfileTab,
     setCurrentView,
+    goBack,
     showToast,
   } = useApp();
 
@@ -222,6 +225,12 @@ export const AOMartPage: React.FC = () => {
   const [selectedItem, setSelectedItem] = useState<MartItem | null>(null);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [detailQty, setDetailQty] = useState(1);
+  const [isEnquiryOpen, setIsEnquiryOpen] = useState(false);
+  const [enquiryName, setEnquiryName] = useState('');
+  const [enquiryContact, setEnquiryContact] = useState('');
+  const [enquiryMessage, setEnquiryMessage] = useState('');
+  const [enquiryError, setEnquiryError] = useState('');
+  const [enquirySent, setEnquirySent] = useState(false);
 
   // Shopping Bag & Checkout Drawer
   const [isBagOpen, setIsBagOpen] = useState(false);
@@ -317,9 +326,13 @@ export const AOMartPage: React.FC = () => {
   const activeCatalogItems = useMemo(
     () =>
       martItems
-        .filter((item) => item.isActive !== false)
+        .filter((item) => {
+          if (item.isActive === false) return false;
+          const seller = creators.find((c) => c.id === item.sellerProfileId);
+          return !seller?.isSuspended;
+        })
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
-    [martItems]
+    [martItems, creators]
   );
 
   // Keep selectedItem live-synced with martItems so photo or stock edits reflect immediately
@@ -347,10 +360,11 @@ export const AOMartPage: React.FC = () => {
   const featuredArtistStudios = useMemo(() => {
     const eligibleSellers = creators.filter(
       (c) =>
-        isArtSchoolProfile(c) ||
-        ((c.userType === 'Professional Artist' ||
-          (c.userType as string) === 'Art Professional') &&
-          (!c.profileType || c.profileType === 'Individual'))
+        !c.isSuspended &&
+        (isArtSchoolProfile(c) ||
+          ((c.userType === 'Professional Artist' ||
+            (c.userType as string) === 'Art Professional') &&
+            (!c.profileType || c.profileType === 'Individual')))
     );
     return eligibleSellers
       .map((artist) => ({
@@ -417,9 +431,9 @@ export const AOMartPage: React.FC = () => {
   const cartGrandTotal = cartSubtotal + cartShippingTotal;
 
   const myBuyerOrders = useMemo(() => {
-    if (!currentUser) return martOrders;
+    if (!currentUser) return martOrders.filter((o) => !o.buyerUserId);
     return martOrders.filter(
-      (o) => !o.buyerUserId || o.buyerUserId === currentUser.id || o.buyerEmail === currentUser.email
+      (o) => o.buyerUserId === currentUser.id || (currentUser.email && o.buyerEmail === currentUser.email)
     );
   }, [martOrders, currentUser]);
 
@@ -737,6 +751,44 @@ export const AOMartPage: React.FC = () => {
     setSortBy('newest');
   };
 
+  const handleSearchSubmit = () => {
+    const q = searchQuery.trim();
+    if (!q) {
+      scrollToSection('mart-catalog');
+      setIsHeaderSearchOpen(false);
+      return;
+    }
+
+    const lowerQ = q.toLowerCase();
+    const matchedCreator = creators.find((c) => {
+      const aoIdMatch = c.aoId && c.aoId.toLowerCase() === lowerQ;
+      const idMatch = c.id && c.id.toLowerCase() === lowerQ;
+      const usernameMatch = c.username && c.username.toLowerCase() === lowerQ;
+      const artistNameMatch = c.artistName && c.artistName.toLowerCase() === lowerQ;
+      const nameMatch = c.name && c.name.toLowerCase() === lowerQ;
+      return aoIdMatch || idMatch || usernameMatch || artistNameMatch || nameMatch;
+    }) || creators.find((c) => {
+      const aoIdMatch = c.aoId && c.aoId.toLowerCase().includes(lowerQ);
+      const idMatch = c.id && c.id.toLowerCase().includes(lowerQ);
+      const usernameMatch = c.username && c.username.toLowerCase().includes(lowerQ);
+      const artistNameMatch = c.artistName && c.artistName.toLowerCase().includes(lowerQ);
+      const nameMatch = c.name && c.name.toLowerCase().includes(lowerQ);
+      return aoIdMatch || idMatch || usernameMatch || artistNameMatch || nameMatch;
+    });
+
+    if (matchedCreator) {
+      setSelectedArtistId(matchedCreator.id);
+      setSearchQuery('');
+      setIsHeaderSearchOpen(false);
+      setActiveMartNav('studios');
+      scrollToSection('mart-catalog');
+      showToast(`Opened store for ${matchedCreator.artistName || matchedCreator.name} (AO ID: ${matchedCreator.aoId || matchedCreator.id})`);
+    } else {
+      scrollToSection('mart-catalog');
+      setIsHeaderSearchOpen(false);
+    }
+  };
+
   const hasActiveFilters =
     selectedCategory !== 'All' ||
     selectedEdition !== 'All' ||
@@ -748,6 +800,16 @@ export const AOMartPage: React.FC = () => {
     setSelectedItem(item);
     setSelectedImageIdx(0);
     setDetailQty(1);
+    setIsEnquiryOpen(false);
+    setEnquirySent(false);
+    setEnquiryError('');
+    setEnquiryMessage('');
+    if (!enquiryName && (activeProfile?.name || currentUser?.name)) {
+      setEnquiryName(activeProfile?.name || currentUser?.name || '');
+    }
+    if (!enquiryContact && (activeProfile?.email || currentUser?.email || activeProfile?.mobileNumber || currentUser?.phone)) {
+      setEnquiryContact(activeProfile?.email || currentUser?.email || activeProfile?.mobileNumber || currentUser?.phone || '');
+    }
   };
 
   const handleOpenCheckout = () => {
@@ -1292,6 +1354,22 @@ export const AOMartPage: React.FC = () => {
                 {martCartCount}
               </span>
             </button>
+
+            {/* Extreme Right-End Back Button to Return to Previous Page */}
+            <span className="hidden sm:block h-5 w-px bg-stone-300 mx-0.5 shrink-0" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => {
+                goBack();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="group inline-flex items-center gap-1.5 px-3.5 h-9 sm:h-10 rounded-xl border border-stone-300 bg-white hover:bg-stone-900 hover:border-stone-900 text-stone-800 hover:text-white shadow-[0_1px_3px_rgba(11,30,56,0.08)] transition-all active:scale-95 cursor-pointer shrink-0 text-xs font-semibold"
+              title="Return to previous page"
+              aria-label="Return to previous page"
+            >
+              <ArrowLeft className="h-4 w-4 stroke-[2.25]" />
+              <span>Back</span>
+            </button>
           </div>
         </div>
 
@@ -1483,13 +1561,13 @@ export const AOMartPage: React.FC = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
-                    scrollToSection('mart-catalog');
+                    handleSearchSubmit();
                   }
                 }}
                 placeholder={
                   isDedicatedStorefront
                     ? `Search ${storeDisplayName} products, mediums, or editions...`
-                    : 'Search original paintings, ceramic sculptures, artists, mediums, or cities...'
+                    : 'Search original paintings, ceramic sculptures, Artist Ocean AO ID, artists, mediums, or cities...'
                 }
                 className="w-full bg-transparent text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none"
               />
@@ -1504,10 +1582,7 @@ export const AOMartPage: React.FC = () => {
               )}
               <button
                 type="button"
-                onClick={() => {
-                  scrollToSection('mart-catalog');
-                  setIsHeaderSearchOpen(false);
-                }}
+                onClick={handleSearchSubmit}
                 className="bg-[#121211] text-[#FAF9F6] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] cursor-pointer shrink-0"
               >
                 Search
@@ -2224,10 +2299,15 @@ export const AOMartPage: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    handleSearchSubmit();
+                  }
+                }}
                 placeholder={
                   isDedicatedStorefront
                     ? `Search ${storeDisplayName} products, mediums, or editions...`
-                    : 'Filter by artwork, artist, medium, or city...'
+                    : 'Filter by artwork, artist, AO ID, medium, or city...'
                 }
                 className="w-full border border-stone-300 bg-white pl-10 pr-8 py-2.5 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
               />
@@ -3083,6 +3163,89 @@ export const AOMartPage: React.FC = () => {
                       {wishlistIds.includes(liveSelectedItem.id) ? 'Saved in Collector Wishlist' : 'Save to Wishlist'}
                     </span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEnquiryOpen((prev) => !prev);
+                      setEnquiryError('');
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-2 border border-stone-300 bg-[#FAF9F6] hover:border-stone-900 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-stone-800 transition-colors cursor-pointer"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5 text-stone-700" />
+                    <span>{isEnquiryOpen ? 'Hide Studio Enquiry Form' : 'Enquire with Artist Studio'}</span>
+                  </button>
+
+                  {isEnquiryOpen && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!enquiryName.trim() || !enquiryContact.trim() || !enquiryMessage.trim()) {
+                          setEnquiryError('Please provide your name, phone or email, and artwork question.');
+                          return;
+                        }
+                        const sent = submitMartEnquiry({
+                          itemId: liveSelectedItem.id,
+                          sellerProfileId: liveSelectedItem.sellerProfileId,
+                          buyerName: enquiryName,
+                          buyerContact: enquiryContact,
+                          message: enquiryMessage,
+                        });
+                        if (sent) {
+                          setEnquirySent(true);
+                          setEnquiryError('');
+                          setEnquiryMessage('');
+                        }
+                      }}
+                      className="border border-stone-300 bg-white p-4 space-y-2.5 text-xs"
+                    >
+                      <div className="font-bold text-stone-900 uppercase tracking-[0.12em]">
+                        Direct Artwork Enquiry
+                      </div>
+                      {enquirySent && (
+                        <div className="border border-emerald-300 bg-emerald-50 px-3 py-2 text-emerald-900 font-medium">
+                          Your enquiry has been sent to {liveSelectedItem.sellerName}&apos;s ArtistOcean Account Alerts.
+                        </div>
+                      )}
+                      {enquiryError && (
+                        <div className="border border-rose-300 bg-rose-50 px-3 py-2 text-rose-800">
+                          {enquiryError}
+                        </div>
+                      )}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={enquiryName}
+                          onChange={(e) => setEnquiryName(e.target.value)}
+                          placeholder="Your Name *"
+                          className="border border-stone-300 px-2.5 py-2 text-xs text-stone-900 bg-white"
+                          required
+                        />
+                        <input
+                          type="text"
+                          value={enquiryContact}
+                          onChange={(e) => setEnquiryContact(e.target.value)}
+                          placeholder="Phone or Email *"
+                          className="border border-stone-300 px-2.5 py-2 text-xs text-stone-900 bg-white"
+                          required
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={enquiryMessage}
+                        onChange={(e) => setEnquiryMessage(e.target.value)}
+                        placeholder={`Ask ${liveSelectedItem.sellerName} about framing, provenance, or delivery...`}
+                        className="w-full border border-stone-300 px-2.5 py-2 text-xs text-stone-900 bg-white"
+                        required
+                      />
+                      <button
+                        type="submit"
+                        className="w-full bg-[#0B1E38] hover:bg-[#132E52] text-white py-2 text-xs font-bold uppercase tracking-[0.14em] transition-colors cursor-pointer"
+                      >
+                        Send Enquiry to Artist
+                      </button>
+                    </form>
+                  )}
                 </div>
               </div>
             </div>

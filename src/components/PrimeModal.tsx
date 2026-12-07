@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp, PRIME_ANNUAL_PRICE } from '../context/AppContext';
 import { PrimeCouponValidationResult } from '../types';
 import { getArtistOceanId } from '../utils/artistOceanId';
@@ -59,6 +59,22 @@ export const PrimeModal: React.FC = () => {
     durationYears: number;
     validThrough: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (activeModal !== 'prime') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isProcessing) {
+        setPaymentStep('overview');
+        setDurationMode('1');
+        setCouponInput('');
+        setCouponResult(null);
+        setCompletedSummary(null);
+        setActiveModal(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeModal, isProcessing, setActiveModal]);
 
   if (activeModal !== 'prime') return null;
 
@@ -230,7 +246,12 @@ export const PrimeModal: React.FC = () => {
         }
       }}
     >
-      <div className="ao-modal-card w-full max-w-2xl my-6 text-slate-900">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Artistocean Prime Membership"
+        className="ao-modal-card w-full max-w-2xl my-6 text-slate-900"
+      >
         {/* Signature Atelier Top Accent Ribbon */}
         <div className="ao-card-ribbon" aria-hidden="true" />
 

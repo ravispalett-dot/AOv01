@@ -678,7 +678,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
     const text = encodeURIComponent(
       `Hello! Here is my official Artist Ocean Digital Visiting Card for ${userName} (${personaRole}).\n\nArtist Ocean ID: ${artistOceanId}\nART DISCIPLINE: ${disciplinesText}\nLocation: ${fullAddress}\nMobile: ${mobileNumber}\n\nView my verified profile: ${canonicalProfileUrl}`
     );
-    window.open(`https://wa.me/?text=${text}`, '_blank');
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleCopyLink = () => {

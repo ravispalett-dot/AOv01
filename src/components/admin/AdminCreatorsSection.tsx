@@ -4,6 +4,7 @@ import { CreatorProfile, CreativeCategory, CreatorTier, VerificationStatus } fro
 import { getArtistOceanId } from '../../utils/artistOceanId';
 import { getVerificationSealSrc, isIndividualProfileForSeal } from '../seals/MembershipSeal';
 import { downloadCsv } from './adminTypes';
+import { formatCategoryDisplayLabel } from '../../utils/categoryLabel';
 import {
   Ban,
   Bell,
@@ -680,7 +681,7 @@ export const AdminCreatorsSection: React.FC<AdminCreatorsSectionProps> = ({
                   >
                     {CREATIVE_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
-                        {cat}
+                        {formatCategoryDisplayLabel(cat)}
                       </option>
                     ))}
                   </select>

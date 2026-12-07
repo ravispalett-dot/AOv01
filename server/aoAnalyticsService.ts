@@ -29,6 +29,7 @@ import {
 } from '../src/types/aoAnalyticsTypes.ts';
 import { ARTOPEDIA_VOLUMES_CORE } from '../src/data/artopediaVolumesCore.ts';
 import { computeSeoAuditReport, resolveRequestOrigin, type SeoReadableCmsStore } from './artopediaSeoService.ts';
+import { computeCountryProgrammeStatus } from './artopediaCountryProgramme.ts';
 import {
   buildReportTable,
   renderReportCsv,
@@ -40,9 +41,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const DATA_BASE_DIR = path.resolve(__dirname, '..', '.ao-runtime-data');
+const CMS_DATA_DIR = process.env.AO_CMS_DATA_DIR
+  ? path.resolve(process.env.AO_CMS_DATA_DIR)
+  : DATA_BASE_DIR;
 const ANALYTICS_STORE_PATH = path.resolve(DATA_BASE_DIR, 'ao-analytics-store.json');
 const DIRECT_CHAT_STORE_PATH = path.resolve(DATA_BASE_DIR, 'direct-chat-store.json');
-const ARTOPEDIA_STORE_PATH = path.resolve(DATA_BASE_DIR, 'artopedia-cms-store.json');
+const ARTOPEDIA_STORE_PATH = path.resolve(CMS_DATA_DIR, 'artopedia-cms-store.json');
 
 // Session signing secret lives strictly in server memory / process.env
 const SESSION_SECRET =
@@ -456,10 +460,13 @@ function readDirectChatAggregateMetadata(): {
 
 function readArtopediaAggregateMetrics(reqOrigin: string): AoAnalyticsDashboardPayload['artopedia'] {
   try {
-    const safePath = ensureSafePath(DATA_BASE_DIR, ARTOPEDIA_STORE_PATH);
+    const safePath = ensureSafePath(CMS_DATA_DIR, ARTOPEDIA_STORE_PATH);
     const raw = fs.existsSync(safePath) ? JSON.parse(fs.readFileSync(safePath, 'utf8')) : {};
     const researchRecords = Object.values(raw?.researchRecords || {}) as any[];
     const articles = Object.values(raw?.articles || {}) as any[];
+    const articlePlans = Object.values(raw?.articlePlans || {}) as any[];
+    const references = Object.values(raw?.references || {}) as any[];
+    const refMap = new Map<string, any>(references.map((r) => [r.id, r]));
     const contributorProfiles = Object.values(raw?.contributorProfiles || {}) as any[];
     const verifRequests = Object.values(raw?.verificationRequests || {}) as any[];
     const submissions = Object.values(raw?.contributionSubmissions || {}) as any[];
@@ -488,7 +495,11 @@ function readArtopediaAggregateMetrics(reqOrigin: string): AoAnalyticsDashboardP
 
     const publishedArticles = articles.filter((a) => a.workflowStage === 'published').length;
     const completedResearch = researchRecords.filter(
-      (r) => r.status === 'dossier_completed' || r.status === 'verified' || r.status === 'published'
+      (r) =>
+        r.status === 'dossier_completed' ||
+        r.status === 'article_draft_required' ||
+        r.status === 'article_drafted' ||
+        r.status === 'published'
     ).length;
     const verifiedContribs = contributorProfiles.filter((c) => c.verificationStatus === 'verified').length;
 
@@ -504,9 +515,15 @@ function readArtopediaAggregateMetrics(reqOrigin: string): AoAnalyticsDashboardP
     });
 
     const volumeReadiness = ARTOPEDIA_VOLUMES_CORE.map((vol) => {
-      const rList = researchRecords.filter((r) => r.volumeId === vol.id);
+      const rList = researchRecords.filter(
+        (r) => r.primaryVolumeId === vol.id || (Array.isArray(r.volumeIds) && r.volumeIds.includes(vol.id))
+      );
       const rComp = rList.filter(
-        (r) => r.status === 'dossier_completed' || r.status === 'verified' || r.status === 'published'
+        (r) =>
+          r.status === 'dossier_completed' ||
+          r.status === 'article_draft_required' ||
+          r.status === 'article_drafted' ||
+          r.status === 'published'
       ).length;
       const aList = articles.filter((a) => a.volumeId === vol.id);
       const aPub = aList.filter((a) => a.workflowStage === 'published').length;
@@ -519,6 +536,57 @@ function readArtopediaAggregateMetrics(reqOrigin: string): AoAnalyticsDashboardP
         publishedCount: aPub,
       };
     });
+
+    const incompleteCitationsCount = articles.filter((a) => {
+      const refIds: string[] = Array.isArray(a.referenceIds) ? a.referenceIds : [];
+      if (refIds.length === 0) return true;
+      return refIds.some((rid) => {
+        const ref = refMap.get(rid);
+        return !ref || ref.verificationStatus !== 'verified';
+      });
+    }).length;
+
+    const articleProduction = {
+      plansTotal: articlePlans.length,
+      sourceDiscoveryNeeded: articlePlans.filter((p) => p.readinessStage === 'source_discovery_needed').length,
+      readyForDrafting: articlePlans.filter((p) => p.readinessStage === 'ready_for_drafting').length,
+      inDrafting: articles.filter((a) =>
+        ['research_in_progress', 'draft_completed'].includes(a.workflowStage)
+      ).length,
+      academicReview: articles.filter((a) => a.workflowStage === 'academic_review').length,
+      culturalReview: articles.filter((a) => a.workflowStage === 'cultural_review').length,
+      editorialReview: articles.filter((a) =>
+        ['editorial_review', 'approved'].includes(a.workflowStage)
+      ).length,
+      revisionRequired: articles.filter((a) => a.workflowStage === 'requires_revision').length,
+      published: publishedArticles,
+      restricted: articles.filter((a) => a.workflowStage === 'restricted').length,
+      rejected: articles.filter((a) => a.workflowStage === 'rejected').length,
+      incompleteCitationsCount,
+    };
+
+    const countryStatus = computeCountryProgrammeStatus({
+      countryDossiers: raw?.countryDossiers || {},
+      researchBatches: raw?.researchBatches || {},
+      articles: raw?.articles || {},
+    });
+    const countryProgrammeSummary = {
+      totalCountries: countryStatus.metrics.totalCountries,
+      separateGeographicEntities: countryStatus.metrics.separateGeographicEntities,
+      researchInitiated: countryStatus.metrics.researchInitiated,
+      dossiersCompleted: countryStatus.metrics.dossiersCompleted,
+      countriesWithArticleDrafts: countryStatus.metrics.countriesWithArticleDrafts,
+      countriesWithPublishedArticles: countryStatus.metrics.countriesWithPublishedArticles,
+      awaitingCulturalConsultation: countryStatus.metrics.awaitingCulturalConsultation,
+      regionBreakdown: countryStatus.regionSummaries.map((r) => ({
+        macroRegion: r.macroRegion,
+        totalCountries: r.totalCountries,
+        initiated: r.totalCountries - r.notStarted,
+        completed: r.dossierCompleted + r.articleDrafting + r.publishedContentAvailable,
+        published: r.publishedContentAvailable,
+        batchStatus: r.batchStatus,
+      })),
+    };
 
     return {
       kpis: [
@@ -583,6 +651,8 @@ function readArtopediaAggregateMetrics(reqOrigin: string): AoAnalyticsDashboardP
           issuesCount: seoAudit.diagnostics.length,
         };
       })(),
+      articleProduction,
+      countryProgrammeSummary,
     };
   } catch {
     return {
@@ -2099,24 +2169,40 @@ export function attachAoAnalyticsServer(app: Express): void {
     return res.json({ ok: true, accepted, duplicates });
   });
 
+  const ALLOWED_TX_TYPES = new Set<AoTransactionRecord['transactionType']>([
+    'prime_subscription',
+    'prime_renewal',
+    'mart_order',
+    'refund',
+    'failed_payment',
+  ]);
+
   app.post('/api/analytics/transactions', (req: Request, res: Response) => {
     const raw = req.body?.transaction;
     if (!raw || typeof raw !== 'object' || typeof raw.transactionType !== 'string') {
       return res.status(400).json({ error: 'Valid transaction object is required.' });
+    }
+    if (!ALLOWED_TX_TYPES.has(raw.transactionType as AoTransactionRecord['transactionType'])) {
+      return res.status(400).json({ error: 'Unsupported transactionType value.' });
     }
     const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim().slice(0, 120) : `tx_${Date.now()}`;
     if (store.transactions.some((t) => t.id === id)) {
       return res.json({ ok: true, duplicate: true });
     }
 
+    const grossAmountINR = Math.max(0, Number(raw.grossAmountINR) || 0);
+    const discountAmountINR = Math.min(grossAmountINR, Math.max(0, Number(raw.discountAmountINR) || 0));
+    const netPlatformRevenueINR = Math.min(grossAmountINR, Math.max(0, Number(raw.netPlatformRevenueINR) || 0));
+    const sellerEarningsINR = Math.min(grossAmountINR, Math.max(0, Number(raw.sellerEarningsINR) || 0));
+
     const cleanTx: AoTransactionRecord = {
       id,
-      transactionType: raw.transactionType,
+      transactionType: raw.transactionType as AoTransactionRecord['transactionType'],
       status: raw.status === 'failed' || raw.status === 'refunded' ? raw.status : 'completed',
-      grossAmountINR: Math.max(0, Number(raw.grossAmountINR) || 0),
-      discountAmountINR: Math.max(0, Number(raw.discountAmountINR) || 0),
-      netPlatformRevenueINR: Math.max(0, Number(raw.netPlatformRevenueINR) || 0),
-      sellerEarningsINR: Math.max(0, Number(raw.sellerEarningsINR) || 0),
+      grossAmountINR,
+      discountAmountINR,
+      netPlatformRevenueINR,
+      sellerEarningsINR,
       commissionRatePct: Math.max(0, Math.min(100, Number(raw.commissionRatePct) || 0)),
       currency: 'INR',
       userId: typeof raw.userId === 'string' ? raw.userId.slice(0, 100) : undefined,
@@ -2176,6 +2262,13 @@ export function attachAoAnalyticsServer(app: Express): void {
     const body = req.body as AoPlatformSnapshotPayload;
     if (!body || !Array.isArray(body.creators)) {
       return res.status(400).json({ error: 'Valid platform snapshot payload is required.' });
+    }
+    if (body.creators.length === 0 && store.snapshot && store.snapshot.creators.length > 0 && !(req.body as any)?.forceEmpty) {
+      return res.json({
+        ok: true,
+        skippedEmptyOverwrite: true,
+        capturedAt: store.snapshot.capturedAt,
+      });
     }
     store.snapshot = {
       capturedAt: new Date().toISOString(),
