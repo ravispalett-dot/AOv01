@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   Compass,
@@ -85,8 +85,32 @@ export const Navbar: React.FC = () => {
   const navActiveColor = '#0B556A';
   const isFocusedProgramPage = currentView === 'awards' || currentView === 'opportunities';
 
+  const [isVisible, setIsVisible] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      if (currentScrollY < 30) {
+        setIsVisible(true);
+      } else if (currentScrollY > lastScrollY && currentScrollY > 60) {
+        setIsVisible(false);
+      } else if (currentScrollY < lastScrollY) {
+        setIsVisible(true);
+      }
+      setLastScrollY(currentScrollY);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [lastScrollY]);
+
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#FDFCFA]/95 backdrop-blur-md text-slate-800 border-b border-stone-200/90 shadow-[0_6px_24px_-16px_rgba(11,30,56,0.16)] transition-colors duration-200">
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 w-full bg-[#FDFCFA]/95 backdrop-blur-md text-slate-800 border-b border-stone-200/90 shadow-[0_6px_24px_-16px_rgba(11,30,56,0.16)] transition-all duration-300 transform ${
+        isVisible ? 'translate-y-0' : '-translate-y-full'
+      }`}
+    >
       {/* Signature Atelier Top Accent Ribbon */}
       <div
         className="h-[2.5px] w-full bg-gradient-to-r from-[#0B1E38] via-[#0E7490] to-[#B45309]"

@@ -469,17 +469,6 @@ export const AcademiaView: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                const el = document.getElementById('school-circles');
-                el?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <Users className="h-3.5 w-3.5 text-amber-600" />
-              <span>School Circles</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
                 const el = document.getElementById('discover-art-schools');
                 el?.scrollIntoView({ behavior: 'smooth' });
               }}
@@ -498,6 +487,17 @@ export const AcademiaView: React.FC = () => {
             >
               <Palette className="h-3.5 w-3.5 text-rose-600" />
               <span>Art Students</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById('school-circles');
+                el?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Users className="h-3.5 w-3.5 text-amber-600" />
+              <span>School Circles</span>
             </button>
             <button
               type="button"
@@ -739,275 +739,7 @@ export const AcademiaView: React.FC = () => {
       </section>
 
       {/* ===================================================================== */}
-      {/* SECTION 2: SCHOOL CIRCLES – COMMUNITY POSTS                           */}
-      {/* ===================================================================== */}
-      <section id="school-circles" className="scroll-mt-20 border-b border-stone-200/80 bg-[#F8F6F1] py-14 sm:py-20">
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0B556A]">
-                School Circles · Community Posts
-              </div>
-              <h2
-                className="fredericka-the-great-regular font-fredericka mt-2 text-balance text-2xl text-[#0B1E38] sm:text-4xl"
-                style={{ fontFamily: '"Fredericka the Great", serif' }}
-              >
-                Inside Art School Circles
-              </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
-                Publicly shared exhibitions, drawing and painting competitions, studio workshops, celebrations, student achievements, and creative learning sessions from registered Art Schools.
-              </p>
-            </div>
-
-            <div className="text-xs font-medium tabular-nums text-slate-500">
-              Showing {visibleCirclePosts.length} of {filteredCirclePosts.length}{' '}
-              {filteredCirclePosts.length === 1 ? 'public post' : 'public posts'}
-            </div>
-          </div>
-
-          {/* Interactive Activity Filter Bar */}
-          {availableActivityFilters.length > 2 && (
-            <div
-              role="tablist"
-              aria-label="Filter School Circle posts by activity"
-              className="mt-7 flex items-center gap-1.5 overflow-x-auto pb-1"
-            >
-              {availableActivityFilters.map((activity) => {
-                const isActive = selectedActivity === activity;
-                return (
-                  <button
-                    key={activity}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => {
-                      setSelectedActivity(activity);
-                      setShowAllCirclePosts(false);
-                    }}
-                    className={`shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B556A] ${
-                      isActive
-                        ? 'bg-[#0B1E38] text-white'
-                        : 'border border-stone-200 bg-white text-slate-700 hover:border-stone-300 hover:text-[#0B1E38]'
-                    }`}
-                  >
-                    {activity === 'All' ? 'All Activities' : activity}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Visual Tile Grid of Published School Circle Posts */}
-          {visibleCirclePosts.length > 0 ? (
-            <>
-              <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {visibleCirclePosts.map((item) => {
-                  const schoolName =
-                    item.school.schoolDetails?.institutionName ||
-                    item.school.artistName ||
-                    item.school.name;
-                  const schoolLogo =
-                    item.school.schoolDetails?.institutionLogo || item.school.avatar;
-                  const imgKey = `circle-post-${item.post.id}`;
-                  const logoKey = `circle-logo-${item.post.id}`;
-                  const schoolLocation = [
-                    item.school.cityVillage || item.school.locality,
-                    item.school.state,
-                  ]
-                    .filter(Boolean)
-                    .join(', ');
-
-                  return (
-                    <article
-                      key={item.post.id}
-                      className="group flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-white transition-all duration-200 hover:border-[#0B556A]/45 hover:shadow-md"
-                    >
-                      {/* Visual Media Preview */}
-                      <button
-                        type="button"
-                        onClick={() => setActivePostModal(item)}
-                        className="relative aspect-[4/3] w-full cursor-pointer overflow-hidden bg-[#0B1E38] text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0E7490]"
-                        aria-label={`View post: ${item.title}`}
-                      >
-                        {item.imageUrl && !failedImages[imgKey] ? (
-                          <img
-                            src={item.imageUrl}
-                            alt={item.title}
-                            referrerPolicy="no-referrer"
-                            onError={() => markImageFailed(imgKey)}
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#0B1E38] via-[#0F2C52] to-[#0B556A] p-6 text-center text-white">
-                            <Palette className="h-9 w-9 text-cyan-300" />
-                            <span className="mt-2 line-clamp-2 text-xs font-semibold text-white/90">
-                              {item.title}
-                            </span>
-                          </div>
-                        )}
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1E38]/80 via-[#0B1E38]/15 to-transparent" />
-                        <div className="onboarding-white-text absolute right-4 bottom-3 left-4 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide text-white/95">
-                          <span className="truncate text-cyan-200">{item.activityType}</span>
-                          <span className="shrink-0 tabular-nums text-white/85">
-                            {item.displayDate}
-                          </span>
-                        </div>
-                      </button>
-
-                      {/* Tile Body */}
-                      <div className="flex flex-1 flex-col p-5">
-                        {/* Circle & Category unboxed metadata */}
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                          <span className="truncate font-semibold text-[#0B556A]">
-                            {item.circleLabel}
-                          </span>
-                        </div>
-
-                        {/* Title & Short Description */}
-                        <h3 className="mt-2 line-clamp-2 text-base font-bold leading-snug text-[#0B1E38] transition-colors group-hover:text-[#0B556A]">
-                          <button
-                            type="button"
-                            onClick={() => setActivePostModal(item)}
-                            className="cursor-pointer text-left focus-visible:underline focus-visible:outline-none"
-                          >
-                            {item.title}
-                          </button>
-                        </h3>
-
-                        <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-slate-600">
-                          {item.excerpt}
-                        </p>
-
-                        {/* School Profile Identification */}
-                        <div className="mt-4 flex items-center justify-between gap-3 border-t border-stone-100 pt-3.5">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenPublicProfile(item.school.id)}
-                            className="flex min-w-0 cursor-pointer items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B556A]"
-                          >
-                            <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-stone-200 bg-[#0B1E38]">
-                              {schoolLogo && !failedImages[logoKey] ? (
-                                <img
-                                  src={schoolLogo}
-                                  alt={schoolName}
-                                  referrerPolicy="no-referrer"
-                                  onError={() => markImageFailed(logoKey)}
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                <div className="flex h-full w-full items-center justify-center text-[11px] font-bold text-white">
-                                  {getInitials(schoolName)}
-                                </div>
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1">
-                                <span className="truncate text-xs font-semibold text-[#0B1E38] hover:text-[#0B556A]">
-                                  {schoolName}
-                                </span>
-                                {item.school.verificationStatus === 'verified' && (
-                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0E7490]" />
-                                )}
-                              </div>
-                              {schoolLocation && (
-                                <div className="truncate text-[11px] text-slate-500">
-                                  {schoolLocation}
-                                </div>
-                              )}
-                            </div>
-                          </button>
-
-                          <div className="flex shrink-0 items-center gap-2.5 text-xs tabular-nums text-slate-400">
-                            <span className="inline-flex items-center gap-1" title="Likes">
-                              <Heart className="h-3.5 w-3.5" />
-                              {item.post.likesCount}
-                            </span>
-                            {(item.post.commentsCount || 0) > 0 && (
-                              <span className="inline-flex items-center gap-1" title="Comments">
-                                <MessageSquare className="h-3.5 w-3.5" />
-                                {item.post.commentsCount}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* View Post & Explore Circle Actions */}
-                        <div className="mt-4 flex items-center gap-2 border-t border-stone-100 pt-3.5">
-                          <button
-                            type="button"
-                            onClick={() => setActivePostModal(item)}
-                            className="inline-flex flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-stone-200 bg-[#F8F6F1] px-3 py-2 text-xs font-semibold text-[#0B1E38] transition-colors hover:border-[#0B1E38]/30 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1E38]"
-                          >
-                            <Eye className="h-3.5 w-3.5 text-[#0B556A]" />
-                            <span>View Post</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleExploreCircle(item)}
-                            className="inline-flex flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0B1E38] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#132E52] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B556A]"
-                          >
-                            <span>Explore Circle</span>
-                            <ArrowRight className="h-3.5 w-3.5 text-cyan-300" />
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-
-              {filteredCirclePosts.length > 6 && (
-                <div className="mt-8 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => setShowAllCirclePosts((prev) => !prev)}
-                    className="ao-btn-stone inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-5 py-2.5 text-xs font-semibold"
-                  >
-                    <span>
-                      {showAllCirclePosts
-                        ? 'Show Fewer Posts'
-                        : `View All ${filteredCirclePosts.length} School Circle Posts`}
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="mt-8 rounded-xl border border-stone-200 bg-white px-6 py-12 text-center">
-              <Palette className="mx-auto h-9 w-9 text-[#0B556A]" />
-              <h3 className="mt-3 text-base font-bold text-[#0B1E38]">
-                No public School Circle posts in this category yet
-              </h3>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600">
-                When registered Art Schools publish exhibitions, workshops, competitions, or student milestones to their Circles, they appear here automatically.
-              </p>
-              {selectedActivity !== 'All' ? (
-                <button
-                  type="button"
-                  onClick={() => setSelectedActivity('All')}
-                  className="ao-btn-stone mt-5 inline-flex cursor-pointer items-center gap-2 whitespace-nowrap px-4 py-2 text-xs font-semibold"
-                >
-                  Show All School Circle Posts
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleSchoolSignUp}
-                  className="ao-btn-navy onboarding-white-text mt-5 inline-flex cursor-pointer items-center gap-2 whitespace-nowrap px-5 py-2.5 text-xs font-semibold"
-                >
-                  <span>Register Your Art School</span>
-                  <ArrowRight className="h-3.5 w-3.5 text-cyan-300" />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* ===================================================================== */}
-      {/* SECTION 3: DISCOVER ART SCHOOLS (+ ART STUDENTS DIRECTORY)            */}
+      {/* SECTION 2: DISCOVER ART SCHOOLS (+ ART STUDENTS DIRECTORY)            */}
       {/* ===================================================================== */}
       <section id="discover-art-schools" className="scroll-mt-20 border-b border-stone-200/80 bg-white py-14 sm:py-20">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -1510,6 +1242,274 @@ export const AcademiaView: React.FC = () => {
                   );
                 })}
               </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ===================================================================== */}
+      {/* SECTION 3: SCHOOL CIRCLES – COMMUNITY POSTS                           */}
+      {/* ===================================================================== */}
+      <section id="school-circles" className="scroll-mt-20 border-b border-stone-200/80 bg-[#F8F6F1] py-14 sm:py-20">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0B556A]">
+                School Circles · Community Posts
+              </div>
+              <h2
+                className="fredericka-the-great-regular font-fredericka mt-2 text-balance text-2xl text-[#0B1E38] sm:text-4xl"
+                style={{ fontFamily: '"Fredericka the Great", serif' }}
+              >
+                Inside Art School Circles
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+                Publicly shared exhibitions, drawing and painting competitions, studio workshops, celebrations, student achievements, and creative learning sessions from registered Art Schools.
+              </p>
+            </div>
+
+            <div className="text-xs font-medium tabular-nums text-slate-500">
+              Showing {visibleCirclePosts.length} of {filteredCirclePosts.length}{' '}
+              {filteredCirclePosts.length === 1 ? 'public post' : 'public posts'}
+            </div>
+          </div>
+
+          {/* Interactive Activity Filter Bar */}
+          {availableActivityFilters.length > 2 && (
+            <div
+              role="tablist"
+              aria-label="Filter School Circle posts by activity"
+              className="mt-7 flex items-center gap-1.5 overflow-x-auto pb-1"
+            >
+              {availableActivityFilters.map((activity) => {
+                const isActive = selectedActivity === activity;
+                return (
+                  <button
+                    key={activity}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      setSelectedActivity(activity);
+                      setShowAllCirclePosts(false);
+                    }}
+                    className={`shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B556A] ${
+                      isActive
+                        ? 'bg-[#0B1E38] text-white'
+                        : 'border border-stone-200 bg-white text-slate-700 hover:border-stone-300 hover:text-[#0B1E38]'
+                    }`}
+                  >
+                    {activity === 'All' ? 'All Activities' : activity}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Visual Tile Grid of Published School Circle Posts */}
+          {visibleCirclePosts.length > 0 ? (
+            <>
+              <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {visibleCirclePosts.map((item) => {
+                  const schoolName =
+                    item.school.schoolDetails?.institutionName ||
+                    item.school.artistName ||
+                    item.school.name;
+                  const schoolLogo =
+                    item.school.schoolDetails?.institutionLogo || item.school.avatar;
+                  const imgKey = `circle-post-${item.post.id}`;
+                  const logoKey = `circle-logo-${item.post.id}`;
+                  const schoolLocation = [
+                    item.school.cityVillage || item.school.locality,
+                    item.school.state,
+                  ]
+                    .filter(Boolean)
+                    .join(', ');
+
+                  return (
+                    <article
+                      key={item.post.id}
+                      className="group flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-white transition-all duration-200 hover:border-[#0B556A]/45 hover:shadow-md"
+                    >
+                      {/* Visual Media Preview */}
+                      <button
+                        type="button"
+                        onClick={() => setActivePostModal(item)}
+                        className="relative aspect-[4/3] w-full cursor-pointer overflow-hidden bg-[#0B1E38] text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0E7490]"
+                        aria-label={`View post: ${item.title}`}
+                      >
+                        {item.imageUrl && !failedImages[imgKey] ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            referrerPolicy="no-referrer"
+                            onError={() => markImageFailed(imgKey)}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#0B1E38] via-[#0F2C52] to-[#0B556A] p-6 text-center text-white">
+                            <Palette className="h-9 w-9 text-cyan-300" />
+                            <span className="mt-2 line-clamp-2 text-xs font-semibold text-white/90">
+                              {item.title}
+                            </span>
+                          </div>
+                        )}
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1E38]/80 via-[#0B1E38]/15 to-transparent" />
+                        <div className="onboarding-white-text absolute right-4 bottom-3 left-4 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide text-white/95">
+                          <span className="truncate text-cyan-200">{item.activityType}</span>
+                          <span className="shrink-0 tabular-nums text-white/85">
+                            {item.displayDate}
+                          </span>
+                        </div>
+                      </button>
+
+                      {/* Tile Body */}
+                      <div className="flex flex-1 flex-col p-5">
+                        {/* Circle & Category unboxed metadata */}
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
+                          <span className="truncate font-semibold text-[#0B556A]">
+                            {item.circleLabel}
+                          </span>
+                        </div>
+
+                        {/* Title & Short Description */}
+                        <h3 className="mt-2 line-clamp-2 text-base font-bold leading-snug text-[#0B1E38] transition-colors group-hover:text-[#0B556A]">
+                          <button
+                            type="button"
+                            onClick={() => setActivePostModal(item)}
+                            className="cursor-pointer text-left focus-visible:underline focus-visible:outline-none"
+                          >
+                            {item.title}
+                          </button>
+                        </h3>
+
+                        <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-slate-600">
+                          {item.excerpt}
+                        </p>
+
+                        {/* School Profile Identification */}
+                        <div className="mt-4 flex items-center justify-between gap-3 border-t border-stone-100 pt-3.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPublicProfile(item.school.id)}
+                            className="flex min-w-0 cursor-pointer items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B556A]"
+                          >
+                            <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-stone-200 bg-[#0B1E38]">
+                              {schoolLogo && !failedImages[logoKey] ? (
+                                <img
+                                  src={schoolLogo}
+                                  alt={schoolName}
+                                  referrerPolicy="no-referrer"
+                                  onError={() => markImageFailed(logoKey)}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-[11px] font-bold text-white">
+                                  {getInitials(schoolName)}
+                                </div>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1">
+                                <span className="truncate text-xs font-semibold text-[#0B1E38] hover:text-[#0B556A]">
+                                  {schoolName}
+                                </span>
+                                {item.school.verificationStatus === 'verified' && (
+                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0E7490]" />
+                                )}
+                              </div>
+                              {schoolLocation && (
+                                <div className="truncate text-[11px] text-slate-500">
+                                  {schoolLocation}
+                                </div>
+                              )}
+                            </div>
+                          </button>
+
+                          <div className="flex shrink-0 items-center gap-2.5 text-xs tabular-nums text-slate-400">
+                            <span className="inline-flex items-center gap-1" title="Likes">
+                              <Heart className="h-3.5 w-3.5" />
+                              {item.post.likesCount}
+                            </span>
+                            {(item.post.commentsCount || 0) > 0 && (
+                              <span className="inline-flex items-center gap-1" title="Comments">
+                                <MessageSquare className="h-3.5 w-3.5" />
+                                {item.post.commentsCount}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* View Post & Explore Circle Actions */}
+                        <div className="mt-4 flex items-center gap-2 border-t border-stone-100 pt-3.5">
+                          <button
+                            type="button"
+                            onClick={() => setActivePostModal(item)}
+                            className="inline-flex flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-stone-200 bg-[#F8F6F1] px-3 py-2 text-xs font-semibold text-[#0B1E38] transition-colors hover:border-[#0B1E38]/30 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1E38]"
+                          >
+                            <Eye className="h-3.5 w-3.5 text-[#0B556A]" />
+                            <span>View Post</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleExploreCircle(item)}
+                            className="inline-flex flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0B1E38] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#132E52] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B556A]"
+                          >
+                            <span>Explore Circle</span>
+                            <ArrowRight className="h-3.5 w-3.5 text-cyan-300" />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {filteredCirclePosts.length > 6 && (
+                <div className="mt-8 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCirclePosts((prev) => !prev)}
+                    className="ao-btn-stone inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-5 py-2.5 text-xs font-semibold"
+                  >
+                    <span>
+                      {showAllCirclePosts
+                        ? 'Show Fewer Posts'
+                        : `View All ${filteredCirclePosts.length} School Circle Posts`}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="mt-8 rounded-xl border border-stone-200 bg-white px-6 py-12 text-center">
+              <Palette className="mx-auto h-9 w-9 text-[#0B556A]" />
+              <h3 className="mt-3 text-base font-bold text-[#0B1E38]">
+                No public School Circle posts in this category yet
+              </h3>
+              <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600">
+                When registered Art Schools publish exhibitions, workshops, competitions, or student milestones to their Circles, they appear here automatically.
+              </p>
+              {selectedActivity !== 'All' ? (
+                <button
+                  type="button"
+                  onClick={() => setSelectedActivity('All')}
+                  className="ao-btn-stone mt-5 inline-flex cursor-pointer items-center gap-2 whitespace-nowrap px-4 py-2 text-xs font-semibold"
+                >
+                  Show All School Circle Posts
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSchoolSignUp}
+                  className="ao-btn-navy onboarding-white-text mt-5 inline-flex cursor-pointer items-center gap-2 whitespace-nowrap px-5 py-2.5 text-xs font-semibold"
+                >
+                  <span>Register Your Art School</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-cyan-300" />
+                </button>
+              )}
             </div>
           )}
         </div>

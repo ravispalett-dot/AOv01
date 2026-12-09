@@ -1159,13 +1159,31 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           </div>
 
           {/* Location */}
-          <div className="py-3">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-              Location
+          <div className="py-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                Location {!canViewFullPhone && `· ${isLoggedOut ? 'Sign In' : 'Prime'}`}
+              </div>
+              <div className="text-sm font-semibold text-[#192868] ao-theme-heading mt-0.5 truncate">
+                {canViewFullPhone ? locationString : '••••••••••••••••••••••••'}
+              </div>
             </div>
-            <div className="text-sm font-semibold text-[#192868] ao-theme-heading mt-0.5">
-              {locationString}
-            </div>
+            {!canViewFullPhone && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isLoggedOut) {
+                    setActiveModal('login');
+                  } else {
+                    setPrimeGateTrigger('phone');
+                    setPrimeGateModalOpen(true);
+                  }
+                }}
+                className="rounded-lg border border-[#E5C97B] bg-[#FBF4DF] hover:bg-[#F7E8BE] text-[#7A5710] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+              >
+                {isLoggedOut ? 'Sign In' : 'Unlock'}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -2854,7 +2872,143 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         : ''
                     }
                   >
-                    {directChannelsContent}
+                    <div className="space-y-5 w-full flex flex-col">
+                      <div className="flex items-end justify-between gap-4 pb-4 border-b border-[#EFE8D8]">
+                        <div className="space-y-1">
+                          <div className="text-xs font-semibold text-[#9E7422]">
+                            Campus Notice Board
+                          </div>
+                          <h2 className="fredericka-the-great-regular font-fredericka font-normal text-2xl text-[#192868] ao-theme-heading">
+                            School Announcements
+                          </h2>
+                        </div>
+                        {schoolCircleAnnouncements.length > 5 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAllPosts((prev) => !prev)}
+                            className="text-xs font-semibold text-[#192868] hover:text-[#9E7422] ao-theme-link transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            {showAllPosts ? 'Show fewer' : `View all (${schoolCircleAnnouncements.length})`}
+                          </button>
+                        )}
+                      </div>
+
+                      {visibleSchoolAnnouncements.length > 0 ? (
+                        <div className="space-y-2.5 flex-1">
+                          {visibleSchoolAnnouncements.map((post) => {
+                            const postMediaFailed = Boolean(failedMediaIds[`post-${post.id}`]);
+                            const dateLabel = formatAnnouncementDate(post.createdAt);
+                            const stripHeadline =
+                              post.eventDetails?.title ||
+                              post.text.split(/\n/)[0]?.trim() ||
+                              'School Announcement';
+
+                            return (
+                              <article
+                                key={post.id}
+                                className="group flex items-center gap-3 sm:gap-3.5 rounded-xl border border-[#ECE2C8] bg-[#FCFBF7] hover:bg-[#FAF3E0]/80 hover:border-[#D4BE8C] p-2.5 sm:p-3 transition-colors"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setAnnouncementShared(false);
+                                    setActiveAnnouncement(post);
+                                  }}
+                                  className="h-12 w-12 sm:h-14 sm:w-14 rounded-lg overflow-hidden border border-[#E5DAC0] bg-[#FAF6EA] flex items-center justify-center shrink-0 cursor-pointer"
+                                  aria-label={`Open announcement: ${stripHeadline}`}
+                                >
+                                  {post.mediaUrl && !postMediaFailed ? (
+                                    <img
+                                      src={post.mediaUrl}
+                                      alt={stripHeadline}
+                                      referrerPolicy="no-referrer"
+                                      onError={() =>
+                                        setFailedMediaIds((prev) => ({
+                                          ...prev,
+                                          [`post-${post.id}`]: true,
+                                        }))
+                                      }
+                                      className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                    />
+                                  ) : (
+                                    <Megaphone className="h-4 w-4 text-[#9E7422]" />
+                                  )}
+                                </button>
+
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500">
+                                    <span className="font-bold text-[#9E7422] uppercase tracking-wider">
+                                      {post.category || 'Announcement'}
+                                    </span>
+                                    {dateLabel && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="tabular-nums">{dateLabel}</span>
+                                      </>
+                                    )}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setAnnouncementShared(false);
+                                      setActiveAnnouncement(post);
+                                    }}
+                                    className="block w-full text-left cursor-pointer"
+                                  >
+                                    {post.eventDetails?.title && (
+                                      <div className="text-xs sm:text-[13px] font-bold text-[#192868] ao-theme-heading truncate group-hover:text-[#9E7422] transition-colors">
+                                        {post.eventDetails.title}
+                                      </div>
+                                    )}
+                                    <p
+                                      className={`text-xs sm:text-[13px] text-slate-700 leading-snug ${
+                                        post.eventDetails?.title
+                                          ? 'line-clamp-1'
+                                          : 'line-clamp-2 font-medium text-[#192868]'
+                                      }`}
+                                    >
+                                      {post.text}
+                                    </p>
+                                  </button>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setAnnouncementShared(false);
+                                    setActiveAnnouncement(post);
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[#DFC686] bg-white hover:bg-[#192868] hover:text-white hover:border-[#192868] text-[#192868] ao-theme-btn-outline px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                                >
+                                  <span>Read More</span>
+                                  <ArrowUpRight className="h-3 w-3 shrink-0" />
+                                </button>
+                              </article>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="rounded-xl border border-dashed border-[#DFC686] bg-[#FAF6EA]/50 px-5 py-7 text-center space-y-3">
+                          <p className="text-sm text-slate-600">
+                            {isOwnProfile
+                              ? 'No school announcements published yet. Posts published from School Circle ("Publish to School Circle & Student School Wall") appear here automatically.'
+                              : 'No school announcements published yet.'}
+                          </p>
+                          {isOwnProfile && onOpenSchoolCircle && (
+                            <button
+                              type="button"
+                              onClick={onOpenSchoolCircle}
+                              className={`inline-flex items-center gap-1.5 rounded-xl bg-[#192868] hover:bg-[#121D52] text-white ao-theme-btn ${
+                                themeBtnWhiteText ? 'onboarding-white-text' : ''
+                              } px-4 py-2 text-xs font-semibold transition-colors cursor-pointer`}
+                            >
+                              <span>Open School Circle</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -2950,175 +3104,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         </div>
         </section>
 
-        {/* ----------------------------------------------------------------------- */}
-        {/* ART SCHOOL: SCHOOL WALL (School posts + Added students posts)            */}
-        {/* ----------------------------------------------------------------------- */}
-        {isArtSchool && (
-          <section
-            id="pp-school-wall"
-            className="scroll-mt-24 w-full bg-[#FAF3E0] border-b border-[#E5DAC0] px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14 space-y-8"
-          >
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#E5DAC0]">
-              <div className="space-y-1.5">
-                <div className="text-xs font-bold uppercase tracking-[0.14em] text-[#9E7422]">
-                  Direct Broadcasts &amp; Student Updates
-                </div>
-                <h2 className="fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl text-[#192868] ao-theme-heading">
-                  School Wall
-                </h2>
-                <p className="text-sm text-slate-600 max-w-3xl leading-relaxed">
-                  Explore official dispatches, notices, and creative project posts published by <span className="font-semibold text-[#192868]">{displayName}</span> and all enrolled students.
-                </p>
-              </div>
 
-              {/* Filter Tabs: All, Self, School, Students */}
-              {currentUser && (
-                <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-[#DFC686]/80 shrink-0 shadow-xs">
-                  {(['All', 'Self', 'School', 'Students'] as const).map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => setSchoolWallFilter(tab)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        schoolWallFilter === tab
-                          ? 'bg-[#192868] text-white shadow-xs'
-                          : 'text-slate-600 hover:text-[#192868] hover:bg-[#FAF6EA]'
-                      }`}
-                    >
-                      {tab}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {!currentUser ? (
-              <div className="rounded-2xl border border-dashed border-[#DFC686] bg-white px-6 py-16 text-center space-y-4 max-w-xl mx-auto shadow-sm">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#E7DEC8] bg-[#FAF6EA] text-[#9E7422]">
-                  <MessageSquare className="h-6 w-6" />
-                </div>
-                <div className="space-y-1.5">
-                  <h3 className="fredericka-the-great-regular font-fredericka text-2xl text-[#192868]">
-                    Login Required to View School Wall
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Please log in with your ArtistOcean account to view campus dispatches, announcements, and student works from <span className="font-semibold text-[#192868]">{displayName}</span>.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveModal('login')}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#192868] hover:bg-[#101C4D] text-white px-5 py-2.5 text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    <LogIn className="h-4 w-4 text-[#F5CE67]" />
-                    <span>Login to School Wall</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveModal('onboarding')}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#DFC686] bg-white hover:bg-[#FAF3E0] px-5 py-2.5 text-xs font-bold text-[#192868] transition-colors cursor-pointer"
-                  >
-                    <UserPlus className="h-4 w-4 text-[#9E7422]" />
-                    <span>Create Account</span>
-                  </button>
-                </div>
-              </div>
-            ) : filteredSchoolWallPosts.length > 0 ? (
-              <div className="space-y-6 max-w-3xl mx-auto">
-                {filteredSchoolWallPosts.map((post) => {
-                  const authorCreator = creators.find((c) => c.id === post.creatorId) || creator;
-                  const authorName = authorCreator.artistName || authorCreator.name;
-                  const liked = Boolean(likedPosts[post.id]);
-                  const likes = postLikeCounts[post.id] ?? post.likesCount ?? 0;
-                  const isSchoolPost = post.creatorId === creator.id;
-
-                  return (
-                    <article key={post.id} className="bg-white rounded-2xl border border-[#DFC686]/85 p-6 space-y-4 shadow-sm">
-                      <div className="flex items-center justify-between gap-3 text-xs">
-                        <div className="flex items-center gap-3">
-                          <img
-                            src={authorCreator.avatar || creator.avatar}
-                            alt={authorName}
-                            referrerPolicy="no-referrer"
-                            className="h-10 w-10 rounded-full object-cover border border-[#DFC686]"
-                          />
-                          <div>
-                            <div className="font-bold text-[#192868] ao-theme-heading text-sm">
-                              {authorName}
-                            </div>
-                            <div className="text-slate-500 text-[11px] flex items-center gap-1.5">
-                              <span className="font-semibold text-[#9E7422]">
-                                {isSchoolPost ? 'School Official' : 'Enrolled Student'}
-                              </span>
-                              <span>·</span>
-                              <span className="tabular-nums">{formatAnnouncementDate(post.createdAt)}</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <span className="rounded-full bg-[#FAF6EA] border border-[#DFC686]/60 px-2.5 py-0.5 text-[11px] font-semibold text-[#9E7422]">
-                          {post.category || 'School Update'}
-                        </span>
-                      </div>
-
-                      <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                        {post.text}
-                      </p>
-
-                      {post.mediaUrl && !failedMediaIds[`schoolwall-${post.id}`] && (
-                        <div
-                          onClick={() =>
-                            setLightboxMedia({
-                              url: post.mediaUrl!,
-                              title: `${authorName} · School Wall Post`,
-                              subtitle: post.text,
-                            })
-                          }
-                          className="rounded-xl overflow-hidden max-h-96 bg-[#FAF6EA] cursor-pointer"
-                        >
-                          <img
-                            src={post.mediaUrl}
-                            alt="School wall media"
-                            referrerPolicy="no-referrer"
-                            onError={() => setFailedMediaIds((prev) => ({ ...prev, [`schoolwall-${post.id}`]: true }))}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      )}
-
-                      <div className="flex items-center justify-between gap-4 pt-3 border-t border-[#EFE8D8] text-xs">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleLikePost(post.id, likes)}
-                          className={`inline-flex items-center gap-1.5 font-semibold transition-colors cursor-pointer ${
-                            liked ? 'text-rose-600' : 'text-slate-600 hover:text-rose-600'
-                          }`}
-                        >
-                          <Heart className={`h-4 w-4 ${liked ? 'fill-rose-600' : ''}`} />
-                          <span className="tabular-nums">{likes}</span>
-                          <span>Appreciate</span>
-                        </button>
-
-                        <span className="text-[11px] text-slate-400 font-mono">
-                          ArtistOcean Certified School Wall
-                        </span>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-dashed border-[#DFC686] bg-white px-6 py-12 text-center space-y-3 max-w-md mx-auto shadow-sm">
-                <MessageSquare className="mx-auto h-8 w-8 text-[#9E7422]" />
-                <h3 className="font-display text-xl font-bold text-[#192868]">No posts found</h3>
-                <p className="text-xs text-slate-600">
-                  No posts match the "{schoolWallFilter}" filter for this school.
-                </p>
-              </div>
-            )}
-          </section>
-        )}
 
         {/* ----------------------------------------------------------------------- */}
         {/* SECTION B2: AO MART PRODUCT SHOWCASE (Synced live from My Profile -> AO Mart) */}
@@ -4751,165 +4737,17 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           }`}
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-stretch">
-            {/* Left Card: Campus Notice Board (Art School) OR Direct Channels (Non-Art-School) */}
-            {isArtSchool ? (
-              <div
-                className="lg:col-span-6 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)] flex"
-                style={{ backgroundImage: GOLD_CARD_RIM }}
-              >
-                <div className="bg-white rounded-[16.5px] p-6 sm:p-8 space-y-5 w-full flex flex-col">
-                  <div className="flex items-end justify-between gap-4 pb-4 border-b border-[#EFE8D8]">
-                    <div className="space-y-1">
-                      <div className="text-xs font-semibold text-[#9E7422]">
-                        Campus Notice Board
-                      </div>
-                      <h2
-                        className="fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl text-[#192868] ao-theme-heading"
-                      >
-                        School Announcements
-                      </h2>
-                    </div>
-                    {schoolCircleAnnouncements.length > 5 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllPosts((prev) => !prev)}
-                        className="text-xs font-semibold text-[#192868] hover:text-[#9E7422] ao-theme-link transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        {showAllPosts ? 'Show fewer' : `View all (${schoolCircleAnnouncements.length})`}
-                      </button>
-                    )}
-                  </div>
-
-                  {visibleSchoolAnnouncements.length > 0 ? (
-                    <div className="space-y-2.5 flex-1">
-                      {visibleSchoolAnnouncements.map((post) => {
-                        const postMediaFailed = Boolean(failedMediaIds[`post-${post.id}`]);
-                        const dateLabel = formatAnnouncementDate(post.createdAt);
-                        const stripHeadline =
-                          post.eventDetails?.title ||
-                          post.text.split(/\n/)[0]?.trim() ||
-                          'School Announcement';
-
-                        return (
-                          <article
-                            key={post.id}
-                            className="group flex items-center gap-3 sm:gap-3.5 rounded-xl border border-[#ECE2C8] bg-[#FCFBF7] hover:bg-[#FAF3E0]/80 hover:border-[#D4BE8C] p-2.5 sm:p-3 transition-colors"
-                          >
-                            {/* Compact News Strip Thumbnail or Bulletin Emblem */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setAnnouncementShared(false);
-                                setActiveAnnouncement(post);
-                              }}
-                              className="h-12 w-12 sm:h-14 sm:w-14 rounded-lg overflow-hidden border border-[#E5DAC0] bg-[#FAF6EA] flex items-center justify-center shrink-0 cursor-pointer"
-                              aria-label={`Open announcement: ${stripHeadline}`}
-                            >
-                              {post.mediaUrl && !postMediaFailed ? (
-                                <img
-                                  src={post.mediaUrl}
-                                  alt={stripHeadline}
-                                  referrerPolicy="no-referrer"
-                                  onError={() =>
-                                    setFailedMediaIds((prev) => ({
-                                      ...prev,
-                                      [`post-${post.id}`]: true,
-                                    }))
-                                  }
-                                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                />
-                              ) : (
-                                <Megaphone className="h-4 w-4 text-[#9E7422]" />
-                              )}
-                            </button>
-
-                            {/* Compact News Strip Copy */}
-                            <div className="min-w-0 flex-1 space-y-0.5">
-                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500">
-                                <span className="font-bold text-[#9E7422] uppercase tracking-wider">
-                                  {post.category || 'Announcement'}
-                                </span>
-                                {dateLabel && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="tabular-nums">{dateLabel}</span>
-                                  </>
-                                )}
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAnnouncementShared(false);
-                                  setActiveAnnouncement(post);
-                                }}
-                                className="block w-full text-left cursor-pointer"
-                              >
-                                {post.eventDetails?.title && (
-                                  <div className="text-xs sm:text-[13px] font-bold text-[#192868] ao-theme-heading truncate group-hover:text-[#9E7422] transition-colors">
-                                    {post.eventDetails.title}
-                                  </div>
-                                )}
-                                <p
-                                  className={`text-xs sm:text-[13px] text-slate-700 leading-snug ${
-                                    post.eventDetails?.title
-                                      ? 'line-clamp-1'
-                                      : 'line-clamp-2 font-medium text-[#192868]'
-                                  }`}
-                                >
-                                  {post.text}
-                                </p>
-                              </button>
-                            </div>
-
-                            {/* Read More Action */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setAnnouncementShared(false);
-                                setActiveAnnouncement(post);
-                              }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#DFC686] bg-white hover:bg-[#192868] hover:text-white hover:border-[#192868] text-[#192868] ao-theme-btn-outline px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-                            >
-                              <span>Read More</span>
-                              <ArrowUpRight className="h-3 w-3 shrink-0" />
-                            </button>
-                          </article>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="rounded-xl border border-dashed border-[#DFC686] bg-[#FAF6EA]/50 px-5 py-7 text-center space-y-3">
-                      <p className="text-sm text-slate-600">
-                        {isOwnProfile
-                          ? 'No school announcements published yet. Posts published from School Circle ("Publish to School Circle & Student School Wall") appear here automatically.'
-                          : 'No school announcements published yet.'}
-                      </p>
-                      {isOwnProfile && onOpenSchoolCircle && (
-                        <button
-                          type="button"
-                          onClick={onOpenSchoolCircle}
-                          className={`inline-flex items-center gap-1.5 rounded-xl bg-[#192868] hover:bg-[#121D52] text-white ao-theme-btn ${
-                            themeBtnWhiteText ? 'onboarding-white-text' : ''
-                          } px-4 py-2 text-xs font-semibold transition-colors cursor-pointer`}
-                        >
-                          <span>Open School Circle</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
+            {/* Left Card: Direct Channels */}
+            <div
+              className={`${
+                isArtSchool ? 'lg:col-span-6' : 'lg:col-span-5'
+              } rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)] flex`}
+              style={{ backgroundImage: GOLD_CARD_RIM }}
+            >
+              <div className="bg-white rounded-[16.5px] p-6 sm:p-8 flex w-full">
+                {directChannelsContent}
               </div>
-            ) : (
-              <div
-                className="lg:col-span-5 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)] flex"
-                style={{ backgroundImage: GOLD_CARD_RIM }}
-              >
-                <div className="bg-white rounded-[16.5px] p-6 sm:p-8 flex w-full">
-                  {directChannelsContent}
-                </div>
-              </div>
-            )}
+            </div>
 
             {/* Right Card: Clean Inquiry Form (Paired with Campus Notice Board on Art School) */}
             <div

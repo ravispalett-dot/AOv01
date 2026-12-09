@@ -77,6 +77,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
     martItems,
     martCartCount,
     openAOMartFromMainMenu,
+    openNewsRoom,
   } = useApp();
 
   const [isProfileTabsExpanded, setIsProfileTabsExpanded] = useState(false);
@@ -936,14 +937,61 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
           </div>
         </div>
 
-        {/* Drawer Footer */}
-        <div className="shrink-0 p-3 sm:p-4 border-t border-slate-200/90 bg-slate-50/90 text-center">
-          <p className="text-xs text-slate-500 font-medium">
-            Artistocean · Universal Creative Identity
-          </p>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Mobile-Optimized Experience
-          </p>
+        {/* Drawer Footer with Bottom Footer Menu Items */}
+        <div className="shrink-0 p-3.5 sm:p-4 border-t border-slate-200/90 bg-slate-50/95 space-y-3">
+          <div className="space-y-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block px-1">
+              Footer Programs &amp; Ecosystem
+            </span>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleNavigate('awards')}
+                className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/90 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+              >
+                <span>AO Awards</span>
+                <ChevronRight className="h-3 w-3 text-slate-400" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavigate('opportunities')}
+                className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/90 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+              >
+                <span>Artist Jobs</span>
+                <ChevronRight className="h-3 w-3 text-slate-400" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  openNewsRoom();
+                  onClose();
+                }}
+                className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/90 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+              >
+                <span>News Rooms</span>
+                <ChevronRight className="h-3 w-3 text-slate-400" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavigate('why-ao')}
+                className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/90 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+              >
+                <span>Why Artist Ocean?</span>
+                <ChevronRight className="h-3 w-3 text-slate-400" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavigate('art-encyclopedia')}
+                className="col-span-2 flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/90 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-1.5">
+                  <BookOpen className="h-3.5 w-3.5 text-cyan-600" />
+                  <span>Artopedia Art Encyclopedia</span>
+                </div>
+                <ChevronRight className="h-3 w-3 text-slate-400" />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

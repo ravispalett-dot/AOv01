@@ -306,11 +306,11 @@ const AppContent: React.FC = () => {
       }`}
       style={{ backgroundColor: canvasColor }}
     >
-      {/* Top Bar Navigation (Hidden on standalone Public Profile, AO Mart, AO Awards, Artist Jobs, Why Artist Ocean, News Rooms, and Account Alerts) */}
-      {!hideTopNavbar && <Navbar />}
+      {/* Top Bar Navigation (Always visible and static on top) */}
+      <Navbar />
 
       {/* Main View Router */}
-      <main className="flex-1 w-full" style={{ backgroundColor: canvasColor }}>
+      <main className="flex-1 w-full pt-20 sm:pt-24" style={{ backgroundColor: canvasColor }}>
         <Suspense
           fallback={
             <div className="min-h-[60vh] flex items-center justify-center p-8 text-xs font-medium text-slate-500">
@@ -336,16 +336,30 @@ const AppContent: React.FC = () => {
         </Suspense>
       </main>
 
-      {/* Footer (AO Mart provides its own dedicated brand footer) */}
-      {!isMartView && <Footer />}
+      {/* Footer (AO Mart provides its own dedicated brand footer) - Hidden on mobile */}
+      {!isMartView && (
+        <div className="hidden md:block">
+          <Footer />
+        </div>
+      )}
+
+      {/* Mobile Version Footer (Strictly mobile version only across all pages) */}
+      {!isMartView && (
+        <div className="md:hidden py-5 px-4 bg-[#F8F6F1] border-t border-stone-200/90 text-center space-y-1">
+          <p className="text-xs text-slate-700 font-medium">
+            Artistocean · Universal Creative Identity
+          </p>
+          <p className="text-[11px] text-slate-500 leading-tight">
+            © 2026 Artistocean. Dedicated to independent creators across every discipline.
+          </p>
+        </div>
+      )}
 
       {/* Mobile Top Navigation Menu Drawer (Rendered at root outside header stacking context) */}
-      {!hideTopNavbar && (
-        <MobileNavDrawer
-          isOpen={isMobileMenuOpen}
-          onClose={() => setIsMobileMenuOpen(false)}
-        />
-      )}
+      <MobileNavDrawer
+        isOpen={isMobileMenuOpen}
+        onClose={() => setIsMobileMenuOpen(false)}
+      />
 
       {/* Modals & Overlays (mounted on demand) */}
       <Suspense fallback={null}>
