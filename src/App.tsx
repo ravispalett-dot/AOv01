@@ -3,91 +3,97 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
 import { Footer } from './components/Footer';
 import { MobileNavDrawer } from './components/MobileNavDrawer';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
+import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 
-const HomeFeed = lazy(() => import('./components/HomeFeed').then((m) => ({ default: m.HomeFeed })));
-const CreatorProfile = lazy(() =>
+const HomeFeed = lazyWithRetry(() => import('./components/HomeFeed').then((m) => ({ default: m.HomeFeed })));
+const CreatorProfile = lazyWithRetry(() =>
   import('./components/CreatorProfile').then((m) => ({ default: m.CreatorProfile }))
 );
-const DiscoverView = lazy(() =>
+const DiscoverView = lazyWithRetry(() =>
   import('./components/DiscoverView').then((m) => ({ default: m.DiscoverView }))
 );
-const CirclesView = lazy(() =>
+const CirclesView = lazyWithRetry(() =>
   import('./components/CirclesView').then((m) => ({ default: m.CirclesView }))
 );
-const AdminPanel = lazy(() =>
+const AdminPanel = lazyWithRetry(() =>
   import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel }))
 );
-const AcademiaView = lazy(() =>
+const AcademiaView = lazyWithRetry(() =>
   import('./components/AcademiaView').then((m) => ({ default: m.AcademiaView }))
 );
-const AlertsPage = lazy(() =>
+const AlertsPage = lazyWithRetry(() =>
   import('./components/AlertsPage').then((m) => ({ default: m.AlertsPage }))
 );
-const AOMartPage = lazy(() =>
+const AOMartPage = lazyWithRetry(() =>
   import('./components/AOMartPage').then((m) => ({ default: m.AOMartPage }))
 );
-const AOAwardsPage = lazy(() =>
+const AOAwardsPage = lazyWithRetry(() =>
   import('./components/AOAwardsPage').then((m) => ({ default: m.AOAwardsPage }))
 );
-const AOOpportunitiesPage = lazy(() =>
+const AOOpportunitiesPage = lazyWithRetry(() =>
   import('./components/AOOpportunitiesPage').then((m) => ({ default: m.AOOpportunitiesPage }))
 );
-const WhyArtistOceanPage = lazy(() =>
+const WhyArtistOceanPage = lazyWithRetry(() =>
   import('./components/WhyArtistOceanPage').then((m) => ({ default: m.WhyArtistOceanPage }))
 );
-const AONewsRoomPage = lazy(() =>
+const AONewsRoomPage = lazyWithRetry(() =>
   import('./components/AONewsRoomPage').then((m) => ({ default: m.AONewsRoomPage }))
 );
-const ArtEncyclopediaPage = lazy(() =>
+const ArtEncyclopediaPage = lazyWithRetry(() =>
   import('./components/ArtEncyclopediaPage').then((m) => ({ default: m.ArtEncyclopediaPage }))
 );
-const NotFoundView = lazy(() =>
+const NotFoundView = lazyWithRetry(() =>
   import('./components/NotFoundView').then((m) => ({ default: m.NotFoundView }))
 );
 
 // Modals (lazy-loaded on demand to keep initial entry bundle fast)
-const OnboardingModal = lazy(() =>
+const OnboardingModal = lazyWithRetry(() =>
   import('./components/OnboardingModal').then((m) => ({ default: m.OnboardingModal }))
 );
-const VerificationModal = lazy(() =>
+const VerificationModal = lazyWithRetry(() =>
   import('./components/VerificationModal').then((m) => ({ default: m.VerificationModal }))
 );
-const PrimeModal = lazy(() =>
+const PrimeModal = lazyWithRetry(() =>
   import('./components/PrimeModal').then((m) => ({ default: m.PrimeModal }))
 );
-const CreationModal = lazy(() =>
+const CreationModal = lazyWithRetry(() =>
   import('./components/CreationModal').then((m) => ({ default: m.CreationModal }))
 );
-const CreateCreationModal = lazy(() =>
+const CreateCreationModal = lazyWithRetry(() =>
   import('./components/CreateCreationModal').then((m) => ({ default: m.CreateCreationModal }))
 );
-const PostComposerModal = lazy(() =>
+const PostComposerModal = lazyWithRetry(() =>
   import('./components/PostComposerModal').then((m) => ({ default: m.PostComposerModal }))
 );
-const ShareProfileModal = lazy(() =>
+const ShareProfileModal = lazyWithRetry(() =>
   import('./components/ShareProfileModal').then((m) => ({ default: m.ShareProfileModal }))
 );
-const LoginModal = lazy(() =>
+const LoginModal = lazyWithRetry(() =>
   import('./components/LoginModal').then((m) => ({ default: m.LoginModal }))
 );
-const DemoProfilesModal = lazy(() =>
+const DemoProfilesModal = lazyWithRetry(() =>
   import('./components/DemoProfilesModal').then((m) => ({ default: m.DemoProfilesModal }))
 );
-const CreateBandModal = lazy(() =>
+const CreateBandModal = lazyWithRetry(() =>
   import('./components/CreateBandModal').then((m) => ({ default: m.CreateBandModal }))
 );
-const ChatModal = lazy(() =>
+const ChatModal = lazyWithRetry(() =>
   import('./components/ChatModal').then((m) => ({ default: m.ChatModal }))
 );
-const ArtistSignupOfferModal = lazy(() =>
+const ArtistSignupOfferModal = lazyWithRetry(() =>
   import('./components/ArtistSignupOfferModal').then((m) => ({ default: m.ArtistSignupOfferModal }))
+);
+const BasicUpgradeOfferModal = lazyWithRetry(() =>
+  import('./components/BasicUpgradeOfferModal').then((m) => ({ default: m.BasicUpgradeOfferModal }))
 );
 
 import { getUserPersona } from './utils/userPersona';
@@ -140,6 +146,15 @@ const AppContent: React.FC = () => {
   const isArtEncyclopediaView = currentView === 'art-encyclopedia';
   const isAdminView = currentView === 'admin';
   const isNotFoundView = currentView === 'not-found';
+  const hasIndependentHeader =
+    isPublicProfileView ||
+    isArtEncyclopediaView ||
+    isAwardsView ||
+    isOpportunitiesView ||
+    isWhyAoView ||
+    isNewsRoomView ||
+    isMartView;
+  const showMobileBottomNav = !hasIndependentHeader && !isAdminView;
   const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView || isAcademiaView || isAlertsView || isMartView || isAwardsView || isOpportunitiesView || isWhyAoView || isNewsRoomView || isArtEncyclopediaView || isAdminView || isNotFoundView;
 
   const activeUserType =
@@ -148,8 +163,13 @@ const AppContent: React.FC = () => {
     (currentUser ? 'Art Explorer' : null);
   const persona = getUserPersona(activeUserType);
 
+  const isExplorerPublicProfile =
+    isPublicProfileView && viewingCreator?.userType === 'Art Explorer';
+
   let canvasColor = '#F8F6F1';
-  if (isPublicProfileView) {
+  if (isExplorerPublicProfile) {
+    canvasColor = '#F9F9F9';
+  } else if (isPublicProfileView) {
     canvasColor = '#FAF3E0';
   } else if (isAdminView) {
     canvasColor = '#F8F6F1';
@@ -306,34 +326,39 @@ const AppContent: React.FC = () => {
       }`}
       style={{ backgroundColor: canvasColor }}
     >
-      {/* Top Bar Navigation (Always visible and static on top) */}
-      <Navbar />
+      {/* Top Bar Navigation (Blocked when an independent landing page header is in function) */}
+      {!hasIndependentHeader && <Navbar />}
 
       {/* Main View Router */}
-      <main className="flex-1 w-full pt-20 sm:pt-24" style={{ backgroundColor: canvasColor }}>
-        <Suspense
-          fallback={
-            <div className="min-h-[60vh] flex items-center justify-center p-8 text-xs font-medium text-slate-500">
-              Loading ArtistOcean workspace...
-            </div>
-          }
-        >
-          {currentView === 'landing' && <LandingPage />}
-          {currentView === 'academia' && <AcademiaView />}
-          {currentView === 'home' && <HomeFeed />}
-          {currentView === 'mart' && <AOMartPage />}
-          {currentView === 'profile' && <CreatorProfile />}
-          {currentView === 'discover' && <DiscoverView />}
-          {(currentView === 'circles' || currentView === 'circle-detail') && <CirclesView />}
-          {currentView === 'alerts' && <AlertsPage />}
-          {currentView === 'awards' && <AOAwardsPage />}
-          {currentView === 'opportunities' && <AOOpportunitiesPage />}
-          {currentView === 'why-ao' && <WhyArtistOceanPage />}
-          {currentView === 'newsroom' && <AONewsRoomPage />}
-          {currentView === 'art-encyclopedia' && <ArtEncyclopediaPage />}
-          {currentView === 'admin' && <AdminPanel />}
-          {currentView === 'not-found' && <NotFoundView />}
-        </Suspense>
+      <main
+        className={`flex-1 w-full ${hasIndependentHeader ? 'pt-0' : 'pt-[91px] sm:pt-[106px]'}`}
+        style={{ backgroundColor: canvasColor }}
+      >
+        <ChunkErrorBoundary resetKey={currentView}>
+          <Suspense
+            fallback={
+              <div className="min-h-[60vh] flex items-center justify-center p-8 text-xs font-medium text-slate-500">
+                Loading ArtistOcean workspace...
+              </div>
+            }
+          >
+            {currentView === 'landing' && <LandingPage />}
+            {currentView === 'academia' && <AcademiaView />}
+            {currentView === 'home' && <HomeFeed />}
+            {currentView === 'mart' && <AOMartPage />}
+            {currentView === 'profile' && <CreatorProfile />}
+            {currentView === 'discover' && <DiscoverView />}
+            {(currentView === 'circles' || currentView === 'circle-detail') && <CirclesView />}
+            {currentView === 'alerts' && <AlertsPage />}
+            {currentView === 'awards' && <AOAwardsPage />}
+            {currentView === 'opportunities' && <AOOpportunitiesPage />}
+            {currentView === 'why-ao' && <WhyArtistOceanPage />}
+            {currentView === 'newsroom' && <AONewsRoomPage />}
+            {currentView === 'art-encyclopedia' && <ArtEncyclopediaPage />}
+            {currentView === 'admin' && <AdminPanel />}
+            {currentView === 'not-found' && <NotFoundView />}
+          </Suspense>
+        </ChunkErrorBoundary>
       </main>
 
       {/* Footer (AO Mart provides its own dedicated brand footer) - Hidden on mobile */}
@@ -345,7 +370,11 @@ const AppContent: React.FC = () => {
 
       {/* Mobile Version Footer (Strictly mobile version only across all pages) */}
       {!isMartView && (
-        <div className="md:hidden py-5 px-4 bg-[#F8F6F1] border-t border-stone-200/90 text-center space-y-1">
+        <div
+          className={`md:hidden px-4 bg-[#F8F6F1] border-t border-stone-200/90 text-center space-y-1 ${
+            showMobileBottomNav ? 'pt-5 pb-[84px]' : 'py-5 safe-area-bottom'
+          }`}
+        >
           <p className="text-xs text-slate-700 font-medium">
             Artistocean · Universal Creative Identity
           </p>
@@ -355,6 +384,9 @@ const AppContent: React.FC = () => {
         </div>
       )}
 
+      {/* Mobile Bottom Navigation Bar (Thumb-Zone Anchor on Core App Views) */}
+      {showMobileBottomNav && <MobileBottomNav />}
+
       {/* Mobile Top Navigation Menu Drawer (Rendered at root outside header stacking context) */}
       <MobileNavDrawer
         isOpen={isMobileMenuOpen}
@@ -362,25 +394,31 @@ const AppContent: React.FC = () => {
       />
 
       {/* Modals & Overlays (mounted on demand) */}
-      <Suspense fallback={null}>
-        {activeModal === 'onboarding' && <OnboardingModal />}
-        {activeModal === 'verification' && <VerificationModal />}
-        {activeModal === 'prime' && <PrimeModal />}
-        {Boolean(selectedCreation) && <CreationModal />}
-        {activeModal === 'create-creation' && <CreateCreationModal />}
-        {activeModal === 'create-post' && <PostComposerModal />}
-        {activeModal === 'share-profile' && <ShareProfileModal />}
-        {activeModal === 'login' && <LoginModal />}
-        {activeModal === 'demo-profiles' && <DemoProfilesModal />}
-        {activeModal === 'create-band' && <CreateBandModal />}
-        {(isChatOpen || primeChatPromptOpen) && <ChatModal />}
-        {!currentUser && !isAdmin && <ArtistSignupOfferModal />}
-      </Suspense>
+      <ChunkErrorBoundary resetKey={`${activeModal || 'none'}-${selectedCreation?.id || ''}`} silent>
+        <Suspense fallback={null}>
+          {activeModal === 'onboarding' && <OnboardingModal />}
+          {activeModal === 'verification' && <VerificationModal />}
+          {activeModal === 'prime' && <PrimeModal />}
+          {Boolean(selectedCreation) && <CreationModal />}
+          {activeModal === 'create-creation' && <CreateCreationModal />}
+          {activeModal === 'create-post' && <PostComposerModal />}
+          {activeModal === 'share-profile' && <ShareProfileModal />}
+          {activeModal === 'login' && <LoginModal />}
+          {activeModal === 'demo-profiles' && <DemoProfilesModal />}
+          {activeModal === 'create-band' && <CreateBandModal />}
+          {(isChatOpen || primeChatPromptOpen) && <ChatModal />}
+          {!currentUser && !isAdmin && <ArtistSignupOfferModal />}
+          {currentUser && !isAdmin && <BasicUpgradeOfferModal />}
+        </Suspense>
+      </ChunkErrorBoundary>
 
       {/* Global Floating Scroll-to-Top Arrow Button (Bottom-Right Across All Pages) */}
       <ScrollToTopButton
+        hasMobileBottomNav={showMobileBottomNav}
         variant={
-          isPublicProfileView
+          isExplorerPublicProfile
+            ? 'mart'
+            : isPublicProfileView
             ? 'public-profile'
             : isAwardsView
             ? 'awards'
@@ -392,7 +430,11 @@ const AppContent: React.FC = () => {
 
       {/* Toast Notification (Maritime Navy Folio Standard) */}
       {toastMessage && (
-        <div className="fixed bottom-20 right-5 sm:right-6 z-[130] overflow-hidden rounded-2xl border border-[#0E7490]/40 bg-[#0B1E38] text-[#FFFFFF] onboarding-white-text shadow-[0_18px_40px_-14px_rgba(11,30,56,0.5)] animate-in slide-in-from-bottom-3 duration-200 max-w-sm">
+        <div
+          className={`fixed ${
+            showMobileBottomNav ? 'bottom-[76px] md:bottom-6' : 'bottom-5 md:bottom-6'
+          } left-4 right-4 sm:left-auto sm:right-6 z-[130] overflow-hidden rounded-2xl border border-[#0E7490]/40 bg-[#0B1E38] text-[#FFFFFF] onboarding-white-text shadow-[0_18px_40px_-14px_rgba(11,30,56,0.5)] animate-in slide-in-from-bottom-3 duration-200 sm:max-w-sm`}
+        >
           <div className="h-[2.5px] w-full bg-gradient-to-r from-[#0E7490] via-[#38BDF8] to-[#F59E0B]" aria-hidden="true" />
           <div className="px-4 py-3 text-xs font-semibold text-[#FFFFFF] onboarding-white-text">
             {toastMessage}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   Compass,
@@ -19,6 +19,7 @@ import {
 import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
 import { NotificationTickerBar } from './NotificationTickerBar';
 import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
+import { resolveSafeImageUrl } from '../utils/resolveSafeImageUrl';
 
 export const Navbar: React.FC = () => {
   const {
@@ -86,28 +87,31 @@ export const Navbar: React.FC = () => {
   const isFocusedProgramPage = currentView === 'awards' || currentView === 'opportunities';
 
   const [isVisible, setIsVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollYRef = useRef(0);
 
   useEffect(() => {
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      if (currentScrollY < 30) {
+      const currentScrollY = Math.max(0, window.scrollY);
+      const delta = currentScrollY - lastScrollYRef.current;
+
+      if (currentScrollY < 32) {
         setIsVisible(true);
-      } else if (currentScrollY > lastScrollY && currentScrollY > 60) {
+      } else if (delta > 8 && currentScrollY > 72) {
         setIsVisible(false);
-      } else if (currentScrollY < lastScrollY) {
+      } else if (delta < -6) {
         setIsVisible(true);
       }
-      setLastScrollY(currentScrollY);
+
+      lastScrollYRef.current = currentScrollY;
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [lastScrollY]);
+  }, []);
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 w-full bg-[#FDFCFA]/95 backdrop-blur-md text-slate-800 border-b border-stone-200/90 shadow-[0_6px_24px_-16px_rgba(11,30,56,0.16)] transition-all duration-300 transform ${
+      className={`fixed top-0 left-0 right-0 z-50 w-full bg-[#FDFCFA]/95 backdrop-blur-md text-slate-800 border-b border-stone-200/90 shadow-[0_6px_24px_-16px_rgba(11,30,56,0.16)] transition-transform duration-300 will-change-transform ${
         isVisible ? 'translate-y-0' : '-translate-y-full'
       }`}
     >
@@ -119,7 +123,7 @@ export const Navbar: React.FC = () => {
       {/* Header Above Notification Text Running Menu (Prioritizing Recent Push Notifications) */}
       <NotificationTickerBar />
 
-      <div className="flex h-16 w-full items-center justify-between px-3 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
+      <div className="flex h-14 md:h-16 w-full items-center justify-between px-3 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
         {/* Zone 1: Artist Ocean Brand Logo to reach main screen */}
         <div className="flex items-center shrink-0">
           <button
@@ -439,7 +443,7 @@ export const Navbar: React.FC = () => {
                 >
                   {activeProfile ? (
                     <img
-                      src={activeProfile.avatar}
+                      src={resolveSafeImageUrl(activeProfile.avatar)}
                       alt={userFirstName}
                       className="h-6 w-6 rounded-lg object-cover border border-stone-300 shadow-2xs shrink-0"
                     />
@@ -476,7 +480,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={goBack}
-              className="md:hidden inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 px-2.5 py-1.5 text-xs font-semibold shadow-2xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              className="md:hidden inline-flex items-center gap-1 min-h-[40px] rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-slate-800 px-3 py-1.5 text-xs font-semibold shadow-2xs transition-colors active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
               title="Go back"
               aria-label="Go back"
             >
@@ -485,11 +489,55 @@ export const Navbar: React.FC = () => {
             </button>
           )}
 
-          {/* Mobile Hamburger Button in Top Position */}
+          {/* Mobile Quick Auth / Public Profile Shortcut */}
+          {!isFocusedProgramPage && (
+            isLoggedOut ? (
+              <button
+                type="button"
+                onClick={() => setActiveModal('login')}
+                className="md:hidden inline-flex items-center gap-1.5 min-h-[40px] rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] text-slate-800 px-3 py-1.5 text-xs font-bold shadow-2xs transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
+                aria-label="Sign in to Artistocean"
+              >
+                <LogIn className="h-3.5 w-3.5 text-[#0E7490]" />
+                <span>{t('nav_login')}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isAdmin && !publicProfileTargetId) {
+                    setCurrentView('admin');
+                    return;
+                  }
+                  if (publicProfileTargetId) {
+                    navigateToPublicProfile(publicProfileTargetId);
+                  }
+                }}
+                className="md:hidden inline-flex items-center gap-1.5 min-h-[40px] rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] p-1 pr-2.5 text-xs font-semibold text-slate-800 shadow-2xs transition-all active:scale-95 cursor-pointer shrink-0 max-w-[132px]"
+                title={isAdmin && !publicProfileTargetId ? 'Open Admin Console' : `View ${userFirstName}'s Public Profile`}
+                aria-label={isAdmin && !publicProfileTargetId ? 'Open Admin Console' : `View ${userFirstName}'s Public Profile`}
+              >
+                {activeProfile ? (
+                  <img
+                    src={resolveSafeImageUrl(activeProfile.avatar)}
+                    alt={userFirstName}
+                    className="h-7 w-7 rounded-lg object-cover border border-stone-300 shrink-0"
+                  />
+                ) : (
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-100 border border-stone-200 shrink-0">
+                    <User className="h-3.5 w-3.5 text-slate-600" />
+                  </span>
+                )}
+                <span className="truncate font-bold text-[#0B1E38]">{userFirstName}</span>
+              </button>
+            )
+          )}
+
+          {/* Mobile Hamburger Button (44x44px Thumb-Friendly Target) */}
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen(true)}
-            className="md:hidden flex items-center justify-center h-9 w-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-transform active:scale-95 cursor-pointer ml-1 shrink-0"
+            className="md:hidden flex items-center justify-center h-11 w-11 rounded-xl border border-stone-300/90 bg-white hover:bg-[#FAF8F4] text-[#0B1E38] shadow-2xs transition-all active:scale-95 cursor-pointer shrink-0"
             title="Open Navigation Menu"
             aria-label="Open Navigation Menu"
             aria-expanded={isMobileMenuOpen}

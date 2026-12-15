@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { resolveSafeImageUrl } from '../utils/resolveSafeImageUrl';
 import { useApp } from '../context/AppContext';
 import { MartCategory, MartEditionType, MartItem, MartOrder } from '../types';
 import { getVerificationSealSrc, isIndividualProfileForSeal } from './seals/MembershipSeal';
@@ -883,7 +884,7 @@ export const AOMartPage: React.FC = () => {
           >
             {primaryImage ? (
               <img
-                src={primaryImage}
+                src={resolveSafeImageUrl(primaryImage)}
                 alt={item.title}
                 referrerPolicy="no-referrer"
                 className="block h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
@@ -972,7 +973,7 @@ export const AOMartPage: React.FC = () => {
           <div className="mt-3.5 flex items-center gap-2">
             {item.sellerAvatar && (
               <img
-                src={item.sellerAvatar}
+                src={resolveSafeImageUrl(item.sellerAvatar)}
                 alt={item.sellerName}
                 referrerPolicy="no-referrer"
                 className="h-5 w-5 rounded-full object-cover border border-stone-200 shrink-0"
@@ -1123,16 +1124,16 @@ export const AOMartPage: React.FC = () => {
         ref={shopMenuRef}
         className="sticky top-0 z-40 w-full bg-[#FAF9F6]/95 backdrop-blur-md border-b border-stone-200/90"
       >
-        <div className="mx-auto flex h-16 sm:h-[70px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex h-16 sm:h-[70px] max-w-[1440px] items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-10">
           {/* Zone 1 (Left): Mobile Menu Trigger + AO MART Brand Lockup */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => {
                 setIsShopMenuOpen(false);
                 setIsMobileMenuOpen((prev) => !prev);
               }}
-              className="lg:hidden flex h-9 w-9 items-center justify-center border border-stone-300 bg-white text-stone-800 hover:border-stone-500 transition-colors cursor-pointer"
+              className="lg:hidden flex h-10 w-10 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-800 hover:border-stone-500 active:scale-95 transition-all cursor-pointer"
               aria-label="Toggle AO Mart Menu"
               aria-expanded={isMobileMenuOpen}
             >
@@ -1271,7 +1272,7 @@ export const AOMartPage: React.FC = () => {
           </nav>
 
           {/* Zone 3 (Right): Focused Collector Utilities (Search, Saved, Orders, Bag) */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -1284,7 +1285,7 @@ export const AOMartPage: React.FC = () => {
                   }, 50);
                 }
               }}
-              className={`flex h-9 w-9 items-center justify-center border transition-colors cursor-pointer ${
+              className={`flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-lg sm:rounded-none border transition-colors active:scale-95 cursor-pointer ${
                 isHeaderSearchOpen
                   ? 'border-stone-900 bg-stone-900 text-[#FAF9F6]'
                   : 'border-stone-200 bg-white text-stone-700 hover:border-stone-400 hover:text-stone-950'
@@ -1302,7 +1303,7 @@ export const AOMartPage: React.FC = () => {
                 setIsShopMenuOpen(false);
                 setIsWishlistOpen(true);
               }}
-              className="relative flex h-9 items-center gap-1.5 border border-stone-200 bg-white hover:border-stone-400 px-2.5 sm:px-3 text-sm font-medium text-stone-800 transition-colors cursor-pointer"
+              className="relative flex h-10 sm:h-9 items-center gap-1.5 rounded-lg sm:rounded-none border border-stone-200 bg-white hover:border-stone-400 px-2.5 sm:px-3 text-sm font-medium text-stone-800 transition-colors active:scale-95 cursor-pointer"
               title="Saved Collector Works"
               aria-label={`Saved works (${savedWishlistItems.length})`}
             >
@@ -1325,7 +1326,7 @@ export const AOMartPage: React.FC = () => {
                 setIsShopMenuOpen(false);
                 setIsOrdersOpen(true);
               }}
-              className="flex h-9 items-center gap-1.5 border border-stone-200 bg-white hover:border-stone-400 px-2.5 sm:px-3 text-sm font-medium text-stone-800 transition-colors cursor-pointer"
+              className="flex h-10 sm:h-9 items-center gap-1.5 rounded-lg sm:rounded-none border border-stone-200 bg-white hover:border-stone-400 px-2.5 sm:px-3 text-sm font-medium text-stone-800 transition-colors active:scale-95 cursor-pointer"
               title="Track My Orders"
               aria-label={`Orders (${myBuyerOrders.length})`}
             >
@@ -1854,7 +1855,7 @@ export const AOMartPage: React.FC = () => {
                 <div className="h-18 w-18 sm:h-22 sm:w-22 rounded-2xl border border-stone-200 bg-[#FAF9F6] overflow-hidden flex items-center justify-center shrink-0">
                   {selectedArtistProfile?.avatar && !storeAvatarFailed ? (
                     <img
-                      src={selectedArtistProfile.avatar}
+                      src={resolveSafeImageUrl(selectedArtistProfile.avatar)}
                       alt={storeDisplayName}
                       referrerPolicy="no-referrer"
                       onError={() => setStoreAvatarFailed(true)}
@@ -2208,7 +2209,7 @@ export const AOMartPage: React.FC = () => {
                 >
                   <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-200">
                     <img
-                      src={col.image}
+                      src={resolveSafeImageUrl(col.image)}
                       alt={col.title}
                       className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                     />
@@ -2663,7 +2664,7 @@ export const AOMartPage: React.FC = () => {
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <img
-                    src={artist.avatar}
+                    src={resolveSafeImageUrl(artist.avatar)}
                     alt={artist.artistName || artist.name}
                     referrerPolicy="no-referrer"
                     className="h-13 w-13 rounded-full object-cover border border-stone-200 shrink-0"
@@ -2960,7 +2961,7 @@ export const AOMartPage: React.FC = () => {
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-white border border-stone-200/80">
                   {liveSelectedItemImages[selectedImageIdx] || liveSelectedItemImages[0] ? (
                     <img
-                      src={liveSelectedItemImages[selectedImageIdx] || liveSelectedItemImages[0]}
+                      src={resolveSafeImageUrl(liveSelectedItemImages[selectedImageIdx] || liveSelectedItemImages[0])}
                       alt={liveSelectedItem.title}
                       className="absolute inset-0 block h-full w-full object-cover"
                     />
@@ -2984,7 +2985,7 @@ export const AOMartPage: React.FC = () => {
                             : 'border-transparent opacity-65 hover:opacity-100'
                         }`}
                       >
-                        <img src={img} alt={`${liveSelectedItem.title} view ${idx + 1}`} className="h-full w-full object-cover block" />
+                        <img src={resolveSafeImageUrl(img)} alt={`${liveSelectedItem.title} view ${idx + 1}`} className="h-full w-full object-cover block" />
                       </button>
                     ))}
                   </div>
@@ -3031,7 +3032,7 @@ export const AOMartPage: React.FC = () => {
                     <div className="flex items-center gap-2.5 min-w-0">
                       {liveSelectedItem.sellerAvatar && (
                         <img
-                          src={liveSelectedItem.sellerAvatar}
+                          src={resolveSafeImageUrl(liveSelectedItem.sellerAvatar)}
                           alt={liveSelectedItem.sellerName}
                           className="h-9 w-9 rounded-full object-cover border border-stone-200 shrink-0"
                         />
@@ -3309,7 +3310,7 @@ export const AOMartPage: React.FC = () => {
                       className="relative h-20 w-24 shrink-0 overflow-hidden bg-stone-100 cursor-pointer"
                     >
                       {sanitizeMartImages(item.images)[0] && (
-                        <img src={sanitizeMartImages(item.images)[0]} alt={item.title} className="absolute inset-0 h-full w-full object-cover block" />
+                        <img src={resolveSafeImageUrl(sanitizeMartImages(item.images)[0])} alt={item.title} className="absolute inset-0 h-full w-full object-cover block" />
                       )}
                     </button>
                     <div className="min-w-0 flex-1 flex flex-col justify-between">
@@ -3438,7 +3439,7 @@ export const AOMartPage: React.FC = () => {
                       >
                         <div className="relative h-22 w-24 shrink-0 overflow-hidden bg-stone-100">
                           {sanitizeMartImages(item.images)[0] && (
-                            <img src={sanitizeMartImages(item.images)[0]} alt={item.title} className="absolute inset-0 h-full w-full object-cover block" />
+                            <img src={resolveSafeImageUrl(sanitizeMartImages(item.images)[0])} alt={item.title} className="absolute inset-0 h-full w-full object-cover block" />
                           )}
                         </div>
                         <div className="min-w-0 flex-1 flex flex-col justify-between">
@@ -3802,7 +3803,7 @@ export const AOMartPage: React.FC = () => {
                         <div key={`${order.id}-${oi.itemId}`} className="flex gap-3">
                           {oi.image && (
                             <img
-                              src={oi.image}
+                              src={resolveSafeImageUrl(oi.image)}
                               alt={oi.title}
                               className="h-14 w-16 object-cover bg-stone-100 shrink-0"
                             />

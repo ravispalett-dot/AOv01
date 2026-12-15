@@ -27,6 +27,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { resolveSafeImageUrl } from '../utils/resolveSafeImageUrl';
 
 import heroStudioImg from '../assets/images/art_school_hero_studio_1795929900171.jpg';
 import competitionCanvasImg from '../assets/images/art_school_competition_canvas_1795929900877.jpg';
@@ -452,16 +453,16 @@ export const AcademiaView: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F8F6F1] text-slate-900">
       {/* Sticky Art School Sub-Navigation Bar */}
-      <div className="sticky top-16 sm:top-[70px] z-30 w-full border-b border-stone-200/90 bg-white/95 backdrop-blur-md shadow-xs">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-2.5">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-            <span className="text-xs font-bold uppercase tracking-[0.15em] text-[#0B556A] shrink-0 mr-2">
+      <div className="sticky top-0 z-30 w-full border-b border-stone-200/90 bg-white/95 backdrop-blur-md shadow-xs">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 sm:gap-4 px-3 sm:px-6 lg:px-8 py-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
+            <span className="hidden sm:inline text-xs font-bold uppercase tracking-[0.15em] text-[#0B556A] shrink-0 mr-2">
               Academia Menu:
             </span>
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <School className="h-3.5 w-3.5 text-cyan-600" />
               <span>Overview</span>
@@ -472,7 +473,7 @@ export const AcademiaView: React.FC = () => {
                 const el = document.getElementById('discover-art-schools');
                 el?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <GraduationCap className="h-3.5 w-3.5 text-indigo-600" />
               <span>Explore Schools</span>
@@ -483,7 +484,7 @@ export const AcademiaView: React.FC = () => {
                 const el = document.getElementById('art-students');
                 el?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Palette className="h-3.5 w-3.5 text-rose-600" />
               <span>Art Students</span>
@@ -494,7 +495,7 @@ export const AcademiaView: React.FC = () => {
                 const el = document.getElementById('school-circles');
                 el?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Users className="h-3.5 w-3.5 text-amber-600" />
               <span>School Circles</span>
@@ -861,7 +862,7 @@ export const AcademiaView: React.FC = () => {
                       >
                         {coverUrl && !failedImages[coverKey] ? (
                           <img
-                            src={coverUrl}
+                            src={resolveSafeImageUrl(coverUrl)}
                             alt={`${schoolName} campus and studio showcase`}
                             referrerPolicy="no-referrer"
                             onError={() => markImageFailed(coverKey)}
@@ -909,7 +910,7 @@ export const AcademiaView: React.FC = () => {
                           >
                             {logoUrl && !failedImages[logoKey] ? (
                               <img
-                                src={logoUrl}
+                                src={resolveSafeImageUrl(logoUrl)}
                                 alt={`${schoolName} logo`}
                                 referrerPolicy="no-referrer"
                                 onError={() => markImageFailed(logoKey)}
@@ -1159,7 +1160,7 @@ export const AcademiaView: React.FC = () => {
                         <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-[#0B1E38]">
                           {student.avatar && !failedImages[avatarKey] ? (
                             <img
-                              src={student.avatar}
+                              src={resolveSafeImageUrl(student.avatar)}
                               alt={displayName}
                               referrerPolicy="no-referrer"
                               onError={() => markImageFailed(avatarKey)}
@@ -1340,7 +1341,7 @@ export const AcademiaView: React.FC = () => {
                       >
                         {item.imageUrl && !failedImages[imgKey] ? (
                           <img
-                            src={item.imageUrl}
+                            src={resolveSafeImageUrl(item.imageUrl)}
                             alt={item.title}
                             referrerPolicy="no-referrer"
                             onError={() => markImageFailed(imgKey)}
@@ -1397,7 +1398,7 @@ export const AcademiaView: React.FC = () => {
                             <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-stone-200 bg-[#0B1E38]">
                               {schoolLogo && !failedImages[logoKey] ? (
                                 <img
-                                  src={schoolLogo}
+                                  src={resolveSafeImageUrl(schoolLogo)}
                                   alt={schoolName}
                                   referrerPolicy="no-referrer"
                                   onError={() => markImageFailed(logoKey)}
@@ -1705,7 +1706,7 @@ export const AcademiaView: React.FC = () => {
               {activePostModal.imageUrl && !failedImages[`modal-${activePostModal.post.id}`] && (
                 <div className="max-h-[380px] w-full overflow-hidden bg-[#0B1E38]">
                   <img
-                    src={activePostModal.imageUrl}
+                    src={resolveSafeImageUrl(activePostModal.imageUrl)}
                     alt={activePostModal.title}
                     referrerPolicy="no-referrer"
                     onError={() => markImageFailed(`modal-${activePostModal.post.id}`)}

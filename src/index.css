@@ -753,22 +753,38 @@ body {
   display: none;
 }
 
+/* Eliminate 300ms tap delay on mobile interactive elements */
+button,
+a,
+[role="button"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
 /* Safe area support for notched phones */
 @supports (padding-bottom: env(safe-area-inset-bottom)) {
   .safe-area-bottom {
     padding-bottom: env(safe-area-inset-bottom);
   }
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
 }
 
-/* Mobile input readability and zoom prevention */
+/* Mobile input readability and iOS Safari auto-zoom prevention (16px minimum) */
 @media screen and (max-width: 640px) {
   input[type="text"],
   input[type="email"],
   input[type="tel"],
   input[type="search"],
+  input[type="password"],
+  input[type="number"],
+  input[type="url"],
   select,
   textarea {
-    font-size: 14px;
+    font-size: 16px !important;
   }
 }
 

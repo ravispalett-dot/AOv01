@@ -3,7 +3,7 @@ import { X, Crown, Monitor, Users, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 
-const FIRST_TRIGGER_SECONDS = 30; // 30 seconds of usage for new unregistered visitors
+const FIRST_TRIGGER_SECONDS = 3; // 3 seconds of usage for unregistered visitors
 const SECOND_TRIGGER_SECONDS = 300; // 5 minutes of usage
 const HAS_LOGGED_IN_STORAGE_KEY = 'artistocean_has_logged_in';
 
@@ -41,7 +41,7 @@ export const ArtistSignupOfferModal: React.FC = () => {
     activeModalRef.current = activeModal;
   }, [activeModal]);
 
-  // Mark user as having logged in so the signup offer never triggers for logged-in or returning users
+  // Mark user as having logged in
   useEffect(() => {
     if (isLoggedIn) {
       setHasEverLoggedIn(true);
@@ -53,7 +53,7 @@ export const ArtistSignupOfferModal: React.FC = () => {
     }
   }, [isLoggedIn]);
 
-  const shouldSuppressOffer = isLoggedIn || hasEverLoggedIn;
+  const shouldSuppressOffer = isLoggedIn;
 
   // Never trigger for logged-in users or users who have already logged in; only trigger for new unregistered visitors
   useEffect(() => {

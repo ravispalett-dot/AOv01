@@ -318,6 +318,12 @@ interface AppContextType {
   ) => void;
   downgradeToBasic: (profileId: string) => void;
 
+  // Basic Member Upgrade Offer (Admin-controlled price & coupon)
+  basicUpgradePrice: number;
+  basicUpgradeCouponCode: string;
+  isBasicUpgradeOfferActive: boolean;
+  updateBasicUpgradeSettings: (price: number, couponCode: string, isActive: boolean) => void;
+
   // Prime Membership Coupons (Admin-controlled Event & Individual Discount Codes)
   primeCoupons: PrimeCoupon[];
   createPrimeCoupon: (data: {
@@ -1237,6 +1243,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [directChatError, setDirectChatError] = useState<string | null>(null);
   const [primeChatPromptOpen, setPrimeChatPromptOpen] = useState(false);
   const [primeChatPromptTargetName, setPrimeChatPromptTargetName] = useState<string | null>(null);
+
+  // Basic Member Upgrade Offer Settings (Admin-controlled price & coupon)
+  const [basicUpgradePrice, setBasicUpgradePrice] = useState<number>(() => {
+    const saved = safeStorage.getItem('artistocean_basic_upgrade_price');
+    return saved !== null ? Number(saved) : 0;
+  });
+  const [basicUpgradeCouponCode, setBasicUpgradeCouponCode] = useState<string>(() => {
+    return safeStorage.getItem('artistocean_basic_upgrade_coupon') || 'FREESIGNUP';
+  });
+  const [isBasicUpgradeOfferActive, setIsBasicUpgradeOfferActive] = useState<boolean>(() => {
+    const saved = safeStorage.getItem('artistocean_basic_upgrade_active');
+    return saved !== null ? saved === 'true' : true;
+  });
+
+  const updateBasicUpgradeSettings = (price: number, couponCode: string, isActive: boolean) => {
+    setBasicUpgradePrice(price);
+    setBasicUpgradeCouponCode(couponCode);
+    setIsBasicUpgradeOfferActive(isActive);
+    safeStorage.setItem('artistocean_basic_upgrade_price', String(price));
+    safeStorage.setItem('artistocean_basic_upgrade_coupon', couponCode);
+    safeStorage.setItem('artistocean_basic_upgrade_active', String(isActive));
+    showToast('Updated basic upgrade offer settings successfully.');
+  };
 
   // Prime Membership Coupons (Common Event & Individual Member Discount Codes)
   const [primeCoupons, setPrimeCoupons] = useState<PrimeCoupon[]>(() => {
@@ -2330,29 +2359,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const openAOMartFromMainMenu = () => {
-    if (currentUser) {
-      const ownProfile =
-        (currentUser.profileId ? creators.find((c) => c.id === currentUser.profileId) : undefined) ||
-        creators.find(
-          (c) =>
-            c.userId === currentUser.id &&
-            c.profileType !== 'Music Band / Ensemble' &&
-            !c.bandDetails
-        ) ||
-        creators.find((c) => c.userId === currentUser.id) ||
-        null;
-
-      const isSellerCapable =
-        Boolean(ownProfile) &&
-        ownProfile!.userType !== 'Art Explorer' &&
-        ownProfile!.userType !== 'Art Student';
-
-      if (isSellerCapable && ownProfile) {
-        openAOMartStorefront(ownProfile.id);
-        return;
-      }
-    }
-
     setPendingMartItemId(null);
     setPendingMartSellerId(null);
     setCurrentViewState((prev) => {
@@ -6447,6 +6453,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createPrimeCoupon,
         updatePrimeCoupon,
         deletePrimeCoupon,
+        basicUpgradePrice,
+        basicUpgradeCouponCode,
+        isBasicUpgradeOfferActive,
+        updateBasicUpgradeSettings,
         validatePrimeCoupon,
         redeemPrimeCoupon,
         updateCreatorProfile,

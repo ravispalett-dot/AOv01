@@ -38,6 +38,7 @@ import { getUserPersona } from '../utils/userPersona';
 import { ProfileSecondaryTab } from '../context/AppContext';
 import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
 import { getSchoolCourses } from '../utils/schoolCourses';
+import { resolveSafeImageUrl } from '../utils/resolveSafeImageUrl';
 
 interface MobileNavDrawerProps {
   isOpen: boolean;
@@ -84,10 +85,22 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   const [isRegisteredProfilesExpanded, setIsRegisteredProfilesExpanded] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      setIsProfileTabsExpanded(false);
-    }
-  }, [isOpen]);
+    if (!isOpen) return;
+    setIsProfileTabsExpanded(false);
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   const isLoggedOut = !currentUser;
   const profileCreator = activeProfile || creators.find((c) => c.id === currentUser?.profileId) || creators[0];
@@ -317,17 +330,17 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="fixed inset-y-0 right-0 w-full max-w-xs sm:max-w-sm bg-[#FDFCFA] text-slate-900 shadow-2xl flex flex-col h-full max-h-screen overflow-hidden animate-in slide-in-from-right duration-250 border-l border-stone-200">
+      <div className="fixed inset-y-0 right-0 w-[88vw] max-w-sm bg-[#FDFCFA] text-slate-900 shadow-2xl flex flex-col h-full max-h-[100dvh] overflow-hidden animate-in slide-in-from-right duration-250 border-l border-stone-200">
         <div className="ao-card-ribbon shrink-0" />
         {/* Drawer Header (Strictly locked in Top Position, never scrolls out) */}
-        <div className="shrink-0 p-4 sm:p-5 border-b border-stone-200/80 flex items-center justify-between bg-[#FDFCFA] z-20">
+        <div className="shrink-0 px-4 py-3 sm:p-5 border-b border-stone-200/80 flex items-center justify-between bg-[#FDFCFA] z-20">
           <div className="flex items-center gap-2">
             <ArtistOceanLogo isDark={false} size="sm" showText={true} />
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-[#0B1E38] hover:bg-stone-100 transition-colors cursor-pointer"
+            className="h-11 w-11 inline-flex items-center justify-center rounded-xl text-slate-500 hover:text-[#0B1E38] hover:bg-stone-100 active:scale-95 transition-all cursor-pointer"
             title="Close menu"
             aria-label="Close menu"
           >
@@ -336,24 +349,24 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
         </div>
 
         {/* Drawer Scrollable Content */}
-        <div className="p-4 sm:p-5 space-y-4 flex-1 overflow-y-auto overscroll-contain">
+        <div className="p-4 sm:p-5 pb-8 safe-area-bottom space-y-4 flex-1 overflow-y-auto overscroll-contain">
           {/* User Profile Card or Guest Prompt */}
           {currentUser && activeProfile ? (
             <div className="ao-main-card-compact">
               <div className="ao-card-ribbon" />
-              <div className="p-4 flex items-center gap-3">
+              <div className="p-3.5 sm:p-4 flex items-center gap-3">
                 <img
-                  src={activeProfile.avatar}
+                  src={resolveSafeImageUrl(activeProfile.avatar)}
                   alt={activeProfile.name}
-                  className="h-12 w-12 rounded-2xl object-cover border-2 border-stone-200 shadow-xs"
+                  className="h-12 w-12 rounded-2xl object-cover border-2 border-stone-200 shadow-xs shrink-0"
                 />
                 <div className="min-w-0 flex-1">
                   <h3 className="font-display font-bold text-sm text-[#0B1E38] truncate">
                     {activeProfile.artistName || activeProfile.name}
                   </h3>
-                  <div className="flex items-center gap-1.5 mt-0.5">
+                  <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                     <span
-                      className="text-xs font-bold px-2 py-0.5 rounded-full border"
+                      className="text-[11px] font-bold px-2 py-0.5 rounded-full border"
                       style={{
                         backgroundColor: '#ffffff',
                         color: activePersona.mainColor,
@@ -369,7 +382,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                 </div>
               </div>
 
-              <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between gap-2">
+              <div className="px-3.5 pb-3.5 pt-2.5 border-t border-slate-200/60 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -377,7 +390,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                     navigateToProfileTab('details', targetId);
                     onClose();
                   }}
-                  className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg text-white shadow-2xs transition-all active:scale-95"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] text-xs font-bold px-3 py-2 rounded-xl text-white shadow-2xs transition-all active:scale-95 cursor-pointer"
                   style={{ backgroundColor: activePersona.mainColor }}
                 >
                   <User className="h-3.5 w-3.5" />
@@ -392,7 +405,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                     onClose();
                     showToast('Logged out to guest view');
                   }}
-                  className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 text-slate-600 transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 text-slate-600 transition-colors active:scale-95 cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5 text-rose-500" />
                   <span>Logout</span>
@@ -417,7 +430,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                     setActiveModal('login');
                     onClose();
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-800 shadow-xs cursor-pointer active:scale-95"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-800 shadow-xs cursor-pointer active:scale-95"
                 >
                   <LogIn className="h-3.5 w-3.5 text-slate-600" />
                   <span>Sign In</span>
@@ -429,7 +442,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                     setActiveModal('onboarding');
                     onClose();
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow-xs cursor-pointer active:scale-95"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow-xs cursor-pointer active:scale-95"
                 >
                   <UserCheck className="h-3.5 w-3.5" />
                   <span>Join Free</span>
@@ -447,7 +460,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                   setActiveModal('create-creation');
                   onClose();
                 }}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 shadow-xs active:scale-95 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 shadow-xs active:scale-95 cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                 <span>+ Creation</span>
@@ -497,7 +510,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
             <button
               type="button"
               onClick={() => handleNavigate('landing')}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-between min-h-[44px] px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-colors active:scale-[0.99] cursor-pointer ${
                 currentView === 'landing'
                   ? 'bg-slate-100 text-slate-900 font-bold'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -513,7 +526,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
             <button
               type="button"
               onClick={() => handleNavigate('home')}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-between min-h-[44px] px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-colors active:scale-[0.99] cursor-pointer ${
                 currentView === 'home'
                   ? 'bg-slate-100 text-slate-900 font-bold'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -521,7 +534,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
             >
               <div className="flex items-center gap-2.5">
                 <LayoutGrid className="h-4 w-4 text-slate-500" />
-                <span>AO Wall (Public & Circles Feed)</span>
+                <span>AO Wall (Public &amp; Circles Feed)</span>
               </div>
               <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
             </button>
@@ -543,7 +556,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                   }
                   handleNavigate('academia');
                 }}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                className={`w-full flex items-center justify-between min-h-[44px] px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-colors active:scale-[0.99] cursor-pointer ${
                   (!isLoggedOut && isArtSchool
                     ? currentView === 'profile' && activeProfileTab === 'public-profile'
                     : currentView === 'academia')

@@ -107,12 +107,16 @@ export const LandingPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F8F6F1] text-slate-900 transition-colors duration-300">
       {/* Hero Section with Luminous Cyan Ocean Backdrop - Identical in Logged-in & Logged-out States */}
-      <section className="relative overflow-hidden min-h-[calc(100vh-100px)] min-h-[calc(100dvh-100px)] md:min-h-[calc(100vh-104px)] md:min-h-[calc(100dvh-104px)] flex flex-col justify-center items-center py-10 sm:py-14 md:py-16 bg-white">
+      <section className="relative overflow-hidden min-h-[calc(100dvh-151px)] md:min-h-[calc(100dvh-106px)] flex flex-col justify-center items-center py-7 sm:py-14 md:py-16 bg-white">
         {/* Ocean Reflection Background Image Container with Live Animated Cyan Ocean Waves */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
           <img
             src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2000&q=80"
-            alt="Ocean reflection surface"
+            alt=""
+            aria-hidden="true"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
             className="h-full w-full object-cover object-center scale-105 opacity-20 mix-blend-multiply transition-opacity duration-300"
           />
 
@@ -138,7 +142,7 @@ export const LandingPage: React.FC = () => {
         </div>
 
         <div className="relative z-10 w-full px-4 text-center sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/80 bg-white/85 backdrop-blur-sm px-4 py-1 text-xs font-semibold text-slate-800 shadow-xs mb-4">
+          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/80 bg-white/85 backdrop-blur-sm px-3.5 py-1 text-xs font-semibold text-slate-800 shadow-xs mb-3.5 sm:mb-4">
             <span className="h-1.5 w-1.5 rounded-full bg-cyan-500" aria-hidden="true" />
             <span>The Creative Identity Platform</span>
           </div>
@@ -168,13 +172,11 @@ export const LandingPage: React.FC = () => {
             </span>
           </h1>
 
-          <p className="mt-4 md:mt-5 text-base sm:text-lg max-w-xl mx-auto font-normal leading-relaxed text-balance text-slate-600">
+          <p className="mt-3.5 sm:mt-4 md:mt-5 text-[15px] sm:text-lg max-w-xl mx-auto font-normal leading-relaxed text-balance text-slate-600">
             Build your artist profile, showcase your creations and connect with creators around the world.
           </p>
 
-
-
-          <div className="mt-6 md:mt-7 flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
+          <div className="mt-5 sm:mt-6 md:mt-7 flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 flex-wrap max-w-xs sm:max-w-none mx-auto">
             {currentUser && canCreateBand && (
               <button
                 type="button"
@@ -185,7 +187,7 @@ export const LandingPage: React.FC = () => {
                     setActiveModal('create-band');
                   }
                 }}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-slate-950 font-bold w-full sm:w-auto px-7 py-3.5 text-sm shadow-md shadow-cyan-500/20 transition-all hover:-translate-y-0.5 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-slate-950 font-bold w-full sm:w-auto px-7 py-3.5 text-sm shadow-md shadow-cyan-500/20 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
               >
                 <Music className="h-4 w-4 text-slate-950" />
                 <span>My Band</span>
@@ -197,7 +199,7 @@ export const LandingPage: React.FC = () => {
               <>
                 <button
                   onClick={() => setActiveModal('onboarding')}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#00B4D8] hover:bg-[#00A3C4] text-slate-950 font-bold w-full sm:w-auto px-7 py-3.5 text-sm shadow-md shadow-cyan-500/20 transition-all hover:-translate-y-0.5 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-xl bg-[#00B4D8] hover:bg-[#00A3C4] text-slate-950 font-bold w-full sm:w-auto px-7 py-3.5 text-sm shadow-md shadow-cyan-500/20 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
                 >
                   <Sparkles className="h-4 w-4 text-slate-950" />
                   <span>Register to Artist Ocean</span>
@@ -206,7 +208,7 @@ export const LandingPage: React.FC = () => {
 
                 <button
                   onClick={() => setCurrentView('discover')}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-900 font-bold shadow-xs w-full sm:w-auto px-7 py-3.5 text-sm transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-900 font-bold shadow-xs w-full sm:w-auto px-7 py-3.5 text-sm transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <Compass className="h-4 w-4 text-cyan-600" />
                   <span>Explore Artists</span>
@@ -224,7 +226,7 @@ export const LandingPage: React.FC = () => {
                       setActiveModal('onboarding');
                     }
                   }}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#00B4D8] hover:bg-[#00A3C4] text-slate-950 font-bold w-full sm:w-auto px-7 py-3.5 text-sm shadow-md shadow-cyan-500/20 transition-all hover:-translate-y-0.5 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-xl bg-[#00B4D8] hover:bg-[#00A3C4] text-slate-950 font-bold w-full sm:w-auto px-7 py-3.5 text-sm shadow-md shadow-cyan-500/20 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
                 >
                   <Compass className="h-4 w-4 text-slate-950" />
                   <span>View My Profile</span>
@@ -233,7 +235,7 @@ export const LandingPage: React.FC = () => {
 
                 <button
                   onClick={() => setCurrentView('home')}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-900 font-bold shadow-xs w-full sm:w-auto px-7 py-3.5 text-sm transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-900 font-bold shadow-xs w-full sm:w-auto px-7 py-3.5 text-sm transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <LayoutGrid className="h-4 w-4 text-cyan-600" />
                   <span>Open AO Wall</span>

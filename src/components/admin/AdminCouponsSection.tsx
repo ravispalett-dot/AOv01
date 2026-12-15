@@ -33,8 +33,17 @@ export const AdminCouponsSection: React.FC = () => {
     updatePrimeCoupon,
     deletePrimeCoupon,
     publishUserAlert,
+    basicUpgradePrice,
+    basicUpgradeCouponCode,
+    isBasicUpgradeOfferActive,
+    updateBasicUpgradeSettings,
     showToast,
   } = useApp();
+
+  // Basic Upgrade Admin Config Local State
+  const [adminPriceInput, setAdminPriceInput] = useState(String(basicUpgradePrice));
+  const [adminCouponInput, setAdminCouponInput] = useState(basicUpgradeCouponCode);
+  const [adminActiveInput, setAdminActiveInput] = useState(isBasicUpgradeOfferActive);
 
   // Form state (supports both Create and Edit)
   const [editingCouponId, setEditingCouponId] = useState<string | null>(null);
@@ -260,6 +269,85 @@ export const AdminCouponsSection: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Basic Member Upgrade Offer Config Card */}
+      <div className="ao-main-card border border-amber-200 bg-amber-50/40">
+        <div className="ao-card-ribbon" />
+        <div className="p-5 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                New User &amp; Basic Member Upgrade Popup Offer (₹00 / Promo)
+              </div>
+              <h2 className="text-base sm:text-lg font-bold text-[#0B1E38] mt-0.5">
+                Configure Basic Tier Upgrade Price &amp; Coupon
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                When basic users log in, this popup invites them to upgrade their profile for the promotional price set below.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const numeric = Number(adminPriceInput);
+                if (Number.isNaN(numeric) || numeric < 0) {
+                  showToast('Please enter a valid price');
+                  return;
+                }
+                if (!adminCouponInput.trim()) {
+                  showToast('Please enter a valid coupon code');
+                  return;
+                }
+                updateBasicUpgradeSettings(numeric, adminCouponInput.trim().toUpperCase(), adminActiveInput);
+              }}
+              className="ao-btn-navy px-4 py-2 text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
+            >
+              Save Upgrade Settings
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1">
+                Upgrade Offer Price (₹ INR) *
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={adminPriceInput}
+                onChange={(e) => setAdminPriceInput(e.target.value)}
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-mono font-bold text-[#0B1E38]"
+                placeholder="0"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1">
+                Promo Coupon Code *
+              </label>
+              <input
+                type="text"
+                value={adminCouponInput}
+                onChange={(e) => setAdminCouponInput(e.target.value)}
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-mono font-bold uppercase text-[#0B1E38]"
+                placeholder="FREESIGNUP"
+              />
+            </div>
+
+            <div className="flex items-center justify-between sm:justify-start gap-4 pt-5">
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={adminActiveInput}
+                  onChange={(e) => setAdminActiveInput(e.target.checked)}
+                  className="rounded border-stone-300 text-[#0B556A] focus:ring-[#0B556A]"
+                />
+                <span className="text-xs font-bold text-slate-800">Enable Upgrade Popup Offer</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Masthead & KPI Summary Card */}
       <div className="ao-main-card">
         <div className="ao-card-ribbon" />

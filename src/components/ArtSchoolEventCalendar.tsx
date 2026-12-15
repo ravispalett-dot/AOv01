@@ -79,6 +79,8 @@ interface ArtSchoolEventCalendarProps {
   onManageEvents?: () => void;
   showToast: (msg: string) => void;
   compact?: boolean;
+  entityType?: 'school' | 'artist';
+  fallbackEvents?: ArtEvent[];
 }
 
 interface EventFormState {
@@ -240,6 +242,8 @@ export const ArtSchoolEventCalendar: React.FC<ArtSchoolEventCalendarProps> = ({
   onManageEvents,
   showToast,
   compact = false,
+  entityType = 'school',
+  fallbackEvents,
 }) => {
   const {
     events,
@@ -288,10 +292,10 @@ export const ArtSchoolEventCalendar: React.FC<ArtSchoolEventCalendarProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Filter events belonging to this Art School
+  // Filter events belonging to this Art School or Professional Artist (with optional fallbackEvents)
   const schoolEvents = useMemo(() => {
     const schoolNameLower = (school.artistName || school.name || '').trim().toLowerCase();
-    return events.filter((ev) => {
+    const direct = events.filter((ev) => {
       const belongs =
         ev.organizerId === school.id ||
         (schoolNameLower &&
@@ -302,7 +306,16 @@ export const ArtSchoolEventCalendar: React.FC<ArtSchoolEventCalendarProps> = ({
       }
       return true;
     });
-  }, [events, school.id, school.artistName, school.name, mode]);
+    if (direct.length > 0 || !fallbackEvents || fallbackEvents.length === 0) {
+      return direct;
+    }
+    const seen = new Set<string>();
+    return fallbackEvents.filter((ev) => {
+      if (seen.has(ev.id)) return false;
+      seen.add(ev.id);
+      return mode === 'public' ? isEventVisibleToPublic(ev) : true;
+    });
+  }, [events, school.id, school.artistName, school.name, mode, fallbackEvents]);
 
   // Apply search, category, and status filters
   const filteredEvents = useMemo(() => {
@@ -1955,6 +1968,8 @@ export const ArtSchoolEventCalendar: React.FC<ArtSchoolEventCalendarProps> = ({
                   <p className="text-xs text-slate-500">
                     {isManageMode
                       ? 'Click any hour slot on the timeline or use the button below to schedule a workshop, exhibition, or seminar.'
+                      : entityType === 'artist'
+                      ? 'Check other dates in Month or Agenda view for upcoming artist events.'
                       : 'Check other dates in Month or Agenda view for upcoming school activities.'}
                   </p>
                   {isManageMode && (
@@ -2036,7 +2051,9 @@ export const ArtSchoolEventCalendar: React.FC<ArtSchoolEventCalendarProps> = ({
                 </div>
                 <p className="text-sm text-slate-500 max-w-md mx-auto">
                   {isManageMode
-                    ? 'Schedule your first workshop, exhibition, competition, or campus seminar to populate your school calendar.'
+                    ? entityType === 'artist'
+                      ? 'Schedule your first exhibition, live performance, workshop, or talk to populate your artist calendar.'
+                      : 'Schedule your first workshop, exhibition, competition, or campus seminar to populate your school calendar.'
                     : 'No published events match the selected filter right now. Check back soon for upcoming programs.'}
                 </p>
                 {isManageMode && (
@@ -2254,7 +2271,11 @@ export const ArtSchoolEventCalendar: React.FC<ArtSchoolEventCalendarProps> = ({
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[#EFE8D8] bg-white">
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9E7422]">
-                  {editingEventId ? 'Edit Scheduled Event' : 'Schedule New Art School Event'}
+                  {editingEventId
+                    ? 'Edit Scheduled Event'
+                    : entityType === 'artist'
+                    ? 'Schedule New Artist Event'
+                    : 'Schedule New Art School Event'}
                 </div>
                 <h3 className="font-display text-xl font-bold text-[#192868]">
                   {editingEventId ? formState.title || 'Update Event' : 'Create Calendar Event'}
@@ -2615,7 +2636,7 @@ export const ArtSchoolEventCalendar: React.FC<ArtSchoolEventCalendarProps> = ({
 
               <p className="text-[11px] text-slate-500">
                 Only events set to <span className="font-semibold text-slate-700">Public</span> and{' '}
-                <span className="font-semibold text-slate-700">Published</span> (or Completed) appear on your public Art School profile calendar. Draft and Private events remain internal.
+                <span className="font-semibold text-slate-700">Published</span> (or Completed) appear on your public {entityType === 'artist' ? 'Artist' : 'Art School'} profile calendar. Draft and Private events remain internal.
               </p>
 
               {/* Form Footer Actions */}

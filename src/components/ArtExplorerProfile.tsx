@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useState, useRef, useEffect } from 'react';
+import React, { Suspense, useState, useRef, useEffect } from 'react';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { useApp, PRIME_ANNUAL_PRICE } from '../context/AppContext';
 import { CreatorProfile, Creation, Post, ArtEvent, Circle, CreativeCategory, UserType, ProfileType, PrimeCouponValidationResult } from '../types';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
@@ -31,85 +32,85 @@ import { getSchoolGalleryImages } from '../utils/schoolGallery';
 import { ART_DISCIPLINES } from '../data/artDisciplines';
 import { compressImageFile } from '../utils/imageUtils';
 
-const ProfilePhotoCropModal = lazy(() =>
+const ProfilePhotoCropModal = lazyWithRetry(() =>
   import('./ProfilePhotoCropModal').then((m) => ({ default: m.ProfilePhotoCropModal }))
 );
-const DigitalVisitingCardTool = lazy(() =>
+const DigitalVisitingCardTool = lazyWithRetry(() =>
   import('./DigitalVisitingCardTool').then((m) => ({ default: m.DigitalVisitingCardTool }))
 );
-const MusicAlbumShowcase = lazy(() =>
+const MusicAlbumShowcase = lazyWithRetry(() =>
   import('./MusicAlbumShowcase').then((m) => ({ default: m.MusicAlbumShowcase }))
 );
-const VisualArtShowcase = lazy(() =>
+const VisualArtShowcase = lazyWithRetry(() =>
   import('./VisualArtShowcase').then((m) => ({ default: m.VisualArtShowcase }))
 );
-const PhotographyShowcase = lazy(() =>
+const PhotographyShowcase = lazyWithRetry(() =>
   import('./PhotographyShowcase').then((m) => ({ default: m.PhotographyShowcase }))
 );
-const WritingShowcase = lazy(() =>
+const WritingShowcase = lazyWithRetry(() =>
   import('./WritingShowcase').then((m) => ({ default: m.WritingShowcase }))
 );
-const DanceShowcase = lazy(() =>
+const DanceShowcase = lazyWithRetry(() =>
   import('./DanceShowcase').then((m) => ({ default: m.DanceShowcase }))
 );
-const FilmShowcase = lazy(() =>
+const FilmShowcase = lazyWithRetry(() =>
   import('./FilmShowcase').then((m) => ({ default: m.FilmShowcase }))
 );
-const MakeupArtistShowcase = lazy(() =>
+const MakeupArtistShowcase = lazyWithRetry(() =>
   import('./MakeupArtistShowcase').then((m) => ({ default: m.MakeupArtistShowcase }))
 );
-const CheffShowcase = lazy(() =>
+const CheffShowcase = lazyWithRetry(() =>
   import('./CheffShowcase').then((m) => ({ default: m.CheffShowcase }))
 );
-const DigitalITShowcase = lazy(() =>
+const DigitalITShowcase = lazyWithRetry(() =>
   import('./DigitalITShowcase').then((m) => ({ default: m.DigitalITShowcase }))
 );
-const ContentCreatorShowcase = lazy(() =>
+const ContentCreatorShowcase = lazyWithRetry(() =>
   import('./ContentCreatorShowcase').then((m) => ({ default: m.ContentCreatorShowcase }))
 );
-const TheatreShowcase = lazy(() =>
+const TheatreShowcase = lazyWithRetry(() =>
   import('./TheatreShowcase').then((m) => ({ default: m.TheatreShowcase }))
 );
-const CraftShowcase = lazy(() =>
+const CraftShowcase = lazyWithRetry(() =>
   import('./CraftShowcase').then((m) => ({ default: m.CraftShowcase }))
 );
-const DesignShowcase = lazy(() =>
+const DesignShowcase = lazyWithRetry(() =>
   import('./DesignShowcase').then((m) => ({ default: m.DesignShowcase }))
 );
-const OtherShowcase = lazy(() =>
+const OtherShowcase = lazyWithRetry(() =>
   import('./OtherShowcase').then((m) => ({ default: m.OtherShowcase }))
 );
-const MyAwardsTab = lazy(() =>
+const MyAwardsTab = lazyWithRetry(() =>
   import('./MyAwardsTab').then((m) => ({ default: m.MyAwardsTab }))
 );
-const PublicProfileView = lazy(() =>
+const PublicProfileView = lazyWithRetry(() =>
   import('./PublicProfileView').then((m) => ({ default: m.PublicProfileView }))
 );
-const ArtistMartManager = lazy(() =>
+const ArtistMartManager = lazyWithRetry(() =>
   import('./ArtistMartManager').then((m) => ({ default: m.ArtistMartManager }))
 );
-const HeroBannerManagerTab = lazy(() =>
+const HeroBannerManagerTab = lazyWithRetry(() =>
   import('./HeroBannerManagerTab').then((m) => ({ default: m.HeroBannerManagerTab }))
 );
-const SchoolCircleManagerTab = lazy(() =>
+const SchoolCircleManagerTab = lazyWithRetry(() =>
   import('./SchoolCircleManagerTab').then((m) => ({ default: m.SchoolCircleManagerTab }))
 );
-const SchoolCoursesManagerTab = lazy(() =>
+const SchoolCoursesManagerTab = lazyWithRetry(() =>
   import('./SchoolCoursesManagerTab').then((m) => ({ default: m.SchoolCoursesManagerTab }))
 );
-const SchoolGalleryManagerTab = lazy(() =>
+const SchoolGalleryManagerTab = lazyWithRetry(() =>
   import('./SchoolGalleryManagerTab').then((m) => ({ default: m.SchoolGalleryManagerTab }))
 );
-const ArtSchoolEventCalendar = lazy(() =>
+const ArtSchoolEventCalendar = lazyWithRetry(() =>
   import('./ArtSchoolEventCalendar').then((m) => ({ default: m.ArtSchoolEventCalendar }))
 );
-const AboutSchoolManagerTab = lazy(() =>
+const AboutSchoolManagerTab = lazyWithRetry(() =>
   import('./AboutSchoolManagerTab').then((m) => ({ default: m.AboutSchoolManagerTab }))
 );
-const SchoolWallTab = lazy(() =>
+const SchoolWallTab = lazyWithRetry(() =>
   import('./SchoolWallTab').then((m) => ({ default: m.SchoolWallTab }))
 );
-const MyCirclesExperience = lazy(() =>
+const MyCirclesExperience = lazyWithRetry(() =>
   import('./MyCirclesExperience').then((m) => ({ default: m.MyCirclesExperience }))
 );
 
@@ -2633,7 +2634,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   : undefined
               }
               onOpenMyEvents={
-                isArtSchool && isOwnProfile
+                (isArtSchool || isArtist) && isOwnProfile
                   ? () => {
                       setIsFollowingPageOpen(false);
                       setActiveSecondaryTab('events');
@@ -3771,137 +3772,102 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           </p>
                         </div>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                        className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
-                        title="Inspect official credential seals"
-                      >
-                        <Eye className="h-3 w-3" style={{ color: persona.mainColor }} />
-                        <span>Inspect</span>
-                      </button>
                     </div>
 
                     {/* Seal Inspection Box */}
                     <div
-                      className={`p-4 rounded-2xl border transition-all flex items-center justify-between gap-4 ${
+                      className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
                         isPrime
                           ? 'bg-gradient-to-r from-amber-50/90 via-amber-100/50 to-amber-50/90 border-amber-300 shadow-sm'
                           : 'bg-slate-50/80 border-slate-200/90'
                       }`}
                     >
-                      <div className="flex items-center gap-3 shrink-0">
-                        {/* Primary Seal */}
-                        <div
-                          onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                          className="cursor-pointer transition-transform hover:scale-105 active:scale-95 relative group"
-                          title={isPrime ? 'Prime Seal Active · Click to inspect' : 'Basic Seal Active · Click to inspect'}
-                        >
-                          <img
-                            src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
-                            alt={isPrime ? 'Prime Seal' : 'Basic Seal'}
-                            className="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-sm select-none"
-                          />
-                          {isPrime && (
-                            <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-xs font-black shadow-xs ring-1 ring-white">
-                              ★
+                      <div className="flex items-center gap-4 min-w-0">
+                        <div className="flex items-center gap-3 shrink-0">
+                          {/* Primary Seal */}
+                          <div
+                            onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
+                            className="cursor-pointer transition-transform hover:scale-105 active:scale-95 relative group"
+                            title={isPrime ? 'Prime Seal Active · Click to inspect' : 'Basic Seal Active · Click to inspect'}
+                          >
+                            <img
+                              src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+                              alt={isPrime ? 'Prime Seal' : 'Basic Seal'}
+                              className="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-sm select-none"
+                            />
+                            {isPrime && (
+                              <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-xs font-black shadow-xs ring-1 ring-white">
+                                ★
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Type 1 Verification Seal (Verification in Progress / Verified) */}
+                          <div
+                            onClick={() => setSealInspectorModal('verified-user')}
+                            className="cursor-pointer transition-transform hover:scale-105 active:scale-95 relative group"
+                            title={
+                              isVerifiedAccount
+                                ? 'Verified User Seal · Click to inspect'
+                                : 'Verification in Progress Seal · Click to inspect'
+                            }
+                          >
+                            <img
+                              src={getSealUrl(verificationSealToUse)}
+                              alt={isVerifiedAccount ? 'Verified User Seal' : 'Verification in Progress Seal'}
+                              className="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-sm select-none"
+                            />
+                            <span
+                              className={`absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-white text-xs font-bold shadow-xs ring-1 ring-white ${
+                                isVerifiedAccount ? 'bg-emerald-600' : 'bg-amber-500'
+                              }`}
+                            >
+                              {isVerifiedAccount ? '✓' : '⏳'}
                             </span>
+                          </div>
+                        </div>
+
+                        <div className="min-w-0">
+                          <div className="font-display font-bold text-sm sm:text-base text-slate-900">
+                            {isPrime ? 'Art Explorer Prime Seal' : 'Art Explorer Basic Seal'}
+                          </div>
+                          <div className="text-xs text-slate-600 mt-0.5">
+                            {isPrime
+                              ? 'Full 1-on-1 contact & 0% booking commission active'
+                              : 'Standard community access plan with basic privileges'}
+                          </div>
+                        </div>
+                      </div>
+
+                      {isOwnProfile && (
+                        <div className="shrink-0 w-full sm:w-auto text-right">
+                          {isPrime ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveSecondaryTab('prime');
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-xs transition-all cursor-pointer whitespace-nowrap"
+                            >
+                              <Crown className="h-3.5 w-3.5" />
+                              <span>View Prime Perks</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveSecondaryTab('prime');
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95 whitespace-nowrap"
+                            >
+                              <Sparkles className="h-3.5 w-3.5" />
+                              <span>Upgrade to Prime Seal (₹499)</span>
+                            </button>
                           )}
                         </div>
-
-                        {/* Type 1 Verification Seal (Verification in Progress / Verified) */}
-                        <div
-                          onClick={() => setSealInspectorModal('verified-user')}
-                          className="cursor-pointer transition-transform hover:scale-105 active:scale-95 relative group"
-                          title={
-                            isVerifiedAccount
-                              ? 'Verified User Seal · Click to inspect'
-                              : 'Verification in Progress Seal · Click to inspect'
-                          }
-                        >
-                          <img
-                            src={getSealUrl(verificationSealToUse)}
-                            alt={isVerifiedAccount ? 'Verified User Seal' : 'Verification in Progress Seal'}
-                            className="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-sm select-none"
-                          />
-                          <span
-                            className={`absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-white text-xs font-bold shadow-xs ring-1 ring-white ${
-                              isVerifiedAccount ? 'bg-emerald-600' : 'bg-amber-500'
-                            }`}
-                          >
-                            {isVerifiedAccount ? '✓' : '⏳'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="font-display font-bold text-sm sm:text-base text-slate-900">
-                          {isPrime ? 'Art Explorer Prime Seal' : 'Art Explorer Basic Seal'}
-                        </div>
-                        <div className="text-xs text-slate-600 mt-0.5">
-                          {isPrime
-                            ? 'Full 1-on-1 contact & 0% booking commission active'
-                            : 'Standard community access plan with basic privileges'}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Privileges checklist */}
-                    <div className="space-y-1.5 text-xs text-slate-600">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                        <span>Official Artist Ocean Verified Profile Record</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                        <span>Full access to 3 assigned Regional Circles</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                        <span>Digital Visiting Card & QR Studio Pass</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-2 flex items-center justify-between">
-                      {isOwnProfile && (
-                        isPrime ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveSecondaryTab('prime');
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
-                            }}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-xs transition-all cursor-pointer"
-                          >
-                            <Crown className="h-3.5 w-3.5" />
-                            <span>View Prime Perks</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPaymentSuccess(false);
-                              setExplorerPaymentModalOpen(true);
-                            }}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95"
-                          >
-                            <Sparkles className="h-3.5 w-3.5" />
-                            <span>Upgrade to Prime Seal (₹499)</span>
-                          </button>
-                        )
                       )}
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveSecondaryTab('profile');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        className="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline cursor-pointer ml-auto"
-                      >
-                        View Full Credentials Registry →
-                      </button>
                     </div>
                   </div>
 

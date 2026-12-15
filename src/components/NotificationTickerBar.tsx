@@ -144,7 +144,7 @@ export const NotificationTickerBar: React.FC = () => {
       {/* Reference structure: [ Date | Breaking News Badge | Running Ticker Text ]  */}
       {/* ========================================================================= */}
       <div className="w-full bg-white border-b border-slate-200 text-slate-800 text-xs select-none relative z-50">
-        <div className="flex h-9 sm:h-10 w-full items-stretch justify-between overflow-hidden">
+        <div className="flex h-8 sm:h-10 w-full items-stretch justify-between overflow-hidden">
           {/* 1. Left Section: Live Date (Reference: Sunday, 27 September 2026) */}
           <div className="hidden md:flex items-center px-4 lg:px-6 bg-slate-50 border-r border-slate-200/90 text-slate-600 font-medium whitespace-nowrap shrink-0 text-xs lg:text-xs">
             <span className="tabular-nums tracking-tight">{formattedDate}</span>
@@ -154,10 +154,10 @@ export const NotificationTickerBar: React.FC = () => {
           <button
             type="button"
             onClick={() => openNewsRoom()}
-            className="flex items-center px-2.5 sm:px-4 py-1 bg-[#ef4444] hover:bg-[#dc2626] text-[#ffffff] font-bold uppercase tracking-wider text-xs sm:text-xs shrink-0 shadow-2xs gap-1 sm:gap-1.5 transition-colors cursor-pointer"
+            className="flex items-center px-2.5 sm:px-4 py-1 bg-[#ef4444] hover:bg-[#dc2626] text-[#ffffff] font-bold uppercase tracking-wider text-[11px] sm:text-xs shrink-0 shadow-2xs gap-1 sm:gap-1.5 transition-colors cursor-pointer"
             title="Open AO News Rooms — All Official News & Announcements"
           >
-            <span className="h-2 w-2 rounded-full bg-[#ffffff] animate-pulse shrink-0" />
+            <span className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-[#ffffff] animate-pulse shrink-0" />
             <span className="font-extrabold whitespace-nowrap text-[#ffffff]">
               <span className="hidden sm:inline">Breaking News</span>
               <span className="sm:hidden">News</span>
@@ -262,19 +262,19 @@ export const NotificationTickerBar: React.FC = () => {
           </div>
 
           {/* 4. Right Controls: Pause/Play, Speed, All Notifications Drawer Button */}
-          <div className="flex items-center px-2 sm:px-3 gap-1 bg-slate-50 border-l border-slate-200 shrink-0">
-            {/* Pause / Play Toggle */}
+          <div className="flex items-center px-1.5 sm:px-3 gap-1 bg-slate-50 border-l border-slate-200 shrink-0">
+            {/* Pause / Play Toggle (Hidden on compact phones to keep headlines readable) */}
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setIsPaused(!isPaused);
               }}
-              className="p-1 sm:p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 rounded-md transition-colors"
+              className="hidden sm:inline-flex p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 rounded-md transition-colors cursor-pointer"
               title={isPaused ? 'Resume running ticker' : 'Pause ticker'}
               aria-label={isPaused ? 'Resume ticker' : 'Pause ticker'}
             >
-              {isPaused ? <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <Pause className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
+              {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
             </button>
 
             {/* Speed Toggle: Toggles between 0.5x and 1x (Default 1x) */}
@@ -350,71 +350,80 @@ export const NotificationTickerBar: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* FULL PUSH NOTIFICATIONS DRAWER / POPUP MODAL                               */}
+      {/* FULL PUSH NOTIFICATIONS DRAWER (Bottom Sheet on Mobile, Popover Desktop)  */}
       {/* ========================================================================= */}
       {isDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-end p-4 sm:p-6 bg-slate-900/30 backdrop-blur-xs animate-in fade-in duration-200">
+        <div
+          className="fixed inset-0 z-[105] flex items-end sm:items-start sm:justify-end p-0 sm:p-6 bg-slate-900/45 backdrop-blur-xs animate-in fade-in duration-200"
+          onClick={() => setIsDrawerOpen(false)}
+        >
           <div
-            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden mt-10 animate-in slide-in-from-top-4 duration-200"
+            className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-200 shadow-2xl overflow-hidden sm:mt-10 animate-in slide-in-from-bottom sm:slide-in-from-top-4 duration-200 flex flex-col max-h-[84dvh] sm:max-h-[80vh]"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Mobile Drag Handle */}
+            <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-slate-50/80 shrink-0">
+              <span className="h-1 w-10 rounded-full bg-slate-300" aria-hidden="true" />
+            </div>
+
             {/* Header */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-slate-50/80">
-              <div className="flex items-center gap-2">
-                <div className="h-7 w-7 rounded-lg bg-cyan-600 text-[#FAF9F6] flex items-center justify-center shadow-xs">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-3.5 border-b border-slate-100 bg-slate-50/80 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="h-8 w-8 rounded-xl bg-cyan-600 text-[#FAF9F6] flex items-center justify-center shadow-xs shrink-0">
                   <Megaphone className="h-4 w-4 text-[#FAF9F6]" />
                 </div>
-                <div>
-                  <h3 className="font-display font-bold text-sm text-slate-900">
+                <div className="min-w-0">
+                  <h3 className="font-display font-bold text-sm text-slate-900 truncate">
                     Live Push Notifications
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    Prioritizing most recent breaking announcements & activity
+                  <p className="text-[11px] sm:text-xs text-slate-500 truncate">
+                    Breaking announcements &amp; recent activity
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsDrawerOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
+                className="h-10 w-10 inline-flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
                 title="Close notification tray"
+                aria-label="Close notification tray"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             {/* Notification List */}
-            <div className="max-h-[60vh] overflow-y-auto divide-y divide-slate-100 p-2 scrollbar-thin">
+            <div className="flex-1 overflow-y-auto overscroll-contain divide-y divide-slate-100 p-2 scrollbar-thin">
               {prioritizedNotifications.map((notif) => (
                 <div
                   key={notif.id}
                   onClick={() => handleNotificationClick(notif)}
-                  className="p-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer group flex items-start gap-3 relative"
+                  className="p-3 rounded-xl hover:bg-slate-50 active:bg-slate-100/80 transition-colors cursor-pointer group flex items-start gap-3 relative"
                 >
                   <span className="text-xl shrink-0 mt-0.5">
                     {notif.isNewsRoom ? '📰' : getNotificationIcon(notif.type)}
                   </span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-xs text-slate-900 group-hover:text-cyan-700 transition-colors">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-bold text-xs text-slate-900 group-hover:text-cyan-700 transition-colors truncate">
                           {notif.title}
                         </span>
                         {notif.isPriority && (
-                          <span className="text-xs font-extrabold uppercase px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 border border-rose-200">
+                          <span className="text-[10px] sm:text-xs font-extrabold uppercase px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 border border-rose-200 shrink-0">
                             Breaking
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-slate-400 font-mono shrink-0">
+                      <span className="text-[11px] text-slate-400 font-mono shrink-0">
                         {notif.timestamp}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                       {notif.message}
                     </p>
                     {notif.category && (
-                      <span className="inline-block mt-1.5 text-xs font-medium text-cyan-800 bg-cyan-50 border border-cyan-100 px-2 py-0.5 rounded-md">
+                      <span className="inline-block mt-1.5 text-[11px] font-medium text-cyan-800 bg-cyan-50 border border-cyan-100 px-2 py-0.5 rounded-md">
                         {notif.category}
                       </span>
                     )}
@@ -426,10 +435,11 @@ export const NotificationTickerBar: React.FC = () => {
                         e.stopPropagation();
                         removePushNotification(notif.id);
                       }}
-                      className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 rounded transition-opacity"
+                      className="sm:opacity-0 sm:group-hover:opacity-100 h-8 w-8 inline-flex items-center justify-center text-slate-400 hover:text-rose-600 rounded-lg transition-opacity shrink-0 cursor-pointer"
                       title="Dismiss"
+                      aria-label="Dismiss notification"
                     >
-                      <X className="h-3 w-3" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
@@ -437,14 +447,14 @@ export const NotificationTickerBar: React.FC = () => {
             </div>
 
             {/* Footer */}
-            <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 shrink-0 safe-area-bottom">
               <button
                 type="button"
                 onClick={() => {
                   openNewsRoom();
                   setIsDrawerOpen(false);
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0A2566] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-2 text-xs font-bold text-[#0A2566] hover:underline cursor-pointer"
               >
                 <Newspaper className="h-3.5 w-3.5 text-rose-600" />
                 <span>Open AO News Rooms</span>
@@ -452,7 +462,7 @@ export const NotificationTickerBar: React.FC = () => {
               <button
                 type="button"
                 onClick={clearAllPushNotifications}
-                className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+                className="min-h-[40px] px-2 text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
               >
                 Clear pushes
               </button>

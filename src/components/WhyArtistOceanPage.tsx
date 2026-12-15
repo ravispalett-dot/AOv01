@@ -606,6 +606,23 @@ export const WhyArtistOceanPage: React.FC = () => {
     }
   }, [activeProfile, currentUser]);
 
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem('ao_scroll_to_contact_form') === '1') {
+        window.sessionStorage.removeItem('ao_scroll_to_contact_form');
+        const timer = window.setTimeout(() => {
+          const el = document.getElementById('ao-suggestions-feedback');
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 120);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const handleRowAction = (action: (typeof ECOSYSTEM_ROWS)[number]['action']) => {
     if (action === 'profile') {
       if (currentUser) {

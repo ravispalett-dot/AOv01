@@ -840,154 +840,195 @@ export const DiscoverView: React.FC = () => {
             </p>
           </div>
 
-          {/* Right Top Bar: Sort By & View Mode & Mobile Filter Trigger */}
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            {/* Mobile Filter Toggle */}
-            <button
-              type="button"
-              onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-              className={`lg:hidden px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 ${
-                isLightMode
-                  ? 'border-slate-300 bg-white text-slate-800 shadow-xs'
-                  : 'border-[#222838] bg-[#131722] text-white'
-              }`}
-            >
-              <Filter className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
-              <span>Filters</span>
-              {activeFilterCount > 0 && (
-                <span
-                  className="h-4 w-4 rounded-full text-white font-mono text-xs flex items-center justify-center font-bold"
-                  style={{ backgroundColor: persona.mainColor }}
-                >
-                  {activeFilterCount}
-                </span>
-              )}
-            </button>
-
-            {/* Search Bar */}
-            <div className="relative w-44 sm:w-56">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+          {/* Right Top Bar: Responsive Mobile-First Search, Filters, Following, Sort & View Mode */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            {/* Search Bar (Full width on phones to prevent overflow) */}
+            <div className="relative w-full sm:w-56">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search artists..."
-                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-400 shadow-2xs"
+                className="w-full min-h-[42px] sm:min-h-[36px] pl-9 pr-9 py-2 sm:py-1.5 text-sm sm:text-xs rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0B556A] shadow-2xs"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
+                  aria-label="Clear search"
                 >
                   ✕
                 </button>
               )}
             </div>
 
-            {/* Following Artists Filter Button */}
-            <button
-              type="button"
-              onClick={() => {
-                if (!currentUser) {
-                  setActiveModal('login');
-                  showToast('Please sign in to view your followed artists.');
-                  return;
-                }
-                setFollowingOnly(!followingOnly);
-              }}
-              className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-                followingOnly
-                  ? 'bg-cyan-500 text-neutral-950 border-cyan-600 font-bold shadow-xs'
-                  : isLightMode
-                  ? 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
-                  : 'border-[#222838] bg-[#131722] text-white'
-              }`}
-              title="Filter by Following Artists"
-            >
-              <Users className="h-3.5 w-3.5" />
-              <span>Following</span>
-            </button>
-
-            {/* Sort Selector */}
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="py-1.5 pl-3 pr-8 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-800 shadow-2xs cursor-pointer"
-            >
-              <option value="popular">Popularity</option>
-              <option value="newest">Newest</option>
-              <option value="experience">Experience</option>
-              <option value="name">Name (A-Z)</option>
-            </select>
-
-            {/* Grid / List Switcher */}
-            <div
-              className={`flex items-center gap-0.5 p-1 rounded-xl border ${
-                isLightMode ? 'bg-slate-100 border-slate-200' : 'bg-[#131722] border-[#222838]'
-              }`}
-            >
+            {/* Secondary Action Controls Row (Clean wrapping on mobile, single row on sm+) */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              {/* Mobile Filter Toggle */}
               <button
                 type="button"
-                onClick={() => setViewMode('grid')}
-                className={`p-1.5 rounded-lg transition-all ${
-                  viewMode === 'grid'
-                    ? isLightMode
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'bg-[#1e2536] text-white shadow-xs'
-                    : isLightMode
-                    ? 'text-slate-400 hover:text-slate-800'
-                    : 'text-neutral-400 hover:text-white'
+                onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
+                className={`lg:hidden min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer ${
+                  isLightMode
+                    ? 'border-slate-300 bg-white text-slate-800 shadow-xs'
+                    : 'border-[#222838] bg-[#131722] text-white'
                 }`}
-                title="Grid View"
               >
-                <LayoutGrid className="h-3.5 w-3.5" />
+                <Filter className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
+                <span>Filters</span>
+                {activeFilterCount > 0 && (
+                  <span
+                    className="h-4 min-w-[16px] px-1 rounded-full text-white font-mono text-[10px] flex items-center justify-center font-bold"
+                    style={{ backgroundColor: persona.mainColor }}
+                  >
+                    {activeFilterCount}
+                  </span>
+                )}
               </button>
+
+              {/* Following Artists Filter Button */}
               <button
                 type="button"
-                onClick={() => setViewMode('list')}
-                className={`p-1.5 rounded-lg transition-all ${
-                  viewMode === 'list'
-                    ? isLightMode
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'bg-[#1e2536] text-white shadow-xs'
+                onClick={() => {
+                  if (!currentUser) {
+                    setActiveModal('login');
+                    showToast('Please sign in to view your followed artists.');
+                    return;
+                  }
+                  setFollowingOnly(!followingOnly);
+                }}
+                className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+                  followingOnly
+                    ? 'bg-cyan-500 text-neutral-950 border-cyan-600 font-bold shadow-xs'
                     : isLightMode
-                    ? 'text-slate-400 hover:text-slate-800'
-                    : 'text-neutral-400 hover:text-white'
+                    ? 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                    : 'border-[#222838] bg-[#131722] text-white'
                 }`}
-                title="List View"
+                title="Filter by Following Artists"
               >
-                <List className="h-3.5 w-3.5" />
+                <Users className="h-3.5 w-3.5" />
+                <span>Following</span>
               </button>
+
+              {/* Sort Selector */}
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                className="flex-1 sm:flex-none min-h-[40px] sm:min-h-[36px] py-1.5 pl-3 pr-8 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-800 shadow-2xs cursor-pointer"
+                aria-label="Sort artists"
+              >
+                <option value="popular">Popularity</option>
+                <option value="newest">Newest</option>
+                <option value="experience">Experience</option>
+                <option value="name">Name (A-Z)</option>
+              </select>
+
+              {/* Grid / List Switcher */}
+              <div
+                className={`flex items-center gap-0.5 p-1 rounded-xl border shrink-0 ${
+                  isLightMode ? 'bg-slate-100 border-slate-200' : 'bg-[#131722] border-[#222838]'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  className={`h-8 w-8 sm:h-7 sm:w-7 inline-flex items-center justify-center rounded-lg transition-all cursor-pointer ${
+                    viewMode === 'grid'
+                      ? isLightMode
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'bg-[#1e2536] text-white shadow-xs'
+                      : isLightMode
+                      ? 'text-slate-400 hover:text-slate-800'
+                      : 'text-neutral-400 hover:text-white'
+                  }`}
+                  title="Grid View"
+                  aria-label="Grid View"
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  className={`h-8 w-8 sm:h-7 sm:w-7 inline-flex items-center justify-center rounded-lg transition-all cursor-pointer ${
+                    viewMode === 'list'
+                      ? isLightMode
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'bg-[#1e2536] text-white shadow-xs'
+                      : isLightMode
+                      ? 'text-slate-400 hover:text-slate-800'
+                      : 'text-neutral-400 hover:text-white'
+                  }`}
+                  title="List View"
+                  aria-label="List View"
+                >
+                  <List className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-
-
-        {/* Mobile Filter Drawer (Expandable when on small screens) */}
+        {/* Mobile Bottom-Sheet Filter Drawer */}
         {isMobileFilterOpen && (
-          <div className="lg:hidden ao-main-card-compact">
-            <div className="ao-card-ribbon" />
-            <div className="p-4">
-              <div className="flex items-center justify-between pb-3 border-b border-stone-200/80 mb-3">
+          <div
+            className="fixed inset-0 z-[95] lg:hidden bg-[#0B1E38]/65 backdrop-blur-sm flex flex-col justify-end p-0 animate-in fade-in duration-200"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setIsMobileFilterOpen(false);
+            }}
+          >
+            <div className="w-full max-h-[85dvh] bg-[#FDFCFA] rounded-t-3xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-250 border-t border-stone-200">
+              {/* Drag Handle */}
+              <div className="flex justify-center pt-2.5 pb-1 bg-white shrink-0">
+                <span className="h-1 w-10 rounded-full bg-stone-300" aria-hidden="true" />
+              </div>
+
+              {/* Sheet Header */}
+              <div className="px-5 py-3 border-b border-stone-200/80 flex items-center justify-between bg-white shrink-0">
                 <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="h-4 w-4 text-[#0B556A]" />
-                  <span className="font-display font-bold text-sm text-[#0B1E38]">Directory Filters</span>
+                  <div className="h-8 w-8 rounded-xl bg-[#0B556A]/10 text-[#0B556A] flex items-center justify-center">
+                    <SlidersHorizontal className="h-4 w-4" />
+                  </div>
+                  <span className="font-display font-bold text-base text-[#0B1E38]">Directory Filters</span>
                   {activeFilterCount > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full text-xs font-mono tabular-nums bg-[#0B1E38] text-white onboarding-white-text font-bold">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-mono tabular-nums bg-[#0B1E38] text-white onboarding-white-text font-bold">
                       {activeFilterCount}
                     </span>
                   )}
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsMobileFilterOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                  className="h-10 w-10 inline-flex items-center justify-center rounded-xl text-slate-500 hover:text-[#0B1E38] hover:bg-stone-100 transition-colors cursor-pointer"
+                  aria-label="Close filters"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
-              {filterPanelContent}
+
+              {/* Scrollable Filters */}
+              <div className="p-4 sm:p-5 overflow-y-auto flex-1 overscroll-contain">
+                {filterPanelContent}
+              </div>
+
+              {/* Sticky Footer Actions */}
+              <div className="p-4 border-t border-stone-200 bg-stone-50/95 shrink-0 flex items-center gap-3 safe-area-bottom">
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                >
+                  Reset All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileFilterOpen(false)}
+                  className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0B556A] hover:bg-[#0B3D4C] text-white onboarding-white-text text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                >
+                  Show {filteredCreators.length} Artists
+                </button>
+              </div>
             </div>
           </div>
         )}

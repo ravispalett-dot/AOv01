@@ -1,12 +1,13 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Creation, Post, CreativeCategory, CreatorProfile as CreatorProfileData } from '../types';
 import { MembershipSeal } from './seals/MembershipSeal';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 
-const ArtExplorerProfile = lazy(() =>
+const ArtExplorerProfile = lazyWithRetry(() =>
   import('./ArtExplorerProfile').then((m) => ({ default: m.ArtExplorerProfile }))
 );
-const BandProfileLanding = lazy(() =>
+const BandProfileLanding = lazyWithRetry(() =>
   import('./BandProfileLanding').then((m) => ({ default: m.BandProfileLanding }))
 );
 import { ProfileMainCardTitle } from './ProfileMainCardTitle';

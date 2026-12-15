@@ -82,6 +82,8 @@ export const HomeFeed: React.FC = () => {
     showToast,
     t,
     isArtExplorer,
+    navigateToProfileTab,
+    getProfessionalArtistId,
   } = useApp();
 
   const activeUserType =
@@ -1058,9 +1060,17 @@ export const HomeFeed: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => setActiveWall('following')}
+                    onClick={() => {
+                      if (!currentUser) {
+                        showToast('Please log in to view artists you follow.');
+                        setActiveModal('login');
+                        return;
+                      }
+                      const targetId = activeProfile?.id || currentUser?.profileId || getProfessionalArtistId();
+                      navigateToProfileTab('following', targetId || undefined);
+                    }}
                     className="inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 hover:text-[#0B556A] transition-colors cursor-pointer"
-                    title="Switch to Following AO Wall"
+                    title="Open Artists I Follow in My Profile"
                   >
                     <UserCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#0B556A]" />
                     <span className="font-mono tabular-nums font-bold text-[#0B1E38]">
@@ -1204,7 +1214,7 @@ export const HomeFeed: React.FC = () => {
                         role="tab"
                         aria-selected={isSelected}
                         onClick={() => setActiveWall(scope.id)}
-                        className={`flex-auto lg:w-full min-w-0 inline-flex items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-3 py-1.5 sm:py-2 min-h-[36px] sm:min-h-[40px] rounded-lg border text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
+                        className={`flex-auto lg:w-full min-w-0 inline-flex items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-3 py-2 min-h-[40px] rounded-lg border text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
                           isSelected
                             ? 'text-white onboarding-white-text shadow-xs'
                             : 'bg-white/85 hover:bg-white text-[#0B1E38] border-transparent hover:border-stone-200/90'
@@ -1245,7 +1255,7 @@ export const HomeFeed: React.FC = () => {
                     aria-label="Toggle search bar"
                     aria-expanded={isMobileSearchOpen}
                     title="Search AO Wall"
-                    className={`relative h-9 sm:h-10 w-9 sm:w-10 inline-flex items-center justify-center rounded-lg border transition-all cursor-pointer ${
+                    className={`relative h-10 w-10 inline-flex items-center justify-center rounded-lg border transition-all active:scale-95 cursor-pointer ${
                       isMobileSearchOpen || Boolean(wallSearchQuery)
                         ? 'bg-[#0B556A] text-white onboarding-white-text border-[#0B556A] shadow-xs'
                         : 'bg-white/90 hover:bg-white text-[#0B1E38] border-stone-200/80'
@@ -1260,7 +1270,7 @@ export const HomeFeed: React.FC = () => {
                     aria-label="Toggle AO Wall filters"
                     aria-expanded={isMobileFilterOpen}
                     title="AO Wall Filters"
-                    className={`relative h-9 sm:h-10 w-9 sm:w-10 inline-flex items-center justify-center rounded-lg border transition-all cursor-pointer ${
+                    className={`relative h-10 w-10 inline-flex items-center justify-center rounded-lg border transition-all active:scale-95 cursor-pointer ${
                       isMobileFilterOpen || activeFilterCount > 0
                         ? 'bg-[#0B556A] text-white onboarding-white-text border-[#0B556A] shadow-xs'
                         : 'bg-white/90 hover:bg-white text-[#0B556A] border-stone-200/80'
@@ -1276,10 +1286,66 @@ export const HomeFeed: React.FC = () => {
                 </div>
               </div>
 
-              {/* Mobile Collapsible Unified Filter Panel */}
+              {/* Mobile Pop-out Filter Menu Modal */}
               {isMobileFilterOpen && (
-                <div className="lg:hidden">
-                  <AoWallUnifiedFilterPanel {...unifiedFilterProps} />
+                <div
+                  className="fixed inset-0 z-[95] lg:hidden bg-[#0B1E38]/65 backdrop-blur-sm flex flex-col justify-end sm:items-center sm:justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+                  onClick={(e) => {
+                    if (e.target === e.currentTarget) setIsMobileFilterOpen(false);
+                  }}
+                >
+                  <div className="w-full sm:max-w-md max-h-[85dvh] bg-[#FDFCFA] rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-250 border border-stone-200">
+                    {/* Mobile Drag Handle */}
+                    <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-white shrink-0">
+                      <span className="h-1 w-10 rounded-full bg-stone-300" aria-hidden="true" />
+                    </div>
+
+                    {/* Modal Header */}
+                    <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between bg-white shrink-0">
+                      <div className="flex items-center gap-2">
+                        <div className="h-8 w-8 rounded-xl bg-[#0B556A]/10 text-[#0B556A] flex items-center justify-center">
+                          <SlidersHorizontal className="h-4 w-4" />
+                        </div>
+                        <h3 className="font-display font-bold text-base text-[#0B1E38]">
+                          AO Wall Filters
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsMobileFilterOpen(false)}
+                        className="h-10 w-10 inline-flex items-center justify-center rounded-xl text-slate-500 hover:text-[#0B1E38] hover:bg-stone-100 transition-colors cursor-pointer"
+                        title="Close filters"
+                        aria-label="Close filters"
+                      >
+                        <X className="h-5 w-5" />
+                      </button>
+                    </div>
+
+                    {/* Scrollable Filter Panel Content */}
+                    <div className="p-4 sm:p-5 overflow-y-auto flex-1 overscroll-contain space-y-4">
+                      <AoWallUnifiedFilterPanel {...unifiedFilterProps} />
+                    </div>
+
+                    {/* Modal Footer / Apply Button */}
+                    <div className="p-4 border-t border-stone-200 bg-stone-50/90 shrink-0 flex items-center justify-between gap-3 safe-area-bottom">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          resetAllFilters();
+                        }}
+                        className="min-h-[44px] px-4 py-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                      >
+                        Reset All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsMobileFilterOpen(false)}
+                        className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0B556A] hover:bg-[#0B3D4C] text-white onboarding-white-text text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                      >
+                        Apply Filters ({activeFilterCount})
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
 

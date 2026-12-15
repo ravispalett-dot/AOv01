@@ -882,20 +882,24 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
 
         {/* All-Circles Stream Switcher Pill-Free Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => handleSelectCircleCard('all')}
-              className={`inline-flex items-center gap-1.5 font-semibold transition-colors cursor-pointer ${
-                selectedCircleId === 'all'
-                  ? 'text-[#0B556A] underline underline-offset-4'
-                  : 'text-slate-600 hover:text-[#0B1E38]'
-              }`}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              <span>Unified Stream Across All My Circles</span>
-            </button>
-          </div>
+          {!isExplorer ? (
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => handleSelectCircleCard('all')}
+                className={`inline-flex items-center gap-1.5 font-semibold transition-colors cursor-pointer ${
+                  selectedCircleId === 'all'
+                    ? 'text-[#0B556A] underline underline-offset-4'
+                    : 'text-slate-600 hover:text-[#0B1E38]'
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                <span>Unified Stream Across All My Circles</span>
+              </button>
+            </div>
+          ) : (
+            <div />
+          )}
           <span className="text-slate-500 tabular-nums">
             Showing {visibleAtlasCircles.length} of {filteredAtlasCircles.length}{' '}
             {filteredAtlasCircles.length === 1 ? 'circle' : 'circles'}
@@ -938,9 +942,13 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
               return (
                 <article
                   key={circle.id}
-                  onClick={() => handleSelectCircleCard(circle.id)}
+                  onClick={() =>
+                    isExplorer
+                      ? onOpenCircleFullView(circle.id, circle)
+                      : handleSelectCircleCard(circle.id)
+                  }
                   className={`group rounded-2xl border overflow-hidden flex flex-col justify-between bg-white transition-all duration-200 cursor-pointer ${
-                    isSelected
+                    !isExplorer && isSelected
                       ? 'border-[#0B556A] ring-2 ring-[#0B556A]/20 shadow-[0_14px_30px_-18px_rgba(11,85,106,0.35)]'
                       : 'border-stone-200/90 hover:border-stone-300 hover:-translate-y-0.5 hover:shadow-[0_12px_26px_-18px_rgba(11,30,56,0.22)]'
                   }`}
@@ -1085,9 +1093,14 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
       {/* ========================================================================= */}
       <section
         id="ao-circle-live-room"
-        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+        className={
+          isExplorer
+            ? 'grid grid-cols-1 gap-6 items-start'
+            : 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start'
+        }
       >
-        {/* LEFT / MAIN COMMUNITY COLUMN (8 COLS) */}
+        {/* LEFT / MAIN COMMUNITY COLUMN (8 COLS) — Removed completely for Art Explorer */}
+        {!isExplorer && (
         <div className="lg:col-span-8 rounded-2xl border border-stone-200/90 bg-white overflow-hidden shadow-[0_10px_28px_-22px_rgba(11,30,56,0.16)]">
           {/* Active Room Header */}
           <div className="p-5 sm:p-6 border-b border-stone-200/80 bg-[#FCFBF8] space-y-4">
@@ -1718,9 +1731,16 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
             )}
           </div>
         </div>
+        )}
 
-        {/* RIGHT COMMUNITY SIDEBAR (4 COLS) */}
-        <aside className="lg:col-span-4 space-y-5">
+        {/* RIGHT COMMUNITY SIDEBAR (4 COLS, OR 2-COL ROW FOR ART EXPLORER) */}
+        <aside
+          className={
+            isExplorer
+              ? 'grid grid-cols-1 md:grid-cols-2 gap-6 items-start'
+              : 'lg:col-span-4 space-y-5'
+          }
+        >
           {/* People in This Circle */}
           <div className="rounded-2xl border border-stone-200/90 bg-white p-5 space-y-4 shadow-[0_10px_28px_-22px_rgba(11,30,56,0.14)]">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-stone-200/80">
@@ -1732,13 +1752,15 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
                   Artists, schools &amp; patrons in {activeCircle ? activeCircle.locationLabel : 'your circles'}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setWorkspaceTab('members')}
-                className="text-xs font-semibold text-[#0B556A] hover:underline whitespace-nowrap cursor-pointer"
-              >
-                See all
-              </button>
+              {!isExplorer && (
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceTab('members')}
+                  className="text-xs font-semibold text-[#0B556A] hover:underline whitespace-nowrap cursor-pointer"
+                >
+                  See all
+                </button>
+              )}
             </div>
 
             {workspaceMembers.length === 0 ? (
@@ -1843,58 +1865,6 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
             )}
           </div>
 
-          {/* Discover & Join More AO Circles */}
-          {discoverableCircles.length > 0 && (
-            <div className="rounded-2xl border border-stone-200/90 bg-white p-5 space-y-4 shadow-[0_10px_28px_-22px_rgba(11,30,56,0.14)]">
-              <div className="pb-2.5 border-b border-stone-200/80">
-                <h4 className="font-display text-sm font-bold text-[#0B1E38]">
-                  Discover More AO Circles
-                </h4>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Join thematic guilds across disciplines and regions
-                </p>
-              </div>
-
-              <div className="space-y-3.5">
-                {discoverableCircles.slice(0, 4).map((dc) => (
-                  <div
-                    key={dc.id}
-                    className="flex items-start justify-between gap-3 pb-3 last:pb-0 border-b last:border-b-0 border-stone-100"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <button
-                        type="button"
-                        onClick={() => onOpenCircleFullView(dc.id, dc)}
-                        className="text-left text-xs font-bold text-[#0B1E38] hover:text-[#0B556A] transition-colors line-clamp-1 cursor-pointer"
-                      >
-                        {dc.name}
-                      </button>
-                      <div className="text-[11px] text-slate-500">
-                        {dc.category} ·{' '}
-                        <span className="font-mono tabular-nums">
-                          {dc.memberCount.toLocaleString()}
-                        </span>{' '}
-                        members
-                      </div>
-                    </div>
-
-                    {isOwnProfile && currentUser && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          joinCircle(dc.id);
-                          setSelectedCircleId(dc.id);
-                        }}
-                        className="px-3 py-1.5 rounded-lg border border-[#0B556A]/30 bg-[#0B556A]/8 hover:bg-[#0B556A] hover:text-white text-[#0B556A] text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        Join
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </aside>
       </section>
 
