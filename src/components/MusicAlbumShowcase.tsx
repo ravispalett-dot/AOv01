@@ -36,7 +36,9 @@ interface MusicAlbumShowcaseProps {
   persona: ReturnType<typeof getUserPersona>;
   isStudent: boolean;
   isArtist: boolean;
-  explorerCircles: RegionalCircle[];
+  isExplorer?: boolean;
+  explorerCircles?: any[];
+  hideTopCard?: boolean;
 }
 
 const PRESET_ALBUM_COVERS = [
@@ -87,7 +89,8 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
   persona,
   isStudent,
   isArtist,
-  explorerCircles,
+  explorerCircles = [],
+  hideTopCard = false,
 }) => {
   const {
     creations,
@@ -565,6 +568,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
       {/* ========================================================================= */}
       {/* 1. MUSIC ALBUM PLAYLIST HERO HEADER                                       */}
       {/* ========================================================================= */}
+      {!hideTopCard && (
       <div className="relative rounded-3xl overflow-hidden border border-slate-800 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-white shadow-xl">
         <div className="relative p-6 sm:p-8 lg:p-10 flex flex-col md:flex-row items-center md:items-end gap-6 sm:gap-8">
           {/* ONLY Square Album Cover Image (No hidden circle/vinyl image behind cover) */}
@@ -718,6 +722,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* ========================================================================= */}
       {/* 2. ACTIVE YOUTUBE PLAYER DOCK (WHEN PLAYING SONG)                         */}

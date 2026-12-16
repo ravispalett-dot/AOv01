@@ -31,6 +31,7 @@ import { compressImageFile } from '../utils/imageUtils';
 interface ContentCreatorShowcaseProps {
   creator: CreatorProfile;
   isOwnProfile: boolean;
+  hideTopCard?: boolean;
 }
 
 export const CONTENT_CREATOR_CATEGORIES = [
@@ -217,6 +218,7 @@ const CURATED_CONTENT_CREATOR_FALLBACKS: Array<{
 export const ContentCreatorShowcase: React.FC<ContentCreatorShowcaseProps> = ({
   creator,
   isOwnProfile,
+  hideTopCard = false,
 }) => {
   const {
     creations,
@@ -596,6 +598,7 @@ export const ContentCreatorShowcase: React.FC<ContentCreatorShowcaseProps> = ({
       )}
 
       {/* Content Creator Discipline Header Banner */}
+      {!hideTopCard && (
       <div className="relative overflow-hidden rounded-3xl border border-rose-500/25 bg-gradient-to-br from-slate-900/95 via-rose-950/35 to-purple-950/50 p-6 sm:p-8 shadow-2xl">
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-rose-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-purple-500/10 blur-3xl" />
@@ -715,6 +718,7 @@ export const ContentCreatorShowcase: React.FC<ContentCreatorShowcaseProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* Content Creator Showcase Cards Grid */}
       {filteredCreations.length === 0 ? (

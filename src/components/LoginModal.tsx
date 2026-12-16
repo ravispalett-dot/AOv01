@@ -11,14 +11,7 @@ import {
   Edit3,
   Phone,
   UserPlus,
-  Sparkles,
 } from 'lucide-react';
-import {
-  DEMO_PRIMARY_ARTIST_ID,
-  DEMO_EXPIRING_PRIME_ID,
-  DEMO_BASIC_STUDENT_ID,
-  DEMO_EXPLORER_ID,
-} from '../data/demoTestData';
 
 export const LoginModal: React.FC = () => {
   const {
@@ -26,7 +19,6 @@ export const LoginModal: React.FC = () => {
     setActiveModal,
     switchUserPersona,
     loginAsCreator,
-    loadDemoTestData,
     showToast,
     creators,
     currentView,
@@ -398,53 +390,6 @@ export const LoginModal: React.FC = () => {
                   </span>
                 </div>
 
-                {/* 1-Click Demo Test Scenarios (Prime, Expiring Prime <15d, Basic Student, Explorer) */}
-                <div className="rounded-xl border border-[#f9d2a6]/90 bg-white/90 p-2.5 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0B556A]">
-                      <Sparkles className="h-3.5 w-3.5 text-[#C2651A]" />
-                      <span>1-Click Demo Test Profiles</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => loadDemoTestData({ enrichCurrentProfile: true })}
-                      className="text-xs font-semibold text-[#A14B0C] hover:underline cursor-pointer"
-                    >
-                      Refresh Demo Data
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => loadDemoTestData({ loginProfileId: DEMO_PRIMARY_ARTIST_ID })}
-                      className="px-2 py-1.5 rounded-lg border border-stone-200 bg-[#FAF8F4] hover:bg-[#0B556A] hover:text-white text-left text-xs font-semibold text-[#0B1E38] transition-colors cursor-pointer"
-                    >
-                      Prime Artist · Aarav
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => loadDemoTestData({ loginProfileId: DEMO_EXPIRING_PRIME_ID })}
-                      className="px-2 py-1.5 rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-[#A14B0C] hover:text-white text-left text-xs font-semibold text-[#92400E] transition-colors cursor-pointer"
-                    >
-                      Expiring Prime (9d) · Meera
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => loadDemoTestData({ loginProfileId: DEMO_BASIC_STUDENT_ID })}
-                      className="px-2 py-1.5 rounded-lg border border-stone-200 bg-[#FAF8F4] hover:bg-[#0B556A] hover:text-white text-left text-xs font-semibold text-[#0B1E38] transition-colors cursor-pointer"
-                    >
-                      Basic Student · Rohan
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => loadDemoTestData({ loginProfileId: DEMO_EXPLORER_ID })}
-                      className="px-2 py-1.5 rounded-lg border border-stone-200 bg-[#FAF8F4] hover:bg-[#0B556A] hover:text-white text-left text-xs font-semibold text-[#0B1E38] transition-colors cursor-pointer"
-                    >
-                      Art Explorer · Nandini
-                    </button>
-                  </div>
-                </div>
-
                 {/* Search & Discipline Filter Pills */}
                 <input
                   type="text"
@@ -477,19 +422,11 @@ export const LoginModal: React.FC = () => {
                 {/* Scrollable Artist Test Login Cards */}
                 <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
                   {filteredTestArtists.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#f9d2a6] bg-white/80 p-4 text-center text-xs text-slate-500 space-y-2.5">
+                    <div className="rounded-xl border border-dashed border-[#f9d2a6] bg-white/80 p-4 text-center text-xs text-slate-500">
                       <p>
-                        No matching registered profiles. Load the full demo test suite or click{' '}
-                        <strong className="text-slate-800">Create New Account / Sign Up</strong> below.
+                        No matching registered profiles yet. Click{' '}
+                        <strong className="text-slate-800">Create New Account / Sign Up</strong> below to register a new profile.
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => loadDemoTestData({ loginProfileId: DEMO_PRIMARY_ARTIST_ID })}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B556A] hover:bg-[#094354] text-white text-xs font-bold cursor-pointer"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        <span>Load Full Demo Profiles &amp; Test Data</span>
-                      </button>
                     </div>
                   ) : (
                     filteredTestArtists.map((artist) => {

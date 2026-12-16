@@ -40,6 +40,7 @@ interface VisualArtShowcaseProps {
   isArtist?: boolean;
   isExplorer?: boolean;
   explorerCircles?: any[];
+  hideTopCard?: boolean;
 }
 
 // Preset visual art demo items when creator hasn't published yet
@@ -126,6 +127,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
   isArtist = false,
   isExplorer = false,
   explorerCircles = [],
+  hideTopCard = false,
 }) => {
   const {
     creations,
@@ -506,6 +508,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
       {/* ========================================================================= */}
       {/* 1. VISUAL ART HERO SHOWCASE CARD (Standardized per Music Showcase Standard) */}
       {/* ========================================================================= */}
+      {!hideTopCard && (
       <div className="relative rounded-3xl overflow-hidden border border-slate-800 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-slate-300 shadow-xl">
         <div className="relative p-6 sm:p-8 lg:p-10 flex flex-col md:flex-row items-center md:items-end gap-6 sm:gap-8">
           {/* ONLY Square Visual Art Featured Cover (Standard 1:1 per Music Showcase) */}
@@ -648,6 +651,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* ========================================================================= */}
       {/* 2. ARTWORK FILTER & SEARCH TOOLBAR                                        */}

@@ -862,21 +862,6 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
 
           {/* Account Actions & Registered Profiles */}
           <div className="pt-2 border-t border-slate-100 space-y-2">
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                setActiveModal('demo-profiles');
-              }}
-              className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-amber-300/90 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-[#A14B0C]" />
-                <span>Demo &amp; Test Profiles ({creators.length})</span>
-              </div>
-              <ChevronRight className="h-4 w-4 text-amber-700" />
-            </button>
-
             {creators.length > 0 && (
               <>
                 <button

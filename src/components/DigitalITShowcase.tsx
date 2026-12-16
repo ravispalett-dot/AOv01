@@ -27,6 +27,7 @@ import { compressImageFile } from '../utils/imageUtils';
 interface DigitalITShowcaseProps {
   creator: CreatorProfile;
   isOwnProfile: boolean;
+  hideTopCard?: boolean;
 }
 
 export const DIGITAL_IT_TYPES = [
@@ -106,7 +107,7 @@ const CURATED_DIGITAL_FALLBACKS: Array<{
   },
 ];
 
-export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, isOwnProfile }) => {
+export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, isOwnProfile, hideTopCard = false }) => {
   const {
     creations,
     likedCreationIds,
@@ -523,6 +524,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
       )}
 
       {/* Digital/IT Discipline Header Banner */}
+      {!hideTopCard && (
       <div className="relative overflow-hidden rounded-3xl border border-cyan-500/25 bg-gradient-to-br from-slate-900/95 via-cyan-950/35 to-indigo-950/50 p-6 sm:p-8 shadow-2xl">
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-cyan-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl" />
@@ -607,6 +609,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
           </div>
         </div>
       </div>
+      )}
 
       {/* Digital/IT Showcase Cards Grid */}
       {filteredCreations.length === 0 ? (

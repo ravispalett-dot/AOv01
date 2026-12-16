@@ -63,6 +63,7 @@ interface WritingShowcaseProps {
   isArtist?: boolean;
   isExplorer?: boolean;
   explorerCircles?: any[];
+  hideTopCard?: boolean;
 }
 
 // Preset museum-grade literature demo items (Poetry, Short Fiction, Essay, Ghazal)
@@ -285,6 +286,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
   isArtist = false,
   isExplorer = false,
   explorerCircles = [],
+  hideTopCard = false,
 }) => {
   const {
     creations,
@@ -856,6 +858,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
       {/* ========================================================================= */}
       {/* 1. WRITING HERO SHOWCASE CARD (Standardized with Grey Text)               */}
       {/* ========================================================================= */}
+      {!hideTopCard && (
       <div className="relative rounded-3xl overflow-hidden border border-slate-800 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-slate-300 shadow-xl">
         <div className="relative p-6 sm:p-8 lg:p-10 flex flex-col md:flex-row items-center md:items-end gap-6 sm:gap-8">
           {/* Square Featured Literary Cover (1:1 Standard) */}
@@ -995,6 +998,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* ========================================================================= */}
       {/* 2. FILTER TABS, SEARCH BAR & LAYOUT SWITCHER                              */}

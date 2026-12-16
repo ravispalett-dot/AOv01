@@ -269,6 +269,84 @@ Requirements:
     }
   });
 
+  // Gemini AI Professional Autobiography Generator Endpoint (Full & Single-Chapter Regeneration)
+  app.post('/api/generate-autobiography', aiRateLimiter, async (req, res) => {
+    try {
+      const {
+        mode = 'full',
+        writingStyle = 'Professional Biography',
+        artistName = '',
+        discipline = '',
+        sections = {},
+        chapterTarget = null,
+      } = req.body || {};
+
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        return res.json({ fallback: true, chapters: [] });
+      }
+
+      const sanitizedPayload = JSON.stringify(sections).slice(0, 14000);
+      const { GoogleGenAI } = await import('@google/genai');
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
+
+      const systemInstruction = `You are a master editorial biographer for ArtistOcean, a prestigious cultural monograph platform.
+STRICT FACTUAL RULES:
+1. Preserve every name, date, place, institution, work title, and factual detail accurately from the user's submitted questionnaire.
+2. NEVER invent achievements, degrees, qualifications, relationships, dates, awards, or historical events not provided by the user.
+3. NEVER assume missing details. If a life stage has little or no submitted information, explicitly mention in "insufficientInfoNote" what the user can add, and keep prose grounded strictly in provided facts.
+4. Write in polished, dignified, publication-grade editorial prose matching the requested writing style (${String(writingStyle).slice(0, 60)}).
+5. Avoid repetitive sentence structures, cliches, and markdown headings inside paragraph text.
+6. Return ONLY valid JSON with no markdown code fences.`;
+
+      const prompt =
+        mode === 'chapter' && chapterTarget
+          ? `Regenerate ONE biography chapter in the writing style "${String(writingStyle).slice(0, 60)}" for ${String(artistName).slice(0, 120)} (${String(discipline).slice(0, 80)}).
+Target chapter metadata: ${JSON.stringify(chapterTarget).slice(0, 1500)}
+User questionnaire facts (JSON):
+${sanitizedPayload}
+
+Return strictly valid JSON of the shape:
+{"chapter": {"title": "string", "ageRange": "string", "content": "multi-paragraph narrative separated by double newlines", "quote": "optional short authentic pull-quote from user answers or empty string", "insufficientInfoNote": "optional brief note if source facts were sparse, else empty string"}}`
+          : `Compose a chronological digital biography in the writing style "${String(writingStyle).slice(0, 60)}" for ${String(artistName).slice(0, 120)} (${String(discipline).slice(0, 80)}).
+Create ${writingStyle === 'Short Public Biography' ? '2 to 3 concise' : '4 to 6 rich chronological'} chapters covering ONLY the life stages supported by the user's questionnaire answers below.
+
+User questionnaire facts (JSON):
+${sanitizedPayload}
+
+Return strictly valid JSON of the shape:
+{"headline": "refined 1-line editorial subtitle", "chapters": [{"title": "string", "ageRange": "string", "content": "multi-paragraph narrative separated by double newlines", "quote": "optional short pull-quote drawn from user words or empty string", "insufficientInfoNote": "optional brief note if facts were sparse, else empty string"}]}`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.8-flash',
+        contents: prompt,
+        config: {
+          systemInstruction,
+          responseMimeType: 'application/json',
+        },
+      });
+
+      const rawText = (response.text || '').trim();
+      const cleaned = rawText
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```$/i, '')
+        .trim();
+      const parsed = JSON.parse(cleaned);
+      return res.json({ fallback: false, ...parsed });
+    } catch (error: any) {
+      console.error('Error generating autobiography:', error);
+      return res.json({ fallback: true, chapters: [] });
+    }
+  });
+
   // Application Availability & Readiness Health Check (Batch 3 Section 6)
   app.get('/api/health', (_req, res) => {
     const dataDir = path.resolve(process.cwd(), '.ao-runtime-data');

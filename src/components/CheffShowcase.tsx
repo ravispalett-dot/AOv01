@@ -39,6 +39,7 @@ interface CheffShowcaseProps {
   isArtist?: boolean;
   isExplorer?: boolean;
   explorerCircles?: any[];
+  hideTopCard?: boolean;
 }
 
 // Preset museum-grade Cheff showcase items with Restaurant & Event types, Special Recipes Name, Recipes Images, and Event Images
@@ -145,6 +146,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
   isArtist = false,
   isExplorer = false,
   explorerCircles = [],
+  hideTopCard = false,
 }) => {
   const {
     creations,
@@ -674,6 +676,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
       {/* ========================================================================= */}
       {/* 1. CHEFF HERO SHOWCASE BANNER                                             */}
       {/* ========================================================================= */}
+      {!hideTopCard && (
       <div className="relative rounded-3xl overflow-hidden border border-slate-800 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-slate-300 shadow-xl">
         <div className="relative p-6 sm:p-8 lg:p-10 flex flex-col md:flex-row items-center md:items-end gap-6 sm:gap-8">
           {/* Square Featured Cover (1:1 Standard) */}
@@ -812,6 +815,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* ========================================================================= */}
       {/* 2. FILTER TABS (ALL / RESTAURANT / EVENT) & SEARCH BAR                    */}

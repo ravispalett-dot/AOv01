@@ -25,6 +25,7 @@ import { compressImageFile } from '../utils/imageUtils';
 interface OtherShowcaseProps {
   creator: CreatorProfile;
   isOwnProfile: boolean;
+  hideTopCard?: boolean;
 }
 
 export const PROFILE_ART_STYLE_PRESETS = [
@@ -118,7 +119,7 @@ const QUICK_CREATION_NAMES = [
   'Sacred Geometry Natural Earth & Mineral Floor Mandala',
 ];
 
-export const OtherShowcase: React.FC<OtherShowcaseProps> = ({ creator, isOwnProfile }) => {
+export const OtherShowcase: React.FC<OtherShowcaseProps> = ({ creator, isOwnProfile, hideTopCard = false }) => {
   const {
     creations,
     likedCreationIds,
@@ -375,6 +376,7 @@ export const OtherShowcase: React.FC<OtherShowcaseProps> = ({ creator, isOwnProf
   return (
     <div className="space-y-6">
       {/* Top Showcase Header Banner */}
+      {!hideTopCard && (
       <div className="relative overflow-hidden rounded-2xl border border-teal-500/25 bg-gradient-to-br from-slate-950 via-teal-950/25 to-slate-900 p-6 shadow-xl">
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-teal-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" />
@@ -472,6 +474,7 @@ export const OtherShowcase: React.FC<OtherShowcaseProps> = ({ creator, isOwnProf
           </div>
         </div>
       </div>
+      )}
 
       {/* Other Discipline Showcase Grid */}
       {filteredItems.length === 0 ? (

@@ -57,6 +57,7 @@ interface FilmShowcaseProps {
   isArtist?: boolean;
   isExplorer?: boolean;
   explorerCircles?: any[];
+  hideTopCard?: boolean;
 }
 
 // Preset museum-grade cinema projects with multiple production stills & BTS photos
@@ -167,6 +168,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
   isArtist = false,
   isExplorer = false,
   explorerCircles = [],
+  hideTopCard = false,
 }) => {
   const {
     creations,
@@ -639,6 +641,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
       {/* ========================================================================= */}
       {/* 1. FILM HERO SHOWCASE CARD (Standardized with Grey Text)                  */}
       {/* ========================================================================= */}
+      {!hideTopCard && (
       <div className="relative rounded-3xl overflow-hidden border border-slate-800 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-slate-300 shadow-xl">
         <div className="relative p-6 sm:p-8 lg:p-10 flex flex-col md:flex-row items-center md:items-end gap-6 sm:gap-8">
           {/* Square Featured Cinema Cover (1:1 Standard) */}
@@ -766,6 +769,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* ========================================================================= */}
       {/* 2. PROJECT TYPE FILTER TABS & SEARCH BAR                                  */}

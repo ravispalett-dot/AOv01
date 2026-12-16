@@ -229,7 +229,7 @@ export const Footer: React.FC = () => {
                     ? 'border-[#F7DCE2]/30 bg-[#FFFFFF]/[0.08] hover:bg-[#FFFFFF]/[0.15]'
                     : 'border-[#38BDF8]/35 bg-[#38BDF8]/[0.10] hover:bg-[#38BDF8]/[0.18]'
                 }`}
-                title="Switch between Demo & Registered Profiles or refresh demo test data"
+                title="Switch between Professional Artist Demo Profiles across all 14 disciplines"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <Users
@@ -238,7 +238,7 @@ export const Footer: React.FC = () => {
                     }`}
                   />
                   <span className="text-xs sm:text-[13px] font-bold text-[#FFFFFF] onboarding-white-text truncate">
-                    Demo Profiles{creators.length > 0 ? ` (${creators.length})` : ''}
+                    Demo Profiles (14 Disciplines)
                   </span>
                 </div>
                 <ArrowUpRight

@@ -28,6 +28,7 @@ import { compressImageFile } from '../utils/imageUtils';
 interface TheatreShowcaseProps {
   creator: CreatorProfile;
   isOwnProfile: boolean;
+  hideTopCard?: boolean;
 }
 
 export const THEATRE_CREW_TYPES = [
@@ -124,7 +125,7 @@ const CURATED_THEATRE_FALLBACKS: Array<{
   },
 ];
 
-export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwnProfile }) => {
+export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwnProfile, hideTopCard = false }) => {
   const {
     creations,
     likedCreationIds,
@@ -577,6 +578,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
       )}
 
       {/* Theatre Discipline Header Banner */}
+      {!hideTopCard && (
       <div className="relative overflow-hidden rounded-3xl border border-amber-500/25 bg-gradient-to-br from-slate-900/95 via-red-950/40 to-amber-950/45 p-6 sm:p-8 shadow-2xl">
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-amber-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-red-500/10 blur-3xl" />
@@ -658,6 +660,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
           </div>
         </div>
       </div>
+      )}
 
       {/* Theatre Showcase Cards Grid */}
       {filteredCreations.length === 0 ? (

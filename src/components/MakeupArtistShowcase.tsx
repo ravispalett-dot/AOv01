@@ -63,6 +63,7 @@ interface MakeupArtistShowcaseProps {
   isArtist?: boolean;
   isExplorer?: boolean;
   explorerCircles?: any[];
+  hideTopCard?: boolean;
 }
 
 // Preset museum-grade Makup Artist showcase items with one or more image uploads & 600-letter descriptions
@@ -167,6 +168,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
   isArtist = false,
   isExplorer = false,
   explorerCircles = [],
+  hideTopCard = false,
 }) => {
   const {
     creations,
@@ -674,6 +676,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
       {/* ========================================================================= */}
       {/* 1. MAKUP ARTIST HERO SHOWCASE BANNER                                      */}
       {/* ========================================================================= */}
+      {!hideTopCard && (
       <div className="relative rounded-3xl overflow-hidden border border-slate-800 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-slate-300 shadow-xl">
         <div className="relative p-6 sm:p-8 lg:p-10 flex flex-col md:flex-row items-center md:items-end gap-6 sm:gap-8">
           {/* Square Featured Cover (1:1 Standard) */}
@@ -804,6 +807,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* ========================================================================= */}
       {/* 2. FILTER CHIPS (EVENT TYPE & MAKUP TO) + SEARCH BAR                      */}

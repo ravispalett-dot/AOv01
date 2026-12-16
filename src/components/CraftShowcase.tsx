@@ -26,6 +26,7 @@ import { compressImageFile } from '../utils/imageUtils';
 interface CraftShowcaseProps {
   creator: CreatorProfile;
   isOwnProfile: boolean;
+  hideTopCard?: boolean;
 }
 
 export const CRAFT_CATEGORIES = [
@@ -139,7 +140,7 @@ const QUICK_CRAFT_MATERIALS = [
   'Upcycled Reclaimed Teak, Copper Wire & Recycled Brass',
 ];
 
-export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProfile }) => {
+export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProfile, hideTopCard = false }) => {
   const {
     creations,
     likedCreationIds,
@@ -386,6 +387,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
   return (
     <div className="space-y-6">
       {/* Top Showcase Header Banner */}
+      {!hideTopCard && (
       <div className="relative overflow-hidden rounded-2xl border border-amber-500/25 bg-gradient-to-br from-stone-950 via-amber-950/25 to-stone-900 p-6 shadow-xl">
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-amber-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-orange-500/10 blur-3xl" />
@@ -483,6 +485,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
           </div>
         </div>
       </div>
+      )}
 
       {/* Craft Showcase Grid */}
       {filteredItems.length === 0 ? (

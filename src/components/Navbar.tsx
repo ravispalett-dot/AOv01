@@ -14,7 +14,6 @@ import {
   School,
   Music,
   ArrowLeft,
-  Sparkles,
 } from 'lucide-react';
 import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
 import { NotificationTickerBar } from './NotificationTickerBar';
@@ -381,19 +380,8 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center gap-2 sm:gap-2.5">
           {/* Logged Out State Actions vs Logged In State Actions (Desktop md+ only; mobile uses sandwich menu) */}
           {isLoggedOut ? (
-            /* Logged Out State: Desktop Demo Profiles, Login and Sign Up (hidden on mobile — accessible inside sandwich menu) */
+            /* Logged Out State: Desktop Login and Sign Up (hidden on mobile — accessible inside sandwich menu) */
             <div className="hidden md:flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveModal('demo-profiles')}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-amber-300/90 bg-amber-50/90 hover:bg-amber-100 hover:border-amber-400 text-amber-950 shadow-[0_1px_2px_rgba(11,30,56,0.04)] px-3 py-1.5 text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
-                title="Open Demo & Registered Profiles Switcher"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#A14B0C]" />
-                <span className="hidden xl:inline">Demo Profiles</span>
-                <span className="xl:hidden">Demo</span>
-              </button>
-
               <button
                 onClick={() => setActiveModal('login')}
                 className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] hover:border-stone-300 text-slate-800 shadow-[0_1px_2px_rgba(11,30,56,0.04)] px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
@@ -411,19 +399,8 @@ export const Navbar: React.FC = () => {
               </button>
             </div>
           ) : (
-            /* Logged In State: Demo Profiles, User First Name (Public Profile link), and Logout at right extreme end */
+            /* Logged In State: User First Name (Public Profile link), and Logout at right extreme end */
             <div className="hidden md:flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveModal('demo-profiles')}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-amber-300/90 bg-amber-50/90 hover:bg-amber-100 hover:border-amber-400 text-amber-950 shadow-[0_1px_2px_rgba(11,30,56,0.04)] px-2.5 py-1.5 text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
-                title="Open Demo & Registered Profiles Switcher"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#A14B0C]" />
-                <span className="hidden xl:inline">Demo Profiles</span>
-                <span className="xl:hidden">Demo</span>
-              </button>
-
               {/* User First Name — Direct Link to Public Profile (Hidden for Art School since Art School menu links directly to Public Profile) */}
               {!isArtSchool && (
                 <a

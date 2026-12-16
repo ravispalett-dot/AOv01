@@ -25,6 +25,7 @@ import { compressImageFile } from '../utils/imageUtils';
 interface DesignShowcaseProps {
   creator: CreatorProfile;
   isOwnProfile: boolean;
+  hideTopCard?: boolean;
 }
 
 export const DESIGN_SUB_CATEGORIES = [
@@ -118,7 +119,7 @@ const QUICK_DESIGN_NAMES = [
   'Immersive Museum Spatial Wayfinding System',
 ];
 
-export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnProfile }) => {
+export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnProfile, hideTopCard = false }) => {
   const {
     creations,
     likedCreationIds,
@@ -352,6 +353,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
   return (
     <div className="space-y-6">
       {/* Top Showcase Header Banner */}
+      {!hideTopCard && (
       <div className="relative overflow-hidden rounded-2xl border border-fuchsia-500/25 bg-gradient-to-br from-slate-950 via-fuchsia-950/25 to-slate-900 p-6 shadow-xl">
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-fuchsia-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-indigo-500/10 blur-3xl" />
@@ -449,6 +451,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
           </div>
         </div>
       </div>
+      )}
 
       {/* Design Showcase Grid */}
       {filteredItems.length === 0 ? (

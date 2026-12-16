@@ -93,6 +93,21 @@ import {
   getVerificationSealSrc,
   isIndividualProfileForSeal,
 } from './seals/MembershipSeal';
+import { MusicAlbumShowcase } from './MusicAlbumShowcase';
+import { VisualArtShowcase } from './VisualArtShowcase';
+import { PhotographyShowcase } from './PhotographyShowcase';
+import { WritingShowcase } from './WritingShowcase';
+import { DanceShowcase } from './DanceShowcase';
+import { FilmShowcase } from './FilmShowcase';
+import { MakeupArtistShowcase } from './MakeupArtistShowcase';
+import { CheffShowcase } from './CheffShowcase';
+import { DigitalITShowcase } from './DigitalITShowcase';
+import { ContentCreatorShowcase } from './ContentCreatorShowcase';
+import { TheatreShowcase } from './TheatreShowcase';
+import { CraftShowcase } from './CraftShowcase';
+import { DesignShowcase } from './DesignShowcase';
+import { OtherShowcase } from './OtherShowcase';
+import { getUserPersona } from '../utils/userPersona';
 
 const getSealUrl = (src: string) => {
   if (!src) return '';
@@ -331,7 +346,15 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   const [schoolWallFilter, setSchoolWallFilter] = useState<'All' | 'Self' | 'School' | 'Students'>('All');
   const [isViewingSchoolWall, setIsViewingSchoolWall] = useState(false);
   const [showAllFollowing, setShowAllFollowing] = useState(false);
-  const [isViewingAutobiography, setIsViewingAutobiography] = useState(false);
+  const [isViewingAutobiography, setIsViewingAutobiography] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('bio') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [isViewingFollowersPage, setIsViewingFollowersPage] = useState(false);
 
   // Context for viewer auth, Prime permissions & live Studio Hub data (AO Mart, Collections, Events, Follow)
@@ -370,6 +393,236 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   // Strictly Art School Public Page custom theme resolution & school circle resolution
   const isArtSchool = isArtSchoolProfile(creator);
   const isProfessionalArtist = isArtist && !isArtSchool && !isExplorer && !isStudent;
+  const persona = getUserPersona(registeredUserType);
+
+  const explicitPrimary = creator.primaryCategory;
+  const hasExplicitPrimary = Boolean(explicitPrimary);
+
+  const isPhotographyDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Photography'
+    : Boolean(
+        (creator.categories && creator.categories.includes('Photography')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('photo')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('camera'))
+      );
+  const isVisualArtDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Visual Art'
+    : !isPhotographyDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Visual Art')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('visual')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('painting')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('sculpture')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('sketch'))
+      );
+  const isWritingDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Writing'
+    : !isPhotographyDiscipline &&
+      !isVisualArtDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Writing')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('writ')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('poet')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('author')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('liter'))
+      );
+  const isDanceDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Dance'
+    : !isPhotographyDiscipline &&
+      !isVisualArtDiscipline &&
+      !isWritingDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Dance')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('dance')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('bharat')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('kathak')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('odissi')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('choreograph'))
+      );
+  const isFilmDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Film'
+    : !isPhotographyDiscipline &&
+      !isVisualArtDiscipline &&
+      !isWritingDiscipline &&
+      !isDanceDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Film')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('film')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('cinema')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('movie')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('director')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('documentary')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('cinematograph'))
+      );
+  const isMakeupDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Makup Artist'
+    : !isPhotographyDiscipline &&
+      !isVisualArtDiscipline &&
+      !isWritingDiscipline &&
+      !isDanceDiscipline &&
+      !isFilmDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Makup Artist')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('makeup')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('makup')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('bridal')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('cosmet'))
+      );
+  const isCheffDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Cheff'
+    : !isPhotographyDiscipline &&
+      !isVisualArtDiscipline &&
+      !isWritingDiscipline &&
+      !isDanceDiscipline &&
+      !isFilmDiscipline &&
+      !isMakeupDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Cheff')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('cheff')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('chef')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('culinary')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('gastronomy')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('pastry'))
+      );
+  const isDigitalITDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Digital/IT'
+    : !isPhotographyDiscipline &&
+      !isVisualArtDiscipline &&
+      !isWritingDiscipline &&
+      !isDanceDiscipline &&
+      !isFilmDiscipline &&
+      !isMakeupDiscipline &&
+      !isCheffDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Digital/IT')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('digital')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('3d')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('cgi')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('ui/ux')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('generative')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('ar/vr')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('creative coding'))
+      );
+  const isContentCreatorDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Content Creator'
+    : !isPhotographyDiscipline &&
+      !isVisualArtDiscipline &&
+      !isWritingDiscipline &&
+      !isDanceDiscipline &&
+      !isFilmDiscipline &&
+      !isMakeupDiscipline &&
+      !isCheffDiscipline &&
+      !isDigitalITDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Content Creator')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('content creator')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('podcast')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('youtuber')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('vlogger')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('influencer')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('streamer'))
+      );
+  const isTheatreDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Theatre'
+    : !isPhotographyDiscipline &&
+      !isVisualArtDiscipline &&
+      !isWritingDiscipline &&
+      !isDanceDiscipline &&
+      !isFilmDiscipline &&
+      !isMakeupDiscipline &&
+      !isCheffDiscipline &&
+      !isDigitalITDiscipline &&
+      !isContentCreatorDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Theatre')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('theatre')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('drama')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('playwright')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('stage'))
+      );
+  const isCraftDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Craft'
+    : !isPhotographyDiscipline &&
+      !isVisualArtDiscipline &&
+      !isWritingDiscipline &&
+      !isDanceDiscipline &&
+      !isFilmDiscipline &&
+      !isMakeupDiscipline &&
+      !isCheffDiscipline &&
+      !isDigitalITDiscipline &&
+      !isContentCreatorDiscipline &&
+      !isTheatreDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Craft')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('craft')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('pottery')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('ceramic')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('weaving')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('handloom')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('artisan'))
+      );
+  const isDesignDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Design'
+    : !isPhotographyDiscipline &&
+      !isVisualArtDiscipline &&
+      !isWritingDiscipline &&
+      !isDanceDiscipline &&
+      !isFilmDiscipline &&
+      !isMakeupDiscipline &&
+      !isCheffDiscipline &&
+      !isDigitalITDiscipline &&
+      !isContentCreatorDiscipline &&
+      !isTheatreDiscipline &&
+      !isCraftDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Design')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('design')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('fashion')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('interior')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('rangoli')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('graphic')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('industrial'))
+      );
+  const isOtherDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Other'
+    : !isPhotographyDiscipline &&
+      !isVisualArtDiscipline &&
+      !isWritingDiscipline &&
+      !isDanceDiscipline &&
+      !isFilmDiscipline &&
+      !isMakeupDiscipline &&
+      !isCheffDiscipline &&
+      !isDigitalITDiscipline &&
+      !isContentCreatorDiscipline &&
+      !isTheatreDiscipline &&
+      !isCraftDiscipline &&
+      !isDesignDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Other')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('interdisciplinary')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('puppetry')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('calligraphy'))
+      );
+  const isMusicDiscipline = hasExplicitPrimary
+    ? explicitPrimary === 'Music'
+    : !isPhotographyDiscipline &&
+      !isVisualArtDiscipline &&
+      !isWritingDiscipline &&
+      !isDanceDiscipline &&
+      !isFilmDiscipline &&
+      !isMakeupDiscipline &&
+      !isCheffDiscipline &&
+      !isDigitalITDiscipline &&
+      !isContentCreatorDiscipline &&
+      !isTheatreDiscipline &&
+      !isCraftDiscipline &&
+      !isDesignDiscipline &&
+      !isOtherDiscipline &&
+      Boolean(
+        (creator.categories && creator.categories.includes('Music')) ||
+          (creator.artStyle && creator.artStyle.toLowerCase().includes('music'))
+      );
+
   const schoolCircle = useMemo(
     () => (isArtSchool ? getSchoolCircleForSchool(creator.id) : undefined),
     [isArtSchool, getSchoolCircleForSchool, creator.id]
@@ -1298,6 +1551,9 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   );
 
   if (isProfessionalArtist && isViewingAutobiography) {
+    const canOwnerEditBio = Boolean(
+      currentUser && (currentUser.profileId === creator.id || currentUser.id === creator.userId)
+    );
     return (
       <ArtistAutobiographyPage
         creator={creator}
@@ -1312,13 +1568,25 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         publicProfileUrl={publicProfileCanonicalUrl}
         onBackToPublicProfile={() => {
           setIsViewingAutobiography(false);
+          try {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('bio')) {
+              url.searchParams.delete('bio');
+              window.history.replaceState({}, '', url.toString());
+            }
+          } catch {
+            // ignore URL errors
+          }
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+        backButtonLabel="Back to Public Profile"
         onNavigateToCircle={(circleId, circle) => {
           setIsViewingAutobiography(false);
           onNavigateToCircle(circleId, circle);
         }}
         showToast={showToast}
+        isLoggedIn={Boolean(currentUser)}
+        isOwnProfile={canOwnerEditBio}
       />
     );
   }
@@ -4951,7 +5219,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* ----------------------------------------------------------------------- */}
         {/* SECTION B: SCHOOL EVENTS (My Showcase) / SELECTED WORKS                 */}
         {/* ----------------------------------------------------------------------- */}
-        {!isExplorer && !isArtSchool && myCreations.length > 0 && (
+        {!isExplorer && !isArtSchool && (isProfessionalArtist || myCreations.length > 0) && (
           <section
             id="pp-works"
             className={`scroll-mt-24 space-y-7 ${
@@ -4962,6 +5230,58 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 : ''
             }`}
           >
+            {isProfessionalArtist ? (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#DFC686]">
+                  <div className="space-y-1">
+                    <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
+                      My Showcase · Professional Portfolio
+                    </div>
+                    <h2
+                      style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
+                      className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
+                    >
+                      Selected Works
+                    </h2>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-[#DFC686]/80 p-5 sm:p-7 shadow-sm">
+                  {isOtherDiscipline ? (
+                    <OtherShowcase creator={creator} isOwnProfile={isOwnProfile} hideTopCard />
+                  ) : isDesignDiscipline ? (
+                    <DesignShowcase creator={creator} isOwnProfile={isOwnProfile} hideTopCard />
+                  ) : isCraftDiscipline ? (
+                    <CraftShowcase creator={creator} isOwnProfile={isOwnProfile} hideTopCard />
+                  ) : isTheatreDiscipline ? (
+                    <TheatreShowcase creator={creator} isOwnProfile={isOwnProfile} hideTopCard />
+                  ) : isContentCreatorDiscipline ? (
+                    <ContentCreatorShowcase creator={creator} isOwnProfile={isOwnProfile} hideTopCard />
+                  ) : isDigitalITDiscipline ? (
+                    <DigitalITShowcase creator={creator} isOwnProfile={isOwnProfile} hideTopCard />
+                  ) : isCheffDiscipline ? (
+                    <CheffShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
+                  ) : isMakeupDiscipline ? (
+                    <MakeupArtistShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
+                  ) : isFilmDiscipline ? (
+                    <FilmShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
+                  ) : isDanceDiscipline ? (
+                    <DanceShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
+                  ) : isWritingDiscipline ? (
+                    <WritingShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
+                  ) : isPhotographyDiscipline ? (
+                    <PhotographyShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
+                  ) : isVisualArtDiscipline ? (
+                    <VisualArtShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
+                  ) : isMusicDiscipline ? (
+                    <MusicAlbumShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} explorerCircles={explorerCircles} hideTopCard />
+                  ) : (
+                    <VisualArtShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
+                  )}
+                </div>
+              </div>
+            ) : (
+              <>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E5DAC0]">
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
@@ -5220,6 +5540,8 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 );
               })}
             </div>
+            )}
+              </>
             )}
           </section>
         )}

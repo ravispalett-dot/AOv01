@@ -31,6 +31,8 @@ import { getSchoolCourses } from '../utils/schoolCourses';
 import { getSchoolGalleryImages } from '../utils/schoolGallery';
 import { ART_DISCIPLINES } from '../data/artDisciplines';
 import { compressImageFile } from '../utils/imageUtils';
+import { ArtistAutobiographyPage } from './ArtistAutobiographyPage';
+import { AutoBiographyWorkspace } from './AutoBiographyWorkspace';
 
 const ProfilePhotoCropModal = lazyWithRetry(() =>
   import('./ProfilePhotoCropModal').then((m) => ({ default: m.ProfilePhotoCropModal }))
@@ -304,7 +306,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     directChatUnreadTotal,
     openDirectChatInbox,
     openDirectChatWithUser,
-    loadDemoTestData,
     openAOMartStorefront,
   } = useApp();
 
@@ -1058,6 +1059,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
   // Auto Biography / About School Tab dedicated editable state (source of truth for Top Card sample)
   const [isEditingBiography, setIsEditingBiography] = useState(false);
+  const [isViewingFullAutoBio, setIsViewingFullAutoBio] = useState(false);
   const [bioEditContent, setBioEditContent] = useState(
     isArtSchool
       ? liveCreator.bio || creator.bio || ''
@@ -1970,6 +1972,28 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     </div>
   );
 
+  if (isViewingFullAutoBio) {
+    return (
+      <ArtistAutobiographyPage
+        creator={liveCreator || creator}
+        registeredUserType={displayAccountType}
+        isStudent={isStudent}
+        isExplorer={isExplorer}
+        isPrime={isPrime}
+        explorerCircles={explorerCircles}
+        autoBiographyTitle={bioEditTitle}
+        autoBiographyFullText={bioEditContent}
+        autoBiographyPhilosophy={bioEditPhilosophy}
+        publicProfileUrl={window.location.origin + getPublicProfileDisplayUrl(liveCreator)}
+        onBackToPublicProfile={() => setIsViewingFullAutoBio(false)}
+        backButtonLabel="Back to Auto Biography"
+        isLoggedIn={Boolean(currentUser)}
+        isOwnProfile={Boolean(currentUser && isOwnProfile)}
+        showToast={showToast}
+      />
+    );
+  }
+
   return (
     <div
       className={
@@ -2474,18 +2498,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   <Compass className="h-3.5 w-3.5 text-[#0B556A]" />
                   <span>Explore Artists Directory</span>
                 </button>
-
-                {isOwnProfile && (
-                  <button
-                    type="button"
-                    onClick={() => loadDemoTestData({ enrichCurrentProfile: true })}
-                    className="w-full py-2 px-3 rounded-xl border border-amber-300/80 bg-amber-50/75 hover:bg-amber-100/80 text-[#92400E] text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                    title="Populate demo profiles, AO Wall posts, creations, AO Mart items, events, awards, social handles & alerts"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-[#C2651A]" />
-                    <span>Load / Refresh Demo Data</span>
-                  </button>
-                )}
               </div>
               </div>
             </div>
@@ -7731,282 +7743,30 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           )}
 
           {activeSecondaryTab === 'biography' && !isArtSchool && (
-            <div id="biography-section" className="space-y-8 animate-in fade-in duration-300">
-              <div className="ao-main-card">
-                <div className="ao-card-ribbon" />
-                <div className="p-6 sm:p-8 lg:p-9 space-y-8">
-                {/* Header Banner */}
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-stone-200/80">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">
-                      Artistic Journey &amp; Narrative · {registeredUserType}
-                    </p>
-                    <h2
-                      className="fredericka-the-great-regular font-fredericka text-2xl sm:text-3xl text-[#0B556A] tracking-wide"
-                      style={{ fontFamily: '"Fredericka the Great", serif' }}
-                    >
-                      Auto Biography &amp; Profile Portfolio
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                      Full artistic journey &amp; creative narrative — opening excerpt automatically syncs to your Top Profile Card
-                    </p>
-                  </div>
-
-                  {/* Edit Toggle & Sample Loader Actions */}
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    {canEditCard1 && !isEditingBiography && (
-                      <button
-                        type="button"
-                        onClick={() => setIsEditingBiography(true)}
-                        className="ao-btn-navy onboarding-white-text inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-95"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                        <span>Edit Auto Biography</span>
-                      </button>
-                    )}
-                    {canEditCard1 && isEditingBiography && (
-                      <button
-                        type="button"
-                        onClick={handleResetBiographyToSample}
-                        className="ao-btn-stone inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer"
-                        title="Load authentic sample bio format tailored to your user type"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5 text-[#0B556A]" />
-                        <span>Load Sample Bio</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Profile Picture & Identity Showcase Card (Linked directly from Main Card) */}
-                <div
-                  className="rounded-2xl border bg-white p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-6"
-                  style={{ borderColor: persona.cardBorder }}
-                >
-                  {/* Profile Picture from Main Card */}
-                  <div className="relative shrink-0">
-                    <img
-                      src={liveCreator.avatar || creator.avatar}
-                      alt={liveCreator.name || creator.name}
-                      className="h-28 w-28 sm:h-32 sm:w-32 md:h-36 md:w-36 aspect-square rounded-2xl object-cover ring-4 ring-white shadow-lg border border-slate-200"
-                    />
-                    {isIndividualSealProfile && (
-                      <div
-                        className="absolute -bottom-2 -right-2 flex items-center gap-1 drop-shadow-md cursor-pointer transition-transform hover:scale-105"
-                        onClick={() => setSealInspectorModal(isPrime ? 'prime' : 'basic')}
-                        title="Verified Identity & Membership Seals"
-                      >
-                        <img
-                          src={getSealUrl(verificationSealToUse)}
-                          alt="Verification Seal"
-                          className="h-9 w-9 object-contain rounded-full bg-white ring-2 ring-white select-none"
-                        />
-                        <img
-                          src={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
-                          alt="Membership Seal"
-                          className="h-10 w-10 object-contain rounded-full bg-white ring-2 ring-white select-none"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Details */}
-                  <div className="flex-1 min-w-0 text-center sm:text-left space-y-2">
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                      <h3 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900">
-                        {creator.artistName || creator.name}
-                      </h3>
-                      <span
-                        className="text-xs font-bold px-2.5 py-0.5 rounded-full border shadow-2xs"
-                        style={{
-                          backgroundColor: persona.badgeBg,
-                          color: persona.badgeText,
-                          borderColor: persona.badgeBorder,
-                        }}
-                      >
-                        {registeredUserType}
-                      </span>
-                      {creator.verificationStatus === 'verified' && (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>Verified Artist</span>
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1 text-xs text-slate-600">
-                      <span className="flex items-center gap-1 font-medium text-slate-700">
-                        <MapPin className="h-3.5 w-3.5 text-cyan-600 shrink-0" />
-                        <span>{[creator.locality, creator.district, creator.state, 'India'].filter(Boolean).join(', ')}</span>
-                      </span>
-                      <span className="text-slate-300">·</span>
-                      <span className="flex items-center gap-1 font-medium text-slate-700">
-                        <Palette className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-                        <span>{creator.primaryCategory} ({creator.artStyle || 'Contemporary / Folk'})</span>
-                      </span>
-                      <span className="text-slate-300">·</span>
-                      <span className="flex items-center gap-1 text-slate-500">
-                        <Clock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                        <span>{creator.experienceYears || (isStudent ? 2 : 8)}+ Years Active</span>
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-slate-600 italic bg-white/80 p-2.5 rounded-xl border border-indigo-100/80">
-                      "{bioEditPhilosophy}"
-                    </p>
-                  </div>
-                </div>
-
-                {/* EDITABLE BIOGRAPHY CONTENT FORM / DISPLAY */}
-                {isEditingBiography ? (
-                  <div className="p-6 rounded-2xl border-2 border-indigo-300 bg-indigo-50/30 space-y-5 animate-in fade-in duration-200">
-                    <div className="flex items-center justify-between pb-3 border-b border-indigo-200">
-                      <div className="flex items-center gap-2">
-                        <Edit3 className="h-4 w-4 text-indigo-700" />
-                        <h4 className="font-display font-bold text-sm text-indigo-950 uppercase tracking-wide">
-                          Edit Auto Biography &amp; Creative Philosophy
-                        </h4>
-                      </div>
-                      <span className="text-xs font-mono text-indigo-700 font-semibold bg-white px-2.5 py-1 rounded-lg border border-indigo-200">
-                        Editing Active
-                      </span>
-                    </div>
-
-                    <div className="space-y-4 text-xs">
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">
-                          Auto Biography Title / Subheading
-                        </label>
-                        <input
-                          type="text"
-                          value={bioEditTitle}
-                          onChange={(e) => setBioEditTitle(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">
-                          Full Auto Biography Statement (Opening Excerpt Syncs to Top Card)
-                        </label>
-                        <textarea
-                          rows={6}
-                          value={bioEditContent}
-                          onChange={(e) => setBioEditContent(e.target.value)}
-                          placeholder="Write your artistic background, educational background, mentorship, techniques, materials, and regional collective affiliations..."
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 leading-relaxed"
-                        />
-                        <span className="text-xs text-slate-500 mt-1 block">
-                          Tip: Include your artistic focus, mediums (tempera, sitar, canvas, prints), mentorship, and creative circles.
-                        </span>
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">
-                          Artistic Philosophy & Creative Vision Quote
-                        </label>
-                        <input
-                          type="text"
-                          value={bioEditPhilosophy}
-                          onChange={(e) => setBioEditPhilosophy(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-indigo-200">
-                      <button
-                        type="button"
-                        onClick={() => setIsEditingBiography(false)}
-                        className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSaveBiography}
-                        className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/20 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
-                      >
-                        <Save className="h-3.5 w-3.5" />
-                        <span>Save Auto Biography</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  /* READ-ONLY AUTO BIOGRAPHY DISPLAY */
-                  <div className="space-y-6">
-                    {/* Primary Auto Biography Article Card */}
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 space-y-4 shadow-xs">
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                        <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100">
-                          {bioEditTitle}
-                        </span>
-                      </div>
-
-                      <div className="prose prose-slate max-w-none text-xs sm:text-sm text-slate-700 leading-relaxed space-y-3 font-normal">
-                        <p>{autoBiographyFullText}</p>
-                      </div>
-
-                      <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                          <span>Approved biography format for {registeredUserType} profiles</span>
-                        </div>
-                        <span className="font-mono text-xs text-slate-400">
-                          Artistocean Cultural Registry
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Structural Highlights Grid (Disciplines, Circles & Career Phase) */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {/* 1. Disciplines & Mediums */}
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-2">
-                        <div className="flex items-center gap-2 text-indigo-700">
-                          <Palette className="h-4 w-4" />
-                          <h4 className="font-display font-bold text-xs uppercase tracking-wide text-slate-900">
-                            Discipline Focus
-                          </h4>
-                        </div>
-                        <p className="text-xs text-slate-600 leading-relaxed">
-                          Primary: <strong className="text-slate-900">{creator.primaryCategory}</strong>
-                          <br />
-                          Specialization: <span className="text-slate-700">{creator.artStyle || 'Heritage & Experimental Fusion'}</span>
-                        </p>
-                      </div>
-
-                      {/* 2. Educational & Career Phase */}
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-2">
-                        <div className="flex items-center gap-2 text-indigo-700">
-                          {isStudent ? <School className="h-4 w-4" /> : <Briefcase className="h-4 w-4" />}
-                          <h4 className="font-display font-bold text-xs uppercase tracking-wide text-slate-900">
-                            {isStudent ? 'Academic Affiliation' : 'Practitioner Stage'}
-                          </h4>
-                        </div>
-                        <p className="text-xs text-slate-600 leading-relaxed">
-                          {isStudent
-                            ? 'BFA Scholar at Chitrakala Parishath Bengaluru'
-                            : `${creator.experienceYears || 8}+ Years Independent & Commissioned Practice`}
-                        </p>
-                      </div>
-
-                      {/* 3. Regional Circles Presence */}
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-2">
-                        <div className="flex items-center gap-2 text-indigo-700">
-                          <Users className="h-4 w-4" />
-                          <h4 className="font-display font-bold text-xs uppercase tracking-wide text-slate-900">
-                            Regional Collective
-                          </h4>
-                        </div>
-                        <p className="text-xs text-slate-600 leading-relaxed">
-                          Enrolled in <strong className="text-slate-900">{explorerCircles.length} Circles</strong> across National, State & District networks.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                </div>
-              </div>
+            <div id="biography-section" className="animate-in fade-in duration-300">
+              <AutoBiographyWorkspace
+                creator={liveCreator}
+                registeredUserType={registeredUserType}
+                isLoggedIn={Boolean(currentUser)}
+                isOwnProfile={Boolean(currentUser && isOwnProfile)}
+                fallbackBioText={autoBiographyFullText}
+                fallbackPhilosophy={bioEditPhilosophy}
+                publicProfileUrl={window.location.origin + getPublicProfileDisplayUrl(liveCreator)}
+                onSyncProfileBio={(shortIntro, philosophy) => {
+                  if (shortIntro) {
+                    setBioEditContent(shortIntro);
+                    updateCreatorProfile(creator.id, { bio: shortIntro });
+                  }
+                  if (philosophy) {
+                    setBioEditPhilosophy(philosophy);
+                  }
+                }}
+                onOpenFullPagePreview={() => {
+                  setIsViewingFullAutoBio(true);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                showToast={showToast}
+              />
             </div>
           )}
 
