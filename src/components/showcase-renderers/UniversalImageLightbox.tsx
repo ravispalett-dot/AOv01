@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ChevronLeft,
   ChevronRight,
@@ -164,6 +165,11 @@ export const UniversalImageLightbox: React.FC<UniversalImageLightboxProps> = ({
       setImgFailed(false);
     }
   }, [isOpen, initialIndex, images.length, resetZoom]);
+
+  // Reset image error state whenever the active image source changes
+  useEffect(() => {
+    setImgFailed(false);
+  }, [activeImage?.src]);
 
   // Prevent background page scrolling while open and restore exact previous scroll position on close
   useEffect(() => {
@@ -352,13 +358,17 @@ export const UniversalImageLightbox: React.FC<UniversalImageLightboxProps> = ({
 
   const safeExternalUrl = sanitizeExternalHttpUrl(activeImage.externalUrl);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-[75] flex flex-col bg-[#080B10]/96 text-white select-none"
+      className="fixed inset-0 z-[120] flex flex-col text-white select-none"
       role="dialog"
       aria-modal="true"
       aria-label={activeImage.title || 'Full-screen image viewer'}
       style={{
+        backgroundColor: 'rgba(8, 11, 16, 0.96)',
+        color: '#ffffff',
         paddingTop: 'env(safe-area-inset-top)',
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}
@@ -479,11 +489,13 @@ export const UniversalImageLightbox: React.FC<UniversalImageLightboxProps> = ({
           </div>
         ) : (
           <img
+            key={activeImage.src}
             src={activeImage.src}
             alt={activeImage.title || `Image ${safeIndex + 1}`}
             referrerPolicy="no-referrer"
             decoding="async"
             draggable={false}
+            onLoad={() => setImgFailed(false)}
             onError={() => setImgFailed(true)}
             onDoubleClick={() => (scale > 1.02 ? resetZoom() : setScale(2))}
             style={{
@@ -493,7 +505,7 @@ export const UniversalImageLightbox: React.FC<UniversalImageLightboxProps> = ({
                   ? 'none'
                   : 'transform 160ms ease-out',
             }}
-            className="max-h-full max-w-full object-contain touch-none"
+            className="block max-h-[calc(100dvh-200px)] max-w-[calc(100vw-24px)] sm:max-w-[calc(100vw-128px)] w-auto h-auto object-contain touch-none"
           />
         )}
 
@@ -581,6 +593,7 @@ export const UniversalImageLightbox: React.FC<UniversalImageLightboxProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

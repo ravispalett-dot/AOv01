@@ -59,7 +59,17 @@ import {
 } from '../types';
 
 export const PRIME_ANNUAL_PRICE = 499;
-import { DEMO_PROFESSIONAL_PROFILES, DEMO_MUSIC_ARTIST_ID } from '../data/demoTestData';
+import {
+  DEMO_PROFESSIONAL_PROFILES,
+  DEMO_MUSIC_ARTIST_ID,
+  getInitialDemoCreations,
+  getInitialDemoPosts,
+  getInitialDemoEvents,
+  getInitialDemoMartItems,
+  getInitialDemoSocialLinks,
+  getInitialDemoCollections,
+  getInitialDemoAwardNominations,
+} from '../data/demoTestData';
 import {
   canHaveBandProfile,
   isMusicBandProfile,
@@ -711,32 +721,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return new Set();
   };
 
+  const DEMO_ECOSYSTEM_SCHEMA_VERSION = 'v4-all-profiles-and-pages';
   const isDemoProfileId = (id?: string | null): boolean =>
     Boolean(id && (id.startsWith('demo-') || id.startsWith('user-demo-')));
 
-  // Load from localStorage (purging any legacy demo profiles & auto-downgrading expired Prime accounts to Basic)
+  // Load from localStorage & seed all 22 Demo Profiles (14 Individual + 2 Band + 2 Collective + 2 Art School + 2 Organization)
   const [creators, setCreators] = useState<CreatorProfile[]>(() => {
     const deletedIds = getDeletedProfileIdSet();
     const saved = safeStorage.getItem('artistocean_creators');
+    const savedDemoVersion = safeStorage.getItem('artistocean_demo_profiles_version');
+    const needsDemoProfileRefresh = savedDemoVersion !== DEMO_ECOSYSTEM_SCHEMA_VERSION;
     let baseList: CreatorProfile[] = [];
-    let purgedDemo = false;
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          baseList = parsed.filter((c: CreatorProfile) => {
-            if (isDemoProfileId(c.id) || isDemoProfileId(c.userId)) {
-              purgedDemo = true;
-              return false;
-            }
-            return !deletedIds.has(c.id);
-          });
+          baseList = parsed.filter((c: CreatorProfile) => !deletedIds.has(c.id));
         }
       } catch (e) {}
     }
 
-    let anyMutated = purgedDemo;
-    const normalized = baseList.map((c) => {
+    const byId = new Map<string, CreatorProfile>();
+    for (const c of baseList) {
+      byId.set(c.id, c);
+    }
+
+    let anyMutated = needsDemoProfileRefresh;
+    for (const demoProfile of DEMO_PROFESSIONAL_PROFILES) {
+      if (deletedIds.has(demoProfile.id)) continue;
+      const existing = byId.get(demoProfile.id);
+      if (!existing || needsDemoProfileRefresh) {
+        byId.set(demoProfile.id, demoProfile);
+        anyMutated = true;
+      }
+    }
+
+    const normalized = Array.from(byId.values()).map((c) => {
       let item = c;
       if (
         item.id === DEMO_MUSIC_ARTIST_ID &&
@@ -752,6 +772,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
         anyMutated = true;
       }
+      if (
+        item.coverPhoto &&
+        (item.coverPhoto.includes('photo-1579783902614-a3fb3927b675') ||
+          item.coverPhoto.includes('photo-1590736969955-71cc9480175b'))
+      ) {
+        const freshDemo = DEMO_PROFESSIONAL_PROFILES.find((p) => p.id === item.id);
+        if (freshDemo?.coverPhoto) {
+          item = { ...item, coverPhoto: freshDemo.coverPhoto };
+          anyMutated = true;
+        }
+      }
       const result = normalizeCreatorPrimeExpiry(item);
       if (result.didExpire || result.didStampExpiry) {
         anyMutated = true;
@@ -759,70 +790,96 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return result.creator;
     });
 
-    if (anyMutated && saved) {
+    if (anyMutated || !saved) {
       safeStorage.setItem('artistocean_creators', JSON.stringify(normalized));
+      safeStorage.setItem('artistocean_demo_profiles_version', DEMO_ECOSYSTEM_SCHEMA_VERSION);
     }
     return normalized;
   });
 
   const [creations, setCreations] = useState<Creation[]>(() => {
     const deletedIds = getDeletedProfileIdSet();
+    const demoCreations = getInitialDemoCreations();
+    const demoById = new Map(demoCreations.map((d) => [d.id, d]));
     const saved = safeStorage.getItem('artistocean_creations');
+    const savedSchemaVersion = safeStorage.getItem('artistocean_demo_creations_version');
+    const needsDemoRefresh = savedSchemaVersion !== DEMO_ECOSYSTEM_SCHEMA_VERSION;
+    let loaded: Creation[] = [];
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const filtered: Creation[] = parsed.filter(
-            (c: Creation) => !deletedIds.has(c.creatorId) && !isDemoProfileId(c.creatorId)
-          );
-          if (filtered.length !== parsed.length) {
-            safeStorage.setItem('artistocean_creations', JSON.stringify(filtered));
-          }
-          return filtered;
+          loaded = parsed.filter((c: Creation) => {
+            if (deletedIds.has(c.creatorId)) return false;
+            if (needsDemoRefresh && (c.id.startsWith('demo-cr-') || isDemoProfileId(c.creatorId))) {
+              return false;
+            }
+            if (c.id.startsWith('demo-cr-') && !demoById.has(c.id)) {
+              return false;
+            }
+            return true;
+          });
         }
       } catch (e) {}
     }
-    return [];
+    const existingIds = new Set(loaded.map((c) => c.id));
+    const missingDemo = demoCreations.filter(
+      (d) => !existingIds.has(d.id) && !deletedIds.has(d.creatorId)
+    );
+    const merged = [...loaded, ...missingDemo];
+    if (needsDemoRefresh || missingDemo.length > 0 || !saved) {
+      safeStorage.setItem('artistocean_creations', JSON.stringify(merged));
+      safeStorage.setItem('artistocean_demo_creations_version', DEMO_ECOSYSTEM_SCHEMA_VERSION);
+    }
+    return merged;
   });
 
   const [posts, setPosts] = useState<Post[]>(() => {
     const deletedIds = getDeletedProfileIdSet();
+    const demoPosts = getInitialDemoPosts();
     const saved = safeStorage.getItem('artistocean_posts');
+    let loaded: Post[] = [];
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const filtered: Post[] = parsed.filter(
-            (p: Post) => !deletedIds.has(p.creatorId) && !isDemoProfileId(p.creatorId)
-          );
-          if (filtered.length !== parsed.length) {
-            safeStorage.setItem('artistocean_posts', JSON.stringify(filtered));
-          }
-          return filtered;
+          loaded = parsed.filter((p: Post) => !deletedIds.has(p.creatorId));
         }
       } catch (e) {}
     }
-    return [];
+    const existingIds = new Set(loaded.map((p) => p.id));
+    const missingDemo = demoPosts.filter(
+      (p) => !existingIds.has(p.id) && !deletedIds.has(p.creatorId)
+    );
+    const merged = [...loaded, ...missingDemo];
+    if (missingDemo.length > 0 || !saved) {
+      safeStorage.setItem('artistocean_posts', JSON.stringify(merged));
+    }
+    return merged;
   });
 
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>(() => {
     const deletedIds = getDeletedProfileIdSet();
+    const demoSocials = getInitialDemoSocialLinks();
     const saved = safeStorage.getItem('artistocean_social_links');
+    let loaded: SocialLink[] = [];
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const filtered: SocialLink[] = parsed.filter(
-            (s: SocialLink) => !deletedIds.has(s.creatorId) && !isDemoProfileId(s.creatorId)
-          );
-          if (filtered.length !== parsed.length) {
-            safeStorage.setItem('artistocean_social_links', JSON.stringify(filtered));
-          }
-          return filtered;
+          loaded = parsed.filter((s: SocialLink) => !deletedIds.has(s.creatorId));
         }
       } catch (e) {}
     }
-    return [];
+    const existingIds = new Set(loaded.map((s) => s.id));
+    const missingDemo = demoSocials.filter(
+      (s) => !existingIds.has(s.id) && !deletedIds.has(s.creatorId)
+    );
+    const merged = [...loaded, ...missingDemo];
+    if (missingDemo.length > 0 || !saved) {
+      safeStorage.setItem('artistocean_social_links', JSON.stringify(merged));
+    }
+    return merged;
   });
 
   const [networks, setNetworks] = useState<NetworkItem[]>(() => {
@@ -909,23 +966,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [circles, setCircles] = useState<Circle[]>(() => {
     const saved = safeStorage.getItem('artistocean_circles');
     let baseCircles: Circle[] = INITIAL_CIRCLES;
-    let purgedDemoCircles = false;
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           const initialMap = new Map(INITIAL_CIRCLES.map((c) => [c.id, c]));
-          const filtered = parsed.filter((c: Circle) => {
-            if (
-              c.isSchoolCircle &&
-              (isDemoProfileId(c.schoolProfileId) || isDemoProfileId(c.creatorId) || c.id.startsWith('school-circle-demo-'))
-            ) {
-              purgedDemoCircles = true;
-              return false;
-            }
-            return true;
-          });
-          const updated = filtered.map((c: Circle) => {
+          const updated = parsed.map((c: Circle) => {
             const initial = initialMap.get(c.id);
             if (initial) {
               return { ...c, coverImage: initial.coverImage, description: initial.description, name: initial.name };
@@ -942,7 +988,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } catch (e) {}
     }
     const ensured = ensureSchoolCirclesInList(baseCircles, creators);
-    if (ensured.changed || purgedDemoCircles) {
+    if (ensured.changed || !saved) {
       safeStorage.setItem('artistocean_circles', JSON.stringify(ensured.circles));
     }
     return ensured.circles;
@@ -983,10 +1029,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed = JSON.parse(saved);
         if (parsed) {
-          if (isDemoProfileId(parsed.profileId) || isDemoProfileId(parsed.id)) {
-            safeStorage.removeItem('artistocean_current_user');
-            return null;
-          }
           return parsed;
         }
       } catch (e) {}
@@ -1001,13 +1043,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const filtered = parsed.filter((id: string) => !isDemoProfileId(id));
-          if (filtered.length !== parsed.length) {
-            safeStorage.setItem('artistocean_followed', JSON.stringify(filtered));
-          }
-          return filtered;
-        }
+        if (Array.isArray(parsed)) return parsed;
       } catch (e) {
         // fallback
       }
@@ -1049,22 +1085,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Art Explorer & Art School Events state
   const [events, setEvents] = useState<ArtEvent[]>(() => {
+    const deletedIds = getDeletedProfileIdSet();
+    const demoEvents = getInitialDemoEvents();
     const saved = safeStorage.getItem('artistocean_events');
+    let loaded: ArtEvent[] = INITIAL_EVENTS;
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const filtered = parsed.filter((ev: ArtEvent) => !isDemoProfileId(ev.organizerId));
-          if (filtered.length !== parsed.length) {
-            safeStorage.setItem('artistocean_events', JSON.stringify(filtered));
-          }
-          return filtered;
+          loaded = parsed.filter((ev: ArtEvent) => !ev.organizerId || !deletedIds.has(ev.organizerId));
         }
-      } catch (e) {
-        // fallback
-      }
+      } catch (e) {}
     }
-    return INITIAL_EVENTS;
+    const existingIds = new Set(loaded.map((ev) => ev.id));
+    const missingDemo = demoEvents.filter(
+      (ev) => !existingIds.has(ev.id) && (!ev.organizerId || !deletedIds.has(ev.organizerId))
+    );
+    const merged = [...loaded, ...missingDemo];
+    if (missingDemo.length > 0 || !saved) {
+      safeStorage.setItem('artistocean_events', JSON.stringify(merged));
+    }
+    return merged;
   });
 
   const [attendingEventIds, setAttendingEventIds] = useState<string[]>(() => {
@@ -1072,16 +1113,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const filtered = parsed.filter((id: string) => !id.startsWith('demo-ev-'));
-          if (filtered.length !== parsed.length) {
-            safeStorage.setItem('artistocean_attending_events', JSON.stringify(filtered));
-          }
-          return filtered;
-        }
-      } catch (e) {
-        // fallback
-      }
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
     }
     return [];
   });
@@ -1091,40 +1124,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const filtered = parsed.filter((id: string) => !id.startsWith('demo-cr-'));
-          if (filtered.length !== parsed.length) {
-            safeStorage.setItem('artistocean_saved_creations', JSON.stringify(filtered));
-          }
-          return filtered;
-        }
+        if (Array.isArray(parsed)) return parsed;
       } catch (e) {}
     }
     return [];
   });
 
   const [userCollections, setUserCollections] = useState<ArtCollection[]>(() => {
+    const deletedIds = getDeletedProfileIdSet();
+    const demoCollections = getInitialDemoCollections();
     const saved = safeStorage.getItem('artistocean_collections');
+    let loaded: ArtCollection[] = INITIAL_COLLECTIONS;
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const filtered = parsed
-            .filter((col: ArtCollection) => !isDemoProfileId(col.creatorId) && !col.id.startsWith('demo-col-'))
-            .map((col: ArtCollection) => ({
-              ...col,
-              creationIds: Array.isArray(col.creationIds)
-                ? col.creationIds.filter((cid) => !cid.startsWith('demo-cr-'))
-                : [],
-            }));
-          if (filtered.length !== parsed.length) {
-            safeStorage.setItem('artistocean_collections', JSON.stringify(filtered));
-          }
-          return filtered;
+          loaded = parsed.filter((col: ArtCollection) => !deletedIds.has(col.creatorId));
         }
       } catch (e) {}
     }
-    return INITIAL_COLLECTIONS;
+    const existingIds = new Set(loaded.map((c) => c.id));
+    const missingDemo = demoCollections.filter(
+      (c) => !existingIds.has(c.id) && !deletedIds.has(c.creatorId)
+    );
+    const merged = [...loaded, ...missingDemo];
+    if (missingDemo.length > 0 || !saved) {
+      safeStorage.setItem('artistocean_collections', JSON.stringify(merged));
+    }
+    return merged;
   });
 
   // Chat State
@@ -1625,19 +1652,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Amar Ramesh Awards Nominations (Visible in Admin Dashboard & Awards Page)
   const [awardNominations, setAwardNominations] = useState<AwardNomination[]>(() => {
+    const demoNoms = getInitialDemoAwardNominations();
     const saved = safeStorage.getItem('artistocean_ao_award_nominations');
+    let loaded: AwardNomination[] = [];
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return parsed
-            .filter(
-              (item: any) =>
-                !isDemoProfileId(item.nomineeProfileId) &&
-                !isDemoProfileId(item.submittedByProfileId) &&
-                !String(item.id || '').startsWith('demo-nom-')
-            )
-            .map((item: any) => ({
+          loaded = parsed.map((item: any) => ({
             id: item.id || `ARA-${Date.now()}`,
             nomineeAoId: (item.nomineeAoId || '').toUpperCase(),
             nomineeProfileId: item.nomineeProfileId,
@@ -1663,7 +1685,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       } catch (e) {}
     }
-    return [];
+    const existingIds = new Set(loaded.map((n) => n.id));
+    const missingDemo = demoNoms.filter((n) => !existingIds.has(n.id));
+    return [...loaded, ...missingDemo];
   });
 
   useEffect(() => {
@@ -2163,33 +2187,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // AO Mart State (Listings, Cart, Orders)
   const [martItems, setMartItems] = useState<MartItem[]>(() => {
     const deletedIds = getDeletedProfileIdSet();
+    const demoMart = getInitialDemoMartItems();
     const saved = safeStorage.getItem('artistocean_mart_items');
+    let loaded: MartItem[] = [];
 
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const cleaned = parsed
-            .filter(
-              (m: MartItem) =>
-                !deletedIds.has(m.sellerProfileId) &&
-                !isDemoProfileId(m.sellerProfileId) &&
-                !isDemoProfileId(m.sellerUserId)
-            )
+          loaded = parsed
+            .filter((m: MartItem) => !deletedIds.has(m.sellerProfileId))
             .map((m: MartItem) => ({
               ...m,
               isActive: m.isActive !== false,
               images: sanitizeMartImages(m.images),
             }));
-          if (cleaned.length !== parsed.length) {
-            safeStorage.setItem('artistocean_mart_items', JSON.stringify(cleaned));
-          }
-          return cleaned;
         }
       } catch (e) {}
     }
 
-    return [];
+    const existingIds = new Set(loaded.map((m) => m.id));
+    const missingDemo = demoMart.filter(
+      (m) => !existingIds.has(m.id) && !deletedIds.has(m.sellerProfileId)
+    );
+    const merged = [...loaded, ...missingDemo];
+    if (missingDemo.length > 0 || !saved) {
+      safeStorage.setItem('artistocean_mart_items', JSON.stringify(merged));
+    }
+    return merged;
   });
 
   const [martCart, setMartCart] = useState<MartCartItem[]>(() => {
@@ -5235,11 +5260,65 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const updated = Array.from(existingMap.values());
     setCreators(updated);
     safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
+    safeStorage.setItem('artistocean_demo_profiles_version', DEMO_ECOSYSTEM_SCHEMA_VERSION);
+
+    const demoCreations = getInitialDemoCreations();
+    const demoById = new Map(demoCreations.map((d) => [d.id, d]));
+    setCreations((prev) => {
+      const kept = prev.filter((c) => !c.id.startsWith('demo-cr-') || demoById.has(c.id));
+      const existingIds = new Set(kept.map((c) => c.id));
+      const missing = demoCreations.filter((d) => !existingIds.has(d.id));
+      const next = [...kept, ...missing];
+      safeStorage.setItem('artistocean_creations', JSON.stringify(next));
+      safeStorage.setItem('artistocean_demo_creations_version', DEMO_ECOSYSTEM_SCHEMA_VERSION);
+      return next;
+    });
+
+    const demoPosts = getInitialDemoPosts();
+    setPosts((prev) => {
+      const existingIds = new Set(prev.map((p) => p.id));
+      const missing = demoPosts.filter((p) => !existingIds.has(p.id));
+      if (missing.length === 0) return prev;
+      const next = [...prev, ...missing];
+      safeStorage.setItem('artistocean_posts', JSON.stringify(next));
+      return next;
+    });
+
+    const demoEvents = getInitialDemoEvents();
+    setEvents((prev) => {
+      const existingIds = new Set(prev.map((e) => e.id));
+      const missing = demoEvents.filter((e) => !existingIds.has(e.id));
+      if (missing.length === 0) return prev;
+      const next = [...prev, ...missing];
+      safeStorage.setItem('artistocean_events', JSON.stringify(next));
+      return next;
+    });
+
+    const demoMart = getInitialDemoMartItems();
+    setMartItems((prev) => {
+      const existingIds = new Set(prev.map((m) => m.id));
+      const missing = demoMart.filter((m) => !existingIds.has(m.id));
+      if (missing.length === 0) return prev;
+      const next = [...prev, ...missing];
+      safeStorage.setItem('artistocean_mart_items', JSON.stringify(next));
+      return next;
+    });
+
+    const demoSocials = getInitialDemoSocialLinks();
+    setSocialLinks((prev) => {
+      const existingIds = new Set(prev.map((s) => s.id));
+      const missing = demoSocials.filter((s) => !existingIds.has(s.id));
+      if (missing.length === 0) return prev;
+      const next = [...prev, ...missing];
+      safeStorage.setItem('artistocean_social_links', JSON.stringify(next));
+      return next;
+    });
 
     const target = updated.find((c) => c.id === targetId || c.userId === targetId);
     if (target) {
       loginAsCreator(target.id);
-      showToast(`Loaded professional demo profile: ${target.name} (${target.primaryCategory})`);
+      const roleTag = target.profileType && target.profileType !== 'Individual' ? target.profileType : target.primaryCategory;
+      showToast(`Loaded demo profile: ${target.artistName || target.name} (${roleTag})`);
     }
   };
 

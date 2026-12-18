@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   Calendar,
@@ -79,6 +80,7 @@ export const UniversalPublicShowcase: React.FC<UniversalPublicShowcaseProps> = (
   >({});
   const [selectedDetail, setSelectedDetail] = useState<ResolvedShowcaseItem | null>(null);
   const [detailSlideIndex, setDetailSlideIndex] = useState(0);
+  const [detailImgFailed, setDetailImgFailed] = useState(false);
   const [lightboxState, setLightboxState] = useState<{
     images: LightboxImageItem[];
     initialIndex: number;
@@ -126,6 +128,10 @@ export const UniversalPublicShowcase: React.FC<UniversalPublicShowcaseProps> = (
     setSelectedDetail(null);
     setLightboxState(null);
   }, [creator.id]);
+
+  useEffect(() => {
+    setDetailImgFailed(false);
+  }, [selectedDetail?.raw.id, detailSlideIndex]);
 
   // Lock background scroll for Video / Article / Detail overlays and restore exact scroll position on close
   const isDetailOpen = Boolean(selectedDetail);
@@ -308,11 +314,13 @@ export const UniversalPublicShowcase: React.FC<UniversalPublicShowcaseProps> = (
 
       return (
         <div
-          className="fixed inset-0 z-50 flex flex-col bg-[#080B10]/95 text-white"
+          className="fixed inset-0 z-[105] flex flex-col text-white"
           role="dialog"
           aria-modal="true"
           aria-labelledby="public-video-viewer-title"
           style={{
+            backgroundColor: 'rgba(8, 11, 16, 0.96)',
+            color: '#ffffff',
             paddingTop: 'env(safe-area-inset-top)',
             paddingBottom: 'env(safe-area-inset-bottom)',
           }}
@@ -681,30 +689,40 @@ export const UniversalPublicShowcase: React.FC<UniversalPublicShowcaseProps> = (
             {showDirectGallery && (
               <div className="space-y-3">
                 <div className="group relative overflow-hidden rounded-xl border border-stone-200 bg-[#111827]">
-                  <button
-                    type="button"
-                    onClick={() => launchGalleryLightbox(safeSlideIdx)}
-                    className="block w-full cursor-zoom-in"
-                    aria-label="Inspect full-screen in Lightbox"
-                  >
-                    <img
-                      src={selectedDetail.images[safeSlideIdx]}
-                      alt={`${selectedDetail.title} — image ${safeSlideIdx + 1}`}
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      className="mx-auto max-h-[460px] w-full object-contain"
-                    />
-                  </button>
+                  {detailImgFailed ? (
+                    <div className="flex flex-col items-center justify-center py-14 px-6 text-center text-white/75">
+                      <p className="text-sm font-medium">Image preview unavailable</p>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => launchGalleryLightbox(safeSlideIdx)}
+                        className="block w-full cursor-zoom-in"
+                        aria-label="Inspect full-screen in Lightbox"
+                      >
+                        <img
+                          key={selectedDetail.images[safeSlideIdx]}
+                          src={selectedDetail.images[safeSlideIdx]}
+                          alt={`${selectedDetail.title} — image ${safeSlideIdx + 1}`}
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={() => setDetailImgFailed(true)}
+                          className="mx-auto max-h-[460px] w-full object-contain"
+                        />
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => launchGalleryLightbox(safeSlideIdx)}
-                    className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-lg bg-[#0B1E38]/80 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs hover:bg-[#0B1E38] transition cursor-pointer"
-                    aria-label="Open full-screen viewer"
-                  >
-                    <Maximize2 className="w-3.5 h-3.5" />
-                    <span>Full Screen</span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => launchGalleryLightbox(safeSlideIdx)}
+                        className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-lg bg-[#0B1E38]/80 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs hover:bg-[#0B1E38] transition cursor-pointer"
+                        aria-label="Open full-screen viewer"
+                      >
+                        <Maximize2 className="w-3.5 h-3.5" />
+                        <span>Full Screen</span>
+                      </button>
+                    </>
+                  )}
 
                   {selectedDetail.images.length > 1 && (
                     <>
@@ -1040,7 +1058,9 @@ export const UniversalPublicShowcase: React.FC<UniversalPublicShowcaseProps> = (
       </div>
 
       {/* Dedicated Content-Specific Overlays (Video Viewer, Article Reading View, or Structured Detail View) */}
-      {renderDedicatedOverlay()}
+      {typeof document !== 'undefined' && selectedDetail
+        ? createPortal(renderDedicatedOverlay(), document.body)
+        : null}
 
       {/* Reusable Full-Screen Universal Image Lightbox (Visual Art, Photography, Craft, Makeup, Design, Chef Food Galleries) */}
       <UniversalImageLightbox

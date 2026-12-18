@@ -208,6 +208,7 @@ export const inferContentTypeForPublic = (item: Creation): ShowcaseContentType =
 const collectImages = (item: Creation): string[] => {
   const candidates: Array<string | undefined> = [
     ...(item.mediaGallery || []),
+    ...(item.images || []),
     ...(item.galleryPhotos || []),
     ...(item.makeupPhotos || []),
     ...(item.digitalImages || []),
@@ -357,7 +358,7 @@ export const resolveShowcasePresentation = (
   const isPhotography = discipline.includes('photo');
   const isWriting = discipline.includes('writing') || discipline.includes('writer');
 
-  const articleBody = (item.articleContent || item.content || '').trim();
+  const articleBody = (item.articleContent || item.content || item.articleBody || '').trim();
   const hasRichArticle =
     contentType === 'Article / Story' ||
     primaryExternalLink?.media_type === 'article' ||

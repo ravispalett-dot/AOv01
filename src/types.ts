@@ -75,6 +75,8 @@ export interface Creation {
   createdAt: string;
   likesCount: number;
   featured?: boolean;
+  images?: string[];
+  articleBody?: string;
   albumName?: string;
   albumCover?: string;
   duration?: string;

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowDown,
   ArrowUp,
@@ -18,6 +19,7 @@ import {
   Link2,
   Loader2,
   MapPin,
+  Maximize2,
   Music,
   Palette,
   Pencil,
@@ -44,6 +46,10 @@ import {
   SUPPORTED_PLATFORMS_SUMMARY,
 } from '../utils/mediaLinks';
 import { ExternalMediaPreview } from './ExternalMediaPreview';
+import {
+  LightboxImageItem,
+  UniversalImageLightbox,
+} from './showcase-renderers/UniversalImageLightbox';
 
 export const SHOWCASE_CONTENT_TYPES: ReadonlyArray<{
   value: ShowcaseContentType;
@@ -193,6 +199,7 @@ const getItemDescription = (item: Creation): string =>
 const getItemImages = (item: Creation): string[] => {
   const candidates: Array<string | undefined> = [
     ...(item.mediaGallery || []),
+    ...(item.images || []),
     ...(item.galleryPhotos || []),
     ...(item.makeupPhotos || []),
     ...(item.digitalImages || []),
@@ -371,7 +378,7 @@ const buildFormStateFromCreation = (item: Creation): ShowcaseFormState => {
     thumbnailUrl: item.thumbnailUrl || item.thumbnail_url || images[0] || '',
     audioUrl: item.audioUrl || item.spotifyUrl || item.youtubeUrl || '',
     coverImageUrl: item.albumCover || images[0] || '',
-    articleContent: item.articleContent || item.content || '',
+    articleContent: item.articleContent || item.content || item.articleBody || '',
     projectDetails: item.projectDetails || item.digitalRecognition || '',
     projectLink: item.projectLink || item.externalUrl || item.channelLink || '',
     instructions: item.instructions || '',
@@ -454,10 +461,16 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
 
   const [viewingItem, setViewingItem] = useState<Creation | null>(null);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const [viewerImgFailed, setViewerImgFailed] = useState(false);
+  const [lightboxState, setLightboxState] = useState<{
+    images: LightboxImageItem[];
+    initialIndex: number;
+  } | null>(null);
   const [deletingItem, setDeletingItem] = useState<Creation | null>(null);
 
   const multiImageInputRef = useRef<HTMLInputElement | null>(null);
   const singleImageInputRef = useRef<HTMLInputElement | null>(null);
+  const externalCoverInputRef = useRef<HTMLInputElement | null>(null);
   const mediaFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const liveDetectedLink = useMemo(
@@ -465,8 +478,13 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
     [externalLinkInput]
   );
 
-  // Close open modals cleanly on Escape
   useEffect(() => {
+    setViewerImgFailed(false);
+  }, [viewingItem?.id, activeSlideIndex]);
+
+  // Close open modals cleanly on Escape (paused while Lightbox handles Escape on top)
+  useEffect(() => {
+    if (lightboxState) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (deletingItem) {
@@ -479,7 +497,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [deletingItem, isFormOpen, viewingItem]);
+  }, [deletingItem, isFormOpen, viewingItem, lightboxState]);
 
   const creatorItems = useMemo(() => {
     const owned = creations.filter((item) => item.creatorId === creator.id);
@@ -544,16 +562,23 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
     try {
       const remainingSlots = Math.max(0, 12 - form.images.length);
       const selected = files.slice(0, remainingSlots);
-      const compressed = await Promise.all(
+      const settled = await Promise.allSettled(
         selected.map((file) => compressImageFile(file, 1280, 1280, 0.8))
       );
-      const valid = compressed.filter((src) => Boolean(src) && !isCorruptTinyImage(src));
+      const valid = settled
+        .filter((res): res is PromiseFulfilledResult<string> => res.status === 'fulfilled')
+        .map((res) => res.value)
+        .filter((src) => Boolean(src) && !isCorruptTinyImage(src));
       if (valid.length > 0) {
         setForm((prev) => ({ ...prev, images: [...prev.images, ...valid] }));
+      } else {
+        setFormError('Could not preview the selected image file. Please try a JPG, PNG, or WebP image.');
       }
       if (files.length > remainingSlots) {
         showToast('Up to 12 images can be attached per item');
       }
+    } catch {
+      setFormError('Could not process the selected image. Please try another image file.');
     } finally {
       setIsUploadingMedia(false);
       e.target.value = '';
@@ -572,7 +597,11 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
       const compressed = await compressImageFile(file, 1280, 1280, 0.82);
       if (compressed && !isCorruptTinyImage(compressed)) {
         setForm((prev) => ({ ...prev, [field]: compressed }));
+      } else {
+        setFormError('Could not preview the selected cover image. Please try a JPG, PNG, or WebP image.');
       }
+    } catch {
+      setFormError('Could not process the selected cover image. Please try another image file.');
     } finally {
       setIsUploadingMedia(false);
       e.target.value = '';
@@ -845,6 +874,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
       mediaType: resolvedMediaType,
       mediaUrl: primaryImage,
       mediaGallery: normalizedGallery,
+      images: normalizedGallery,
       galleryPhotos:
         form.content_type === 'Photo Gallery' ? normalizedGallery : undefined,
       style: form.medium.trim() || creator.primaryCategory,
@@ -880,6 +910,10 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
           ? form.articleContent.trim() || undefined
           : undefined,
       content:
+        form.content_type === 'Article / Story'
+          ? form.articleContent.trim() || undefined
+          : undefined,
+      articleBody:
         form.content_type === 'Article / Story'
           ? form.articleContent.trim() || undefined
           : undefined,
@@ -1248,7 +1282,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
       </section>
 
       {/* Dynamic Content Creation & Edit Modal */}
-      {isFormOpen && canManage && (
+      {isFormOpen && canManage && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1E38]/60 p-3 sm:p-6 backdrop-blur-[2px]"
           role="dialog"
@@ -1498,7 +1532,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
                       </p>
                     </div>
                     <input
-                      ref={singleImageInputRef}
+                      ref={externalCoverInputRef}
                       type="file"
                       accept="image/*"
                       onChange={(e) => handleSingleImageUpload(e, 'thumbnailUrl')}
@@ -1507,7 +1541,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
-                        onClick={() => singleImageInputRef.current?.click()}
+                        onClick={() => externalCoverInputRef.current?.click()}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-[#0B1E38] hover:border-[#0B556A] cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5 text-[#0B556A]" />
@@ -2114,7 +2148,8 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Content Detail Viewer Modal */}
@@ -2142,14 +2177,32 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
         const vimeoId = extractVimeoId(videoSource);
         const spotifyEmbed = extractSpotifyEmbedUrl(audioSource);
         const ytAudioId = extractYouTubeId(audioSource);
-        const articleBody = viewingItem.articleContent || viewingItem.content || '';
+        const articleBody = viewingItem.articleContent || viewingItem.content || viewingItem.articleBody || '';
         const status: ShowcasePublishStatus = viewingItem.publishStatus || 'published';
         const safeSlideIdx = Math.min(activeSlideIndex, Math.max(0, images.length - 1));
         const hasUploadedGallery =
           images.length > 0 &&
           (!hasExternalLinks || (viewingItem.mediaGallery && viewingItem.mediaGallery.length > 0));
 
-        return (
+        const openViewerLightbox = (startIndex: number) => {
+          if (images.length === 0) return;
+          const subtitle = [viewingItem.medium, viewingItem.dimensions]
+            .filter(Boolean)
+            .join(' · ') || formatDisplayDate(viewingItem.createdAt);
+          const lightboxImages: LightboxImageItem[] = images.map((src) => ({
+            src,
+            title,
+            subtitle,
+            description,
+            externalUrl: viewingItem.projectLink || viewingItem.externalUrl,
+          }));
+          setLightboxState({
+            images: lightboxImages,
+            initialIndex: Math.min(Math.max(0, startIndex), lightboxImages.length - 1),
+          });
+        };
+
+        return createPortal(
           <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1E38]/70 p-3 sm:p-6 backdrop-blur-[2px]"
             role="dialog"
@@ -2310,12 +2363,41 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
                 {hasUploadedGallery && !ytVideoId && !vimeoId && (
                   <div className="space-y-3">
                     <div className="relative overflow-hidden rounded-xl border border-stone-200 bg-[#F5F1E8]">
-                      <img
-                        src={images[safeSlideIdx]}
-                        alt={`${title} — image ${safeSlideIdx + 1}`}
-                        referrerPolicy="no-referrer"
-                        className="max-h-[460px] w-full object-contain mx-auto"
-                      />
+                      {viewerImgFailed ? (
+                        <div className="flex flex-col items-center justify-center py-14 px-6 text-center text-[#0B556A]">
+                          <ImageIcon className="w-8 h-8 mb-2 opacity-70" />
+                          <p className="text-sm font-medium text-[#0B1E38]/75">
+                            Image preview unavailable
+                          </p>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openViewerLightbox(safeSlideIdx)}
+                            className="block w-full cursor-zoom-in focus:outline-none"
+                            aria-label="Inspect full-screen in Lightbox"
+                          >
+                            <img
+                              key={images[safeSlideIdx]}
+                              src={images[safeSlideIdx]}
+                              alt={`${title} — image ${safeSlideIdx + 1}`}
+                              referrerPolicy="no-referrer"
+                              onError={() => setViewerImgFailed(true)}
+                              className="max-h-[460px] w-full object-contain mx-auto"
+                            />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openViewerLightbox(safeSlideIdx)}
+                            className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-lg bg-[#0B1E38]/80 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs hover:bg-[#0B1E38] transition cursor-pointer"
+                            aria-label="Open full-screen lightbox"
+                          >
+                            <Maximize2 className="w-3.5 h-3.5" />
+                            <span>Full Screen</span>
+                          </button>
+                        </>
+                      )}
                       {images.length > 1 && (
                         <>
                           <button
@@ -2538,12 +2620,13 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
                 </div>
               )}
             </div>
-          </div>
+          </div>,
+          document.body
         );
       })()}
 
       {/* Delete Confirmation Modal */}
-      {deletingItem && canManage && (
+      {deletingItem && canManage && createPortal(
         <div
           className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0B1E38]/60 p-4 backdrop-blur-[2px]"
           role="dialog"
@@ -2578,8 +2661,17 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
+
+      {/* Full-Screen Universal Image Lightbox for My Showcase */}
+      <UniversalImageLightbox
+        isOpen={Boolean(lightboxState)}
+        images={lightboxState?.images || []}
+        initialIndex={lightboxState?.initialIndex || 0}
+        onClose={() => setLightboxState(null)}
+      />
     </div>
   );
 };
