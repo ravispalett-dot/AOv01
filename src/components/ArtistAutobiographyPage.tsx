@@ -21,6 +21,7 @@ interface ArtistAutobiographyPageProps {
   publicProfileUrl: string;
   onBackToPublicProfile: () => void;
   backButtonLabel?: string;
+  onEditInMyProfile?: () => void;
   onNavigateToCircle?: (circleId: string, circle: Circle) => void;
   showToast: (msg: string) => void;
   isOwnProfile?: boolean;
@@ -35,6 +36,7 @@ export const ArtistAutobiographyPage: React.FC<ArtistAutobiographyPageProps> = (
   publicProfileUrl,
   onBackToPublicProfile,
   backButtonLabel = 'Back to Public Profile',
+  onEditInMyProfile,
   showToast,
   isOwnProfile = false,
   isLoggedIn = false,
@@ -110,7 +112,7 @@ export const ArtistAutobiographyPage: React.FC<ArtistAutobiographyPageProps> = (
             </button>
           </div>
 
-          {/* Zone 2: Read-Only Share (Editing is strictly available only inside My Profile -> Auto Biography) */}
+          {/* Zone 2: Read-Only Share & Owner Edit Button */}
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
@@ -124,6 +126,16 @@ export const ArtistAutobiographyPage: React.FC<ArtistAutobiographyPageProps> = (
               )}
               <span>{copiedLink ? 'Copied' : 'Share'}</span>
             </button>
+
+            {canOwnerEdit && onEditInMyProfile && (
+              <button
+                type="button"
+                onClick={onEditInMyProfile}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1E38] hover:bg-[#142D52] text-white onboarding-white-text px-4 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+              >
+                <span>Edit Autobiography</span>
+              </button>
+            )}
           </div>
         </div>
       </header>

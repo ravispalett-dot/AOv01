@@ -11,6 +11,7 @@ import {
 } from './server/artopediaCmsService.ts';
 import { attachAoAnalyticsServer } from './server/aoAnalyticsService.ts';
 import { attachAoQaServer } from './server/aoQaService.ts';
+import { attachMediaPreviewServer } from './server/mediaPreviewService.ts';
 
 dotenv.config();
 
@@ -371,6 +372,8 @@ Return strictly valid JSON of the shape:
       },
     });
   });
+
+  attachMediaPreviewServer(app);
 
   // Ensure unmatched /api/* routes return JSON 404 rather than falling through to SPA index.html
   app.all('/api/*', (_req, res) => {

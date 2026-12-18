@@ -59,7 +59,11 @@ import {
 } from '../types';
 
 export const PRIME_ANNUAL_PRICE = 499;
-import { DEMO_PROFESSIONAL_PROFILES } from '../data/demoTestData';
+import { DEMO_PROFESSIONAL_PROFILES, DEMO_MUSIC_ARTIST_ID } from '../data/demoTestData';
+import {
+  canHaveBandProfile,
+  isMusicBandProfile,
+} from '../utils/bandEligibility';
 import { INITIAL_NEWS_ROOM_ARTICLES } from '../data/initialNewsRoom';
 import {
   INITIAL_AWARDS_PAST_EVENTS,
@@ -733,7 +737,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     let anyMutated = purgedDemo;
     const normalized = baseList.map((c) => {
-      const result = normalizeCreatorPrimeExpiry(c);
+      let item = c;
+      if (
+        item.id === DEMO_MUSIC_ARTIST_ID &&
+        item.profileType === 'Music Band / Ensemble' &&
+        !item.bandDetails
+      ) {
+        item = {
+          ...item,
+          artistName: 'Aarav Sharma',
+          profileType: 'Individual',
+          creatorType: 'independent',
+          categories: ['Music'],
+        };
+        anyMutated = true;
+      }
+      const result = normalizeCreatorPrimeExpiry(item);
       if (result.didExpire || result.didStampExpiry) {
         anyMutated = true;
       }
@@ -2874,12 +2893,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const navigateToPublicProfile = (creatorId: string) => {
-    const targetId = creatorId || selectedCreatorId || activeProfile?.id || currentUser?.profileId || (creators[0]?.id ?? '');
+    let targetId = creatorId || selectedCreatorId || activeProfile?.id || currentUser?.profileId || (creators[0]?.id ?? '');
+    let targetCreator =
+      creators.find((c) => c.id === targetId) || activeProfile || creators[0];
+
+    // Ensure Public Profile navigation resolves to the non-band Public Profile (never Music Band)
+    if (targetCreator && isMusicBandProfile(targetCreator)) {
+      const nonBandOwner =
+        (targetCreator.bandDetails?.registrantId
+          ? creators.find(
+              (c) =>
+                c.id === targetCreator!.bandDetails?.registrantId &&
+                !isMusicBandProfile(c)
+            )
+          : undefined) ||
+        creators.find(
+          (c) => !isMusicBandProfile(c) && c.createdBandId === targetCreator!.id
+        ) ||
+        (targetCreator.userId
+          ? creators.find(
+              (c) => c.userId === targetCreator!.userId && !isMusicBandProfile(c)
+            )
+          : undefined);
+
+      if (nonBandOwner) {
+        targetCreator = nonBandOwner;
+        targetId = nonBandOwner.id;
+      }
+    }
+
     if (targetId) setSelectedCreatorId(targetId);
     setActiveProfileTab('public-profile');
 
-    const targetCreator =
-      creators.find((c) => c.id === targetId) || activeProfile || creators[0];
     const targetPath = targetCreator ? getPublicProfilePath(targetCreator) : '/profile';
 
     setCurrentViewState((prev) => {
@@ -2959,14 +3004,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const getMusicBandId = (): string | null => {
-    if (activeProfile?.profileType === 'Music Band / Ensemble' || activeProfile?.bandDetails) return activeProfile.id;
-    if (activeProfile?.createdBandId) return activeProfile.createdBandId;
     const currCreator = creators.find((c) => c.id === currentUser?.profileId);
-    if (currCreator?.createdBandId) return currCreator.createdBandId;
-    if (currCreator?.profileType === 'Music Band / Ensemble' || currCreator?.bandDetails) return currCreator.id;
+    const primaryProfile = activeProfile || currCreator;
+
+    // Strictly enforce: ONLY Individual with Music discipline or Direct Music Band/Ensemble can have a Band Profile
+    if (!canHaveBandProfile(primaryProfile)) {
+      return null;
+    }
+
+    if (isMusicBandProfile(activeProfile)) return activeProfile!.id;
+    if (isMusicBandProfile(currCreator)) return currCreator!.id;
+
+    const linkedBandId = activeProfile?.createdBandId || currCreator?.createdBandId;
+    if (linkedBandId) {
+      const exists = creators.find((c) => c.id === linkedBandId && isMusicBandProfile(c));
+      if (exists) return exists.id;
+    }
+
     const bandCreator = creators.find(
       (c) =>
-        (c.profileType === 'Music Band / Ensemble' || Boolean(c.bandDetails)) &&
+        isMusicBandProfile(c) &&
         (c.bandDetails?.registrantId === activeProfile?.id ||
           c.bandDetails?.registrantId === currentUser?.profileId ||
           (currentUser?.id && c.userId === currentUser.id))
@@ -3145,55 +3202,74 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addCreation = (data: Omit<Creation, 'id' | 'createdAt' | 'likesCount'>): Creation => {
+    const nowIso = new Date().toISOString();
     const newCreation: Creation = {
       ...data,
       id: `creation-${Date.now()}`,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
+      updatedAt: data.updatedAt || nowIso,
+      publishStatus: data.publishStatus || 'published',
       likesCount: 0,
     };
 
-    setCreations([newCreation, ...creations]);
+    setCreations((prev) => [newCreation, ...prev]);
 
-    const creatorName = activeProfile?.artistName || activeProfile?.name || 'Artist';
-    addPushNotification({
-      title: 'New Artwork Published',
-      message: `${creatorName} released "${newCreation.title}" in ${newCreation.category}`,
-      type: 'creation',
-      isPriority: true,
-      linkView: 'profile',
-      targetId: activeProfile?.id,
-      category: newCreation.category,
-    });
+    if (newCreation.publishStatus !== 'draft') {
+      const creatorName = activeProfile?.artistName || activeProfile?.name || 'Artist';
+      addPushNotification({
+        title: 'New Showcase Content Published',
+        message: `${creatorName} published "${newCreation.title}"`,
+        type: 'creation',
+        isPriority: true,
+        linkView: 'profile',
+        targetId: activeProfile?.id,
+        category: newCreation.category,
+      });
 
-    // Update creator creation stats
-    if (activeProfile) {
-      setCreators((prev) =>
-        prev.map((c) =>
-          c.id === activeProfile.id
-            ? { ...c, stats: { ...c.stats, creationsCount: c.stats.creationsCount + 1 } }
-            : c
-        )
-      );
+      // Update creator creation stats
+      if (activeProfile) {
+        setCreators((prev) =>
+          prev.map((c) =>
+            c.id === activeProfile.id
+              ? { ...c, stats: { ...c.stats, creationsCount: c.stats.creationsCount + 1 } }
+              : c
+          )
+        );
+      }
     }
 
     trackAoEvent('creation_uploaded', {
       module: 'portfolios',
       entityId: newCreation.id,
-      metadata: { category: newCreation.category, mediaType: newCreation.mediaType },
+      metadata: {
+        category: newCreation.category,
+        mediaType: newCreation.mediaType,
+        contentType: newCreation.content_type || '',
+        publishStatus: newCreation.publishStatus || 'published',
+      },
     });
     return newCreation;
   };
 
   const updateCreation = (creationId: string, updates: Partial<Creation>) => {
+    const nowIso = new Date().toISOString();
     setCreations((prev) =>
-      prev.map((c) => (c.id === creationId ? { ...c, ...updates } : c))
+      prev.map((c) =>
+        c.id === creationId ? { ...c, ...updates, updatedAt: updates.updatedAt || nowIso } : c
+      )
     );
-    showToast('Track updated successfully');
+    showToast(
+      updates.publishStatus === 'draft'
+        ? 'Saved as draft'
+        : updates.publishStatus === 'published'
+        ? 'Content published successfully'
+        : 'Content updated successfully'
+    );
   };
 
   const deleteCreation = (creationId: string) => {
     setCreations((prev) => prev.filter((c) => c.id !== creationId));
-    showToast('Track removed from album');
+    showToast('Content removed');
   };
 
   const joinCircle = (circleId: string) => {
@@ -4876,14 +4952,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const getArtistCreatedBand = (artistId?: string): CreatorProfile | undefined => {
     const targetId = artistId || activeProfile?.id || currentUser?.profileId;
-    const targetEmail = activeProfile?.email || currentUser?.email;
-    const targetUserId = currentUser?.id;
+    const targetCreator =
+      (targetId ? creators.find((c) => c.id === targetId) : undefined) || activeProfile;
+    if (!canHaveBandProfile(targetCreator)) return undefined;
+
+    const targetEmail = targetCreator?.email || activeProfile?.email || currentUser?.email;
+    const targetUserId = targetCreator?.userId || currentUser?.id;
     if (!targetId && !targetUserId) return undefined;
 
     return creators.find((c) =>
-      (c.profileType === 'Music Band / Ensemble' || Boolean(c.bandDetails)) &&
+      isMusicBandProfile(c) &&
       (
-        (activeProfile?.createdBandId && activeProfile.createdBandId === c.id) ||
+        (targetCreator?.createdBandId && targetCreator.createdBandId === c.id) ||
         (c.bandDetails?.registrantId && c.bandDetails.registrantId === targetId) ||
         (Boolean(targetUserId) && c.userId === targetUserId && c.id !== targetId) ||
         (Boolean(targetEmail) && c.bandDetails?.registrantEmail && c.bandDetails.registrantEmail.toLowerCase() === targetEmail!.toLowerCase() && c.id !== targetId)
@@ -5142,7 +5222,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const targetId = options?.loginProfileId || DEMO_PROFESSIONAL_PROFILES[0].id;
     const existingMap = new Map(creators.map((c) => [c.id, c]));
     for (const p of DEMO_PROFESSIONAL_PROFILES) {
-      if (!existingMap.has(p.id)) {
+      const existing = existingMap.get(p.id);
+      if (
+        !existing ||
+        (p.id === DEMO_MUSIC_ARTIST_ID &&
+          existing.profileType === 'Music Band / Ensemble' &&
+          !existing.bandDetails)
+      ) {
         existingMap.set(p.id, p);
       }
     }

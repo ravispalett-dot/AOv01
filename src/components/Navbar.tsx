@@ -14,10 +14,16 @@ import {
   School,
   Music,
   ArrowLeft,
+  Globe,
 } from 'lucide-react';
 import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
 import { NotificationTickerBar } from './NotificationTickerBar';
 import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
+import {
+  canHaveBandProfile,
+  isMusicBandProfile,
+  resolveOwnPublicProfileId,
+} from '../utils/bandEligibility';
 import { resolveSafeImageUrl } from '../utils/resolveSafeImageUrl';
 
 export const Navbar: React.FC = () => {
@@ -49,35 +55,39 @@ export const Navbar: React.FC = () => {
   } = useApp();
 
   const isLoggedOut = !currentUser;
-  const isBandProfile =
-    activeProfile?.profileType === 'Music Band / Ensemble' || Boolean(activeProfile?.bandDetails);
+  const isBandProfile = isMusicBandProfile(activeProfile);
 
   const currentCreator =
     (currentUser?.profileId ? creators.find((c) => c.id === currentUser.profileId) : undefined) ||
     activeProfile;
-  const createdBandId = currentCreator?.createdBandId || activeProfile?.createdBandId || getMusicBandId();
+  const canHaveBand = canHaveBandProfile(currentCreator || activeProfile);
+  const createdBandId = canHaveBand ? getMusicBandId() : null;
   const isArtSchool = Boolean(
     currentUser?.profileType === 'Art School' ||
     isArtSchoolProfile(currentCreator) ||
     isArtSchoolProfile(activeProfile)
   );
-  const rawDisplayName = (
-    activeProfile?.name ||
-    activeProfile?.artistName ||
-    currentUser?.name ||
-    'Artist'
-  ).trim();
-  const userFirstName = isAdmin
-    ? 'Admin'
-    : rawDisplayName.split(/\s+/)[0] || rawDisplayName;
-  const publicProfileTargetId =
-    activeProfile?.id || currentCreator?.id || getProfessionalArtistId();
-  const isViewingArtSchoolPublicProfile = Boolean(
+  const publicProfileTargetId = resolveOwnPublicProfileId(
+    activeProfile,
+    currentUser,
+    creators,
+    getProfessionalArtistId()
+  );
+  const isViewingOwnBand = Boolean(
     !isLoggedOut &&
-    isArtSchool &&
+    createdBandId &&
+    currentView === 'profile' &&
+    selectedCreatorId === createdBandId
+  );
+  const isViewingMyPublicPage = Boolean(
+    !isLoggedOut &&
+    !isViewingOwnBand &&
     currentView === 'profile' &&
     activeProfileTab === 'public-profile' &&
     (!selectedCreatorId || selectedCreatorId === publicProfileTargetId)
+  );
+  const isViewingArtSchoolPublicProfile = Boolean(
+    isViewingMyPublicPage && isArtSchool
   );
   // Main Menu item "Academia" / "Art School" appears only to users who sign up as "Art School" or login as "Art School",
   // and also appears to Logged out state users. For all other logged-in users, it does not appear.
@@ -178,19 +188,43 @@ export const Navbar: React.FC = () => {
             </nav>
           ) : (
           <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium shrink-0">
-            <button
-              onClick={() => setCurrentView('landing')}
-              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                currentView === 'landing'
-                  ? 'font-bold text-[#0B556A]'
-                  : 'text-slate-600 hover:text-[#0B1E38]'
-              }`}
-              style={currentView === 'landing' ? { color: navActiveColor, fontWeight: 700 } : undefined}
-              title="Reach Main Screen"
-            >
-              <Home className="h-4 w-4" />
-              {t('nav_home')}
-            </button>
+            {isLoggedOut ? (
+              <button
+                onClick={() => setCurrentView('landing')}
+                className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                  currentView === 'landing'
+                    ? 'font-bold text-[#0B556A]'
+                    : 'text-slate-600 hover:text-[#0B1E38]'
+                }`}
+                style={currentView === 'landing' ? { color: navActiveColor, fontWeight: 700 } : undefined}
+                title="Reach Main Screen"
+              >
+                <Home className="h-4 w-4" />
+                {t('nav_home')}
+              </button>
+            ) : (
+              <button
+                onClick={() => {
+                  if (publicProfileTargetId) {
+                    navigateToPublicProfile(publicProfileTargetId);
+                  } else {
+                    setActiveProfileTab('public-profile');
+                    setCurrentView('profile');
+                  }
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                  isViewingMyPublicPage
+                    ? 'font-bold text-[#0B556A]'
+                    : 'text-slate-600 hover:text-[#0B1E38]'
+                }`}
+                style={isViewingMyPublicPage ? { color: navActiveColor, fontWeight: 700 } : undefined}
+                title="View My Page (Public Profile)"
+              >
+                <Globe className="h-4 w-4 text-[#0E7490]" />
+                <span>My Page</span>
+              </button>
+            )}
 
             <button
               onClick={() => setCurrentView('home')}
@@ -261,11 +295,11 @@ export const Navbar: React.FC = () => {
               className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 isLoggedOut
                   ? 'text-slate-500 hover:text-[#0B1E38]'
-                  : currentView === 'profile' && !isAdmin && !isViewingArtSchoolPublicProfile
+                  : currentView === 'profile' && !isAdmin && !isViewingMyPublicPage && !isViewingOwnBand
                   ? 'font-bold text-[#0B556A]'
                   : 'text-slate-600 hover:text-[#0B1E38]'
               }`}
-              style={currentView === 'profile' && !isLoggedOut && !isAdmin && !isViewingArtSchoolPublicProfile ? { color: navActiveColor, fontWeight: 700 } : undefined}
+              style={currentView === 'profile' && !isLoggedOut && !isAdmin && !isViewingMyPublicPage && !isViewingOwnBand ? { color: navActiveColor, fontWeight: 700 } : undefined}
               title={
                 isLoggedOut
                   ? 'Please log in or sign up to view profile'
@@ -276,21 +310,20 @@ export const Navbar: React.FC = () => {
               <span>{t('nav_profile')}</span>
             </button>
 
-            {/* Music Band Page Main Menu Item (when band is created or user has a band) */}
-            {!isLoggedOut && Boolean(createdBandId) && (
+            {/* Music Band Page Main Menu Item (strictly ONLY for Individual Music Artists with a Band or Direct Music Band/Ensemble) */}
+            {!isLoggedOut && canHaveBand && Boolean(createdBandId) && (
               <button
                 onClick={() => {
-                  const bandId = getMusicBandId() || createdBandId;
-                  if (bandId) {
-                    navigateToProfile(bandId);
+                  if (createdBandId) {
+                    navigateToProfile(createdBandId);
                   }
                 }}
                 className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                  currentView === 'profile' && selectedCreatorId === (getMusicBandId() || createdBandId)
+                  isViewingOwnBand
                     ? 'font-bold text-[#0B556A]'
                     : 'text-slate-600 hover:text-[#0B1E38]'
                 }`}
-                style={currentView === 'profile' && selectedCreatorId === (getMusicBandId() || createdBandId) ? { color: navActiveColor, fontWeight: 700 } : undefined}
+                style={isViewingOwnBand ? { color: navActiveColor, fontWeight: 700 } : undefined}
                 title="View Music Band Page"
               >
                 <Music className="h-4 w-4 text-[#0E7490]" />
@@ -401,40 +434,6 @@ export const Navbar: React.FC = () => {
           ) : (
             /* Logged In State: User First Name (Public Profile link), and Logout at right extreme end */
             <div className="hidden md:flex items-center gap-2 shrink-0">
-              {/* User First Name — Direct Link to Public Profile (Hidden for Art School since Art School menu links directly to Public Profile) */}
-              {!isArtSchool && (
-                <a
-                  href="#public-profile"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (isAdmin && !publicProfileTargetId) {
-                      setCurrentView('admin');
-                      return;
-                    }
-                    if (publicProfileTargetId) {
-                      navigateToPublicProfile(publicProfileTargetId);
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] hover:border-[#0E7490]/40 hover:text-[#0B556A] p-1 pr-3 text-xs font-semibold text-slate-800 transition-colors shadow-[0_1px_2px_rgba(11,30,56,0.04)] cursor-pointer whitespace-nowrap"
-                  title={isAdmin && !publicProfileTargetId ? 'Open Admin Console' : `View ${userFirstName}'s Public Profile`}
-                >
-                  {activeProfile ? (
-                    <img
-                      src={resolveSafeImageUrl(activeProfile.avatar)}
-                      alt={userFirstName}
-                      className="h-6 w-6 rounded-lg object-cover border border-stone-300 shadow-2xs shrink-0"
-                    />
-                  ) : (
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-stone-100 border border-stone-200 shrink-0">
-                      <User className="h-3.5 w-3.5 text-slate-600" />
-                    </span>
-                  )}
-                  <span className="max-w-[110px] truncate text-left font-semibold">
-                    {userFirstName}
-                  </span>
-                </a>
-              )}
-
               {/* Logout Button at the right extreme end */}
               <button
                 type="button"
@@ -466,48 +465,17 @@ export const Navbar: React.FC = () => {
             </button>
           )}
 
-          {/* Mobile Quick Auth / Public Profile Shortcut */}
-          {!isFocusedProgramPage && (
-            isLoggedOut ? (
-              <button
-                type="button"
-                onClick={() => setActiveModal('login')}
-                className="md:hidden inline-flex items-center gap-1.5 min-h-[40px] rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] text-slate-800 px-3 py-1.5 text-xs font-bold shadow-2xs transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
-                aria-label="Sign in to Artistocean"
-              >
-                <LogIn className="h-3.5 w-3.5 text-[#0E7490]" />
-                <span>{t('nav_login')}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  if (isAdmin && !publicProfileTargetId) {
-                    setCurrentView('admin');
-                    return;
-                  }
-                  if (publicProfileTargetId) {
-                    navigateToPublicProfile(publicProfileTargetId);
-                  }
-                }}
-                className="md:hidden inline-flex items-center gap-1.5 min-h-[40px] rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] p-1 pr-2.5 text-xs font-semibold text-slate-800 shadow-2xs transition-all active:scale-95 cursor-pointer shrink-0 max-w-[132px]"
-                title={isAdmin && !publicProfileTargetId ? 'Open Admin Console' : `View ${userFirstName}'s Public Profile`}
-                aria-label={isAdmin && !publicProfileTargetId ? 'Open Admin Console' : `View ${userFirstName}'s Public Profile`}
-              >
-                {activeProfile ? (
-                  <img
-                    src={resolveSafeImageUrl(activeProfile.avatar)}
-                    alt={userFirstName}
-                    className="h-7 w-7 rounded-lg object-cover border border-stone-300 shrink-0"
-                  />
-                ) : (
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-100 border border-stone-200 shrink-0">
-                    <User className="h-3.5 w-3.5 text-slate-600" />
-                  </span>
-                )}
-                <span className="truncate font-bold text-[#0B1E38]">{userFirstName}</span>
-              </button>
-            )
+          {/* Mobile Quick Login Shortcut (Logged-out only; logged-in users navigate via My Page in menu) */}
+          {!isFocusedProgramPage && isLoggedOut && (
+            <button
+              type="button"
+              onClick={() => setActiveModal('login')}
+              className="md:hidden inline-flex items-center gap-1.5 min-h-[40px] rounded-xl border border-stone-200/95 bg-white hover:bg-[#FAF8F4] text-slate-800 px-3 py-1.5 text-xs font-bold shadow-2xs transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
+              aria-label="Sign in to Artistocean"
+            >
+              <LogIn className="h-3.5 w-3.5 text-[#0E7490]" />
+              <span>{t('nav_login')}</span>
+            </button>
           )}
 
           {/* Mobile Hamburger Button (44x44px Thumb-Friendly Target) */}

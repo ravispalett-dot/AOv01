@@ -4,6 +4,7 @@ import { OceanWavesCanvas } from './OceanWavesCanvas';
 import { CreatorCard } from './CreatorCard';
 import { ART_DISCIPLINES } from '../data/artDisciplines';
 import { HomeWhyArtistoceanSection } from './HomeWhyArtistoceanSection';
+import { isIndividualMusicArtist } from '../utils/bandEligibility';
 import {
   Sparkles,
   ArrowRight,
@@ -96,13 +97,7 @@ export const LandingPage: React.FC = () => {
 
   const createdBand = getArtistCreatedBand();
   const currentProfile = activeProfile || creators.find((c) => c.id === currentUser?.profileId) || creators.find((c) => c.userId === currentUser?.id);
-  const isArtist = currentProfile?.userType === 'Professional Artist';
-  const isMusicDiscipline = Boolean(
-    (currentProfile?.categories && currentProfile.categories.includes('Music')) ||
-    (currentProfile?.primaryCategory === 'Music') ||
-    (currentProfile?.artStyle && currentProfile.artStyle.toLowerCase().includes('music'))
-  );
-  const canCreateBand = isArtist && isMusicDiscipline;
+  const canCreateBand = isIndividualMusicArtist(currentProfile);
 
   return (
     <div className="min-h-screen bg-[#F8F6F1] text-slate-900 transition-colors duration-300">

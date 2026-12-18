@@ -107,6 +107,7 @@ import { TheatreShowcase } from './TheatreShowcase';
 import { CraftShowcase } from './CraftShowcase';
 import { DesignShowcase } from './DesignShowcase';
 import { OtherShowcase } from './OtherShowcase';
+import { UniversalPublicShowcase } from './showcase-renderers/UniversalPublicShowcase';
 import { getUserPersona } from '../utils/userPersona';
 
 const getSealUrl = (src: string) => {
@@ -1580,6 +1581,14 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         backButtonLabel="Back to Public Profile"
+        onEditInMyProfile={
+          canOwnerEditBio
+            ? () => {
+                setIsViewingAutobiography(false);
+                navigateToProfileTab('biography', creator.id);
+              }
+            : undefined
+        }
         onNavigateToCircle={(circleId, circle) => {
           setIsViewingAutobiography(false);
           onNavigateToCircle(circleId, circle);
@@ -5247,37 +5256,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 </div>
 
                 <div className="bg-white rounded-2xl border border-[#DFC686]/80 p-5 sm:p-7 shadow-sm">
-                  {isOtherDiscipline ? (
-                    <OtherShowcase creator={creator} isOwnProfile={isOwnProfile} hideTopCard />
-                  ) : isDesignDiscipline ? (
-                    <DesignShowcase creator={creator} isOwnProfile={isOwnProfile} hideTopCard />
-                  ) : isCraftDiscipline ? (
-                    <CraftShowcase creator={creator} isOwnProfile={isOwnProfile} hideTopCard />
-                  ) : isTheatreDiscipline ? (
-                    <TheatreShowcase creator={creator} isOwnProfile={isOwnProfile} hideTopCard />
-                  ) : isContentCreatorDiscipline ? (
-                    <ContentCreatorShowcase creator={creator} isOwnProfile={isOwnProfile} hideTopCard />
-                  ) : isDigitalITDiscipline ? (
-                    <DigitalITShowcase creator={creator} isOwnProfile={isOwnProfile} hideTopCard />
-                  ) : isCheffDiscipline ? (
-                    <CheffShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
-                  ) : isMakeupDiscipline ? (
-                    <MakeupArtistShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
-                  ) : isFilmDiscipline ? (
-                    <FilmShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
-                  ) : isDanceDiscipline ? (
-                    <DanceShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
-                  ) : isWritingDiscipline ? (
-                    <WritingShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
-                  ) : isPhotographyDiscipline ? (
-                    <PhotographyShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
-                  ) : isVisualArtDiscipline ? (
-                    <VisualArtShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
-                  ) : isMusicDiscipline ? (
-                    <MusicAlbumShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} explorerCircles={explorerCircles} hideTopCard />
-                  ) : (
-                    <VisualArtShowcase creator={creator} isOwnProfile={isOwnProfile} persona={persona} isStudent={isStudent} isArtist={isArtist} isExplorer={isExplorer} explorerCircles={explorerCircles} hideTopCard />
-                  )}
+                  <UniversalPublicShowcase creator={creator} />
                 </div>
               </div>
             ) : (

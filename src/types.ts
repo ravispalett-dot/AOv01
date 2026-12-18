@@ -203,7 +203,88 @@ export interface Creation {
   otherCreationName?: string;
   otherImages?: string[];
   otherDescription?: string;
+  // Unified "My Showcase" Publishing System fields
+  content_type?: ShowcaseContentType;
+  publishStatus?: ShowcasePublishStatus;
+  artistDiscipline?: string;
+  updatedAt?: string;
+  mediaGallery?: string[];
+  videoUrl?: string;
+  thumbnailUrl?: string;
+  articleContent?: string;
+  projectDetails?: string;
+  projectLink?: string;
+  instructions?: string;
+  pricing?: string;
+  posterUrl?: string;
+  // Universal Media Link, Upload & Preview System fields
+  media_source_type?: ShowcaseMediaSourceType;
+  external_url?: string;
+  platform?: ShowcaseMediaPlatform;
+  media_type?: ShowcaseExternalMediaKind;
+  embed_url?: string;
+  thumbnail_url?: string;
+  external_title?: string;
+  external_description?: string;
+  media_metadata?: ShowcaseMediaMetadata;
+  external_links?: ShowcaseExternalLinkItem[];
 }
+
+export type ShowcaseMediaSourceType = 'upload' | 'external_link';
+
+export type ShowcaseMediaPlatform =
+  | 'Spotify'
+  | 'YouTube Music'
+  | 'SoundCloud'
+  | 'Apple Music'
+  | 'Amazon Music'
+  | 'YouTube'
+  | 'YouTube Shorts'
+  | 'Vimeo'
+  | 'Instagram'
+  | 'Behance'
+  | 'Dribbble'
+  | 'Medium'
+  | 'Website';
+
+export type ShowcaseExternalMediaKind = 'video' | 'audio' | 'image' | 'article' | 'link';
+
+export interface ShowcaseMediaMetadata {
+  provider?: string;
+  authorName?: string;
+  siteName?: string;
+  domain?: string;
+  faviconUrl?: string;
+  canEmbed?: boolean;
+  fetchedAt?: string;
+}
+
+export interface ShowcaseExternalLinkItem {
+  id: string;
+  platform: ShowcaseMediaPlatform;
+  external_url: string;
+  media_type: ShowcaseExternalMediaKind;
+  embed_url?: string;
+  can_embed?: boolean;
+  thumbnail_url?: string;
+  favicon_url?: string;
+  display_title: string;
+  external_description?: string;
+  media_metadata?: ShowcaseMediaMetadata;
+}
+
+export type ShowcaseContentType =
+  | 'Artwork / Creative Work'
+  | 'Photo Gallery'
+  | 'Video / Reel'
+  | 'Music / Audio'
+  | 'Article / Story'
+  | 'Project / Portfolio'
+  | 'Tutorial / Behind the Scenes'
+  | 'Event / Exhibition'
+  | 'Product / Service';
+
+export type ShowcasePublishStatus = 'draft' | 'published';
 
 export interface PostComment {
   id: string;

@@ -37,6 +37,11 @@ import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo'
 import { getUserPersona } from '../utils/userPersona';
 import { ProfileSecondaryTab } from '../context/AppContext';
 import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
+import {
+  canHaveBandProfile,
+  isMusicBandProfile,
+  resolveOwnPublicProfileId,
+} from '../utils/bandEligibility';
 import { getSchoolCourses } from '../utils/schoolCourses';
 import { resolveSafeImageUrl } from '../utils/resolveSafeImageUrl';
 
@@ -116,9 +121,15 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   // and also appears to Logged out state users. For all other logged-in users, it does not appear.
   const showAcademia = isLoggedOut || isArtSchool;
 
-  const isBandProfile =
-    profileCreator?.profileType === 'Music Band / Ensemble' || Boolean(profileCreator?.bandDetails);
-  const createdBandId = profileCreator?.createdBandId || activeProfile?.createdBandId || getMusicBandId();
+  const isBandProfile = isMusicBandProfile(profileCreator);
+  const canHaveBand = canHaveBandProfile(profileCreator || activeProfile);
+  const createdBandId = canHaveBand ? getMusicBandId() : null;
+  const myPublicProfileId = resolveOwnPublicProfileId(
+    activeProfile,
+    currentUser,
+    creators,
+    getProfessionalArtistId()
+  );
   const isExplorer = (profileCreator?.userType) === 'Art Explorer';
   const isStudent = (profileCreator?.userType) === 'Art Student';
   const isArtist =
@@ -507,21 +518,47 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
               </>
             ) : (
             <>
-            <button
-              type="button"
-              onClick={() => handleNavigate('landing')}
-              className={`w-full flex items-center justify-between min-h-[44px] px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-colors active:scale-[0.99] cursor-pointer ${
-                currentView === 'landing'
-                  ? 'bg-slate-100 text-slate-900 font-bold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <Home className="h-4 w-4 text-slate-500" />
-                <span>Home Page</span>
-              </div>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-            </button>
+            {isLoggedOut ? (
+              <button
+                type="button"
+                onClick={() => handleNavigate('landing')}
+                className={`w-full flex items-center justify-between min-h-[44px] px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-colors active:scale-[0.99] cursor-pointer ${
+                  currentView === 'landing'
+                    ? 'bg-slate-100 text-slate-900 font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Home className="h-4 w-4 text-slate-500" />
+                  <span>Home Page</span>
+                </div>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  handleNavigate(null, () => {
+                    if (myPublicProfileId) {
+                      navigateToPublicProfile(myPublicProfileId);
+                    } else {
+                      navigateToProfileTab('public-profile');
+                    }
+                  });
+                }}
+                className={`w-full flex items-center justify-between min-h-[44px] px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-colors active:scale-[0.99] cursor-pointer ${
+                  currentView === 'profile' && activeProfileTab === 'public-profile'
+                    ? 'bg-slate-100 text-slate-900 font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Globe className="h-4 w-4 text-[#0E7490]" />
+                  <span>My Page</span>
+                </div>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+              </button>
+            )}
 
             <button
               type="button"
@@ -721,13 +758,12 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
               )}
             </div>
 
-            {!isLoggedOut && Boolean(createdBandId) && (
+            {!isLoggedOut && canHaveBand && Boolean(createdBandId) && (
               <button
                 type="button"
                 onClick={() => {
-                  const bandId = getMusicBandId() || createdBandId;
-                  if (bandId) {
-                    navigateToProfile(bandId);
+                  if (createdBandId) {
+                    navigateToProfile(createdBandId);
                   }
                   onClose();
                 }}

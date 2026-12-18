@@ -33,6 +33,7 @@ import { ART_DISCIPLINES } from '../data/artDisciplines';
 import { compressImageFile } from '../utils/imageUtils';
 import { ArtistAutobiographyPage } from './ArtistAutobiographyPage';
 import { AutoBiographyWorkspace } from './AutoBiographyWorkspace';
+import { isIndividualMusicArtist } from '../utils/bandEligibility';
 
 const ProfilePhotoCropModal = lazyWithRetry(() =>
   import('./ProfilePhotoCropModal').then((m) => ({ default: m.ProfilePhotoCropModal }))
@@ -81,6 +82,9 @@ const DesignShowcase = lazyWithRetry(() =>
 );
 const OtherShowcase = lazyWithRetry(() =>
   import('./OtherShowcase').then((m) => ({ default: m.OtherShowcase }))
+);
+const UnifiedShowcase = lazyWithRetry(() =>
+  import('./UnifiedShowcase').then((m) => ({ default: m.UnifiedShowcase }))
 );
 const MyAwardsTab = lazyWithRetry(() =>
   import('./MyAwardsTab').then((m) => ({ default: m.MyAwardsTab }))
@@ -374,9 +378,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   );
   const canDirectContactWhatsApp = canViewFullPhone;
 
-  // Music Band / Ensemble created by or associated with this Professional Artist
+  // Music Band / Ensemble created by or associated with this creator (strictly ONLY Individual with Music discipline)
+  const isEligibleForBandProfile = isIndividualMusicArtist(liveCreator);
   const createdBand = React.useMemo(() => {
-    if (!isArtist) return undefined;
+    if (!isEligibleForBandProfile) return undefined;
     return creators.find(
       (c) =>
         (c.profileType === 'Music Band / Ensemble' || Boolean(c.bandDetails)) &&
@@ -390,7 +395,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             c.bandDetails.registrantEmail.toLowerCase() === liveCreator.email!.toLowerCase())
         )
     );
-  }, [creators, isArtist, liveCreator, isOwnProfile, currentUser]);
+  }, [creators, isEligibleForBandProfile, liveCreator, isOwnProfile, currentUser]);
 
   const hasCreatedBand = Boolean(createdBand);
 
@@ -633,7 +638,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
         (liveCreator.categories && liveCreator.categories.includes('Music')) ||
           (liveCreator.artStyle && liveCreator.artStyle.toLowerCase().includes('music'))
       );
-  const canCreateBand = isArtist && isMusicDiscipline;
+  const canCreateBand = isEligibleForBandProfile;
   const followersCount = liveCreator.stats?.followersCount ?? creator.stats?.followersCount ?? 0;
   const rawFollowedCreators = creators.filter((c) => c.id !== creator.id && isFollowing(c.id));
   const followedCreators =
@@ -3914,8 +3919,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           {/* TAB 1 (Non-Explorer): MY SHOWCASE & PORTFOLIO (Pure Showcase - No "Artists I Follow" sub-tab) */}
           {activeSecondaryTab === 'artists' && !isExplorer && !isArtSchool && (
             <div id="my-artists-section" className="space-y-8 animate-in fade-in duration-300">
-              {/* SECTION 1: OTHER, DESIGN, CRAFT, THEATRE, CONTENT CREATOR, DIGITAL/IT, CHEFF, MAKUP ARTIST & FILM SHOWCASE */}
-              {isOtherDiscipline ? (
+              {/* UNIFIED MY SHOWCASE FOR ALL PROFESSIONAL ARTIST PROFILES */}
+              {isArtist ? (
+                <UnifiedShowcase
+                  creator={liveCreator}
+                  isOwnProfile={Boolean(currentUser && isOwnProfile)}
+                />
+              ) : isOtherDiscipline ? (
                 <OtherShowcase
                   creator={liveCreator}
                   isOwnProfile={isOwnProfile}

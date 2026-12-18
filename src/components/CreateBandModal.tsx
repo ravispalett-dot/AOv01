@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ALL_INDIAN_STATES, INDIA_STATES_DATA } from '../data/indiaLocations';
 import { compressImageFile } from '../utils/imageUtils';
+import { isIndividualMusicArtist } from '../utils/bandEligibility';
 
 const BAND_LOGO_PRESETS = [
   {
@@ -299,6 +300,10 @@ export const CreateBandModal: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isIndividualMusicArtist(registrantArtist)) {
+      showToast('Only Individual artists with Music as their primary discipline can create a Music Band profile.');
+      return;
+    }
     if (!bandName.trim()) {
       showToast('Please enter a Band / Ensemble Name');
       return;
