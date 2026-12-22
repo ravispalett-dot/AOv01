@@ -349,6 +349,10 @@ interface AppContextType {
   ) => PrimeCouponValidationResult;
   redeemPrimeCoupon: (couponId: string, profileId: string) => void;
   updateCreatorProfile: (profileId: string, updates: Partial<CreatorProfile>) => void;
+  switchArtStudentToProfessionalArtist: (
+    profileId: string,
+    extraUpdates?: Partial<CreatorProfile>
+  ) => boolean;
   switchCreatorDiscipline: (profileId: string, newDiscipline: CreativeCategory) => void;
   deleteBand: (bandId: string) => void;
   deletedProfiles: DeletedProfileRecord[];
@@ -721,11 +725,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return new Set();
   };
 
-  const DEMO_ECOSYSTEM_SCHEMA_VERSION = 'v4-all-profiles-and-pages';
+  const DEMO_ECOSYSTEM_SCHEMA_VERSION = 'v5-art-school-student-showcase';
   const isDemoProfileId = (id?: string | null): boolean =>
     Boolean(id && (id.startsWith('demo-') || id.startsWith('user-demo-')));
 
-  // Load from localStorage & seed all 22 Demo Profiles (14 Individual + 2 Band + 2 Collective + 2 Art School + 2 Organization)
+  // Load from localStorage & seed all 24 Demo Profiles (14 Individual + 2 Art Student + 2 Band + 2 Collective + 2 Art School + 2 Organization)
   const [creators, setCreators] = useState<CreatorProfile[]>(() => {
     const deletedIds = getDeletedProfileIdSet();
     const saved = safeStorage.getItem('artistocean_creators');
@@ -3948,7 +3952,259 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [currentUser?.id, currentUser?.profileId]);
 
+  const switchArtStudentToProfessionalArtist = (
+    profileId: string,
+    extraUpdates?: Partial<CreatorProfile>
+  ): boolean => {
+    const target = creators.find((c) => c.id === profileId);
+    if (!target) {
+      showToast('Profile not found.');
+      return false;
+    }
+
+    if (target.userType === 'Professional Artist') {
+      return true;
+    }
+
+    if (target.userType !== 'Art Student') {
+      showToast('Only Art Student profiles can use the Art Student to Professional Artist switch.');
+      return false;
+    }
+
+    const primeCheck = getPrimeSubscriptionStatus(target);
+    if (!primeCheck.isEffectivePrime) {
+      showToast(
+        'Art Students with a Basic Seal cannot upgrade directly to Professional Artist. Upgrade to Prime Seal first.'
+      );
+      return false;
+    }
+
+    const todayIso = formatYmd(getTodayStart());
+    const validPrimeActivatedAt = target.primeActivatedAt || todayIso;
+    const validPrimeExpiresAt =
+      target.primeExpiresAt || computeNextPrimeExpiryIso(undefined, false, 1);
+    const permanentAoId = target.aoId || getArtistOceanId(target);
+
+    const primaryDiscipline = (
+      extraUpdates?.primaryCategory ||
+      target.primaryCategory ||
+      target.categories?.[0] ||
+      'Visual Art'
+    ) as CreativeCategory;
+
+    const locationLabel =
+      [
+        extraUpdates?.locality || target.cityVillage || target.locality || target.district,
+        extraUpdates?.state || target.state || target.region,
+        extraUpdates?.country || target.country || 'India',
+      ]
+        .filter(Boolean)
+        .join(', ') || 'India';
+
+    const rawBio = (extraUpdates?.bio ?? target.bio ?? '').trim();
+    let migratedBio = rawBio;
+    if (!migratedBio) {
+      migratedBio = `Professional Artist practicing ${primaryDiscipline} (${
+        extraUpdates?.artStyle || target.artStyle || `${primaryDiscipline} Studio Practice`
+      }) based in ${locationLabel}. Showcasing original ${primaryDiscipline} works, commissions, and collaborations across creative circles on Artist Ocean.`;
+    } else if (migratedBio.includes('Creative on Artistocean · Art Student')) {
+      migratedBio = migratedBio.replace(
+        'Creative on Artistocean · Art Student',
+        'Creative on Artistocean · Professional Artist'
+      );
+    } else if (migratedBio.startsWith('Art Student specializing in ')) {
+      migratedBio = migratedBio.replace(
+        'Art Student specializing in ',
+        'Professional Artist practicing '
+      );
+    } else if (migratedBio.startsWith('BFA student at ')) {
+      migratedBio = migratedBio.replace(
+        'BFA student at ',
+        'Professional Visual Artist & alumnus of '
+      );
+    } else if (migratedBio.startsWith('Student vocalist ')) {
+      migratedBio = migratedBio.replace('Student vocalist ', 'Professional vocalist ');
+    }
+
+    const defaultProServices = `Original ${primaryDiscipline} commissions, studio collaborations, exhibitions, live showcases, and creative advisory.`;
+    const migratedServices =
+      (
+        extraUpdates?.professionalServices ??
+        target.professionalServices ??
+        target.artProfessionalServices ??
+        ''
+      ).trim() || defaultProServices;
+
+    const migratedExperienceYears =
+      (extraUpdates?.experienceYears && extraUpdates.experienceYears >= 1
+        ? extraUpdates.experienceYears
+        : target.experienceYears && target.experienceYears >= 1
+        ? target.experienceYears
+        : 3);
+
+    let migratedSnapshot: CreatorProfile | null = null;
+
+    setCreators((prev) => {
+      const updated = prev.map((c) => {
+        if (c.id !== profileId) return c;
+        const nextCreator: CreatorProfile = {
+          ...c,
+          ...extraUpdates,
+          aoId: permanentAoId,
+          userType: 'Professional Artist',
+          profileType: 'Individual',
+          creatorType: c.creatorType || 'independent',
+          primaryCategory: primaryDiscipline,
+          categories: [primaryDiscipline],
+          artStyle:
+            extraUpdates?.artStyle ||
+            c.artStyle ||
+            `${primaryDiscipline} Contemporary & Classical Practice`,
+          bio: migratedBio,
+          experienceYears: migratedExperienceYears,
+          professionalServices: migratedServices,
+          artProfessionalServices: migratedServices,
+          schoolDetails: undefined,
+          tier: 'prime',
+          primeActivatedAt: validPrimeActivatedAt,
+          primeExpiresAt: validPrimeExpiresAt,
+          primeExpiredAt: undefined,
+          verificationStatus:
+            !c.verificationStatus || c.verificationStatus === 'none'
+              ? 'pending'
+              : c.verificationStatus,
+          isFeatured: c.isFeatured ?? true,
+        };
+        migratedSnapshot = nextCreator;
+        return nextCreator;
+      });
+      safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
+      return updated;
+    });
+
+    // Provision 3 Professional Artist Regional Circles & unlink from student-only School Circle rosters
+    const proRegionalCircles = generateRegionalCirclesForUser({
+      categories: [primaryDiscipline],
+      userType: 'Professional Artist',
+      artStyle: extraUpdates?.artStyle || target.artStyle,
+      country: extraUpdates?.country || target.country || 'India',
+      state: extraUpdates?.state || target.state || target.region,
+      region: extraUpdates?.state || target.state || target.region,
+      district: extraUpdates?.district || target.district,
+      locality: extraUpdates?.locality || target.cityVillage || target.locality,
+      creatorId: profileId,
+      creatorName:
+        extraUpdates?.artistName ||
+        target.artistName ||
+        extraUpdates?.name ||
+        target.name,
+    });
+
+    const removedSchoolCircleIds = new Set<string>();
+    setCircles((prev) => {
+      let next = prev.map((circle) => {
+        if (circle.isSchoolCircle && circle.studentProfileIds?.includes(profileId)) {
+          removedSchoolCircleIds.add(circle.id);
+          const nextStudentIds = circle.studentProfileIds.filter((id) => id !== profileId);
+          return {
+            ...circle,
+            studentProfileIds: nextStudentIds,
+            memberCount: Math.max(1, 1 + nextStudentIds.length),
+          };
+        }
+        return circle;
+      });
+      const toAdd = proRegionalCircles.filter((rc) => !next.some((c) => c.id === rc.id));
+      if (toAdd.length > 0) {
+        next = [...toAdd, ...next];
+      }
+      safeStorage.setItem('artistocean_circles', JSON.stringify(next));
+      return next;
+    });
+
+    if (activeProfile?.id === profileId || currentUser?.profileId === profileId) {
+      setJoinedCircleIds((prev) => {
+        const filtered = prev.filter((id) => !removedSchoolCircleIds.has(id));
+        const merged = Array.from(
+          new Set([...filtered, ...proRegionalCircles.map((rc) => rc.id)])
+        );
+        safeStorage.setItem('artistocean_joined_circles', JSON.stringify(merged));
+        return merged;
+      });
+
+      setCurrentUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              name: extraUpdates?.name || prev.name,
+              email: extraUpdates?.email || prev.email,
+              avatar: extraUpdates?.avatar || prev.avatar,
+              profileType: 'Individual',
+            }
+          : prev
+      );
+    }
+
+    // Ensure official Verification record exists for Individual Professional Artist registry
+    const hasVerifRecord = verifications.some(
+      (v) => v.userId === target.userId || v.userId === profileId
+    );
+    if (!hasVerifRecord && target.verificationStatus !== 'verified') {
+      const autoVerifApp: VerificationApplication = {
+        id: `verif-pro-${Date.now()}`,
+        userId: target.userId || profileId,
+        applicantName: extraUpdates?.name || target.name,
+        artistName:
+          extraUpdates?.artistName || target.artistName || extraUpdates?.name || target.name,
+        primaryCategory: primaryDiscipline,
+        reasons: [
+          'Prime Art Student Migrated to Professional Artist',
+          'Professional Artist Prime Seal Active',
+        ],
+        evidenceNotes: `Migrated from Prime Art Student to Individual Professional Artist (${primaryDiscipline}) with AO ID ${permanentAoId}.`,
+        submittedAt: new Date().toISOString(),
+        status: 'pending',
+      };
+      setVerifications((prev) => {
+        const next = [autoVerifApp, ...prev];
+        safeStorage.setItem('artistocean_verifications', JSON.stringify(next));
+        return next;
+      });
+    }
+
+    trackAoEvent('profile_updated', {
+      module: 'profile',
+      profileId,
+      userId: target.userId,
+      userType: 'Professional Artist',
+      entityId: profileId,
+      metadata: {
+        aoId: permanentAoId,
+        primaryCategory: primaryDiscipline,
+        tier: 'prime',
+        migratedFrom: 'Art Student',
+        hasSnapshot: Boolean(migratedSnapshot),
+      },
+      immediate: true,
+    });
+
+    showToast(
+      `Switched to Professional Artist with Prime Seal active! Official AO ID (${permanentAoId}), AO Mart, Auto Biography & Public Page unlocked.`
+    );
+    return true;
+  };
+
   const updateCreatorProfile = (profileId: string, updates: Partial<CreatorProfile>) => {
+    const existing = creators.find((c) => c.id === profileId);
+    if (
+      existing &&
+      existing.userType === 'Art Student' &&
+      updates.userType === 'Professional Artist'
+    ) {
+      switchArtStudentToProfessionalArtist(profileId, updates);
+      return;
+    }
+
     setCreators((prev) => {
       const updated = prev.map((c) => (c.id === profileId ? { ...c, ...updates } : c));
       safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
@@ -6264,6 +6520,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         validatePrimeCoupon,
         redeemPrimeCoupon,
         updateCreatorProfile,
+        switchArtStudentToProfessionalArtist,
         switchCreatorDiscipline,
         deleteBand,
         deletedProfiles,

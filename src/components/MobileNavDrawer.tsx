@@ -176,6 +176,17 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
       count: undefined,
       badge: 'Profile Card',
     },
+    ...(isStudent && isOwnProfile && !isLoggedOut
+      ? [
+          {
+            id: 'switch-pro' as unknown as ProfileSecondaryTab,
+            label: 'Switch to Professional Artist',
+            icon: Sparkles,
+            count: undefined,
+            badge: isPrime ? 'Prime Ready' : 'Prime Req.',
+          },
+        ]
+      : []),
     ...(isArtSchool && isOwnProfile && !isLoggedOut
       ? [
           {
@@ -255,7 +266,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
             label: 'My Prime',
             icon: Crown,
             count: undefined,
-            badge: isPrime ? 'Prime' : 'Basic',
+            badge: isPrime ? 'Prime Seal' : 'Basic Seal',
           },
         ]
       : []),
@@ -692,6 +703,15 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                       ) {
                         setActiveModal('login');
                         onClose();
+                        return;
+                      }
+                      if ((tab.id as string) === 'switch-pro') {
+                        const targetId = getProfessionalArtistId();
+                        navigateToProfileTab('details', targetId || undefined);
+                        onClose();
+                        window.setTimeout(() => {
+                          window.dispatchEvent(new CustomEvent('artistocean:open-switch-pro'));
+                        }, 80);
                         return;
                       }
                       const targetId = getProfessionalArtistId();

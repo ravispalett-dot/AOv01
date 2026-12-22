@@ -318,7 +318,7 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
     ? isVerifiedStatus
       ? `ArtistOcean Verified ${sealRole.label} Seal`
       : `ArtistOcean Verification in Progress Seal`
-    : `ArtistOcean ${sealRole.label} ${isPrime ? 'Prime' : 'Basic'} Seal`;
+    : `ArtistOcean ${sealRole.label} ${isPrime ? 'Prime Seal' : 'Basic Seal'}`;
 
   const sealImg = (
     <div

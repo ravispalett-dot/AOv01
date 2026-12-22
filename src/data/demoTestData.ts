@@ -13,6 +13,8 @@ export {
   DEMO_SCHOOL_2_ID,
   DEMO_ORG_1_ID,
   DEMO_ORG_2_ID,
+  DEMO_STUDENT_1_ID,
+  DEMO_STUDENT_2_ID,
   DEMO_SPECIAL_PROFILES,
   getSpecialProfileDemoCreations,
   getInitialDemoPosts,

@@ -25,6 +25,9 @@ export const DEMO_SCHOOL_2_ID = 'demo-school-sangeetam-academy';
 export const DEMO_ORG_1_ID = 'demo-org-dakshin-heritage';
 export const DEMO_ORG_2_ID = 'demo-org-indie-cinema-forum';
 
+export const DEMO_STUDENT_1_ID = 'demo-student-anika-visual';
+export const DEMO_STUDENT_2_ID = 'demo-student-rohan-music';
+
 // Verified HTTP-200 Media Pool
 const IMG = {
   musicStage: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1200&auto=format&fit=crop&q=80',
@@ -854,6 +857,96 @@ export const DEMO_SPECIAL_PROFILES: CreatorProfile[] = [
       fundingModel: ['Festival Passes', 'International Co-Production Partners', 'Patron Grants'],
     },
     stats: { followersCount: 10250, followingCount: 215, creationsCount: 10, profileViews: 126400 },
+  },
+
+  // --------------------------------------------------------------------------
+  // ART STUDENT #1 (INDIVIDUAL) — Visual Art
+  // --------------------------------------------------------------------------
+  {
+    id: DEMO_STUDENT_1_ID,
+    userId: 'user-demo-student-anika-visual',
+    aoId: 'AOSTU501',
+    username: 'anikadeshmukh',
+    name: 'Anika Deshmukh',
+    artistName: 'Anika Deshmukh',
+    userType: 'Art Student',
+    profileType: 'Individual',
+    creatorType: 'independent',
+    primaryCategory: 'Visual Art',
+    categories: ['Visual Art', 'Photography', 'Design'],
+    bio: 'Final-year Fine Arts diploma student at Nalanda Conservatory of Fine Arts exploring botanical oil studies, charcoal portraiture, printmaking, and natural earth pigment illustration.',
+    email: 'anika.studio@artistocean.demo',
+    mobileNumber: '9880112501',
+    country: 'India',
+    state: 'Karnataka',
+    region: 'Karnataka',
+    district: 'Bengaluru Urban',
+    cityVillage: 'Bengaluru',
+    locality: 'Malleswaram',
+    tier: 'basic',
+    verificationStatus: 'verified',
+    isFeatured: true,
+    avatar: IMG.avatar5,
+    coverPhoto: IMG.artStudio,
+    artStyle: 'Botanical Oils, Charcoal Portraiture & Studio Printmaking',
+    experienceYears: 3,
+    joinedAt: '2025-01-14',
+    awards: [
+      {
+        id: 'aw-stu-1-1',
+        awardName: 'Nalanda Emerging Studio Fellow Merit Prize',
+        awardedYear: '2025',
+        awardGrantedYear: '2025',
+        awardPhotos: [IMG.artCanvas],
+        awardDescription: 'Awarded top honours in observational botanical painting and natural pigment preparation.',
+      },
+    ],
+    stats: { followersCount: 940, followingCount: 165, creationsCount: 10, profileViews: 11800 },
+  },
+
+  // --------------------------------------------------------------------------
+  // ART STUDENT #2 (INDIVIDUAL) — Music
+  // --------------------------------------------------------------------------
+  {
+    id: DEMO_STUDENT_2_ID,
+    userId: 'user-demo-student-rohan-music',
+    aoId: 'AOSTU502',
+    username: 'rohankulkarni',
+    name: 'Rohan Kulkarni',
+    artistName: 'Rohan Kulkarni',
+    userType: 'Art Student',
+    profileType: 'Individual',
+    creatorType: 'independent',
+    primaryCategory: 'Music',
+    categories: ['Music', 'Writing'],
+    bio: 'Senior Visharad Hindustani vocal and acoustic sitar student at Sangeetam Performing Arts Academy, Pune. Documenting daily riyaz studies, baithak recordings, and raga essays.',
+    email: 'rohan.riyaz@artistocean.demo',
+    mobileNumber: '9822011502',
+    country: 'India',
+    state: 'Maharashtra',
+    region: 'Maharashtra',
+    district: 'Pune',
+    cityVillage: 'Pune',
+    locality: 'Deccan Gymkhana',
+    tier: 'basic',
+    verificationStatus: 'verified',
+    isFeatured: true,
+    avatar: IMG.avatar4,
+    coverPhoto: IMG.musicAcoustic,
+    artStyle: 'Hindustani Classical Vocal, Acoustic Sitar & Raga Studies',
+    experienceYears: 4,
+    joinedAt: '2025-02-08',
+    awards: [
+      {
+        id: 'aw-stu-2-1',
+        awardName: 'Pune Youth Classical Sabha Rising Scholar Award',
+        awardedYear: '2025',
+        awardGrantedYear: '2025',
+        awardPhotos: [IMG.musicStage],
+        awardDescription: 'Recognized for evening raga improvisation and acoustic baithak presentation.',
+      },
+    ],
+    stats: { followersCount: 820, followingCount: 142, creationsCount: 10, profileViews: 9650 },
   },
 ];
 
@@ -1765,6 +1858,166 @@ export const getSpecialProfileDemoCreations = (): Creation[] => [
       img: IMG.photoCam,
     },
   }),
+
+  // 9. Art Student #1 — Anika Deshmukh (Visual Art)
+  ...buildNineTypeShowcaseSuite({
+    creatorId: DEMO_STUDENT_1_ID,
+    slug: 'stu1',
+    discipline: 'Visual Art',
+    entityName: 'Anika Deshmukh',
+    city: 'Bengaluru, Karnataka',
+    artwork: {
+      title: 'Monsoon Gulmohar — Natural Ochre & Oil Study',
+      desc: 'Final-semester conservatory canvas painted from north-light botanical observation using hand-ground ochre and ultramarine.',
+      img: IMG.artCanvas,
+      gallery: [IMG.artCanvas, IMG.artColor, IMG.artPalette],
+      medium: 'Oil & Hand-Ground Mineral Pigment on Linen',
+    },
+    gallery: {
+      title: 'Semester IV Sketchbook & Studio Wall Progress',
+      desc: 'Four studio photographs tracing charcoal figure studies, underpainting layers, and framing tests.',
+      photos: [IMG.artStudio, IMG.artPalette, IMG.artAbstract, IMG.artGallery],
+      concept: 'Documenting honest creative growth across sixteen weeks of conservatory studio mentorship.',
+    },
+    video: {
+      title: 'Time-Lapse: Layering Glazes on Botanical Linen Canvas',
+      desc: 'Four-minute studio process film showing charcoal transfer, burnt umber imprimatura, and final oil glazes.',
+      thumb: IMG.artStudio,
+      youtubeUrl: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
+      embedUrl: 'https://www.youtube.com/embed/jfKfPfyJRdk',
+      duration: '04:12',
+    },
+    audio: {
+      title: 'Student Artist Talk: Choosing Earth Pigments Over Synthetics',
+      desc: 'Short audio reflection recorded during our Nalanda Conservatory open critique evening.',
+      cover: IMG.artPalette,
+      audioUrl: AUDIO.track1,
+      album: 'Student Critique Reflections',
+      duration: '03:54',
+    },
+    article: {
+      title: 'What 100 Morning Charcoal Drawings Taught Me About Seeing Light',
+      desc: 'Student journal essay on building patience, edge control, and tonal accuracy in life drawing.',
+      img: IMG.writingDesk,
+      excerpt: 'Drawing the same clay vessel for twenty mornings revealed more about reflected light than any textbook.',
+      body: 'When I joined the fine arts diploma studio in Malleswaram, I wanted to paint large dramatic canvases right away.\n\nInstead, my mentors asked me to draw simple sunlit vessels in vine charcoal every morning. Three months later, every colour glaze I mix starts with the quiet tonal discipline those sketches built.',
+    },
+    project: {
+      title: 'Graduating Diploma Capstone: Flora of Old Bengaluru',
+      desc: 'Cohesive 12-work portfolio combining botanical oil paintings, archival etchings, and handwritten field notes.',
+      img: IMG.artGallery,
+      gallery: [IMG.artGallery, IMG.artCanvas, IMG.artAbstract],
+      details: 'Exhibited at Nalanda Conservatory Annual Open Studio, December 2026.',
+      link: 'https://behance.net',
+    },
+    tutorial: {
+      title: 'Student Studio Notes: Grinding Raw Ochre with Linseed Oil',
+      desc: 'Beginner-friendly pigment mulling checklist shared from our conservatory materials lab.',
+      img: IMG.artPalette,
+      instructions: '1. Spread a tablespoon of sifted raw ochre onto a frosted glass slab.\n2. Add cold-pressed linseed oil drop by drop until a stiff honey-like paste forms.\n3. Mull in slow figure-eight motions for 15 minutes until silky smooth.',
+    },
+    event: {
+      title: 'Student Open Easel & Diploma Critique Evening',
+      desc: 'Visiting hours at my studio bay during the annual Nalanda Conservatory graduation showcase.',
+      img: IMG.artGallery,
+      date: '2026-12-27',
+      time: '02:00 PM – 06:00 PM',
+      venue: 'Studio Bay 4, Nalanda Conservatory, Bengaluru',
+      pricing: 'Free Entry · Open to Mentors & Collectors',
+    },
+    product: {
+      title: 'Signed Botanical Giclée Study Prints & Commission Inquiries',
+      desc: 'Student-edition archival prints on 300gsm textured cotton paper to support graduation exhibition framing.',
+      img: IMG.artCanvas,
+      gallery: [IMG.artCanvas, IMG.artStudio],
+      pricing: '₹1,800 Signed A3 Print · Custom Studies on Inquiry',
+    },
+    draft: {
+      title: 'Rainwater & Indigo Paper Monoprints (Draft Work)',
+      desc: 'Experimental monoprint proofs currently drying on the studio rack before final selection.',
+      img: IMG.artAbstract,
+    },
+  }),
+
+  // 10. Art Student #2 — Rohan Kulkarni (Music)
+  ...buildNineTypeShowcaseSuite({
+    creatorId: DEMO_STUDENT_2_ID,
+    slug: 'stu2',
+    discipline: 'Music',
+    entityName: 'Rohan Kulkarni',
+    city: 'Pune, Maharashtra',
+    artwork: {
+      title: 'Raag Yaman Study Notebook — Handwritten Sargam Folio',
+      desc: 'Illustrated practice folio mapping bandish notation, taan progressions, and acoustic sitar meend markings.',
+      img: IMG.musicNotes,
+      gallery: [IMG.musicNotes, IMG.musicAcoustic],
+      medium: 'Calligraphy Ink & Classical Notation Sheets',
+    },
+    gallery: {
+      title: 'Morning Riyaz, Tanpura Rooms & Student Baithak Stills',
+      desc: 'Photographs from daily acoustic practice sessions and evening recitals at Deccan Gymkhana.',
+      photos: [IMG.musicAcoustic, IMG.musicMic, IMG.musicStage, IMG.musicNotes],
+      concept: 'Intimate frames capturing the quiet discipline of a student classical musician.',
+    },
+    video: {
+      title: 'Raag Bhupali Drut Bandish — Student Recital Live Clip',
+      desc: 'Recorded live at Sangeetam Academy’s timber recital room with peer tabla accompaniment.',
+      thumb: IMG.musicStage,
+      youtubeUrl: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
+      embedUrl: 'https://www.youtube.com/embed/jfKfPfyJRdk',
+      duration: '05:08',
+    },
+    audio: {
+      title: 'Morning Alap in Raag Bhairav (Unplugged Riyaz Take)',
+      desc: 'Single-microphone acoustic vocal and tanpura recording captured during 6:00 AM riyaz.',
+      cover: IMG.musicMic,
+      audioUrl: AUDIO.track2,
+      album: 'Visharad Practice Archives 2026',
+      duration: '04:46',
+    },
+    article: {
+      title: 'Learning to Listen: Reflections from My Third Year of Visharad Training',
+      desc: 'How slowing down vilambit khayal phrases transformed both my vocal pitch and sitar phrasing.',
+      img: IMG.musicAcoustic,
+      excerpt: 'Speed comes naturally once each note has room to breathe against the tanpura drone.',
+      body: 'In my first year of classical training, I chased fast taans and complex rhythmic endings.\n\nDuring my Visharad preparation in Pune, my guru asked me to spend an entire month exploring just four notes of Raag Yaman in slow tempo. That single month changed how I listen to every raga.',
+    },
+    project: {
+      title: 'Visharad Final Recital Repertoire & Recording Portfolio',
+      desc: 'Complete annotated recital setlist featuring evening ragas, sitar gat studies, and peer ensemble recordings.',
+      img: IMG.musicStudio,
+      gallery: [IMG.musicStudio, IMG.musicAcoustic],
+      details: 'Prepared for Spring 2027 Visharad juried stage evaluation at Sangeetam Academy.',
+      link: 'https://behance.net',
+    },
+    tutorial: {
+      title: 'Student Practice Log: 20-Minute Morning Kharaj & Merukhand Warm-Up',
+      desc: 'My daily pre-class vocal conditioning routine for steady breath support and lower-octave resonance.',
+      img: IMG.musicNotes,
+      instructions: '1. Sit upright beside a tuned tanpura and hold lower Shadja (Sa) for 8 slow breaths.\n2. Practise gentle mandra-saptak descents down to Pa without throat tension.\n3. Close with 5 minutes of slow sargam permutations at 60 BPM.',
+    },
+    event: {
+      title: 'Student Baithak & Visharad Preview Recital',
+      desc: 'Intimate 45-minute twilight vocal and sitar presentation open to fellow students and music lovers.',
+      img: IMG.musicStage,
+      date: '2026-12-29',
+      time: '06:00 PM – 07:00 PM',
+      venue: 'Sangeetam Timber Recital Room, Pune',
+      pricing: 'Free Entry for AO Community & Guests',
+    },
+    product: {
+      title: 'Acoustic Sitar & Vocal Collaboration / Student Tuition',
+      desc: 'Available for independent short-film acoustic cues, intimate cultural house concerts, and beginner sargam mentoring.',
+      img: IMG.musicAcoustic,
+      gallery: [IMG.musicAcoustic, IMG.musicMic],
+      pricing: 'Collaborations & Beginner Sessions on Inquiry',
+    },
+    draft: {
+      title: 'Raag Desh Monsoon Composition Sketch (Draft)',
+      desc: 'Rough vocal melody notes and sitar drone recording saved for mentor feedback.',
+      img: IMG.musicStudio,
+    },
+  }),
 ];
 
 // ============================================================================
@@ -2077,6 +2330,42 @@ export const getInitialDemoPosts = (): Post[] => [
     circleName: 'Bangalore → Theatre Circle',
     state: 'Uttar Pradesh',
     district: 'Lucknow',
+  },
+  // Art Student #1 Post
+  {
+    id: 'demo-post-v4-stu-1',
+    creatorId: DEMO_STUDENT_1_ID,
+    text: 'Just updated my Student Showcase portfolio with my final-semester botanical oil study, charcoal studio gallery, and pigment-grinding tutorial notes ahead of the Nalanda Open Studio!',
+    mediaUrl: IMG.artCanvas,
+    creationId: 'demo-cr-v4-stu1-artwork',
+    createdAt: '2026-03-19T12:10:00Z',
+    likesCount: 164,
+    commentsCount: 19,
+    reachCount: 2340,
+    postType: 'creation',
+    category: 'Visual Art',
+    circleId: `school-circle-${DEMO_SCHOOL_1_ID}`,
+    circleName: 'Nalanda Conservatory of Fine Arts — School Circle',
+    state: 'Karnataka',
+    district: 'Bengaluru Urban',
+  },
+  // Art Student #2 Post
+  {
+    id: 'demo-post-v4-stu-2',
+    creatorId: DEMO_STUDENT_2_ID,
+    text: 'Uploaded my 6:00 AM Raag Bhairav unplugged riyaz recording and Visharad recital clip to My Showcase—would love feedback from fellow music learners and gurus!',
+    mediaUrl: IMG.musicAcoustic,
+    creationId: 'demo-cr-v4-stu2-audio',
+    createdAt: '2026-03-18T08:45:00Z',
+    likesCount: 148,
+    commentsCount: 16,
+    reachCount: 2080,
+    postType: 'creation',
+    category: 'Music',
+    circleId: `school-circle-${DEMO_SCHOOL_2_ID}`,
+    circleName: 'Sangeetam Performing Arts Academy — School Circle',
+    state: 'Maharashtra',
+    district: 'Pune',
   },
 ];
 
@@ -2754,6 +3043,12 @@ export const getInitialDemoSocialLinks = (): SocialLink[] => [
   { id: 'demo-soc-i1-2', creatorId: 'demo-pro-music', platform: 'youtube', url: 'https://youtube.com', label: 'YouTube', handle: '@aaravsharmasitar' },
   { id: 'demo-soc-i2-1', creatorId: 'demo-pro-visual', platform: 'instagram', url: 'https://instagram.com', label: 'Atelier IG', handle: '@meeranairatelier' },
   { id: 'demo-soc-i2-2', creatorId: 'demo-pro-visual', platform: 'behance', url: 'https://behance.net', label: 'Behance', handle: 'meeranair' },
+  // Art Student #1
+  { id: 'demo-soc-stu1-1', creatorId: DEMO_STUDENT_1_ID, platform: 'instagram', url: 'https://instagram.com', label: 'Studio Sketchbook', handle: '@anikadeshmukh.art' },
+  { id: 'demo-soc-stu1-2', creatorId: DEMO_STUDENT_1_ID, platform: 'behance', url: 'https://behance.net', label: 'Student Portfolio', handle: 'anikadeshmukh' },
+  // Art Student #2
+  { id: 'demo-soc-stu2-1', creatorId: DEMO_STUDENT_2_ID, platform: 'youtube', url: 'https://youtube.com', label: 'Riyaz Sessions', handle: '@rohankulkarnimusic' },
+  { id: 'demo-soc-stu2-2', creatorId: DEMO_STUDENT_2_ID, platform: 'soundcloud', url: 'https://soundcloud.com', label: 'Audio Archive', handle: 'rohankulkarni' },
 ];
 
 // ============================================================================

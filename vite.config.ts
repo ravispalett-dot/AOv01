@@ -10,6 +10,7 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(import.meta.dirname ?? '.', '.'),
       },
+      dedupe: ['react', 'react-dom'],
     },
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react', 'qrcode'],

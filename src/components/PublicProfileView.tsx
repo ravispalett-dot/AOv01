@@ -735,20 +735,28 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
   // Lightweight scroll spy to keep Public Page menu active indicator in sync
   useEffect(() => {
-    const sectionIds = [
-      ...(isExplorer ? ['pp-seals', 'pp-ao-zones'] : []),
-      ...(isExplorer ? ['pp-following'] : []),
-      'pp-about',
-      'pp-mart',
-      'pp-courses',
-      'pp-gallery-honors',
-      ...(isArtSchool ? [] : ['pp-works']),
-      'pp-collections',
-      ...(isArtSchool || isProfessionalArtist ? ['pp-certification'] : []),
-      ...(isArtSchool || isProfessionalArtist ? ['pp-calendar'] : []),
-      ...(isProfessionalArtist ? ['pp-highlights', 'pp-followers'] : ['pp-highlights']),
-      'pp-connect',
-    ];
+    const sectionIds = isArtSchool
+      ? [
+          'pp-about',
+          'pp-courses',
+          'pp-works',
+          'pp-gallery-honors',
+          'pp-calendar',
+          'pp-mart',
+          'pp-connect',
+        ]
+      : [
+          ...(isExplorer ? ['pp-seals', 'pp-ao-zones'] : []),
+          ...(isExplorer ? ['pp-following'] : []),
+          'pp-about',
+          'pp-mart',
+          ...(!isExplorer ? ['pp-works'] : []),
+          'pp-collections',
+          ...(isProfessionalArtist ? ['pp-certification'] : []),
+          ...(isProfessionalArtist ? ['pp-calendar'] : []),
+          ...(isProfessionalArtist ? ['pp-highlights', 'pp-followers'] : ['pp-highlights']),
+          'pp-connect',
+        ];
     const handleScroll = () => {
       const offset = 150;
       let current = isExplorer ? 'pp-seals' : 'pp-about';
@@ -872,14 +880,25 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
   const totalArtistFollowersCount = Math.max(followersCount, artistFollowersList.length);
 
+  const defaultInquiryType = isArtSchool
+    ? 'Course Admissions & Enrollment'
+    : 'Commissions & Collaborations';
+
   // Direct Studio Inquiry Form state
   const [contactForm, setContactForm] = useState({
     name: '',
     email: '',
     phone: '',
-    inquiryType: 'Commissions & Collaborations',
+    inquiryType: defaultInquiryType,
     message: '',
   });
+
+  useEffect(() => {
+    setContactForm((prev) => ({
+      ...prev,
+      inquiryType: defaultInquiryType,
+    }));
+  }, [creator.id, defaultInquiryType]);
   const [isSubmittingContact, setIsSubmittingContact] = useState(false);
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
@@ -993,6 +1012,20 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
       })
       .slice(0, 4);
   }, [events, creator.id, creator.cityVillage, creator.district, creator.state, creator.primaryCategory, displayName]);
+
+  const schoolPublicEvents = useMemo(() => {
+    const schoolNameLower = (creator.artistName || creator.name || '').trim().toLowerCase();
+    return events
+      .filter((ev) => {
+        const belongs =
+          ev.organizerId === creator.id ||
+          (schoolNameLower &&
+            (ev.organizerName || '').trim().toLowerCase() === schoolNameLower);
+        if (!belongs) return false;
+        return ev.visibility !== 'Private' && ev.status !== 'Draft';
+      })
+      .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  }, [events, creator.id, creator.artistName, creator.name]);
 
   const isIndividualSealProfile = isIndividualProfileForSeal(creator.profileType, creator.userType);
   const isVerifiedAccount = creator.verificationStatus === 'verified';
@@ -1138,7 +1171,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     const ageLabel = formatCourseAgeRange(course.minAge, course.maxAge);
     setContactForm((prev) => ({
       ...prev,
-      inquiryType: 'Workshops & Mentorship',
+      inquiryType: 'Course Admissions & Enrollment',
       message: `Hello ${displayName}, I would like to inquire about enrolling in "${course.title}" (Eligible Age: ${ageLabel}). Please share upcoming batch schedules and admission details.`,
     }));
     setActiveCourseDetails(null);
@@ -1334,7 +1367,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
       name: '',
       email: '',
       phone: '',
-      inquiryType: 'Commissions & Collaborations',
+      inquiryType: defaultInquiryType,
       message: '',
     });
     setContactSubmitted(false);
@@ -1353,7 +1386,9 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     <div className="flex flex-col justify-between gap-6 w-full h-full">
       <div className="space-y-5">
         <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#9E7422] tracking-wide">Direct Channels</div>
+          <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
+            {isArtSchool ? 'Admissions & Campus Desk' : 'Direct Channels'}
+          </div>
           <h2
             style={isArtSchool ? undefined : { fontFamily: SERIF_FONT }}
             className={`text-2xl sm:text-3xl text-[#192868] ao-theme-heading leading-snug ${
@@ -1362,10 +1397,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 : 'font-bold'
             }`}
           >
-            Connect with {displayName.split(/\s+/)[0]}
+            {isArtSchool ? `Visit or Call ${displayName.split(/\s+/)[0]}` : `Connect with ${displayName.split(/\s+/)[0]}`}
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Reach the studio directly for bookings, commissions, exhibitions, or collaborations.
+            {isArtSchool
+              ? 'Reach the admissions desk directly for course enrollment, studio visits, scholarships, or institutional partnerships.'
+              : 'Reach the studio directly for bookings, commissions, exhibitions, or collaborations.'}
           </p>
         </div>
 
@@ -1710,36 +1747,35 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   visible: isExplorer,
                 },
                 { id: 'pp-about', label: 'About', visible: true },
-
-                {
-                  id: 'pp-mart',
-                  label: isArtSchool ? 'Our Store' : isProfessionalArtist ? 'AO Mart' : 'Shop',
-                  visible: isArtSchool || isProfessionalArtist || creatorMartItems.length > 0,
-                },
                 {
                   id: 'pp-courses',
                   label: 'Courses',
                   visible: isArtSchool,
                 },
                 {
-                  id: 'pp-gallery-honors',
-                  label: 'Gallery & Honors',
-                  visible: isArtSchool,
+                  id: 'pp-mart',
+                  label: isArtSchool ? 'School Store' : (isProfessionalArtist ? 'AO Mart' : 'Shop'),
+                  visible: isArtSchool || isProfessionalArtist || creatorMartItems.length > 0,
                 },
                 {
                   id: 'pp-works',
-                  label: 'Selected Works',
-                  visible: !isArtSchool && !isExplorer && myCreations.length > 0,
+                  label: isArtSchool ? 'Showcase' : 'Selected Works',
+                  visible: !isExplorer && (isProfessionalArtist || isArtSchool || isStudent || myCreations.length > 0),
+                },
+                {
+                  id: 'pp-gallery-honors',
+                  label: 'Campus',
+                  visible: isArtSchool,
                 },
                 { id: 'pp-collections', label: 'Collections', visible: isExplorer && publicCollections.length > 0 },
                 {
                   id: 'pp-certification',
-                  label: isArtSchool ? 'Certified Seal' : 'Seals',
-                  visible: isArtSchool || isProfessionalArtist,
+                  label: 'Seals',
+                  visible: isProfessionalArtist,
                 },
                 {
                   id: 'pp-calendar',
-                  label: 'Events & Calendar',
+                  label: isArtSchool ? 'Events & Honors' : 'Events & Calendar',
                   visible: isArtSchool || isProfessionalArtist,
                 },
                 {
@@ -1752,7 +1788,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   label: 'Followers',
                   visible: isProfessionalArtist,
                 },
-                { id: 'pp-connect', label: 'Contact', visible: true },
+                { id: 'pp-connect', label: isArtSchool ? 'Admissions' : 'Contact', visible: true },
               ]
                 .filter((navItem) => navItem.visible)
                 .map((navItem) => {
@@ -1970,36 +2006,35 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   visible: isExplorer,
                 },
                 { id: 'pp-about', label: 'About', visible: true },
-
-                {
-                  id: 'pp-mart',
-                  label: isArtSchool ? 'Our Store' : isProfessionalArtist ? 'AO Mart' : 'Shop',
-                  visible: isArtSchool || isProfessionalArtist || creatorMartItems.length > 0,
-                },
                 {
                   id: 'pp-courses',
                   label: 'Courses',
                   visible: isArtSchool,
                 },
                 {
-                  id: 'pp-gallery-honors',
-                  label: 'Gallery & Honors',
-                  visible: isArtSchool,
+                  id: 'pp-mart',
+                  label: isArtSchool ? 'School Store' : (isProfessionalArtist ? 'AO Mart' : 'Shop'),
+                  visible: isArtSchool || isProfessionalArtist || creatorMartItems.length > 0,
                 },
                 {
                   id: 'pp-works',
-                  label: 'Selected Works',
-                  visible: !isArtSchool && !isExplorer && myCreations.length > 0,
+                  label: isArtSchool ? 'Showcase' : 'Selected Works',
+                  visible: !isExplorer && (isProfessionalArtist || isArtSchool || isStudent || myCreations.length > 0),
+                },
+                {
+                  id: 'pp-gallery-honors',
+                  label: 'Campus',
+                  visible: isArtSchool,
                 },
                 { id: 'pp-collections', label: 'Collections', visible: isExplorer && publicCollections.length > 0 },
                 {
                   id: 'pp-certification',
-                  label: isArtSchool ? 'Certified Seal' : 'Seals',
-                  visible: isArtSchool || isProfessionalArtist,
+                  label: 'Seals',
+                  visible: isProfessionalArtist,
                 },
                 {
                   id: 'pp-calendar',
-                  label: 'Events & Calendar',
+                  label: isArtSchool ? 'Events & Honors' : 'Events & Calendar',
                   visible: isArtSchool || isProfessionalArtist,
                 },
                 {
@@ -2012,7 +2047,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   label: 'Followers',
                   visible: isProfessionalArtist,
                 },
-                { id: 'pp-connect', label: 'Contact', visible: true },
+                { id: 'pp-connect', label: isArtSchool ? 'Admissions' : 'Contact', visible: true },
               ]
                 .filter((navItem) => navItem.visible)
                 .map((navItem) => {
@@ -2348,6 +2383,25 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
       {/* ========================================================================= */}
       {isArtSchoolProfile(creator) ? (
         <div className="w-full">
+          {/* Business Name Center Banner just below the Menu */}
+          <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 pt-8 pb-5 text-center bg-[#EFEFED] border-b border-[#E8DFC8]">
+            <h1
+              style={{ textWrap: 'balance' }}
+              className="fredericka-the-great-regular font-fredericka font-normal text-3xl sm:text-4xl lg:text-5xl text-[#192868] ao-theme-heading tracking-wide"
+            >
+              {creator.schoolDetails?.institutionName || displayName}
+            </h1>
+            <p className="mt-2 text-xs sm:text-sm font-semibold tracking-[0.15em] uppercase text-[#9E7422]">
+              {[
+                creator.schoolDetails?.yearEstablished ? `Est. ${creator.schoolDetails.yearEstablished}` : '',
+                cityRegion,
+                creator.schoolDetails?.artFormsTaught || creator.schoolDetails?.institutionType || creator.primaryCategory || 'Fine Arts Academy',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          </div>
+
           <ArtSchoolHeroBanner
             creator={creator}
             creations={creations}
@@ -2405,78 +2459,66 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             }
           />
 
-          {/* Compact 4-Column School Summary Fact Strip Below Hero Split */}
-          <div className="bg-white border-b border-[#E5DAC0]">
-            <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#ECE2C8]">
-                <div className="flex items-start gap-3.5 py-4 sm:px-5 first:sm:pl-0">
-                  <div className="h-9 w-9 rounded-xl border border-[#E5C46E]/80 bg-gradient-to-br from-[#FFF9E6] to-[#F7E5B2] text-[#8F5B10] flex items-center justify-center shrink-0">
-                    <Briefcase className="h-4 w-4" />
+          {/* Archival 4-Column Conservatory Operational Utility Ribbon */}
+          <div className="bg-white border-b border-[#E8DFC8]">
+            <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#EFE8D8]">
+                <div className="py-4 sm:px-5 first:sm:pl-0 text-left">
+                  <div className="text-[11px] font-medium text-[#8C7A5B]">
+                    Heritage &amp; Discipline
                   </div>
-                  <div className="min-w-0 text-left">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                      Primary Discipline
-                    </div>
-                    <div className="text-sm font-bold text-[#132257] ao-theme-heading mt-0.5 truncate">
-                      {creator.schoolDetails?.primaryDiscipline || creator.primaryCategory || 'Visual Art'}
-                    </div>
+                  <div className="text-sm font-bold text-[#192868] ao-theme-heading mt-0.5 truncate">
+                    {creator.schoolDetails?.yearEstablished
+                      ? `Est. ${creator.schoolDetails.yearEstablished} · `
+                      : ''}
+                    {creator.schoolDetails?.primaryDiscipline || creator.primaryCategory || 'Visual Art'}
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3.5 py-4 sm:px-5">
-                  <div className="h-9 w-9 rounded-xl border border-[#E5C46E]/80 bg-gradient-to-br from-[#FFF9E6] to-[#F7E5B2] text-[#8F5B10] flex items-center justify-center shrink-0">
-                    <Award className="h-4 w-4" />
+                <div className="py-4 sm:px-5 text-left">
+                  <div className="text-[11px] font-medium text-[#8C7A5B]">
+                    Faculty &amp; Community
                   </div>
-                  <div className="min-w-0 text-left">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                      Faculty &amp; Fellows
-                    </div>
-                    <div className="text-sm font-bold text-[#132257] ao-theme-heading mt-0.5 truncate tabular-nums">
-                      {creator.schoolDetails?.totalInstructors
-                        ? `${creator.schoolDetails.totalInstructors} Mentors`
-                        : `${myCreations.length} Gallery Works`}
-                      {creator.schoolDetails?.totalStudents
-                        ? ` · ${creator.schoolDetails.totalStudents}`
-                        : ''}
-                    </div>
+                  <div className="text-sm font-bold text-[#192868] ao-theme-heading mt-0.5 truncate tabular-nums">
+                    {creator.schoolDetails?.totalInstructors
+                      ? `${creator.schoolDetails.totalInstructors} Mentors`
+                      : `${publishedSchoolCourses.length} Programs`}
+                    {creator.schoolDetails?.totalStudents
+                      ? ` · ${creator.schoolDetails.totalStudents}`
+                      : ''}
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3.5 py-4 sm:px-5">
-                  <div className="h-9 w-9 rounded-xl border border-[#E5C46E]/80 bg-gradient-to-br from-[#FFF9E6] to-[#F7E5B2] text-[#8F5B10] flex items-center justify-center shrink-0">
-                    <MapPin className="h-4 w-4" />
+                <div className="py-4 sm:px-5 text-left">
+                  <div className="text-[11px] font-medium text-[#8C7A5B]">
+                    Training &amp; Certification
                   </div>
-                  <div className="min-w-0 text-left">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                      Campus Base
-                    </div>
-                    <div className="text-sm font-bold text-[#132257] ao-theme-heading mt-0.5 truncate">
-                      {cityRegion || creator.state || 'India'}
-                    </div>
+                  <div className="text-sm font-bold text-[#192868] ao-theme-heading mt-0.5 truncate">
+                    {creator.schoolDetails?.courseFormats && creator.schoolDetails.courseFormats.length > 0
+                      ? creator.schoolDetails.courseFormats.slice(0, 2).join(' · ')
+                      : creator.schoolDetails?.courseDuration || 'Studio Programs'}
+                    {creator.schoolDetails?.certificationOffered ? ' · Certified' : ''}
                   </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={handleCopyId}
-                  className="flex items-start gap-3.5 py-4 sm:px-5 last:sm:pr-0 text-left hover:bg-[#FCF9F0] transition-colors cursor-pointer group"
-                  title="Click to copy Artist Ocean ID"
+                  className="py-4 sm:px-5 last:sm:pr-0 text-left hover:bg-[#FAF8F3] transition-colors cursor-pointer group"
+                  title="Click to copy ArtistOcean Institution ID"
                 >
-                  <div className="h-9 w-9 rounded-xl border border-[#E5C46E]/80 bg-gradient-to-br from-[#FFF9E6] to-[#F7E5B2] text-[#8F5B10] flex items-center justify-center shrink-0">
-                    <ShieldCheck className="h-4 w-4" />
+                  <div className="text-[11px] font-medium text-[#8C7A5B]">
+                    Campus Base &amp; Registry ID
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                      Institution ID
-                    </div>
-                    <div className="text-xs font-mono font-bold text-[#132257] ao-theme-heading mt-1 flex items-center gap-1.5">
-                      <span className="truncate">{artistOceanId}</span>
-                      {copiedId ? (
-                        <Check className="h-3 w-3 text-emerald-700 shrink-0" />
-                      ) : (
-                        <Copy className="h-3 w-3 opacity-60 shrink-0" />
-                      )}
-                    </div>
+                  <div className="text-sm font-bold text-[#192868] ao-theme-heading mt-0.5 flex items-center gap-2">
+                    <span className="truncate">{cityRegion || creator.state || 'India'}</span>
+                    <span aria-hidden="true" className="text-[#D4C4A0]">·</span>
+                    <span className="font-mono text-xs text-[#9E7422] shrink-0">{artistOceanId}</span>
+                    {copiedId ? (
+                      <Check className="h-3 w-3 text-emerald-700 shrink-0" />
+                    ) : (
+                      <Copy className="h-3 w-3 text-slate-400 group-hover:text-[#192868] shrink-0 transition-colors" />
+                    )}
                   </div>
                 </button>
               </div>
@@ -2488,7 +2530,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               {/* Left Column: Chitti-style Celebrity Hero Content */}
-              <div className="lg:col-span-7 space-y-6">
+              <div className="lg:col-span-7 space-y-4">
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#E74C3C]/10 text-[#E74C3C] border border-[#E74C3C]/20">
                     <Sparkles className="h-3.5 w-3.5" />
@@ -3148,7 +3190,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
       <main
         className={
           isArtSchool
-            ? 'w-full px-0 py-0'
+            ? 'w-full px-0 py-0 flex flex-col'
             : 'max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14 sm:space-y-16'
         }
       >
@@ -3749,13 +3791,17 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         <section
           id="pp-about"
           className={`scroll-mt-24 ${
-            isCelebrity ? 'w-full bg-[#FAF9F6] text-slate-900 border-b border-stone-200/80 py-12 sm:py-16 px-4 sm:px-6 lg:px-12' : ''
+            isArtSchool
+              ? 'order-1 w-full bg-white border-b border-[#E8DFC8]'
+              : isCelebrity
+              ? 'w-full bg-[#FAF9F6] text-slate-900 border-b border-stone-200/80 py-12 sm:py-16 px-4 sm:px-6 lg:px-12'
+              : ''
           }`}
         >
           <div
             className={
               isArtSchool
-                ? 'w-full border-b border-[#E5DAC0]'
+                ? 'max-w-[1360px] mx-auto'
                 : isCelebrity
                 ? 'w-full bg-transparent px-0 py-0'
                 : 'rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)]'
@@ -3765,18 +3811,18 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             <div
               className={
                 isArtSchool
-                  ? 'w-full bg-white px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14'
+                  ? 'w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-12 sm:py-16'
                   : isCelebrity
                   ? 'w-full bg-transparent px-0 py-0 space-y-8'
                   : 'bg-white rounded-[16.5px] p-6 sm:p-9 lg:p-10'
               }
             >
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-              {/* Left 7 Cols: Auto Biography Prose & Artistic Philosophy */}
-              <div className="lg:col-span-7 space-y-5">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+              {/* Left 7 Cols: Editorial Introduction, Academic Profile & Regional Circles */}
+              <div className="lg:col-span-7 space-y-4">
                 <div className="space-y-2">
                   <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
-                    {bioHeadingLabel}
+                    {isArtSchool ? '01 · Institutional Prospectus' : bioHeadingLabel}
                   </div>
                   <h2
                     style={
@@ -3790,9 +3836,9 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         : 'font-bold'
                     }`}
                   >
-                    About {displayName}
+                    {isArtSchool ? 'About Us' : `About ${displayName}`}
                   </h2>
-                  {creator.artistName && creator.name !== creator.artistName && (
+                  {!isArtSchool && creator.artistName && creator.name !== creator.artistName && (
                     <div className="text-xs text-slate-500">
                       Registered Legal Name · <span className="text-slate-700 font-medium">{creator.name}</span>
                     </div>
@@ -3800,24 +3846,47 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 </div>
 
                 {/* Unboxed quiet metadata line */}
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 pb-4 border-b border-[#EFE8D8]">
-                  <span className="font-semibold text-[#192868] ao-theme-heading">{registeredUserType}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{currentDisciplines.join(' / ')}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{locationString}</span>
-                  {creator.joinedAt && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>Member since {creator.joinedAt.slice(0, 4)}</span>
-                    </>
-                  )}
-                </div>
+                {isArtSchool ? (
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 pb-2 border-b border-[#EFE8D8]">
+                    {creator.schoolDetails?.contactPersonName && (
+                      <>
+                        <span className="font-semibold text-[#192868] ao-theme-heading">
+                          {creator.schoolDetails.contactPersonName}
+                        </span>
+                        {creator.schoolDetails.designation && (
+                          <span>({creator.schoolDetails.designation})</span>
+                        )}
+                        <span aria-hidden="true">·</span>
+                      </>
+                    )}
+                    <span>{currentDisciplines.join(' / ')}</span>
+                    {creator.schoolDetails?.courseDuration && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{creator.schoolDetails.courseDuration}</span>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 pb-2 border-b border-[#EFE8D8]">
+                    <span className="font-semibold text-[#192868] ao-theme-heading">{registeredUserType}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{currentDisciplines.join(' / ')}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{locationString}</span>
+                    {creator.joinedAt && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>Member since {creator.joinedAt.slice(0, 4)}</span>
+                      </>
+                    )}
+                  </div>
+                )}
 
                 {/* About School Preview (Art Schools) or Auto Biography Body Prose (Individual Profiles) */}
                 {isArtSchool ? (
                   aboutSchoolPreview.isEmpty ? (
-                    <div className="rounded-xl border border-dashed border-[#DFD4BC] bg-[#FCFBF8] px-4 py-4 space-y-2.5 max-w-2xl">
+                    <div className="rounded-xl border border-dashed border-[#DFD4BC] bg-[#FAF8F3] px-4 py-4 space-y-2.5 max-w-2xl">
                       <p className="text-sm text-slate-500">
                         School introduction coming soon.
                       </p>
@@ -3833,8 +3902,8 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       )}
                     </div>
                   ) : (
-                    <div className="space-y-3.5 max-w-2xl">
-                      <p className="text-[15px] text-slate-700 leading-[1.85] line-clamp-4">
+                    <div className="space-y-4 max-w-2xl">
+                      <p className="text-[15.5px] text-slate-700 leading-[1.82] line-clamp-5">
                         {aboutSchoolPreview.previewText}
                       </p>
 
@@ -3843,9 +3912,9 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setIsAboutSchoolModalOpen(true)}
-                            className="inline-flex items-center gap-2 rounded-xl border border-[#DFD4BC] bg-[#FAF6EA] hover:bg-[#192868] hover:border-[#192868] text-[#192868] hover:text-white px-4 py-2 text-xs font-bold transition-colors cursor-pointer group"
+                            className="inline-flex items-center gap-2 rounded-xl border border-[#DFD4BC] bg-[#FAF8F3] hover:bg-[#192868] hover:border-[#192868] text-[#192868] hover:text-white px-4 py-2 text-xs font-bold transition-colors cursor-pointer group"
                           >
-                            <span>Read More</span>
+                            <span>Read Full Prospectus</span>
                             <ArrowUpRight className="h-3.5 w-3.5 text-[#9E7422] group-hover:text-[#F5CE67] transition-colors" />
                           </button>
                           {isOwnProfile && onOpenAboutSchool && (
@@ -3854,7 +3923,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                               onClick={onOpenAboutSchool}
                               className="text-xs font-semibold text-slate-500 hover:text-[#192868] underline underline-offset-2 transition-colors cursor-pointer"
                             >
-                              Edit in About School
+                              Edit About School
                             </button>
                           )}
                         </div>
@@ -3900,66 +3969,142 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   </blockquote>
                 )}
 
-                {/* Concise Official Credentials Summary (from Studio Hub My Credentials) */}
-                <div className="pt-5 border-t border-[#EFE8D8]">
-                  <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9E7422] mb-3">
-                    Verified Registry &amp; Credentials
-                  </div>
-                  <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-3 text-xs">
-                    <div>
-                      <dt className="text-slate-400">Artist Ocean ID</dt>
-                      <dd className="font-mono font-semibold text-[#192868] ao-theme-heading mt-0.5 truncate">
-                        {artistOceanId}
-                      </dd>
+                {/* Art School: Authentic Conservatory Academic Profile & Accreditation (zero duplication) */}
+                {isArtSchool ? (
+                  <div className="pt-6 border-t border-[#EFE8D8] space-y-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="text-xs font-semibold text-[#9E7422] tracking-wide">
+                        Academic Profile &amp; Accreditation
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (navigator.clipboard) {
+                            navigator.clipboard.writeText(publicProfileCanonicalUrl);
+                            showToast('Certified school profile link copied.');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#192868] hover:text-[#9E7422] transition-colors cursor-pointer"
+                      >
+                        <Copy className="h-3 w-3 text-[#9E7422]" />
+                        <span>Copy Certified Link</span>
+                      </button>
                     </div>
-                    <div>
-                      <dt className="text-slate-400">Profile Type</dt>
-                      <dd className="font-semibold text-slate-700 mt-0.5">
-                        {creator.profileType || 'Individual'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-slate-400">Verification</dt>
-                      <dd className="font-semibold text-slate-700 mt-0.5">
-                        {isVerifiedAccount ? 'Verified Member' : 'In Review'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-slate-400">Primary Style</dt>
-                      <dd className="font-semibold text-slate-700 mt-0.5 truncate">
-                        {creator.artStyle || creator.primaryCategory}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-slate-400">Membership Tier</dt>
-                      <dd className="font-semibold text-slate-700 mt-0.5">
-                        {isPrime ? 'ArtistOcean Prime' : 'Standard Basic'}
-                      </dd>
-                    </div>
-                    {isPrime && primeStatus.formattedValidThrough && (
-                      <div>
-                        <dt className="text-slate-400">Prime Valid Through</dt>
-                        <dd className="font-semibold text-slate-700 mt-0.5 tabular-nums">
-                          {primeStatus.formattedValidThrough}
+
+                    <dl className="divide-y divide-[#F1EBD9] text-sm">
+                      {creator.schoolDetails?.artFormsTaught && creator.schoolDetails.artFormsTaught.length > 0 && (
+                        <div className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
+                          <dt className="sm:col-span-4 text-xs font-medium text-slate-500">Art Forms Taught</dt>
+                          <dd className="sm:col-span-8 text-xs sm:text-[13px] font-medium text-[#192868] ao-theme-heading leading-relaxed">
+                            {creator.schoolDetails.artFormsTaught.join(' · ')}
+                          </dd>
+                        </div>
+                      )}
+                      {creator.schoolDetails?.educationLevels && creator.schoolDetails.educationLevels.length > 0 && (
+                        <div className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
+                          <dt className="sm:col-span-4 text-xs font-medium text-slate-500">Study Levels</dt>
+                          <dd className="sm:col-span-8 text-xs sm:text-[13px] text-slate-700">
+                            {creator.schoolDetails.educationLevels.join(' · ')}
+                          </dd>
+                        </div>
+                      )}
+                      {creator.schoolDetails?.ageGroups && creator.schoolDetails.ageGroups.length > 0 && (
+                        <div className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
+                          <dt className="sm:col-span-4 text-xs font-medium text-slate-500">Age Cohorts</dt>
+                          <dd className="sm:col-span-8 text-xs sm:text-[13px] text-slate-700">
+                            {creator.schoolDetails.ageGroups.join(' · ')}
+                          </dd>
+                        </div>
+                      )}
+                      {creator.schoolDetails?.courseFormats && creator.schoolDetails.courseFormats.length > 0 && (
+                        <div className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
+                          <dt className="sm:col-span-4 text-xs font-medium text-slate-500">Learning Modes</dt>
+                          <dd className="sm:col-span-8 text-xs sm:text-[13px] text-slate-700">
+                            {creator.schoolDetails.courseFormats.join(' · ')}
+                            {creator.schoolDetails.courseDuration ? ` · ${creator.schoolDetails.courseDuration}` : ''}
+                          </dd>
+                        </div>
+                      )}
+                      <div className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4 items-center">
+                        <dt className="sm:col-span-4 text-xs font-medium text-slate-500">Accreditation</dt>
+                        <dd className="sm:col-span-8 flex flex-wrap items-center gap-3 text-xs text-slate-700">
+                          <span className="font-semibold text-[#192868] ao-theme-heading">
+                            {isVerifiedAccount ? 'ArtistOcean Certified Institution' : 'Registry Review in Progress'}
+                          </span>
+                          <span aria-hidden="true" className="text-slate-300">·</span>
+                          <span className="font-mono text-slate-600">{artistOceanId}</span>
+                          {creator.schoolDetails?.certificationOffered && (
+                            <>
+                              <span aria-hidden="true" className="text-slate-300">·</span>
+                              <span className="text-emerald-800 font-medium">Diploma / Certificate Awarded</span>
+                            </>
+                          )}
                         </dd>
                       </div>
-                    )}
-                  </dl>
-                </div>
+                    </dl>
+                  </div>
+                ) : (
+                  /* Concise Official Credentials Summary (Non-Art-School Profiles) */
+                  <div className="pt-5 border-t border-[#EFE8D8]">
+                    <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9E7422] mb-3">
+                      Verified Registry &amp; Credentials
+                    </div>
+                    <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-3 text-xs">
+                      <div>
+                        <dt className="text-slate-400">Artist Ocean ID</dt>
+                        <dd className="font-mono font-semibold text-[#192868] ao-theme-heading mt-0.5 truncate">
+                          {artistOceanId}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-400">Profile Type</dt>
+                        <dd className="font-semibold text-slate-700 mt-0.5">
+                          {creator.profileType || 'Individual'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-400">Verification</dt>
+                        <dd className="font-semibold text-slate-700 mt-0.5">
+                          {isVerifiedAccount ? 'Verified Member' : 'In Review'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-400">Primary Style</dt>
+                        <dd className="font-semibold text-slate-700 mt-0.5 truncate">
+                          {creator.artStyle || creator.primaryCategory}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-400">Membership Tier</dt>
+                        <dd className="font-semibold text-slate-700 mt-0.5">
+                          {isPrime ? 'ArtistOcean Prime' : 'Standard Basic'}
+                        </dd>
+                      </div>
+                      {isPrime && primeStatus.formattedValidThrough && (
+                        <div>
+                          <dt className="text-slate-400">Prime Valid Through</dt>
+                          <dd className="font-semibold text-slate-700 mt-0.5 tabular-nums">
+                            {primeStatus.formattedValidThrough}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
+                )}
 
-                {/* Art School: Regional Circles moved directly below Verified Registry & Credentials */}
+                {/* Art School: Regional Circles cleanly below Academic Profile */}
                 {isArtSchool && explorerCircles.length > 0 && (
                   <div className="pt-5 border-t border-[#EFE8D8] space-y-3">
-                    <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9E7422]">
-                      Regional Circles
+                    <h3 className="text-xs font-semibold text-[#9E7422] tracking-wide">
+                      Regional Art Circles
                     </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {explorerCircles.slice(0, 3).map((circle) => (
                         <button
                           key={circle.id}
                           type="button"
                           onClick={() => onNavigateToCircle(circle.id, circle)}
-                          className="w-full rounded-xl border border-[#ECE2C8] bg-[#FCFBF7] hover:bg-[#FAF3E0]/80 hover:border-[#D4BE8C] px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer group"
+                          className="w-full rounded-xl border border-[#ECE2C8] bg-[#FAF8F3] hover:bg-[#FAF3E0] hover:border-[#D4BE8C] px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer group"
                         >
                           <div className="min-w-0">
                             <div className="text-xs sm:text-sm font-semibold text-[#192868] ao-theme-heading truncate group-hover:text-[#9E7422] transition-colors">
@@ -4479,20 +4624,21 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {(isArtSchool || isProfessionalArtist || creatorMartItems.length > 0) && (
           <section
             id="pp-mart"
-            className={`scroll-mt-24 space-y-7 ${
+            className={`scroll-mt-24 ${
               isArtSchool
-                ? 'w-full bg-white border-b border-[#E5DAC0] px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14'
+                ? 'order-6 w-full bg-[#FAF8F3] border-b border-[#E8DFC8]'
                 : isCelebrity
-                ? 'w-full bg-[#FAF9F6] text-slate-900 border-b border-stone-200/80 px-4 sm:px-6 lg:px-12 py-12 sm:py-16'
-                : ''
+                ? 'w-full bg-[#FAF9F6] text-slate-900 border-b border-stone-200/80 px-4 sm:px-6 lg:px-12 py-12 sm:py-16 space-y-7'
+                : 'space-y-7'
             }`}
           >
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E5DAC0]">
+            <div className={isArtSchool ? 'max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-12 sm:py-16 space-y-7' : 'space-y-7'}>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E8DFC8]">
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
                   {isArtSchool
-                    ? `Official School Storefront · ${creatorMartItems.length} ${
-                        creatorMartItems.length === 1 ? 'Product' : 'Products'
+                    ? `06 · School Storefront · ${creatorMartItems.length} ${
+                        creatorMartItems.length === 1 ? 'Edition' : 'Editions'
                       }`
                     : isProfessionalArtist
                     ? `Official Artist Storefront · ${creatorMartItems.length} ${
@@ -4514,7 +4660,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       : 'font-bold'
                   }`}
                 >
-                  {isArtSchool || isProfessionalArtist ? 'AO Mart' : 'Available Works for Acquisition'}
+                  {isArtSchool ? 'School Stores & AO Mart' : isProfessionalArtist ? 'AO Mart' : 'Available Works for Acquisition'}
                 </h2>
               </div>
 
@@ -4825,29 +4971,30 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 })}
               </div>
             )}
+            </div>
           </section>
         )}
 
         {/* ----------------------------------------------------------------------- */}
-        {/* ART SCHOOL ONLY: DEDICATED PUBLISHED COURSES CATALOG                    */}
+        {/* ART SCHOOL ONLY: 02 · DEDICATED PUBLISHED COURSES CATALOG               */}
         {/* ----------------------------------------------------------------------- */}
         {isArtSchool && (
           <section
             id="pp-courses"
-            className="scroll-mt-24 w-full bg-[#FAF3E0] border-b border-[#E5DAC0]"
+            className="order-2 scroll-mt-24 w-full bg-[#FAF8F3] border-b border-[#E8DFC8]"
           >
-            <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14 space-y-7">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E5DAC0]">
+            <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-12 sm:py-16 space-y-8">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E8DFC8]">
                 <div className="space-y-1">
                   <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
-                    Academic Programs · {publishedSchoolCourses.length}{' '}
+                    02 · Academic Programs · {publishedSchoolCourses.length}{' '}
                     {publishedSchoolCourses.length === 1 ? 'Course' : 'Courses'}
                   </div>
                   <h2
                     style={{ textWrap: 'balance' }}
                     className="fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl text-[#192868] ao-theme-heading"
                   >
-                    Courses
+                    Courses &amp; Studio Programs
                   </h2>
                 </div>
 
@@ -4959,15 +5106,15 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         </div>
 
                         <div className="px-5 py-3.5 border-t border-[#F1EBD9] flex items-center justify-between gap-2 text-xs">
-                          <span className="text-slate-500 font-medium tabular-nums">
-                            {ageRange}
+                          <span className="text-slate-500 font-medium truncate">
+                            {creator.schoolDetails?.courseFormats?.[0] || 'Admissions Open'}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleOpenCourseDetails(course)}
-                            className="inline-flex items-center gap-1 font-semibold text-[#192868] hover:text-[#9E7422] ao-theme-link transition-colors cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1 font-semibold text-[#192868] hover:text-[#9E7422] ao-theme-link transition-colors cursor-pointer whitespace-nowrap shrink-0"
                           >
-                            <span>View Course Details</span>
+                            <span>View Syllabus</span>
                             <ArrowUpRight className="h-3.5 w-3.5" />
                           </button>
                         </div>
@@ -4981,20 +5128,28 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         )}
 
         {/* ----------------------------------------------------------------------- */}
-        {/* ART SCHOOL: IMAGE GALLERY & HONORS & MILESTONES (Side by Side, Compact) */}
+        {/* ART SCHOOL: 04 · CAMPUS GALLERY & STUDENT COMMUNITY (Unified Band)      */}
         {/* ----------------------------------------------------------------------- */}
         {isArtSchool && (
           <section
             id="pp-gallery-honors"
-            className="scroll-mt-24 w-full bg-white border-b border-[#E5DAC0] px-4 sm:px-6 lg:px-10 xl:px-12 py-8 sm:py-10"
+            className="order-4 scroll-mt-24 w-full bg-[#FAF8F3] border-b border-[#E8DFC8]"
           >
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-              {/* Left Column: Image Gallery (Simple & Compact) */}
-              <div className="space-y-4">
-                <div className="flex items-end justify-between pb-3 border-b border-[#EFE8D8]">
-                  <div>
-                    <div className="text-[11px] font-semibold text-[#9E7422]">Campus Showcase</div>
-                    <h3 className="fredericka-the-great-regular font-fredericka text-xl text-[#192868] ao-theme-heading">Image Gallery</h3>
+            <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-12 sm:py-16 space-y-12">
+              {/* Part 1: Campus Gallery (Editorial 4:3 Frames with Measured Caption Scrim) */}
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E8DFC8]">
+                  <div className="space-y-1">
+                    <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
+                      04 · Campus Life &amp; Studios
+                      {publishedSchoolGallery.length > 0 ? ` · ${publishedSchoolGallery.length} Photographs` : ''}
+                    </div>
+                    <h2
+                      style={{ textWrap: 'balance' }}
+                      className="fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl text-[#192868] ao-theme-heading"
+                    >
+                      Campus Gallery
+                    </h2>
                   </div>
                   {publishedSchoolGallery.length > 0 && (
                     <button
@@ -5003,15 +5158,16 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         setIsViewingAllGallery(true);
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      className="text-xs font-semibold text-[#192868] hover:text-[#9E7422] underline cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#192868] hover:text-[#9E7422] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
                     >
-                      View All ({publishedSchoolGallery.length})
+                      <span>View Full Gallery ({publishedSchoolGallery.length})</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
 
                 {publishedSchoolGallery.length > 0 ? (
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                     {publishedSchoolGallery.slice(0, 6).map((photo, idx) => {
                       const imgFailed = Boolean(failedMediaIds[`school-gal-${photo.id}`]);
                       return (
@@ -5019,7 +5175,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           key={photo.id}
                           type="button"
                           onClick={() => setSchoolGalleryLightboxIndex(idx)}
-                          className="aspect-square rounded-xl overflow-hidden border border-[#E5DAC0] bg-[#FAF6EA] hover:opacity-90 transition-opacity cursor-pointer relative"
+                          className="group aspect-[4/3] rounded-2xl overflow-hidden border border-[#E5DAC0] bg-white cursor-pointer relative text-left"
                         >
                           {photo.imageUrl && !imgFailed ? (
                             <img
@@ -5027,13 +5183,23 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                               alt={photo.title}
                               referrerPolicy="no-referrer"
                               onError={() => setFailedMediaIds((prev) => ({ ...prev, [`school-gal-${photo.id}`]: true }))}
-                              className="h-full w-full object-cover"
+                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                             />
                           ) : (
-                            <div className="h-full w-full flex items-center justify-center bg-[#192868] text-[#F5CE67] text-[10px] p-1 text-center">
+                            <div className="h-full w-full flex items-center justify-center bg-[#192868] text-[#F5CE67] text-xs p-3 text-center">
                               {photo.title}
                             </div>
                           )}
+                          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pt-8 pb-3.5 text-white">
+                            {photo.category && (
+                              <div className="text-[11px] font-medium text-[#FCE28E] truncate">
+                                {photo.category}
+                              </div>
+                            )}
+                            <div className="text-sm font-semibold leading-snug line-clamp-1">
+                              {photo.title}
+                            </div>
+                          </div>
                         </button>
                       );
                     })}
@@ -5043,118 +5209,65 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 )}
               </div>
 
-              {/* Right Column: Honors & Milestones (Simple & Compact) */}
-              <div className="space-y-4">
-                <div className="flex items-end justify-between pb-3 border-b border-[#EFE8D8]">
-                  <div>
-                    <div className="text-[11px] font-semibold text-[#9E7422]">Recognition</div>
-                    <h3 className="fredericka-the-great-regular font-fredericka text-xl text-[#192868] ao-theme-heading">Honors &amp; Milestones</h3>
-                  </div>
-                </div>
-
-                {creatorAwards.length > 0 ? (
-                  <div className="space-y-3 max-h-[220px] overflow-y-auto pr-1">
-                    {creatorAwards.slice(0, 4).map((award) => (
-                      <div key={award.id} className="p-3 rounded-xl border border-[#F3ECDC] bg-[#FCFBF7] space-y-1">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <h4 className="text-xs font-bold text-[#192868] ao-theme-heading">{award.awardName}</h4>
-                          {(award.awardedYear || award.awardGrantedYear) && (
-                            <span className="text-[11px] font-mono font-semibold text-[#9E7422] tabular-nums">
-                              {award.awardedYear || award.awardGrantedYear}
-                            </span>
-                          )}
-                        </div>
-                        {award.awardDescription && (
-                          <p className="text-[11px] text-slate-600 line-clamp-2">{award.awardDescription}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500 py-4">No honors recorded yet.</p>
-                )}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* ----------------------------------------------------------------------- */}
-        {/* ART SCHOOL ONLY: ART STUDENTS PROFILE PICTURE COLLAGE + JOIN STUDENT    */}
-        {/* ----------------------------------------------------------------------- */}
-        {isArtSchool && (
-          <section
-            id="pp-art-students"
-            className="scroll-mt-24 w-full bg-white border-b border-[#E5DAC0]"
-          >
-            <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14">
-              <div className="space-y-6">
-                {/* Header & Join as Student Action */}
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#EFE8D8]">
-                  <div className="space-y-1.5">
+              {/* Part 2: Our Art Students (Merged cleanly under Campus Life) */}
+              <div id="pp-art-students" className="pt-10 border-t border-[#E8DFC8] space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <div className="space-y-1">
                     <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
-                      School Circle Students
+                      School Circle Community
                       {artStudentPortraits.length > 0
                         ? ` · ${artStudentPortraits.length} ${
                             artStudentPortraits.length === 1 ? 'Student' : 'Students'
                           }`
                         : ''}
                     </div>
-                    <h2
+                    <h3
                       style={{ textWrap: 'balance' }}
                       className="fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl text-[#192868] ao-theme-heading leading-snug"
                     >
                       Our Art Students
-                    </h2>
+                    </h3>
                     <p className="text-sm text-slate-600 max-w-xl">
-                      Students enrolled in {displayName}&apos;s School Circle.
+                      Emerging artists and learners enrolled in {displayName}&apos;s School Circle.
                     </p>
                   </div>
 
-                  <div
-                    className="rounded-xl p-[1.5px] shrink-0 self-start sm:self-auto"
-                    style={{ backgroundImage: GOLD_CARD_RIM }}
+                  <button
+                    type="button"
+                    onClick={handleAddStudentToSchoolCircle}
+                    className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#192868] hover:bg-[#121D52] text-white ao-theme-btn ${
+                      themeBtnWhiteText ? 'onboarding-white-text' : ''
+                    } text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-auto`}
                   >
-                    <button
-                      type="button"
-                      onClick={handleAddStudentToSchoolCircle}
-                      className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[10.5px] bg-[#192868] text-white ao-theme-btn ${
-                        themeBtnWhiteText ? 'onboarding-white-text' : ''
-                      } text-xs sm:text-sm font-semibold tracking-wide transition-transform duration-150 hover:opacity-95 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0`}
-                    >
-                      {isViewerInThisSchoolCircle ? (
-                        <>
-                          <UserCheck className="h-4 w-4 shrink-0" />
-                          <span>In School Circle</span>
-                        </>
-                      ) : isOwnProfile ? (
-                        <>
-                          <UserPlus className="h-4 w-4 shrink-0" />
-                          <span>Add Student to Circle</span>
-                        </>
-                      ) : (
-                        <>
-                          <UserPlus className="h-4 w-4 shrink-0" />
-                          <span>{isViewerArtStudent ? 'Add to School Circle' : 'Join as Student'}</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
+                    {isViewerInThisSchoolCircle ? (
+                      <>
+                        <UserCheck className="h-4 w-4 shrink-0" />
+                        <span>In School Circle</span>
+                      </>
+                    ) : isOwnProfile ? (
+                      <>
+                        <UserPlus className="h-4 w-4 shrink-0" />
+                        <span>Add Student to Circle</span>
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="h-4 w-4 shrink-0" />
+                        <span>{isViewerArtStudent ? 'Add to School Circle' : 'Join as Student'}</span>
+                      </>
+                    )}
+                  </button>
                 </div>
 
-                {/* Pure Profile-Picture Collage of Students Added to This School Circle */}
                 {artStudentPortraits.length > 0 ? (
                   <div
                     className={
                       artStudentPortraits.length >= 6
-                        ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-12 gap-2.5 sm:gap-3 auto-rows-[132px] sm:auto-rows-[152px] md:auto-rows-[140px]'
-                        : artStudentPortraits.length >= 4
-                        ? 'grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3'
-                        : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3'
+                        ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-12 gap-3 auto-rows-[136px] sm:auto-rows-[156px] md:auto-rows-[146px]'
+                        : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4'
                     }
                   >
                     {artStudentPortraits.map((student, index) => {
                       const studentDisplayName = student.artistName || student.name;
-                      // Flush 12-column editorial mosaic for 6+ portraits
                       const mosaicSpanClass =
                         artStudentPortraits.length >= 6
                           ? index === 0
@@ -5178,7 +5291,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           type="button"
                           onClick={() => onNavigateToProfile(student.id)}
                           aria-label={studentDisplayName}
-                          className={`group relative overflow-hidden rounded-xl border border-[#E7DEC8] bg-[#FAF6EA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C89B3C] cursor-pointer ${mosaicSpanClass}`}
+                          className={`group relative overflow-hidden rounded-2xl border border-[#E5DAC0] bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C89B3C] cursor-pointer text-left ${mosaicSpanClass}`}
                         >
                           <img
                             src={student.avatar}
@@ -5193,14 +5306,22 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                             }
                             className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.04]"
                           />
+                          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-3 pt-7 pb-2.5 text-white opacity-95 group-hover:opacity-100 transition-opacity">
+                            <div className="text-xs font-semibold truncate">{studentDisplayName}</div>
+                            {student.primaryCategory && (
+                              <div className="text-[10px] text-[#FCE28E] truncate">
+                                {student.primaryCategory}
+                              </div>
+                            )}
+                          </div>
                         </button>
                       );
                     })}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-[#EFE8D8] bg-[#FAF6EA]/60 px-6 py-10 text-center space-y-3">
+                  <div className="rounded-2xl border border-[#E8DFC8] bg-white px-6 py-9 text-center space-y-3">
                     <p className="text-sm text-slate-600 max-w-md mx-auto">
-                      Students added to {displayName}&apos;s School Circle will have their profile pictures displayed here.
+                      Students enrolled in {displayName}&apos;s School Circle are featured here with direct links to their student portfolios.
                     </p>
                     <button
                       type="button"
@@ -5226,38 +5347,75 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         )}
 
         {/* ----------------------------------------------------------------------- */}
-        {/* SECTION B: SCHOOL EVENTS (My Showcase) / SELECTED WORKS                 */}
+        {/* SECTION B: MY SHOWCASE · PORTFOLIO — SELECTED WORKS                     */}
         {/* ----------------------------------------------------------------------- */}
-        {!isExplorer && !isArtSchool && (isProfessionalArtist || myCreations.length > 0) && (
+        {!isExplorer && (isProfessionalArtist || isArtSchool || isStudent || myCreations.length > 0) && (
           <section
             id="pp-works"
-            className={`scroll-mt-24 space-y-7 ${
+            className={`scroll-mt-24 ${
               isArtSchool
-                ? 'w-full bg-[#FAF3E0] border-b border-[#E5DAC0] px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14'
+                ? 'order-3 w-full bg-white border-b border-[#E8DFC8]'
                 : isCelebrity
-                ? 'w-full bg-[#FAF9F6] text-slate-900 border-b border-stone-200/80 px-4 sm:px-6 lg:px-12 py-12 sm:py-16'
-                : ''
+                ? 'w-full bg-[#FAF9F6] text-slate-900 border-b border-stone-200/80 px-4 sm:px-6 lg:px-12 py-12 sm:py-16 space-y-7'
+                : 'space-y-7'
             }`}
           >
-            {isProfessionalArtist ? (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#DFC686]">
+            {isProfessionalArtist || isArtSchool || isStudent ? (
+              <div
+                className={
+                  isArtSchool
+                    ? 'max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-12 sm:py-16 space-y-7'
+                    : 'space-y-6'
+                }
+              >
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E8DFC8]">
                   <div className="space-y-1">
                     <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
-                      My Showcase · Professional Portfolio
+                      {isArtSchool
+                        ? '03 · My Showcase · Art School Portfolio'
+                        : isStudent
+                        ? 'My Showcase · Art Student Portfolio'
+                        : 'My Showcase · Professional Portfolio'}
                     </div>
                     <h2
-                      style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
-                      className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
+                      style={
+                        isArtSchool
+                          ? { textWrap: 'balance' }
+                          : { fontFamily: SERIF_FONT, textWrap: 'balance' }
+                      }
+                      className={`text-2xl sm:text-3xl text-[#192868] ao-theme-heading ${
+                        isArtSchool
+                          ? 'fredericka-the-great-regular font-fredericka font-normal'
+                          : 'font-bold'
+                      }`}
                     >
                       Selected Works
                     </h2>
                   </div>
+
+                  {onOpenMyShowcase && (
+                    <button
+                      type="button"
+                      onClick={onOpenMyShowcase}
+                      className={`inline-flex items-center gap-1.5 rounded-xl bg-[#192868] hover:bg-[#121D52] text-white ao-theme-btn ${
+                        themeBtnWhiteText ? 'onboarding-white-text' : ''
+                      } px-4 py-2 text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap`}
+                    >
+                      <span>Manage My Showcase</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
 
-                <div className="bg-white rounded-2xl border border-[#DFC686]/80 p-5 sm:p-7 shadow-sm">
-                  <UniversalPublicShowcase creator={creator} />
-                </div>
+                {isArtSchool ? (
+                  <div>
+                    <UniversalPublicShowcase creator={creator} />
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-2xl border border-[#DFC686]/80 p-5 sm:p-7 shadow-sm">
+                    <UniversalPublicShowcase creator={creator} />
+                  </div>
+                )}
               </div>
             ) : (
               <>
@@ -5795,202 +5953,166 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         )}
 
         {/* ----------------------------------------------------------------------- */}
-        {/* ART SCHOOL: CERTIFICATION & OFFICIAL SEAL SECTION                      */}
-        {/* ----------------------------------------------------------------------- */}
-        {isArtSchool && (
-          <section
-            id="pp-certification"
-            className="scroll-mt-24 w-full bg-white border-b border-[#E5DAC0] px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14 space-y-8"
-          >
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#EFE8D8]">
-              <div className="space-y-1.5">
-                <div className="text-xs font-bold uppercase tracking-[0.14em] text-[#9E7422]">
-                  Official Accreditation &amp; Registry
-                </div>
-                <h2 className="fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl text-[#192868] ao-theme-heading">
-                  ArtistOcean Certified Art Institution
-                </h2>
-                <p className="text-sm text-slate-600 max-w-3xl leading-relaxed">
-                  <span className="font-semibold text-[#192868]">{displayName}</span> is an official ArtistOcean Certified Institution, meeting all rigorous benchmarks for heritage arts education, master faculty mentorship, secure student circle enrollment, and authentic studio catalog publishing.
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              {/* Left: Official Seals Showcase Pedestal */}
-              <div className="lg:col-span-5 rounded-2xl border border-[#DFC686] bg-gradient-to-br from-[#FCFBF7] via-[#FAF6EA]/60 to-[#F5EED8]/40 p-6 flex flex-col items-center justify-between text-center shadow-sm">
-                <div className="space-y-1">
-                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#9E7422]">
-                    Verified Institutional Credentials
-                  </span>
-                  <div className="text-sm font-semibold text-[#192868] ao-theme-heading">
-                    Official Certification Seals
-                  </div>
-                </div>
-
-                <div className="my-5 flex items-center justify-center gap-6">
-                  {/* Membership Seal */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLightboxMedia({
-                        url: activeSealImg,
-                        title: `${displayName} · Official Membership Seal`,
-                        subtitle: `ArtistOcean Certified Institution Membership Credential`,
-                      })
-                    }
-                    className="group relative cursor-pointer focus:outline-none"
-                    title="Click to inspect official membership seal"
-                  >
-                    <img
-                      src={activeSealImg}
-                      alt="Official Membership Seal"
-                      draggable={false}
-                      className="h-28 w-28 sm:h-32 sm:w-32 object-contain drop-shadow-md transition-transform duration-200 group-hover:scale-105 pointer-events-none select-none"
-                    />
-                    <span className="absolute -bottom-2 inset-x-0 text-[10px] font-bold text-[#192868] bg-white/90 border border-[#DFC686] rounded-full px-2 py-0.5 shadow-2xs">
-                      {isPrime ? 'Prime Seal' : 'Basic Seal'}
-                    </span>
-                  </button>
-
-                  {/* Verification Seal */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLightboxMedia({
-                        url: activeVerificationSealImg,
-                        title: `${displayName} · Verified Institution Seal`,
-                        subtitle: `ArtistOcean Verified Educational & Cultural Institution`,
-                      })
-                    }
-                    className="group relative cursor-pointer focus:outline-none"
-                    title="Click to inspect official verification seal"
-                  >
-                    <img
-                      src={activeVerificationSealImg}
-                      alt="Verified Institution Seal"
-                      draggable={false}
-                      className="h-28 w-28 sm:h-32 sm:w-32 object-contain drop-shadow-md transition-transform duration-200 group-hover:scale-105 pointer-events-none select-none"
-                    />
-                    <span className="absolute -bottom-2 inset-x-0 text-[10px] font-bold text-[#192868] bg-white/90 border border-[#DFC686] rounded-full px-2 py-0.5 shadow-2xs">
-                      Verified Seal
-                    </span>
-                  </button>
-                </div>
-
-                <div className="w-full pt-4 border-t border-[#DFC686]/60 flex items-center justify-between text-xs font-mono text-slate-600">
-                  <span>AO ID: {artistOceanId}</span>
-                  <span className="font-semibold text-emerald-700">Active &amp; Certified</span>
-                </div>
-              </div>
-
-              {/* Right: Certification Pillars & Importance */}
-              <div className="lg:col-span-7 rounded-2xl border border-[#DFC686]/80 bg-white p-6 space-y-5 shadow-sm flex flex-col justify-between">
-                <div className="space-y-4">
-                  <h3 className="text-base font-bold text-[#192868] ao-theme-heading">
-                    Why Institution Certification Matters on ArtistOcean
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-                    <div className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] space-y-1">
-                      <div className="font-bold text-[#192868] ao-theme-heading">Verified Curriculum</div>
-                      <p className="text-slate-600 leading-relaxed">Courses and workshops are officially indexed and verified for student scholarship and skill progression.</p>
-                    </div>
-                    <div className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] space-y-1">
-                      <div className="font-bold text-[#192868] ao-theme-heading">Secure Student Circle</div>
-                      <p className="text-slate-600 leading-relaxed">Connected student bodies enjoy encrypted peer walls, attendance tracking, and campus event alerts.</p>
-                    </div>
-                    <div className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] space-y-1">
-                      <div className="font-bold text-[#192868] ao-theme-heading">AO Mart Storefront</div>
-                      <p className="text-slate-600 leading-relaxed">Official faculty and student monographs, editions, and art pieces are backed by secure artist fulfillment.</p>
-                    </div>
-                    <div className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] space-y-1">
-                      <div className="font-bold text-[#192868] ao-theme-heading">Event Accreditation</div>
-                      <p className="text-slate-600 leading-relaxed">Campus exhibitions, seminars, and cultural competitions are globally discoverable in regional calendars.</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-[#EFE8D8] flex items-center justify-between">
-                  <span className="text-xs text-slate-500">Official ArtistOcean Educational Registry</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (navigator.clipboard) {
-                        navigator.clipboard.writeText(publicProfileCanonicalUrl);
-                        showToast('Certified school profile link copied.');
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686] bg-[#FAF6EA] hover:bg-[#F3E9CE] text-[#192868] px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    <Check className="h-3.5 w-3.5 text-[#9E7422]" />
-                    <span>Copy Certified Institution Link</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* ----------------------------------------------------------------------- */}
-        {/* ART SCHOOL: SCHOOL EVENTS & EVENT CALENDAR (Side by Side, Minimal Height) */}
+        {/* ART SCHOOL: 05 · SCHOOL EVENTS LIST + RECOGNITION / HONORS & MILESTONES */}
+        {/* (Accreditation seals are unified in Hero & Academic Profile to avoid duplication) */}
         {/* ----------------------------------------------------------------------- */}
         {isArtSchool && (
           <section
             id="pp-calendar"
-            className="scroll-mt-24 w-full bg-[#FAF3E0] border-b border-[#E5DAC0] px-4 sm:px-6 lg:px-10 xl:px-12 py-8 sm:py-10 space-y-6"
+            className="order-5 scroll-mt-24 w-full bg-white border-b border-[#E8DFC8]"
           >
-            <div className="flex items-end justify-between pb-3 border-b border-[#E5DAC0]">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#9E7422]">Campus Schedule &amp; Showcase</div>
-                <h2 className="fredericka-the-great-regular font-fredericka text-2xl sm:text-3xl text-[#192868] ao-theme-heading">
-                  School Events &amp; Event Calendar
-                </h2>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left Column: School Events / Workshops (~30% -> lg:col-span-4) */}
-              <div className="lg:col-span-4 bg-white rounded-2xl border border-[#DFC686]/80 p-5 space-y-4 shadow-sm">
-                <div className="flex items-center justify-between pb-3 border-b border-[#EFE8D8]">
-                  <h3 className="text-sm font-bold text-[#192868] ao-theme-heading">School Events &amp; Workshops</h3>
-                  <span className="text-xs font-semibold text-[#9E7422] tabular-nums">{myCreations.length} Events</span>
-                </div>
-                {myCreations.length > 0 ? (
-                  <div className="space-y-3">
-                    {myCreations.slice(0, 4).map((item) => {
-                      const photos = getCreationPhotos(item);
-                      const primaryPhoto = photos[0] || item.mediaUrl;
-                      return (
-                        <div key={item.id} className="flex items-center gap-3 p-2.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] hover:bg-[#FAF3E0]/50 transition-colors">
-                          {primaryPhoto ? (
-                            <img src={primaryPhoto} alt={item.title} className="h-12 w-12 rounded-lg object-cover shrink-0" />
-                          ) : (
-                            <div className="h-12 w-12 rounded-lg bg-[#192868] text-[#F5CE67] flex items-center justify-center text-xs font-bold shrink-0">Event</div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <h4 className="text-xs font-bold text-[#192868] ao-theme-heading truncate">{item.title}</h4>
-                            <p className="text-[11px] text-slate-500 line-clamp-1">{item.category || 'Workshop'} {item.year ? `· ${item.year}` : ''}</p>
-                          </div>
-                        </div>
-                      );
-                    })}
+            <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-12 sm:py-16 space-y-8">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E8DFC8]">
+                <div className="space-y-1">
+                  <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
+                    05 · Campus Schedule &amp; Recognition
                   </div>
-                ) : (
-                  <p className="text-xs text-slate-500 py-6 text-center">No school events listed yet.</p>
+                  <h2
+                    style={{ textWrap: 'balance' }}
+                    className="fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl text-[#192868] ao-theme-heading"
+                  >
+                    School Events &amp; Honors
+                  </h2>
+                </div>
+                {isOwnProfile && onOpenMyEvents && (
+                  <button
+                    type="button"
+                    onClick={onOpenMyEvents}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686] bg-[#FAF8F3] hover:bg-[#192868] hover:text-white hover:border-[#192868] text-[#192868] px-4 py-2 text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
+                  >
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span>Manage School Events</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
                 )}
               </div>
 
-              {/* Right Column: Event Calendar (~70% -> lg:col-span-8, compact & fully visible) */}
-              <div className="lg:col-span-8 bg-white rounded-2xl border border-[#DFC686]/80 p-5 space-y-4 shadow-sm">
-                <div>
-                  <ArtSchoolEventCalendar
-                    school={creator}
-                    mode="public"
-                    compact={true}
-                    canManage={false}
-                    onManageEvents={isOwnProfile ? onOpenMyEvents : undefined}
-                    showToast={showToast}
-                  />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                {/* Left Column: School Events & Workshops List */}
+                <div className="bg-[#FAF8F3] rounded-2xl border border-[#E8DFC8] p-5 sm:p-6 space-y-4">
+                  <div className="flex items-end justify-between pb-3 border-b border-[#E8DFC8]">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#9E7422]">Upcoming Schedule</div>
+                      <h3 className="fredericka-the-great-regular font-fredericka text-xl text-[#192868] ao-theme-heading">
+                        School Events &amp; Workshops
+                      </h3>
+                    </div>
+                    <span className="text-xs font-semibold text-[#9E7422] tabular-nums">
+                      {schoolPublicEvents.length} {schoolPublicEvents.length === 1 ? 'Event' : 'Events'}
+                    </span>
+                  </div>
+
+                  {schoolPublicEvents.length > 0 ? (
+                    <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                      {schoolPublicEvents.map((ev) => {
+                        const attending = isAttendingEvent(ev.id);
+                        return (
+                          <div
+                            key={ev.id}
+                            className="p-3.5 rounded-xl border border-[#E8DFC8] bg-white hover:border-[#C78C20]/60 transition-colors space-y-2.5"
+                          >
+                            <div className="flex items-start gap-3.5">
+                              {ev.coverImage ? (
+                                <img
+                                  src={ev.coverImage}
+                                  alt={ev.title}
+                                  referrerPolicy="no-referrer"
+                                  className="h-14 w-14 rounded-lg object-cover shrink-0 border border-[#EFE8D8]"
+                                />
+                              ) : (
+                                <div className="h-14 w-14 rounded-lg bg-[#FAF8F3] border border-[#E5DAC0] text-[#9E7422] flex items-center justify-center shrink-0">
+                                  <Calendar className="h-5 w-5" />
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="text-[11px] font-medium text-[#9E7422] tabular-nums truncate">
+                                  {ev.eventCategory ? `${ev.eventCategory} · ` : ''}
+                                  {ev.date}
+                                  {ev.time ? ` · ${ev.time}` : ''}
+                                </div>
+                                <h4 className="text-sm font-bold text-[#192868] ao-theme-heading leading-snug line-clamp-2">
+                                  {ev.title}
+                                </h4>
+                                {(ev.venue || ev.location) && (
+                                  <p className="text-xs text-slate-500 truncate">
+                                    {[ev.venue, ev.location].filter(Boolean).join(', ')}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => toggleAttendEvent(ev.id)}
+                                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                                  attending
+                                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                                    : 'bg-[#FAF8F3] border border-[#DFC686] text-[#192868] hover:bg-[#192868] hover:text-white'
+                                }`}
+                              >
+                                <Check className="h-3 w-3" />
+                                <span>{attending ? 'Attending' : 'RSVP'}</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  downloadEventIcs(ev);
+                                  showToast(`Calendar invite downloaded for ${ev.title}`);
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#E7DEC8] hover:bg-[#FAF8F3] text-slate-600 hover:text-[#192868] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+                              >
+                                <CalendarPlus className="h-3 w-3 text-[#9E7422]" />
+                                <span>Add to Calendar</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 py-8 text-center">No school events listed yet.</p>
+                  )}
+                </div>
+
+                {/* Right Column: Recognition · Honors & Milestones */}
+                <div className="bg-[#FAF8F3] rounded-2xl border border-[#E8DFC8] p-5 sm:p-6 space-y-4">
+                  <div className="flex items-end justify-between pb-3 border-b border-[#E8DFC8]">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#9E7422]">Recognition</div>
+                      <h3 className="fredericka-the-great-regular font-fredericka text-xl text-[#192868] ao-theme-heading">
+                        Honors &amp; Milestones
+                      </h3>
+                    </div>
+                    {creatorAwards.length > 0 && (
+                      <span className="text-xs font-semibold text-[#9E7422] tabular-nums">
+                        {creatorAwards.length} {creatorAwards.length === 1 ? 'Honor' : 'Honors'}
+                      </span>
+                    )}
+                  </div>
+
+                  {creatorAwards.length > 0 ? (
+                    <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                      {creatorAwards.map((award) => (
+                        <div key={award.id} className="p-4 rounded-xl border border-[#E8DFC8] bg-white space-y-1.5">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <h4 className="text-sm font-bold text-[#192868] ao-theme-heading">{award.awardName}</h4>
+                            {(award.awardedYear || award.awardGrantedYear) && (
+                              <span className="text-xs font-mono font-semibold text-[#9E7422] tabular-nums shrink-0">
+                                {award.awardedYear || award.awardGrantedYear}
+                              </span>
+                            )}
+                          </div>
+                          {award.awardDescription && (
+                            <p className="text-xs text-slate-600 leading-relaxed">{award.awardDescription}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 py-8 text-center">No honors recorded yet.</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -6666,35 +6788,45 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           id="pp-connect"
           className={`scroll-mt-24 ${
             isArtSchool
-              ? 'w-full bg-white px-4 sm:px-6 lg:px-10 xl:px-12 py-10 sm:py-14'
+              ? 'order-7 w-full bg-white'
               : isCelebrity
               ? 'w-full bg-[#FAF9F6] text-slate-900 border-b border-stone-200/80 px-4 sm:px-6 lg:px-12 py-12 sm:py-16'
               : ''
           }`}
         >
+          <div className={isArtSchool ? 'max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-12 sm:py-16' : ''}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-stretch">
             {/* Left Card: Direct Channels */}
             <div
-              className={`${
-                isArtSchool ? 'lg:col-span-6' : 'lg:col-span-5'
-              } rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)] flex`}
-              style={{ backgroundImage: GOLD_CARD_RIM }}
+              className={
+                isArtSchool
+                  ? 'lg:col-span-5 rounded-2xl border border-[#E8DFC8] bg-[#FAF8F3] p-6 sm:p-8 flex'
+                  : 'lg:col-span-5 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)] flex'
+              }
+              style={isArtSchool ? undefined : { backgroundImage: GOLD_CARD_RIM }}
             >
-              <div className="bg-white rounded-[16.5px] p-6 sm:p-8 flex w-full">
+              <div className={isArtSchool ? 'flex w-full' : 'bg-white rounded-[16.5px] p-6 sm:p-8 flex w-full'}>
                 {directChannelsContent}
               </div>
             </div>
 
-            {/* Right Card: Clean Inquiry Form (Paired with Campus Notice Board on Art School) */}
+            {/* Right Card: Clean Inquiry Form */}
             <div
-              className={`${
-                isArtSchool ? 'lg:col-span-6' : 'lg:col-span-7'
-              } rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)] flex`}
-              style={{ backgroundImage: GOLD_CARD_RIM }}
+              className={
+                isArtSchool
+                  ? 'lg:col-span-7 rounded-2xl border border-[#E8DFC8] bg-white p-6 sm:p-9 flex'
+                  : 'lg:col-span-7 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)] flex'
+              }
+              style={isArtSchool ? undefined : { backgroundImage: GOLD_CARD_RIM }}
             >
-              <div className="bg-white rounded-[16.5px] p-6 sm:p-9 flex flex-col justify-between w-full">
+              <div className={isArtSchool ? 'flex flex-col justify-between w-full' : 'bg-white rounded-[16.5px] p-6 sm:p-9 flex flex-col justify-between w-full'}>
               <div className="space-y-6">
                 <div className="space-y-1.5">
+                  {isArtSchool && (
+                    <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
+                      07 · Admissions &amp; Enrollment
+                    </div>
+                  )}
                   <h2
                     style={isArtSchool ? undefined : { fontFamily: SERIF_FONT }}
                     className={`text-2xl sm:text-3xl text-[#192868] ao-theme-heading ${
@@ -6703,10 +6835,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         : 'font-bold'
                     }`}
                   >
-                    Send a Studio Inquiry
+                    {isArtSchool ? 'Admissions & Campus Inquiry' : 'Send a Studio Inquiry'}
                   </h2>
                   <p className="text-sm text-slate-600">
-                    Share your project brief, commission idea, or event booking request directly with {displayName}.
+                    {isArtSchool
+                      ? `Inquire about course admissions, studio tours, workshops, scholarships, or collaborations with ${displayName}.`
+                      : `Share your project brief, commission idea, or event booking request directly with ${displayName}.`}
                   </p>
                 </div>
 
@@ -6832,11 +6966,23 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           }
                           className="w-full rounded-xl border border-[#DDD4BF] bg-[#FFFEFB] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#192868] focus:outline-none focus:ring-2 focus:ring-[#192868]/10 ao-theme-input transition-colors cursor-pointer"
                         >
-                          <option value="Commissions & Collaborations">Commissions &amp; Collaborations</option>
-                          <option value="Live Performance & Booking">Live Performance &amp; Booking</option>
-                          <option value="Artwork Acquisition">Artwork Acquisition</option>
-                          <option value="Workshops & Mentorship">Workshops &amp; Mentorship</option>
-                          <option value="Press & Curatorial Inquiry">Press &amp; Curatorial Inquiry</option>
+                          {isArtSchool ? (
+                            <>
+                              <option value="Course Admissions & Enrollment">Course Admissions &amp; Enrollment</option>
+                              <option value="Campus Tour & Open Studio">Campus Tour &amp; Open Studio</option>
+                              <option value="Workshops & Residencies">Workshops &amp; Residencies</option>
+                              <option value="Scholarships & Fellowships">Scholarships &amp; Fellowships</option>
+                              <option value="Institutional Collaboration">Institutional Collaboration</option>
+                            </>
+                          ) : (
+                            <>
+                              <option value="Commissions & Collaborations">Commissions &amp; Collaborations</option>
+                              <option value="Live Performance & Booking">Live Performance &amp; Booking</option>
+                              <option value="Artwork Acquisition">Artwork Acquisition</option>
+                              <option value="Workshops & Mentorship">Workshops &amp; Mentorship</option>
+                              <option value="Press & Curatorial Inquiry">Press &amp; Curatorial Inquiry</option>
+                            </>
+                          )}
                         </select>
                       </div>
                     </div>
@@ -6850,14 +6996,20 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         rows={4}
                         value={contactForm.message}
                         onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                        placeholder={`Write your message, dates, or commission details for ${displayName}...`}
+                        placeholder={
+                          isArtSchool
+                            ? `Share the course, age group, preferred batch, or campus visit dates for ${displayName}...`
+                            : `Write your message, dates, or commission details for ${displayName}...`
+                        }
                         className="w-full rounded-xl border border-[#DDD4BF] bg-[#FFFEFB] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#192868] focus:outline-none focus:ring-2 focus:ring-[#192868]/10 ao-theme-input transition-colors resize-none leading-relaxed"
                       />
                     </div>
 
                     <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
                       <span className="text-xs text-slate-500">
-                        Delivered directly to {displayName}&apos;s verified studio inbox.
+                        {isArtSchool
+                          ? `Delivered directly to ${displayName}'s admissions desk.`
+                          : `Delivered directly to ${displayName}'s verified studio inbox.`}
                       </span>
                       <button
                         type="submit"
@@ -6866,7 +7018,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-[#FFF4B8]/65 text-[#091434] px-6 py-2.5 text-sm font-bold shadow-[0_10px_24px_-8px_rgba(184,122,20,0.48)] hover:brightness-105 transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 whitespace-nowrap"
                       >
                         <Send className="h-4 w-4" />
-                        <span>{isSubmittingContact ? 'Sending…' : 'Send Inquiry'}</span>
+                        <span>{isSubmittingContact ? 'Sending…' : isArtSchool ? 'Submit Inquiry' : 'Send Inquiry'}</span>
                       </button>
                     </div>
                   </form>
@@ -6874,6 +7026,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               </div>
               </div>
             </div>
+          </div>
           </div>
         </section>
       </main>
@@ -6893,7 +7046,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           <div
             className={`${
               isArtSchool
-                ? 'w-full px-4 sm:px-6 lg:px-10 xl:px-12'
+                ? 'max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12'
                 : 'max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8'
             } flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#D7E2FF]`}
           >

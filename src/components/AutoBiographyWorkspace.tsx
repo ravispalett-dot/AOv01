@@ -53,11 +53,15 @@ interface AutoBiographyWorkspaceProps {
   registeredUserType: string;
   isLoggedIn: boolean;
   isOwnProfile: boolean;
+  isPrime?: boolean;
   fallbackBioText: string;
   fallbackPhilosophy: string;
   publicProfileUrl: string;
   onSyncProfileBio?: (shortIntro: string, philosophy?: string) => void;
   onOpenFullPagePreview?: () => void;
+  onUpdateUserType?: (nextType: string) => void;
+  onOpenSwitchToProfessional?: () => void;
+  onOpenPrimeUpgrade?: () => void;
   showToast: (msg: string) => void;
 }
 
@@ -72,13 +76,73 @@ export const AutoBiographyWorkspace: React.FC<AutoBiographyWorkspaceProps> = ({
   registeredUserType,
   isLoggedIn,
   isOwnProfile,
+  isPrime = false,
   fallbackBioText,
   fallbackPhilosophy,
   publicProfileUrl,
   onSyncProfileBio,
   onOpenFullPagePreview,
+  onUpdateUserType,
+  onOpenSwitchToProfessional,
+  onOpenPrimeUpgrade,
   showToast,
 }) => {
+  if (creator.userType === 'Art Student') {
+    return (
+      <div
+        id="biography-section"
+        className="rounded-2xl border border-stone-200/90 bg-[#F8F6F1] px-6 sm:px-10 py-12 text-center space-y-4 shadow-2xs"
+      >
+        <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0B556A]/10 text-[#0B556A] mx-auto">
+          {isPrime ? <Sparkles className="h-6 w-6" /> : <Lock className="h-6 w-6" />}
+        </div>
+        <h3 className="text-lg font-bold text-[#0B1E38]">Available Only to Professional Artists</h3>
+        <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
+          {isPrime
+            ? 'This section is available only to Professional Artists. Your Art Student Prime Seal is active — switch to Professional Artist now and your Prime Seal will carry over by default along with complete Professional Artist studio tools and Public Page.'
+            : 'This section is available only to Professional Artists. Art Students with a Basic Seal must upgrade to Prime Seal first — once upgraded to Prime Seal, you can switch to Professional Artist with your Prime Seal active by default.'}
+        </p>
+        {isOwnProfile && (
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            {!isPrime && onOpenPrimeUpgrade && (
+              <button
+                type="button"
+                onClick={onOpenPrimeUpgrade}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B] text-slate-950 px-5 py-2.5 text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer active:scale-95"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>Upgrade to Prime Seal First</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (onOpenSwitchToProfessional) {
+                  onOpenSwitchToProfessional();
+                  return;
+                }
+                if (!isPrime) {
+                  showToast(
+                    'Art Students with a Basic Seal must upgrade to Prime Seal first before switching to Professional Artist.'
+                  );
+                  return;
+                }
+                onUpdateUserType?.('Professional Artist');
+              }}
+              className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer active:scale-95 ${
+                isPrime
+                  ? 'bg-[#0B556A] hover:bg-[#084252] text-white'
+                  : 'bg-white hover:bg-stone-50 text-slate-700 border border-stone-300'
+              }`}
+            >
+              {isPrime ? <Sparkles className="h-4 w-4" /> : <Lock className="h-4 w-4 text-amber-600" />}
+              <span>Switch to Professional Artist</span>
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
   // Strictly enforce: ONLY logged-in user viewing their OWN profile can edit
   const canEdit = Boolean(isLoggedIn && isOwnProfile);
 

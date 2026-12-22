@@ -213,13 +213,7 @@ export const ArtSchoolHeroBanner: React.FC<ArtSchoolHeroBannerProps> = ({
     );
   };
 
-  const schoolFacts = [
-    isVerifiedAccount ? 'Verified Art School' : school?.institutionType || 'Art School',
-    school?.totalInstructors ? `${school.totalInstructors} Faculty Mentors` : '',
-    school?.totalStudents || '',
-    school?.certificationOffered ? 'Certification Offered' : '',
-    cityRegion || creator.locality || '',
-  ].filter(Boolean);
+  const institutionTypeLabel = school?.institutionType || 'Fine Arts Academy';
 
   return (
     <section
@@ -241,46 +235,7 @@ export const ArtSchoolHeroBanner: React.FC<ArtSchoolHeroBannerProps> = ({
           data-paused={isPaused ? 'true' : 'false'}
           className="ao-school-collage lg:col-span-6 relative bg-white flex flex-col overflow-hidden select-none"
         >
-          {/* Top-Left School Emblem & Name Overlay (Matches Reference Editorial Crest) */}
-          <div className="pointer-events-none absolute top-0 left-0 right-0 z-20 px-4 sm:px-6 pt-4 sm:pt-5 pb-10 bg-gradient-to-b from-[#07122E]/75 via-[#07122E]/35 to-transparent">
-            <div className="inline-flex items-center gap-2.5 sm:gap-3">
-              <div
-                className={`h-9 w-9 sm:h-11 sm:w-11 rounded-lg border-2 shadow-md overflow-hidden flex items-center justify-center shrink-0 ${
-                  hasCustomTheme
-                    ? 'border-[#F2C14B] ao-theme-badge-surface'
-                    : 'border-[#DFC686] bg-[#192868]/90'
-                }`}
-              >
-                {!logoFailed && schoolLogo ? (
-                  <img
-                    src={schoolLogo}
-                    alt={heading}
-                    referrerPolicy="no-referrer"
-                    onError={() => setLogoFailed(true)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span
-                    className={`text-xs sm:text-sm font-black tracking-wide ${
-                      whiteTextOnPrimary ? 'text-[#FFFFFF] onboarding-white-text' : 'text-[#091434]'
-                    }`}
-                  >
-                    {monogram}
-                  </span>
-                )}
-              </div>
-              <div className="min-w-0 drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
-                <span className="block text-sm sm:text-lg font-bold tracking-tight text-[#FFFFFF] onboarding-white-text leading-tight truncate max-w-[240px] sm:max-w-[340px]">
-                  {school?.institutionName || displayName}
-                </span>
-                {school?.institutionShortName && (
-                  <span className="block text-[11px] font-semibold tracking-wider uppercase text-[#FCE28E] leading-tight mt-0.5">
-                    {school.institutionShortName}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
+
 
           {/* 3-Column Staggered Vertical Scrolling Photo Wall */}
           <div
@@ -398,75 +353,48 @@ export const ArtSchoolHeroBanner: React.FC<ArtSchoolHeroBannerProps> = ({
           }`}
         >
           <div className="max-w-xl">
-            {/* Editorial Kicker */}
-            <p
-              className={`font-bold uppercase tracking-[0.14em] text-[#192868] ao-theme-heading ${
-                compactPreview ? 'text-[11px]' : 'text-xs sm:text-[13px]'
-              }`}
-            >
-              {kicker}
-            </p>
 
-            {/* Academy / Art School Headline */}
-            <h1
-              style={{ textWrap: 'balance' }}
-              className={`mt-2.5 fredericka-the-great-regular font-fredericka font-normal text-[#192868] ao-theme-heading leading-[1.12] ${
-                compactPreview
-                  ? 'text-2xl sm:text-3xl'
-                  : 'text-3xl sm:text-5xl lg:text-[48px] xl:text-[54px]'
-              }`}
-            >
-              {heading}
-            </h1>
+
+
 
             {/* Additional School Info / Description Text */}
             <p
-              className={`mt-4 sm:mt-6 text-[#1E293B] leading-[1.72] font-normal whitespace-pre-line ${
-                compactPreview ? 'text-xs sm:text-[13px] line-clamp-5' : 'text-[15px] sm:text-base lg:text-[17px]'
+              className={`mt-5 text-[#293548] leading-[1.78] font-normal whitespace-pre-line max-w-[60ch] ${
+                compactPreview ? 'text-xs sm:text-[13px] line-clamp-5' : 'text-[15px] sm:text-base lg:text-[16.5px]'
               }`}
             >
               {description}
             </p>
 
-            {/* Unboxed Institutional Metadata Line (Zero-Pill Discipline) */}
-            {schoolFacts.length > 0 && (
-              <div
-                className={`mt-6 pt-4 border-t border-[#D6D2C9] flex flex-wrap items-center gap-x-2 gap-y-1 text-[#475569] font-medium ${
-                  compactPreview ? 'text-[11px]' : 'text-xs sm:text-[13px]'
-                }`}
-              >
-                {isVerifiedAccount && (
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#192868] ao-theme-icon shrink-0" />
-                )}
-                {schoolFacts.map((fact, idx) => (
-                  <React.Fragment key={`${fact}-${idx}`}>
-                    {idx > 0 && (
-                      <span aria-hidden="true" className="text-[#94A3B8]">
-                        ·
-                      </span>
-                    )}
-                    <span>{fact}</span>
-                  </React.Fragment>
-                ))}
+            {/* About Section Prospectus Excerpt in Right Hero Area */}
+            {!compactPreview && school?.aboutInstitution && school.aboutInstitution.trim() !== description.trim() && (
+              <div className="mt-5 p-4 sm:p-4.5 rounded-xl border border-[#DFC686]/70 bg-[#F9F6EE] text-slate-700 text-xs sm:text-[13.5px] leading-relaxed shadow-xs">
+                <div className="font-semibold text-[#192868] ao-theme-heading mb-1 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#9E7422]"></span>
+                  <span>Institutional Overview &amp; Philosophy</span>
+                </div>
+                <p className="line-clamp-3 italic text-slate-600">
+                  &ldquo;{school.aboutInstitution}&rdquo;
+                </p>
               </div>
             )}
 
             {/* Official ArtistOcean Art School Seals (Tier Seal + Verification Seal) */}
             {!compactPreview && (activeSealImg || verificationSealImg) && (
-              <div className="mt-5 flex flex-wrap items-center gap-3.5">
+              <div className="mt-6 pt-5 border-t border-[#DCD6C8] flex flex-wrap items-center gap-4">
                 <div className="flex items-center gap-2.5">
                   {activeSealImg && (
                     <button
                       type="button"
                       onClick={() => onInspectSeal?.('tier')}
                       title={`${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'} (Click to inspect)`}
-                      className="group relative flex items-center justify-center rounded-full transition-transform duration-200 hover:scale-105 cursor-pointer"
+                      className="group relative flex items-center justify-center rounded-full cursor-pointer"
                     >
                       <img
                         src={activeSealImg}
                         alt={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                         referrerPolicy="no-referrer"
-                        className="h-14 w-14 sm:h-16 sm:w-16 object-contain drop-shadow-[0_6px_14px_rgba(9,20,52,0.22)]"
+                        className="h-14 w-14 sm:h-15 sm:w-15 object-contain drop-shadow-[0_6px_14px_rgba(9,20,52,0.2)]"
                       />
                     </button>
                   )}
@@ -479,7 +407,7 @@ export const ArtSchoolHeroBanner: React.FC<ArtSchoolHeroBannerProps> = ({
                           ? `ArtistOcean Verified ${sealRoleLabel} Seal (Click to inspect)`
                           : 'Verification in Progress (Click to inspect)'
                       }
-                      className="group relative flex items-center justify-center rounded-full transition-transform duration-200 hover:scale-105 cursor-pointer"
+                      className="group relative flex items-center justify-center rounded-full cursor-pointer"
                     >
                       <img
                         src={verificationSealImg}
@@ -489,17 +417,23 @@ export const ArtSchoolHeroBanner: React.FC<ArtSchoolHeroBannerProps> = ({
                             : 'Verification in Progress Seal'
                         }
                         referrerPolicy="no-referrer"
-                        className="h-14 w-14 sm:h-16 sm:w-16 object-contain drop-shadow-[0_6px_14px_rgba(9,20,52,0.22)]"
+                        className="h-14 w-14 sm:h-15 sm:w-15 object-contain drop-shadow-[0_6px_14px_rgba(9,20,52,0.2)]"
                       />
                     </button>
                   )}
                 </div>
-                <div className="text-xs text-[#475569] leading-snug">
-                  <div className="font-semibold text-[#192868] ao-theme-heading">
-                    {sealRoleLabel} {isPrime ? 'Prime Seal' : 'Basic Seal'}
+                <div className="text-xs text-[#475569] leading-relaxed">
+                  <div className="inline-flex items-center gap-1.5 font-semibold text-[#192868] ao-theme-heading">
+                    {isVerifiedAccount && (
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#9E7422] shrink-0" />
+                    )}
+                    <span>
+                      {isVerifiedAccount ? 'ArtistOcean Certified Institution' : `${sealRoleLabel} Member`}
+                    </span>
                   </div>
                   <div className="text-[11px] text-[#64748B]">
-                    {isVerifiedAccount ? 'Verified Institution' : 'Verification in Progress'}
+                    {sealRoleLabel} {isPrime ? 'Prime Registry' : 'Basic Registry'}
+                    {cityRegion ? ` · ${cityRegion}` : ''}
                   </div>
                 </div>
               </div>

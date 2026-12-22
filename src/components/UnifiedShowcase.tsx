@@ -1013,14 +1013,25 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#E7E1D3] pb-5">
               <div className="space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9E7422]">
-                  {creator.primaryCategory} · Unified Showcase
+                  {creator.profileType === 'Art School' ||
+                  creator.profileType === 'Institution' ||
+                  Boolean(creator.schoolDetails)
+                    ? `${creator.primaryCategory} · Art School Showcase`
+                    : creator.userType === 'Art Student'
+                    ? `${creator.primaryCategory} · Art Student Showcase`
+                    : `${creator.primaryCategory} · Unified Showcase`}
                 </p>
                 <h2 className="font-serif text-2xl sm:text-[1.75rem] font-bold tracking-tight text-[#0B1E38]">
                   My Showcase
                 </h2>
                 <p className="text-sm text-stone-600 max-w-2xl">
-                  Publish any format under your artist profile — artwork, photo galleries, reels,
-                  music, writing, projects, tutorials, events, or services.
+                  {creator.profileType === 'Art School' ||
+                  creator.profileType === 'Institution' ||
+                  Boolean(creator.schoolDetails)
+                    ? 'Publish selected works under your Art School profile — exhibitions, student portfolios, galleries, reels, recitals, articles, tutorials, events, or programs.'
+                    : creator.userType === 'Art Student'
+                    ? 'Publish selected creative works under your Art Student profile — artwork, photo galleries, reels, music, writing, studio projects, tutorials, or exhibitions.'
+                    : 'Publish any format under your artist profile — artwork, photo galleries, reels, music, writing, projects, tutorials, events, or services.'}
                 </p>
               </div>
               <div className="text-xs font-medium text-stone-600 shrink-0 tabular-nums">

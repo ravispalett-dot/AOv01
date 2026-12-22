@@ -845,8 +845,17 @@ export const AcademiaView: React.FC = () => {
                   return (
                     <article
                       key={school.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleOpenPublicProfile(school.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleOpenPublicProfile(school.id);
+                        }
+                      }}
                       style={schoolTheme.cssVars}
-                      className="ao-school-custom-theme ao-school-dir-card group flex flex-col overflow-hidden rounded-xl border transition-all duration-200 hover:-translate-y-0.5"
+                      className="ao-school-custom-theme ao-school-dir-card group flex flex-col overflow-hidden rounded-xl border transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
                     >
                       {/* Signature Theme Color Top Bar */}
                       <div

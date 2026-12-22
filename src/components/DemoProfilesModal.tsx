@@ -18,22 +18,31 @@ import {
 
 type ProfileTypeFilter =
   | 'All'
+  | 'Art School'
+  | 'Art Student'
   | 'Music Band / Ensemble'
   | 'Collective / Troupe'
-  | 'Art School'
   | 'Organization'
   | 'Individual';
 
 const PROFILE_TYPE_TABS: Array<{ id: ProfileTypeFilter; label: string }> = [
   { id: 'All', label: 'All Profiles' },
+  { id: 'Art School', label: 'Art School' },
+  { id: 'Art Student', label: 'Art Student' },
   { id: 'Music Band / Ensemble', label: 'Music Band / Ensemble' },
   { id: 'Collective / Troupe', label: 'Collective / Troupe' },
-  { id: 'Art School', label: 'Art School' },
   { id: 'Organization', label: 'Organization' },
   { id: 'Individual', label: 'Individual Artist' },
 ];
 
-const getProfileTypeBadgeMeta = (profileType?: string) => {
+const getProfileTypeBadgeMeta = (profileType?: string, userType?: string) => {
+  if (userType === 'Art Student') {
+    return {
+      label: 'Art Student',
+      className: 'bg-sky-50 text-sky-900 border-sky-200',
+      Icon: GraduationCap,
+    };
+  }
   switch (profileType) {
     case 'Music Band / Ensemble':
       return {
@@ -75,12 +84,18 @@ export const DemoProfilesModal: React.FC = () => {
 
   if (activeModal !== 'demo-profiles') return null;
 
-  const byProfileType =
-    selectedProfileType === 'All'
-      ? DEMO_PROFESSIONAL_PROFILES
-      : DEMO_PROFESSIONAL_PROFILES.filter(
-          (p) => (p.profileType || 'Individual') === selectedProfileType
-        );
+  const matchesFilter = (p: (typeof DEMO_PROFESSIONAL_PROFILES)[number], filter: ProfileTypeFilter) => {
+    if (filter === 'All') return true;
+    if (filter === 'Art Student') return p.userType === 'Art Student';
+    if (filter === 'Individual') {
+      return p.userType !== 'Art Student' && (p.profileType || 'Individual') === 'Individual';
+    }
+    return (p.profileType || 'Individual') === filter;
+  };
+
+  const byProfileType = DEMO_PROFESSIONAL_PROFILES.filter((p) =>
+    matchesFilter(p, selectedProfileType)
+  );
 
   const disciplinesList = [
     'All',
@@ -97,9 +112,7 @@ export const DemoProfilesModal: React.FC = () => {
       : byProfileType.filter((p) => p.primaryCategory === activeDiscipline);
 
   const countForType = (type: ProfileTypeFilter) =>
-    type === 'All'
-      ? DEMO_PROFESSIONAL_PROFILES.length
-      : DEMO_PROFESSIONAL_PROFILES.filter((p) => (p.profileType || 'Individual') === type).length;
+    DEMO_PROFESSIONAL_PROFILES.filter((p) => matchesFilter(p, type)).length;
 
   return (
     <div
@@ -186,7 +199,7 @@ export const DemoProfilesModal: React.FC = () => {
         <div className="p-6 overflow-y-auto space-y-3 flex-1 bg-stone-50/50">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {filteredProfiles.map((artist) => {
-              const typeBadge = getProfileTypeBadgeMeta(artist.profileType);
+              const typeBadge = getProfileTypeBadgeMeta(artist.profileType, artist.userType);
               const TypeIcon = typeBadge.Icon;
               return (
                 <div

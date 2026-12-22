@@ -35,7 +35,7 @@ export const ScrollToTopButton: React.FC<ScrollToTopButtonProps> = ({
   };
 
   const handleScrollDown = () => {
-    window.scrollBy({ top: window.innerHeight * 0.75, behavior: 'smooth' });
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
   };
 
   // Explicit hex colors + onboarding-white-text ensure crisp contrast across light & dark surfaces
