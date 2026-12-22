@@ -41,7 +41,9 @@ import { getUserPersona } from '../utils/userPersona';
 const DISCOVERY_LABELS: Record<GlobalFilterType, string> = {
   all: 'All Discovery',
   trending: 'Trending',
-  artists: 'Artists',
+  artists: 'Professional Artists',
+  'art-students': 'Art Students',
+  'art-explorers': 'Art Explorers',
   collectives: 'Collectives & Bands',
   institutions: 'Schools & Orgs',
   'public-figures': 'Public Figures',
@@ -252,8 +254,15 @@ export const HomeFeed: React.FC = () => {
     }
     if (discoveryFilter === 'artists') {
       if (p.postType && p.postType !== 'artist') return false;
+      if (author?.userType && author.userType !== 'Professional Artist' && author.userType !== 'Art Professional') return false;
       if (author?.profileType && author.profileType !== 'Individual') return false;
       return true;
+    }
+    if (discoveryFilter === 'art-students') {
+      return author?.userType === 'Art Student';
+    }
+    if (discoveryFilter === 'art-explorers') {
+      return author?.userType === 'Art Explorer';
     }
     if (discoveryFilter === 'collectives') {
       return (

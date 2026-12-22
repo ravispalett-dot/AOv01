@@ -15,6 +15,8 @@ import {
   Star,
   Theater,
   User,
+  GraduationCap,
+  Compass,
 } from 'lucide-react';
 import { RegionalCircle } from '../utils/circleUtils';
 import { ALL_INDIAN_STATES } from '../data/indiaLocations';
@@ -25,6 +27,8 @@ export type GlobalFilterType =
   | 'all'
   | 'trending'
   | 'artists'
+  | 'art-students'
+  | 'art-explorers'
   | 'collectives'
   | 'institutions'
   | 'public-figures'
@@ -127,7 +131,9 @@ export const AoWallUnifiedFilterPanel: React.FC<AoWallUnifiedFilterPanelProps> =
   }> = [
     { id: 'all', label: 'All Discovery', icon: <Sparkles className="h-3.5 w-3.5 shrink-0" /> },
     { id: 'trending', label: 'Trending', icon: <Flame className="h-3.5 w-3.5 shrink-0" /> },
-    { id: 'artists', label: 'Artists', icon: <User className="h-3.5 w-3.5 shrink-0" /> },
+    { id: 'artists', label: 'Professional Artists', icon: <User className="h-3.5 w-3.5 shrink-0" /> },
+    { id: 'art-students', label: 'Art Students', icon: <GraduationCap className="h-3.5 w-3.5 shrink-0" /> },
+    { id: 'art-explorers', label: 'Art Explorers', icon: <Compass className="h-3.5 w-3.5 shrink-0" /> },
     { id: 'collectives', label: 'Collectives & Bands', icon: <Theater className="h-3.5 w-3.5 shrink-0" /> },
     { id: 'institutions', label: 'Schools & Orgs', icon: <Building2 className="h-3.5 w-3.5 shrink-0" /> },
     { id: 'public-figures', label: 'Public Figures', icon: <Star className="h-3.5 w-3.5 shrink-0" /> },
