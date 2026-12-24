@@ -6,6 +6,7 @@ interface ProfileMainCardTitleProps {
   creator: Partial<CreatorProfile>;
   fallbackCreator?: Partial<CreatorProfile>;
   variant?: 'light' | 'dark';
+  verificationStatus?: 'verified' | 'pending';
   className?: string;
 }
 
@@ -17,6 +18,7 @@ export const ProfileMainCardTitle: React.FC<ProfileMainCardTitleProps> = ({
   creator,
   fallbackCreator,
   variant = 'light',
+  verificationStatus,
   className = '',
 }) => {
   const { displayName, accountType, primaryDiscipline, formattedTitle } =
@@ -74,6 +76,32 @@ export const ProfileMainCardTitle: React.FC<ProfileMainCardTitleProps> = ({
             }`}
           >
             {primaryDiscipline}
+          </span>
+        </>
+      )}
+
+      {verificationStatus && (
+        <>
+          <span
+            className={`font-sans text-lg sm:text-xl font-extralight select-none ${
+              isDark ? 'text-white/40' : 'text-stone-300'
+            }`}
+            aria-hidden="true"
+          >
+            |
+          </span>
+          <span
+            className={`font-sans text-xs sm:text-[13px] font-semibold tracking-tight px-2 py-0.5 rounded-md border self-center ${
+              verificationStatus === 'verified'
+                ? isDark
+                  ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                : isDark
+                ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
+                : 'bg-amber-50 border-amber-200/90 text-[#9A4A10]'
+            }`}
+          >
+            {verificationStatus === 'verified' ? 'Verified' : 'Pending'}
           </span>
         </>
       )}

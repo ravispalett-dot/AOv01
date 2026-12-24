@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import express, { type Express, type Request, type Response } from 'express';
+import { verifyPlatformAdminToken, verifyPlatformUserToken } from './aoAuthService.ts';
 import {
   CMS_16_SECTION_TEMPLATES,
   CMS_COMMUNITY_ACCESS_LABELS,
@@ -853,10 +854,28 @@ export function attachArtopediaContributorRoutes(deps: ContributorServiceDeps): 
   // =========================================================================
 
   app.post('/api/artopedia/contributor/session', (req: Request, res: Response) => {
+    const authHeader = req.headers.authorization || '';
+    const bearerMatch = /^Bearer\s+(.+)$/i.exec(authHeader);
+    const bearerToken = bearerMatch ? bearerMatch[1].trim() : null;
+    const verifiedAdmin = verifyPlatformAdminToken(bearerToken);
+    const verifiedUser = verifiedAdmin ? null : verifyPlatformUserToken(bearerToken);
+
+    if (!verifiedAdmin && !verifiedUser) {
+      return res.status(401).json({
+        error: 'Verified ArtistOcean sign-in is required to access contributor features.',
+      });
+    }
+
     const store = getStore();
-    const aoUserId = sanitizeId(req.body?.aoUserId, 120);
+    const requestedId = sanitizeId(req.body?.aoUserId, 120);
+    const aoUserId = verifiedUser ? verifiedUser.userId : requestedId || verifiedAdmin?.adminId || '';
     if (!aoUserId) {
       return res.status(400).json({ error: 'Valid ArtistOcean user ID is required.' });
+    }
+    if (verifiedUser && requestedId && requestedId !== verifiedUser.userId) {
+      return res.status(403).json({
+        error: 'You can only establish a contributor session for your own account.',
+      });
     }
 
     const token = signContributorToken(aoUserId);

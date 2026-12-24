@@ -530,7 +530,7 @@ export const SubscriptionsModuleView: React.FC<{
   <div className="space-y-6">
     <SectionHeader
       title="Subscription & Membership Analytics"
-      subtitle="AO Basic Seal vs AO Prime annual membership adoption (₹499/year), Prime coupon redemptions, upcoming expirations, and user-type conversion rates."
+      subtitle="AO Basic Seal vs AO Prime annual membership adoption (₹49/year offer · ₹299 display price), Prime coupon redemptions, upcoming expirations, and user-type conversion rates."
       integrity="aggregated"
     />
 

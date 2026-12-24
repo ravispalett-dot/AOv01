@@ -10,6 +10,7 @@ import { AdminCommunitySection } from './admin/AdminCommunitySection';
 import { AdminAwardsEventsSection } from './admin/AdminAwardsEventsSection';
 import { AdminCouponsSection } from './admin/AdminCouponsSection';
 import { AdminGalleryCategoriesSection } from './admin/AdminGalleryCategoriesSection';
+import { AdminPasswordResetSection } from './admin/AdminPasswordResetSection';
 
 const ArtopediaCmsShell = lazy(() =>
   import('./admin/artopedia/ArtopediaCmsShell').then((m) => ({ default: m.ArtopediaCmsShell }))
@@ -22,7 +23,10 @@ const AoAnalyticsDashboard = lazy(() =>
 const AoQaDashboard = lazy(() =>
   import('./admin/qa/AoQaDashboard').then((m) => ({ default: m.AoQaDashboard }))
 );
+import { aoAuthApi, PlatformAdminAuthStatus } from '../services/aoAuthApi';
 import {
+  AlertTriangle,
+  ArrowLeft,
   Award,
   BarChart3,
   Bell,
@@ -31,15 +35,21 @@ import {
   ChevronRight,
   ClipboardCheck,
   Database,
+  Eye,
+  EyeOff,
   Images,
+  KeyRound,
   LayoutDashboard,
   Layers,
+  Lock,
+  LogOut,
   Mail,
   Menu,
   MessageSquarePlus,
   Newspaper,
   Radio,
   Search,
+  ShieldAlert,
   ShieldCheck,
   ShoppingBag,
   Ticket,
@@ -57,6 +67,13 @@ interface SidebarNavItem {
 
 export const AdminPanel: React.FC = () => {
   const {
+    isAdmin,
+    currentUser,
+    adminSessionUser,
+    authenticateAdminSession,
+    signOutAdminSession,
+    switchUserPersona,
+    showToast,
     creators,
     verifications,
     awardNominations,
@@ -79,6 +96,105 @@ export const AdminPanel: React.FC = () => {
     openNewsRoom,
     setCurrentView,
   } = useApp();
+
+  // Admin auth gate state (only active when !isAdmin)
+  const [adminStatus, setAdminStatus] = useState<PlatformAdminAuthStatus | null>(null);
+  const [statusLoading, setStatusLoading] = useState<boolean>(!isAdmin);
+  const [authName, setAuthName] = useState('');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authConfirmPassword, setAuthConfirmPassword] = useState('');
+  const [showAuthPassword, setShowAuthPassword] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isAdmin) {
+      setStatusLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setStatusLoading(true);
+    aoAuthApi
+      .getAdminStatus()
+      .then((res) => {
+        if (!cancelled) setAdminStatus(res);
+      })
+      .catch(() => {
+        if (!cancelled)
+          setAdminStatus({
+            needsBootstrap: false,
+            envConfigured: true,
+            authenticated: false,
+            admin: null,
+          });
+      })
+      .finally(() => {
+        if (!cancelled) setStatusLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin]);
+
+  const handleAdminAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    const trimmedEmail = authEmail.trim();
+    if (!trimmedEmail || !authPassword) {
+      setAuthError('Please enter your administrator email and password.');
+      return;
+    }
+
+    if (adminStatus?.needsBootstrap) {
+      if (authPassword.length < 8) {
+        setAuthError('Administrator password must be at least 8 characters long.');
+        return;
+      }
+      if (authPassword !== authConfirmPassword) {
+        setAuthError('Passwords do not match.');
+        return;
+      }
+    }
+
+    setAuthSubmitting(true);
+    try {
+      const result = adminStatus?.needsBootstrap
+        ? await aoAuthApi.bootstrapAdmin({
+            name: authName.trim() || 'Platform Administrator',
+            email: trimmedEmail,
+            password: authPassword,
+          })
+        : await aoAuthApi.loginAdmin({
+            email: trimmedEmail,
+            password: authPassword,
+          });
+      authenticateAdminSession(result.admin);
+      setAuthPassword('');
+      setAuthConfirmPassword('');
+      showToast(`Signed in to Admin Console as ${result.admin.name}`);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Unable to verify administrator credentials.'
+      );
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleReturnHome = () => {
+    setCurrentView('home');
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
+      window.history.pushState({ view: 'home' }, '', '/');
+      window.dispatchEvent(new Event('ao-route-change'));
+    }
+  };
+
+  const handleAdminSignOut = async () => {
+    await signOutAdminSession();
+    showToast('Signed out of Admin Console.');
+    handleReturnHome();
+  };
 
   const [activeSection, setActiveSection] = useState<AdminSectionId>(() => {
     if (typeof window !== 'undefined') {
@@ -163,6 +279,11 @@ export const AdminPanel: React.FC = () => {
           count:
             newPanelContactsCount > 0 ? newPanelContactsCount : awardPanelContacts.length,
           highlight: newPanelContactsCount > 0,
+        },
+        {
+          id: 'password-reset',
+          label: 'Password Reset',
+          icon: KeyRound,
         },
       ],
     },
@@ -258,6 +379,7 @@ export const AdminPanel: React.FC = () => {
     'artopedia-cms': 'Artopedia Art Forms',
     analytics: 'AO Analytics & BI',
     qa: 'QA Audit & Register',
+    'password-reset': 'Password Reset',
   };
 
   // Global Quick-Jump Search across Creators, News Rooms, Awards Nominations, and AO Mart
@@ -487,22 +609,241 @@ export const AdminPanel: React.FC = () => {
       </nav>
 
       {/* Sidebar Footer Summary */}
-      <div className="px-5 py-4 border-t border-slate-200 bg-slate-50/70 text-xs text-slate-500 space-y-1">
-        <div className="flex items-center justify-between">
-          <span>Active Members</span>
-          <span className="font-mono font-bold text-slate-700 tabular-nums">
-            {creators.length}
-          </span>
+      <div className="px-5 py-4 border-t border-slate-200 bg-slate-50/70 text-xs text-slate-500 space-y-2.5">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <span>Active Members</span>
+            <span className="font-mono font-bold text-slate-700 tabular-nums">
+              {creators.length}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>Published Dispatches</span>
+            <span className="font-mono font-bold text-slate-700 tabular-nums">
+              {newsArticles.length}
+            </span>
+          </div>
         </div>
-        <div className="flex items-center justify-between">
-          <span>Published Dispatches</span>
-          <span className="font-mono font-bold text-slate-700 tabular-nums">
-            {newsArticles.length}
-          </span>
-        </div>
+        {adminSessionUser && (
+          <div className="pt-2 border-t border-slate-200/80">
+            <div className="text-xs font-semibold text-slate-800 truncate">
+              {adminSessionUser.name}
+            </div>
+            <div className="text-[11px] text-slate-500 truncate">{adminSessionUser.email}</div>
+            <button
+              type="button"
+              onClick={handleAdminSignOut}
+              className="mt-2 w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign Out Admin</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
+
+  // Strict server-verified authorization gate:
+  // 1) Authenticated non-admin users receive an explicit Access Denied screen (no admin data rendered).
+  // 2) Unauthenticated visitors must authenticate with valid server-verified administrator credentials.
+  if (!isAdmin) {
+    if (currentUser && !currentUser.isAdmin) {
+      return (
+        <div className="min-h-screen w-full bg-[#F8FAFC] flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-lg p-7 text-center space-y-5">
+            <div className="mx-auto h-14 w-14 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600">
+              <ShieldAlert className="h-7 w-7" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-lg font-bold text-slate-900">Access Denied</h1>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                This area is restricted to authorized ArtistOcean administrators. Your current
+                account does not have administrator privileges.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={handleReturnHome}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0A2566] hover:bg-[#071A48] px-4 py-2.5 text-xs font-bold text-white transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Return to ArtistOcean</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => switchUserPersona('guest')}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out Current Account</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="min-h-screen w-full bg-[#F8FAFC] flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden">
+          <div className="bg-[#0A2566] px-6 py-5 text-white">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
+                <Lock className="h-4 w-4 text-white" />
+              </div>
+              <div>
+                <h1 className="text-base font-bold leading-tight">
+                  {adminStatus?.needsBootstrap
+                    ? 'Initialize Administrator Account'
+                    : 'Administrator Sign In'}
+                </h1>
+                <p className="text-xs text-slate-200 mt-0.5">
+                  ArtistOcean Restricted Administration Portal
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-6 space-y-5">
+            {statusLoading ? (
+              <div className="py-8 text-center text-xs text-slate-500">
+                Verifying administrator access status...
+              </div>
+            ) : (
+              <form onSubmit={handleAdminAuthSubmit} className="space-y-4">
+                {adminStatus?.needsBootstrap && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
+                    <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      No administrator account is configured yet. Create the initial Super Admin
+                      credentials below to lock down this console.
+                    </div>
+                  </div>
+                )}
+
+                {authError && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                    {authError}
+                  </div>
+                )}
+
+                {adminStatus?.needsBootstrap && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Administrator Name
+                    </label>
+                    <input
+                      type="text"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      placeholder="Full name"
+                      required
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0A2566]"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Administrator Email
+                  </label>
+                  <input
+                    type="email"
+                    autoComplete="username"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder="admin@yourdomain.com"
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0A2566]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Password</label>
+                  <div className="relative">
+                    <input
+                      type={showAuthPassword ? 'text' : 'password'}
+                      autoComplete={
+                        adminStatus?.needsBootstrap ? 'new-password' : 'current-password'
+                      }
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      placeholder={
+                        adminStatus?.needsBootstrap
+                          ? 'Minimum 8 characters'
+                          : 'Enter administrator password'
+                      }
+                      required
+                      minLength={adminStatus?.needsBootstrap ? 8 : 1}
+                      className="w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0A2566]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAuthPassword((prev) => !prev)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      aria-label={showAuthPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showAuthPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {adminStatus?.needsBootstrap && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Confirm Password
+                    </label>
+                    <input
+                      type={showAuthPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={authConfirmPassword}
+                      onChange={(e) => setAuthConfirmPassword(e.target.value)}
+                      placeholder="Re-enter password"
+                      required
+                      minLength={8}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0A2566]"
+                    />
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authSubmitting}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0A2566] hover:bg-[#071A48] disabled:opacity-60 px-4 py-2.5 text-xs font-bold text-white transition-colors cursor-pointer"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>
+                    {authSubmitting
+                      ? 'Authenticating...'
+                      : adminStatus?.needsBootstrap
+                      ? 'Create Administrator Account'
+                      : 'Sign In to Admin Console'}
+                  </span>
+                </button>
+              </form>
+            )}
+
+            <div className="pt-2 border-t border-slate-100 text-center">
+              <button
+                type="button"
+                onClick={handleReturnHome}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Return to ArtistOcean Home</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-[#F8FAFC] text-slate-900 flex">
@@ -707,6 +1048,8 @@ export const AdminPanel: React.FC = () => {
                 <AoQaDashboard />
               </Suspense>
             )}
+
+            {activeSection === 'password-reset' && <AdminPasswordResetSection />}
 
             {(activeSection === 'verifications' ||
               activeSection === 'nominations' ||

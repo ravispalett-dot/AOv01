@@ -130,86 +130,11 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
         }));
     }
 
-    // Default authentic acoustic & classical album tracks if creator hasn't uploaded yet
-    const defaultCircles = explorerCircles.length > 0 ? explorerCircles : [
-      { id: 'circle-music-india', name: 'India → Music Circle', category: 'Music' as const },
-      { id: 'circle-music-karnataka', name: 'Karnataka → Music Circle', category: 'Music' as const },
-      { id: 'circle-music-bengaluru', name: 'Bengaluru Urban → Music Circle', category: 'Music' as const },
-    ];
-
-    const demoTracks = [
-      {
-        id: `demo-${creator.id}-1`,
-        creatorId: creator.id,
-        title: isStudent ? 'Chitrakala Morning Ragas (BFA Studio Demo)' : 'Malenada Siri (Acoustic Folk Fusion)',
-        description: 'Acoustic sitar, bamboo flute, and clay pot percussion recorded live at sunrise in Bangalore.',
-        mediaUrl: PRESET_ALBUM_COVERS[0].url,
-        mediaType: 'audio' as const,
-        category: 'Music' as const,
-        style: isStudent ? 'Apprentice Classical Fusion' : 'Kannada Folk / Fusion',
-        year: 2024,
-        likesCount: 312,
-        createdAt: '2024-04-01',
-        featured: true,
-        trackNumber: 1,
-        albumName: isStudent ? 'BFA Apprentice Studio Sessions' : 'The Western Ghats Rain Sessions',
-        albumCover: PRESET_ALBUM_COVERS[0].url,
-        duration: '04:12',
-        youtubeUrl: 'https://www.youtube.com/watch?v=1ZYbU82GVz4',
-        spotifyUrl: 'https://open.spotify.com/album/4m2880jivSbbyEGAKfITCa',
-        circleId: defaultCircles[0]?.id,
-        circleName: defaultCircles[0]?.name,
-      },
-      {
-        id: `demo-${creator.id}-2`,
-        creatorId: creator.id,
-        title: isStudent ? 'Botanical Textures in Sound (Field Recordings)' : 'Hampi Whispers (Ambient Acoustic Sitar)',
-        description: 'Modular analog synth pads layered with antique 19-string sitar sympathetic resonances.',
-        mediaUrl: PRESET_ALBUM_COVERS[1].url,
-        mediaType: 'audio' as const,
-        category: 'Music' as const,
-        style: 'Classical Ambient',
-        year: 2024,
-        likesCount: 245,
-        createdAt: '2024-04-10',
-        featured: true,
-        trackNumber: 2,
-        albumName: isStudent ? 'BFA Apprentice Studio Sessions' : 'The Western Ghats Rain Sessions',
-        albumCover: PRESET_ALBUM_COVERS[1].url,
-        duration: '03:52',
-        youtubeUrl: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
-        spotifyUrl: 'https://open.spotify.com/album/4m2880jivSbbyEGAKfITCa',
-        circleId: defaultCircles[1]?.id || defaultCircles[0]?.id,
-        circleName: defaultCircles[1]?.name || defaultCircles[0]?.name,
-      },
-      {
-        id: `demo-${creator.id}-3`,
-        creatorId: creator.id,
-        title: isStudent ? 'Tempera Colors & Tanpura Resonance' : 'Kaveri Twilight (Rain & Acoustic Guitar)',
-        description: 'Fingerstyle acoustic guitar in DADGAD tuning accompanied by river soundscape.',
-        mediaUrl: PRESET_ALBUM_COVERS[2].url,
-        mediaType: 'audio' as const,
-        category: 'Music' as const,
-        style: 'Contemporary Acoustic',
-        year: 2024,
-        likesCount: 198,
-        createdAt: '2024-04-14',
-        featured: false,
-        trackNumber: 3,
-        albumName: isStudent ? 'BFA Apprentice Studio Sessions' : 'The Western Ghats Rain Sessions',
-        albumCover: PRESET_ALBUM_COVERS[2].url,
-        duration: '03:28',
-        youtubeUrl: 'https://www.youtube.com/watch?v=5qap5aO4i9A',
-        spotifyUrl: 'https://open.spotify.com/album/4m2880jivSbbyEGAKfITCa',
-        circleId: defaultCircles[2]?.id || defaultCircles[0]?.id,
-        circleName: defaultCircles[2]?.name || defaultCircles[0]?.name,
-      },
-    ];
-    return demoTracks.filter((t) => !removedTrackIds.includes(t.id));
-  }, [creatorCreations, creator.id, isStudent, explorerCircles, removedTrackIds]);
+    return [];
+  }, [creatorCreations, explorerCircles, removedTrackIds]);
 
   // Album level details with Hero font
-  const albumTitle = playlistTracks[0]?.albumName || (isStudent ? 'BFA Apprentice Studio Sessions' : 'The Western Ghats Rain Sessions');
+  const albumTitle = playlistTracks[0]?.albumName || `${creator.artistName || creator.name}'s Music Releases`;
   const albumCover = playlistTracks[0]?.albumCover || playlistTracks[0]?.mediaUrl || PRESET_ALBUM_COVERS[0].url;
 
   // Active audio/video player state

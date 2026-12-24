@@ -1,6 +1,7 @@
 import React, { Suspense, useState, useRef, useEffect } from 'react';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
-import { useApp, PRIME_ANNUAL_PRICE } from '../context/AppContext';
+import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE, PRIME_DISCOUNT_PERCENT } from '../context/AppContext';
+import { launchRazorpayCheckout } from '../services/razorpayCheckout';
 import { CreatorProfile, Creation, Post, ArtEvent, Circle, CreativeCategory, UserType, ProfileType, PrimeCouponValidationResult } from '../types';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import {
@@ -34,6 +35,7 @@ import { compressImageFile } from '../utils/imageUtils';
 import { ArtistAutobiographyPage } from './ArtistAutobiographyPage';
 import { AutoBiographyWorkspace } from './AutoBiographyWorkspace';
 import { isIndividualMusicArtist } from '../utils/bandEligibility';
+import { aoAuthApi } from '../services/aoAuthApi';
 
 const ProfilePhotoCropModal = lazyWithRetry(() =>
   import('./ProfilePhotoCropModal').then((m) => ({ default: m.ProfilePhotoCropModal }))
@@ -242,7 +244,9 @@ import {
   Hammer,
   AlertTriangle,
   ShieldAlert,
+  AlertCircle,
   Store,
+  KeyRound,
 } from 'lucide-react';
 
 const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
@@ -264,6 +268,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const {
     activeProfile,
     currentUser,
+    isAdmin,
     creators,
     creations,
     posts,
@@ -337,7 +342,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   // Dynamically resolve live creator state from context so upgrades instantly reflect in seal change
   const liveCreator = creators.find((c) => c.id === creator.id) || creator;
   const artistOceanId = getArtistOceanId(liveCreator);
-  const explorerMobile = liveCreator.mobileNumber?.replace(/\D/g, '').slice(-10) || '9845012345';
+  const explorerMobile = liveCreator.mobileNumber?.replace(/\D/g, '').slice(-10) || '';
   const primeStatus = getPrimeSubscriptionStatus(liveCreator);
   const isPrime = primeStatus.isEffectivePrime;
   const isExpiredPrime = primeStatus.isExpiredPrime;
@@ -820,7 +825,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     setPrimeCouponResult(null);
   };
 
-  const handleProcessPayment = () => {
+  const [primePaymentError, setPrimePaymentError] = useState<string | null>(null);
+
+  const handleProcessPayment = async () => {
+    setPrimePaymentError(null);
     setIsProcessingPayment(true);
     const couponPayload =
       isCouponAllowedForDuration && appliedPrimeCoupon
@@ -831,21 +839,60 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             finalPrice: checkoutFinalPrice,
           }
         : undefined;
+
+    // 100% coupon discount activates immediately without calling Razorpay
+    if (checkoutFinalPrice === 0) {
+      const receiptSnapshot = {
+        basePrice: checkoutBasePrice,
+        discountAmount: checkoutDiscountAmount,
+        finalPrice: 0,
+        couponCode: couponPayload?.code,
+        durationYears: selectedRenewalYears,
+        validThrough: previewValidThroughFormatted,
+      };
+      setTimeout(() => {
+        setIsProcessingPayment(false);
+        upgradeToPrime(liveCreator.id, couponPayload, selectedRenewalYears);
+        setCompletedPrimeSummary(receiptSnapshot);
+        setPaymentSuccess(true);
+      }, 500);
+      return;
+    }
+
+    const result = await launchRazorpayCheckout({
+      purpose: isPrime || isExpiredPrime ? 'prime_renewal' : 'prime_subscription',
+      profileId: liveCreator.id,
+      durationYears: selectedRenewalYears,
+      couponCode: couponPayload?.code,
+      title: 'Artistocean Prime',
+      description: `${registeredUserType} Prime Seal · ${selectedYearsLabel}`,
+      customerName: liveCreator.artistName || liveCreator.name,
+      customerEmail: liveCreator.email,
+      customerPhone: liveCreator.mobileNumber,
+    });
+
+    setIsProcessingPayment(false);
+    if (!result.ok || !result.verified) {
+      setPrimePaymentError(
+        result.error || 'Payment could not be completed. Please try again.'
+      );
+      if (result.error && !result.cancelled) {
+        showToast(result.error);
+      }
+      return;
+    }
+
     const receiptSnapshot = {
       basePrice: checkoutBasePrice,
       discountAmount: checkoutDiscountAmount,
-      finalPrice: checkoutFinalPrice,
+      finalPrice: result.amountINR ?? checkoutFinalPrice,
       couponCode: couponPayload?.code,
       durationYears: selectedRenewalYears,
       validThrough: previewValidThroughFormatted,
     };
-
-    setTimeout(() => {
-      setIsProcessingPayment(false);
-      upgradeToPrime(liveCreator.id, couponPayload, selectedRenewalYears);
-      setCompletedPrimeSummary(receiptSnapshot);
-      setPaymentSuccess(true);
-    }, checkoutFinalPrice === 0 ? 650 : 1000);
+    upgradeToPrime(liveCreator.id, couponPayload, selectedRenewalYears);
+    setCompletedPrimeSummary(receiptSnapshot);
+    setPaymentSuccess(true);
   };
 
   const handleUpgradeFromExplorerGate = () => {
@@ -939,6 +986,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     | 'events'
     | 'tools'
     | 'profile'
+    | 'password-reset'
     | 'biography'
     | 'awards'
     | 'following'
@@ -1257,13 +1305,19 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const [newColName, setNewColName] = useState('');
   const [newColDesc, setNewColDesc] = useState('');
 
-  const canEditCard1 = !isLoggedOut && (isOwnProfile || Boolean(currentUser?.isAdmin) || Boolean(currentUser));
+  const canEditCard1 = !isLoggedOut && (isOwnProfile || Boolean(isAdmin && currentUser?.isAdmin));
 
   const [isEditingCard1, setIsEditingCard1] = useState(false);
   const [photoCropModalOpen, setPhotoCropModalOpen] = useState(false);
   const [tempPhotoSrc, setTempPhotoSrc] = useState<string>('');
   const [isCustomUrlOpen, setIsCustomUrlOpen] = useState(false);
   const [customUrlInput, setCustomUrlInput] = useState('');
+  const [passwordResetCurrent, setPasswordResetCurrent] = useState('');
+  const [passwordResetNew, setPasswordResetNew] = useState('');
+  const [passwordResetConfirm, setPasswordResetConfirm] = useState('');
+  const [passwordResetLoading, setPasswordResetLoading] = useState(false);
+  const [passwordResetError, setPasswordResetError] = useState<string | null>(null);
+  const [passwordResetSuccess, setPasswordResetSuccess] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -2204,6 +2258,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   ? 'My Tools'
                   : activeSecondaryTab === 'profile'
                   ? 'My Credentials'
+                  : activeSecondaryTab === 'password-reset'
+                  ? 'Password Reset'
                   : activeSecondaryTab === 'biography'
                   ? isArtSchool
                     ? 'About School'
@@ -2425,6 +2481,12 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     label: 'My Credentials',
                     subtitle: 'Verified Registry Record',
                     icon: ShieldCheck,
+                  },
+                  {
+                    id: 'password-reset' as const,
+                    label: 'Password Reset',
+                    subtitle: 'Update Account Password',
+                    icon: KeyRound,
                   },
                   ...(!isExplorer
                     ? [
@@ -2822,6 +2884,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       creator={liveCreator}
                       fallbackCreator={creator}
                       variant="light"
+                      verificationStatus={isVerifiedAccount ? 'verified' : 'pending'}
                     />
 
                     <div className="flex items-center gap-2 shrink-0">
@@ -2862,7 +2925,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   {/* Main Content Row: Left (Gallery-Matted 1:1 Portrait + AO ID Bar aligned to Seals height) | Right (3 Curated Panels) */}
                   <div className="flex flex-col lg:flex-row items-stretch gap-4">
                     {/* Left Column: Gallery-Matted 1:1 Square Portrait & Maritime Navy AO ID Bar */}
-                    <div className="w-full max-w-[200px] lg:w-[184px] xl:w-[192px] shrink-0 flex flex-col gap-2.5 mx-auto lg:mx-0">
+                    <div className="w-full max-w-[228px] lg:w-[204px] xl:w-[216px] shrink-0 flex flex-col gap-2.5 mx-auto lg:mx-0">
                       <div className="relative w-full aspect-square rounded-[18px] p-1 bg-white ring-1 ring-stone-200/95 shadow-[0_8px_22px_-10px_rgba(11,30,56,0.22)] group/avatar shrink-0">
                         <div className="relative w-full h-full rounded-[14px] overflow-hidden bg-stone-100">
                           <img
@@ -2902,28 +2965,19 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             }
                           }
                         }}
-                        className="w-full flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-[#09182E] via-[#0E2442] to-[#0B1E38] hover:from-[#0D213D] hover:to-[#132E52] text-[#FFFFFF] onboarding-white-text ring-1 ring-inset ring-white/10 shadow-[0_6px_14px_-6px_rgba(11,30,56,0.4)] select-none cursor-pointer transition-all duration-150 active:scale-[0.98] group/aoid"
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-gradient-to-r from-[#09182E] via-[#0E2442] to-[#0B1E38] hover:from-[#0D213D] hover:to-[#132E52] text-[#FFFFFF] onboarding-white-text ring-1 ring-inset ring-white/10 shadow-[0_6px_14px_-6px_rgba(11,30,56,0.4)] select-none cursor-pointer transition-all duration-150 active:scale-[0.98] group/aoid"
                         title="Unique 8-Character Artist Ocean ID (Click to copy)"
                       >
-                        <div className="flex items-center gap-1 min-w-0">
-                          <Check className="h-3 w-3 text-[#38BDF8] shrink-0 stroke-[2.5]" />
-                          <span className="text-xs font-medium text-[#94A3B8] shrink-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <Check className="h-3.5 w-3.5 text-[#38BDF8] shrink-0 stroke-[2.5]" />
+                          <span className="text-[11px] font-medium text-[#94A3B8] shrink-0 tracking-wide">
                             AO ID:
                           </span>
-                          <span className="text-xs font-mono tabular-nums font-semibold text-[#7DD3FC] tracking-wide truncate">
+                          <span className="text-[13.5px] sm:text-[14px] font-mono tabular-nums font-bold text-[#7DD3FC] tracking-[0.06em] whitespace-nowrap">
                             {artistOceanId}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span
-                            className={`text-xs font-semibold tracking-tight ${
-                              isVerifiedAccount ? 'text-[#6EE7B7]' : 'text-[#CBD5E1]'
-                            }`}
-                          >
-                            {isVerifiedAccount ? 'Verified' : 'Pending'}
-                          </span>
-                          <Copy className="h-3 w-3 text-[#7DD3FC]/80 group-hover/aoid:text-[#FFFFFF] transition-colors shrink-0" />
-                        </div>
+                        <Copy className="h-3.5 w-3.5 text-[#7DD3FC]/80 group-hover/aoid:text-[#FFFFFF] transition-colors shrink-0" />
                       </div>
                     </div>
 
@@ -4006,7 +4060,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95 whitespace-nowrap"
                             >
                               <Sparkles className="h-3.5 w-3.5" />
-                              <span>Upgrade to Prime Seal (₹499)</span>
+                              <span>Upgrade to Prime Seal (₹{PRIME_ANNUAL_PRICE})</span>
+                              <span className="line-through opacity-75 font-normal">₹{PRIME_DISPLAY_PRICE}</span>
                             </button>
                           )}
                         </div>
@@ -5231,14 +5286,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               <span>Renew Prime · ₹{PRIME_ANNUAL_PRICE}/yr</span>
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => downgradeToBasic(liveCreator.id)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/95 hover:bg-stone-50 text-slate-600 hover:text-slate-900 border border-stone-200/95 transition-all duration-150 cursor-pointer whitespace-nowrap"
-                            title="Switch back to Basic Plan for previewing"
-                          >
-                            <span>Reset to Basic (Demo)</span>
-                          </button>
                         </>
                       ) : (
                         <button
@@ -5445,11 +5492,17 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           </span>
                           <Crown className="h-4 w-4 text-[#FBBF24] shrink-0" />
                         </div>
-                        <div className="mt-2 flex items-baseline gap-1.5">
+                        <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                           <span className="text-2xl sm:text-[28px] font-bold tracking-tight tabular-nums text-[#FFFFFF] onboarding-white-text">
-                            ₹499
+                            ₹{PRIME_ANNUAL_PRICE}
                           </span>
-                          <span className="text-xs text-[#B8D0F2]">/ 1 year (annual renewal)</span>
+                          <span className="text-sm font-mono line-through text-[#94A3B8] tabular-nums">
+                            ₹{PRIME_DISPLAY_PRICE}
+                          </span>
+                          <span className="text-[10px] font-bold text-[#0B1E38] bg-[#FDE68A] px-1.5 py-0.5 rounded">
+                            {PRIME_DISCOUNT_PERCENT}% OFF
+                          </span>
+                          <span className="text-xs text-[#B8D0F2]">/ 1 year</span>
                         </div>
                         <ul className="mt-3 pt-3 border-t border-white/10 space-y-2 text-xs text-[#E2ECF8]">
                           <li className="flex items-start gap-2">
@@ -5679,7 +5732,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] hover:from-[#FEF3C7] hover:to-[#FDE68A] border border-[#F59E0B]/50 text-[#92400E] text-xs font-bold transition-all duration-150 cursor-pointer whitespace-nowrap"
                       >
                         <Crown className="h-3.5 w-3.5 text-[#D97706]" />
-                        <span>Unlock Prime · ₹499/yr</span>
+                        <span>Unlock Prime · ₹{PRIME_ANNUAL_PRICE}/yr</span>
+                        <span className="line-through opacity-60 font-normal">₹{PRIME_DISPLAY_PRICE}</span>
                       </button>
                     )}
                   </div>
@@ -5691,7 +5745,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <th className="py-3 px-4">Privilege &amp; Feature</th>
                           <th className="py-3 px-4 text-center">Basic Plan (Free)</th>
                           <th className="py-3 px-4 text-center bg-[#FFFBF2] text-[#9A4A10] tabular-nums">
-                            Prime Plan (₹499/yr)
+                            Prime Plan (₹{PRIME_ANNUAL_PRICE}/yr{' '}
+                            <span className="line-through text-slate-400 font-normal">₹{PRIME_DISPLAY_PRICE}</span>)
                           </th>
                           <th className="py-3 px-4 text-center">Your Status</th>
                         </tr>
@@ -5913,7 +5968,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B] text-slate-950 text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
                           >
                             <Crown className="h-3.5 w-3.5 fill-slate-950" />
-                            <span>Upgrade to Prime · ₹499</span>
+                            <span>Upgrade to Prime · ₹{PRIME_ANNUAL_PRICE}</span>
+                            <span className="line-through opacity-65 font-normal">₹{PRIME_DISPLAY_PRICE}</span>
                           </button>
                         )}
                       </div>
@@ -7899,6 +7955,129 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             </div>
           )}
 
+          {/* TAB: PASSWORD RESET */}
+          {activeSecondaryTab === 'password-reset' && (
+            <div className="ao-main-card">
+              <div className="ao-card-ribbon" />
+              <div className="p-6 sm:p-8 space-y-6">
+                <div className="flex items-center gap-3 pb-5 border-b border-stone-200/80">
+                  <div className="h-10 w-10 rounded-xl bg-[#0A2566]/10 border border-[#0A2566]/20 flex items-center justify-center text-[#0A2566]">
+                    <KeyRound className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">Secure Account Password Reset</h2>
+                    <p className="text-xs text-slate-500">
+                      Update your account password securely. Enter your current password and choose a new secure password.
+                    </p>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setPasswordResetError(null);
+                    setPasswordResetSuccess(null);
+                    if (passwordResetNew.length < 8) {
+                      setPasswordResetError('New password must be at least 8 characters long.');
+                      return;
+                    }
+                    if (passwordResetNew !== passwordResetConfirm) {
+                      setPasswordResetError('New passwords do not match.');
+                      return;
+                    }
+                    setPasswordResetLoading(true);
+                    try {
+                      const res = await aoAuthApi.changePassword({
+                        currentPassword: passwordResetCurrent,
+                        newPassword: passwordResetNew,
+                      });
+                      setPasswordResetSuccess(res.message || 'Password successfully updated.');
+                      setPasswordResetCurrent('');
+                      setPasswordResetNew('');
+                      setPasswordResetConfirm('');
+                      showToast('Password successfully updated');
+                    } catch (err: any) {
+                      setPasswordResetError(err?.message || 'Failed to update password. Please check your current password.');
+                    } finally {
+                      setPasswordResetLoading(false);
+                    }
+                  }}
+                  className="space-y-4 max-w-md"
+                >
+                  {passwordResetError && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-700 flex items-start gap-2">
+                      <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
+                      <span>{passwordResetError}</span>
+                    </div>
+                  )}
+
+                  {passwordResetSuccess && (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-700 flex items-start gap-2">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600" />
+                      <span>{passwordResetSuccess}</span>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Current Password</label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="password"
+                        value={passwordResetCurrent}
+                        onChange={(e) => setPasswordResetCurrent(e.target.value)}
+                        placeholder="Enter current password"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-[#0A2566]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">New Password (min. 8 chars)</label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="password"
+                        value={passwordResetNew}
+                        onChange={(e) => setPasswordResetNew(e.target.value)}
+                        placeholder="Enter new password"
+                        required
+                        minLength={8}
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-[#0A2566]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Confirm New Password</label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="password"
+                        value={passwordResetConfirm}
+                        onChange={(e) => setPasswordResetConfirm(e.target.value)}
+                        placeholder="Re-enter new password"
+                        required
+                        minLength={8}
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-[#0A2566]"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={passwordResetLoading}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#0A2566] hover:bg-[#071A48] px-5 py-2.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+                  >
+                    <KeyRound className="h-4 w-4" />
+                    <span>{passwordResetLoading ? 'Updating Password...' : 'Update Password'}</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
+
           {/* TAB 8: ABOUT SCHOOL (Art Schools) / AUTO BIOGRAPHY (Individual Profiles) */}
           {activeSecondaryTab === 'biography' && isArtSchool && (
             <AboutSchoolManagerTab
@@ -8391,7 +8570,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 px-5 py-3 text-xs sm:text-sm font-bold text-neutral-950 transition-all shadow-lg shadow-amber-500/25 active:scale-[0.98] cursor-pointer"
               >
                 <Sparkles className="h-4 w-4 fill-neutral-950" />
-                <span>Pay ₹499 & Upgrade to Prime Seal</span>
+                <span>Pay ₹{PRIME_ANNUAL_PRICE} &amp; Upgrade to Prime Seal</span>
+                <span className="line-through opacity-70 font-normal text-xs">₹{PRIME_DISPLAY_PRICE}</span>
               </button>
 
               <div className="flex items-center gap-2">
@@ -8404,7 +8584,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   }}
                   className="flex-1 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  Pay ₹499 Online
+                  Pay ₹{PRIME_ANNUAL_PRICE} Online
                 </button>
                 <button
                   type="button"
@@ -8665,8 +8845,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         }`}
                       >
                         <div className="text-xs font-bold text-[#0B1E38]">1 Year</div>
-                        <div className="text-xs font-mono font-bold text-[#0B556A] tabular-nums mt-0.5">
-                          ₹{PRIME_ANNUAL_PRICE}
+                        <div className="flex items-baseline gap-1.5 mt-0.5">
+                          <span className="text-xs font-mono font-bold text-[#0B556A] tabular-nums">
+                            ₹{PRIME_ANNUAL_PRICE}
+                          </span>
+                          <span className="text-[10px] font-mono line-through text-slate-400 tabular-nums">
+                            ₹{PRIME_DISPLAY_PRICE}
+                          </span>
                         </div>
                         <div className="text-[11px] text-emerald-700 font-medium mt-0.5">
                           Coupon eligible
@@ -8683,8 +8868,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         }`}
                       >
                         <div className="text-xs font-bold text-[#0B1E38]">2 Years</div>
-                        <div className="text-xs font-mono font-bold text-[#0B556A] tabular-nums mt-0.5">
-                          ₹{PRIME_ANNUAL_PRICE * 2}
+                        <div className="flex items-baseline gap-1.5 mt-0.5">
+                          <span className="text-xs font-mono font-bold text-[#0B556A] tabular-nums">
+                            ₹{PRIME_ANNUAL_PRICE * 2}
+                          </span>
+                          <span className="text-[10px] font-mono line-through text-slate-400 tabular-nums">
+                            ₹{PRIME_DISPLAY_PRICE * 2}
+                          </span>
                         </div>
                         <div className="text-[11px] text-slate-500 mt-0.5">
                           2 × ₹{PRIME_ANNUAL_PRICE}/yr
@@ -8967,7 +9157,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           />
                           <div className="flex items-center gap-1.5 text-xs text-slate-500">
                             <QrCode className="h-3.5 w-3.5 text-[#0E7490]" />
-                            <span>Instant payment authorization via simulated UPI gateway</span>
+                            <span>Instant payment authorization via secure UPI gateway</span>
                           </div>
                         </div>
                       )}
@@ -9033,11 +9223,17 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                   {/* Price Breakdown */}
                   <div className="ao-sub-panel p-3.5 space-y-1.5 text-xs">
+                    <div className="flex justify-between text-slate-400">
+                      <span>Regular Display Price ({selectedYearsLabel} × ₹{PRIME_DISPLAY_PRICE}):</span>
+                      <span className="font-mono line-through tabular-nums">
+                        ₹{(PRIME_DISPLAY_PRICE * selectedRenewalYears).toFixed(2)}
+                      </span>
+                    </div>
                     <div className="flex justify-between text-slate-600">
                       <span>
-                        {registeredUserType} Prime Plan ({selectedYearsLabel} × ₹{PRIME_ANNUAL_PRICE}):
+                        {registeredUserType} Prime Offer ({selectedYearsLabel} × ₹{PRIME_ANNUAL_PRICE}):
                       </span>
-                      <span className="font-mono tabular-nums">₹{checkoutBasePrice.toFixed(2)}</span>
+                      <span className="font-mono font-semibold text-emerald-700 tabular-nums">₹{checkoutBasePrice.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between text-slate-500">
                       <span>New Valid Through Date:</span>
@@ -9062,6 +9258,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </span>
                     </div>
                   </div>
+
+                  {primePaymentError && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                      <span>{primePaymentError}</span>
+                    </div>
+                  )}
 
                   {/* Action Buttons */}
                   <div className="pt-1 flex items-center gap-2.5">
@@ -9804,7 +10007,8 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         <div className="flex items-start gap-2.5">
                           <CheckCircle2 className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
                           <span className="text-slate-700 leading-snug">
-                            <strong className="text-slate-900">Upgrade Anytime:</strong> Unlock direct WhatsApp contact &amp; Prime Seal for ₹499/yr.
+                            <strong className="text-slate-900">Upgrade Anytime:</strong> Unlock direct WhatsApp contact &amp; Prime Seal for ₹{PRIME_ANNUAL_PRICE}/yr{' '}
+                            <span className="line-through text-slate-400">₹{PRIME_DISPLAY_PRICE}</span>.
                           </span>
                         </div>
                       </div>

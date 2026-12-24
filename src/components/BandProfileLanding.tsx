@@ -2824,31 +2824,36 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                       </th>
                       <td className="px-2.5 py-1.5 text-slate-800">{locationSummary}</td>
                     </tr>
-                    <tr>
-                      <th className="bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-600">
-                        Direct
-                      </th>
-                      <td className="px-2.5 py-1.5 flex items-center gap-3">
-                        <a
-                          href={`https://wa.me/919845012345?text=${encodeURIComponent(
-                            `Hello ${band.bandName}, reaching out via Artistocean regarding a booking.`
-                          )}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-semibold"
-                        >
-                          <PhoneCall className="h-3 w-3" />
-                          <span>WhatsApp</span>
-                        </a>
-                        <a
-                          href="tel:+919845012345"
-                          className="inline-flex items-center gap-1 text-slate-700 hover:text-slate-950 font-semibold"
-                        >
-                          <Phone className="h-3 w-3" />
-                          <span>Call</span>
-                        </a>
-                      </td>
-                    </tr>
+                    {creator.mobileNumber && creator.mobileNumber.replace(/\D/g, '').length >= 10 && (() => {
+                      const bandDigits = creator.mobileNumber.replace(/\D/g, '').slice(-10);
+                      return (
+                        <tr>
+                          <th className="bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-600">
+                            Direct
+                          </th>
+                          <td className="px-2.5 py-1.5 flex items-center gap-3">
+                            <a
+                              href={`https://wa.me/91${bandDigits}?text=${encodeURIComponent(
+                                `Hello ${band.bandName}, reaching out via Artistocean regarding a booking.`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-semibold"
+                            >
+                              <PhoneCall className="h-3 w-3" />
+                              <span>WhatsApp</span>
+                            </a>
+                            <a
+                              href={`tel:+91${bandDigits}`}
+                              className="inline-flex items-center gap-1 text-slate-700 hover:text-slate-950 font-semibold"
+                            >
+                              <Phone className="h-3 w-3" />
+                              <span>Call</span>
+                            </a>
+                          </td>
+                        </tr>
+                      );
+                    })()}
                   </tbody>
                 </table>
               </div>

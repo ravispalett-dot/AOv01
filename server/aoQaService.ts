@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { Express, Request, Response } from 'express';
+import type { Express, NextFunction, Request, Response } from 'express';
 import type {
   QaBatch2ReportSection,
   QaBatch3FinalReport,
@@ -81,17 +81,17 @@ function createInitialBatch1Seed(): QaBatchReportPayload {
       id: 'mod-02',
       order: 2,
       moduleName: 'User Registration & Authentication',
-      mainRoutes: ['Modal: login', 'Modal: onboarding', 'Modal: demo-profiles'],
+      mainRoutes: ['Modal: login', 'Modal: onboarding'],
       availableFeatures: [
-        'Multi-step role onboarding (Artist, Art School, Student, Explorer)',
-        'Mobile OTP modal',
-        '1-click Demo Profiles & Instant Login',
-        'Suspended account check on login (Batch 1 fixed)',
+        'Multi-step role onboarding with server-side scrypt password registration',
+        'Email or mobile + password login & password reset flow',
+        'Server-verified administrator authentication & RBAC route protection',
+        'Suspended account check enforced on backend login & session verification',
       ],
       supportedUserTypes: ['All Personas'],
-      backendDependencies: ['None (client creators array & simulated OTP)'],
-      implementationStatus: 'Partial / Simulated',
-      identifiedIssues: ['QA-002', 'QA-005 (Fixed)'],
+      backendDependencies: ['aoAuthService (/api/auth/* & /api/admin/auth/*)'],
+      implementationStatus: 'Implemented (Persistent)',
+      identifiedIssues: ['QA-002 (Fixed)', 'QA-005 (Fixed)'],
     },
     {
       id: 'mod-03',
@@ -257,7 +257,7 @@ function createInitialBatch1Seed(): QaBatchReportPayload {
       moduleName: 'Membership & Subscriptions',
       mainRoutes: ['Modal: prime'],
       availableFeatures: [
-        'Prime annual plan (INR 499)',
+        'Prime annual plan (INR 49 offer · INR 299 display price)',
         'Coupon code redemption (single-use / discount rules)',
         'Renewal date calculation & Prime seal activation',
       ],
@@ -792,7 +792,7 @@ function createInitialBatch1Seed(): QaBatchReportPayload {
       id: 'QA-010',
       module: 'Payment Processing & Prime Subscriptions',
       feature: 'Real Payment Gateway & Server Order Settlement',
-      testScenario: 'Upgrade to Prime (INR 499) in PrimeModal or place a paid UPI/Card order in AOMartPage',
+      testScenario: 'Upgrade to Prime (INR 49 offer · INR 299 display price) in PrimeModal or place a paid UPI/Card order in AOMartPage',
       expectedResult: 'Create server-verified payment intent/order, verify gateway signature/webhook, and commit atomic transaction',
       actualResult: 'Both PrimeModal and AOMartPage simulate payment completion via client state after a short timeout without real payment verification',
       passFailStatus: 'Not Implemented',
@@ -2406,15 +2406,18 @@ function generateCsvDefects(report: QaBatchReportPayload): string {
   return [headers.map(esc).join(','), ...rows].join('\n');
 }
 
-export function attachAoQaServer(app: Express): void {
-  // Fetch full Batch 1 QA Report & persistent defect register
-  app.get('/api/admin/qa/report', (_req: Request, res: Response) => {
+export function attachAoQaServer(
+  app: Express,
+  requireAdmin: (req: Request, res: Response, next: NextFunction) => void
+): void {
+  // Fetch full QA Report & persistent defect register (Admin only)
+  app.get('/api/admin/qa/report', requireAdmin, (_req: Request, res: Response) => {
     const store = loadStore();
     return res.json(store);
   });
 
-  // Add a new QA defect (supports Batch 1, Batch 2, and Batch 3 ongoing tracking)
-  app.post('/api/admin/qa/defects', (req: Request, res: Response) => {
+  // Add a new QA defect (Admin only)
+  app.post('/api/admin/qa/defects', requireAdmin, (req: Request, res: Response) => {
     const body = req.body || {};
     const moduleName = String(body.module || '').trim();
     const feature = String(body.feature || '').trim();
@@ -2474,8 +2477,8 @@ export function attachAoQaServer(app: Express): void {
     return res.status(201).json({ defect: newDefect, report: refreshed });
   });
 
-  // Update defect resolution status & retest notes cleanly
-  app.patch('/api/admin/qa/defects/:id/status', (req: Request, res: Response) => {
+  // Update defect resolution status & retest notes cleanly (Admin only)
+  app.patch('/api/admin/qa/defects/:id/status', requireAdmin, (req: Request, res: Response) => {
     const id = String(req.params.id || '').trim();
     const status = String(req.body?.resolutionStatus || '').trim() as QaResolutionStatus;
     const validStatuses = new Set<QaResolutionStatus>([
@@ -2522,8 +2525,8 @@ export function attachAoQaServer(app: Express): void {
     });
   });
 
-  // Update Final Launch Checklist item (strictly requires explicit verification metadata to mark complete)
-  app.patch('/api/admin/qa/checklist/:id', (req: Request, res: Response) => {
+  // Update Final Launch Checklist item (Admin only)
+  app.patch('/api/admin/qa/checklist/:id', requireAdmin, (req: Request, res: Response) => {
     const id = String(req.params.id || '').trim();
     const completed = Boolean(req.body?.completed);
     const verifiedBy = String(req.body?.verifiedBy || '').trim();
@@ -2563,8 +2566,8 @@ export function attachAoQaServer(app: Express): void {
     });
   });
 
-  // Export persistent Final QA report in JSON, CSV, or Markdown
-  app.get('/api/admin/qa/export', (req: Request, res: Response) => {
+  // Export persistent Final QA report in JSON, CSV, or Markdown (Admin only)
+  app.get('/api/admin/qa/export', requireAdmin, (req: Request, res: Response) => {
     const format = String(req.query.format || 'markdown').toLowerCase();
     const store = loadStore();
 

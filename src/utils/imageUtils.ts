@@ -60,6 +60,9 @@ export const compressImageFile = (
         return;
       }
 
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, width, height);
+
       ctx.drawImage(img, 0, 0, width, height);
       URL.revokeObjectURL(objectUrl);
 

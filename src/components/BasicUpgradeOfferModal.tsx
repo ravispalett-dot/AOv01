@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X, Crown, Sparkles, CheckCircle2, ArrowRight, ShieldCheck } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp, PRIME_DISPLAY_PRICE, PRIME_DISCOUNT_PERCENT } from '../context/AppContext';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { getPrimeSubscriptionStatus } from '../utils/primeSubscription';
 
@@ -78,7 +78,7 @@ export const BasicUpgradeOfferModal: React.FC = () => {
       upgradeToPrime(profileToCheck.id, {
         id: 'basic-upgrade-promo',
         code: basicUpgradeCouponCode,
-        discountAmount: 1500 - basicUpgradePrice,
+        discountAmount: Math.max(0, PRIME_DISPLAY_PRICE - basicUpgradePrice),
         finalPrice: basicUpgradePrice,
       }, 1);
       setIsApplying(false);
@@ -147,7 +147,15 @@ export const BasicUpgradeOfferModal: React.FC = () => {
           <div className="mt-6 rounded-2xl border border-[#DEC482] bg-white/95 p-5 shadow-sm space-y-3.5">
             <div className="flex items-center justify-between gap-3 text-xs sm:text-sm font-bold text-[#06143E] border-b border-stone-100 pb-3">
               <span>Promo Upgrade Price:</span>
-              <span className="font-mono text-base text-emerald-700 font-extrabold">₹{basicUpgradePrice}</span>
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono text-xs line-through text-slate-400">₹{PRIME_DISPLAY_PRICE}</span>
+                <span className="font-mono text-base text-emerald-700 font-extrabold">₹{basicUpgradePrice}</span>
+                {basicUpgradePrice < PRIME_DISPLAY_PRICE && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                    {PRIME_DISCOUNT_PERCENT}% OFF
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="flex items-center justify-between gap-3 text-xs sm:text-sm font-bold text-[#06143E] border-b border-stone-100 pb-3">

@@ -188,28 +188,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
         }));
     }
 
-    // Default authentic demo visual art items
-    const demoArtworks: Creation[] = PRESET_VISUAL_ART_ITEMS.map((item, idx) => ({
-      id: `demo-va-${creator.id}-${idx + 1}`,
-      creatorId: creator.id,
-      title: item.title,
-      description: item.description,
-      mediaUrl: item.mediaUrl,
-      mediaType: 'image' as const,
-      category: 'Visual Art' as const,
-      style: item.medium,
-      year: item.year,
-      likesCount: item.likesCount,
-      createdAt: '2024-04-12',
-      featured: true,
-      medium: item.medium,
-      dimensions: item.dimensions,
-      artworkType: item.artworkType,
-      circleId: primaryCircles[idx % primaryCircles.length]?.id || 'circle-va-india',
-      circleName: primaryCircles[idx % primaryCircles.length]?.name || 'India → Visual Art Circle',
-    }));
-
-    return demoArtworks.filter((a) => !removedArtworkIds.includes(a.id));
+    return [];
   }, [creatorCreations, creator.id, primaryCircles, removedArtworkIds]);
 
   // Filter & Search states

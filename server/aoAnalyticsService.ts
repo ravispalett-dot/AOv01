@@ -1420,14 +1420,14 @@ export function buildDashboardPayload(
     const couponUses = (snap?.primeCoupons || []).reduce((s, c) => s + (c.usedCount || 0), 0);
 
     const tierDist = new Map<string, { count: number }>([
-      ['Prime Seal (Annual ₹499/yr)', { count: primeUsers.length }],
+      ['Prime Seal (Annual ₹49/yr · MRP ₹299)', { count: primeUsers.length }],
       ['Basic Seal (Free Tier)', { count: Math.max(0, totalCreators - primeUsers.length) }],
     ]);
 
     payload.subscriptions = {
       kpis: [
         makeKpi('sub_prime_active', 'Active Prime Members', primeUsers.length, primeUsers.length.toLocaleString(), null, 'aggregated', `Conversion rate: ${totalCreators > 0 ? Math.round((primeUsers.length / totalCreators) * 1000) / 10 : 0}% of active profiles.`),
-        makeKpi('sub_rev', 'Recorded Prime Subscription Revenue', primeRevenueRecorded, formatINR(primeRevenueRecorded), null, 'aggregated', `${primeTxCompleted.length} recorded Prime checkout transaction(s) in range (₹499/yr base plan).`),
+        makeKpi('sub_rev', 'Recorded Prime Subscription Revenue', primeRevenueRecorded, formatINR(primeRevenueRecorded), null, 'aggregated', `${primeTxCompleted.length} recorded Prime checkout transaction(s) in range (₹49/yr offer · ₹299 display price).`),
         makeKpi('sub_coupons', 'Coupon Redemptions', couponUses, couponUses.toLocaleString(), null, 'aggregated', `Across ${(snap?.primeCoupons || []).filter((c) => c.isActive).length} active coupons.`),
         makeKpi('sub_churn', 'Expiring / Reverted', upcomingExp + expiredReverted, `${upcomingExp} expiring 30d · ${expiredReverted} lapsed`, null, 'aggregated', 'Prime memberships expiring within 30 days or auto-reverted to Basic Seal.'),
       ],

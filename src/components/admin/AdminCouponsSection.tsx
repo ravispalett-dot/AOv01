@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useApp, PRIME_ANNUAL_PRICE } from '../../context/AppContext';
+import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE } from '../../context/AppContext';
 import { PrimeCoupon, PrimeCouponDiscountType, PrimeCouponScope } from '../../types';
 import { getArtistOceanId } from '../../utils/artistOceanId';
 import { formatAdminDate } from './adminTypes';
@@ -371,8 +371,9 @@ export const AdminCouponsSection: React.FC = () => {
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 Base Prime Fee
               </div>
-              <div className="font-mono text-xl font-bold text-[#0B1E38] tabular-nums">
-                ₹{PRIME_ANNUAL_PRICE} / yr
+              <div className="font-mono text-xl font-bold text-[#0B1E38] tabular-nums flex items-baseline justify-end gap-2">
+                <span className="text-sm font-normal line-through text-slate-400">₹{PRIME_DISPLAY_PRICE}</span>
+                <span>₹{PRIME_ANNUAL_PRICE} / yr</span>
               </div>
             </div>
           </div>

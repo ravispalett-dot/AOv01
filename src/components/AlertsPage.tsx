@@ -22,7 +22,7 @@ import {
   LogIn,
   AlertTriangle,
 } from 'lucide-react';
-import { StandaloneHeroHeader } from './StandaloneHeroHeader';
+
 
 type AlertFilterTab = 'all' | 'unread' | 'read' | 'deleted';
 type AlertSortMode = 'newest' | 'oldest' | 'priority' | 'unread-first' | 'category';
@@ -191,7 +191,7 @@ export const AlertsPage: React.FC = () => {
         <section className="border-b border-stone-200/90 bg-white">
           <div className="ao-card-ribbon" />
           <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-8 sm:pb-10">
-            <StandaloneHeroHeader theme="light" />
+
             <div className="max-w-2xl space-y-2">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
                 Personal Notifications &amp; Advisories
@@ -254,7 +254,7 @@ export const AlertsPage: React.FC = () => {
       <section className="border-b border-stone-200/90 bg-white">
         <div className="ao-card-ribbon" />
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-5 sm:pt-6 pb-8 sm:pb-10">
-          <StandaloneHeroHeader theme="light" />
+
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-1">

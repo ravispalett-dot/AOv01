@@ -16,7 +16,8 @@ export type AdminSectionId =
   | 'system'
   | 'artopedia-cms'
   | 'analytics'
-  | 'qa';
+  | 'qa'
+  | 'password-reset';
 
 export const formatAdminDate = (iso?: string): string => {
   if (!iso) return '—';

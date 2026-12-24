@@ -6,11 +6,27 @@ import type {
   QaResolutionStatus,
   QaSeverity,
 } from '../types/aoQaTypes';
+import { getPlatformAdminToken } from './aoAuthApi';
+
+function buildAdminHeaders(includeJson = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (includeJson) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const token = getPlatformAdminToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
 
 export async function fetchQaBatchReport(): Promise<QaBatchReportPayload> {
-  const res = await fetch('/api/admin/qa/report');
+  const res = await fetch('/api/admin/qa/report', {
+    headers: buildAdminHeaders(false),
+  });
   if (!res.ok) {
-    throw new Error('Unable to load QA Audit Report');
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Administrator sign-in is required to load the QA Audit Report.');
   }
   return res.json();
 }
@@ -30,7 +46,7 @@ export async function createQaDefect(payload: {
 }): Promise<{ defect: QaDefectRecord; report: QaBatchReportPayload }> {
   const res = await fetch('/api/admin/qa/defects', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAdminHeaders(true),
     body: JSON.stringify(payload),
   });
   const data = await res.json();
@@ -47,7 +63,7 @@ export async function updateQaDefectStatus(
 ): Promise<{ defect: QaDefectRecord; report: QaBatchReportPayload }> {
   const res = await fetch(`/api/admin/qa/defects/${encodeURIComponent(id)}/status`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAdminHeaders(true),
     body: JSON.stringify({ resolutionStatus, retestNotes }),
   });
   const data = await res.json();
@@ -67,7 +83,7 @@ export async function updateQaLaunchChecklistItem(
 ): Promise<{ item: QaLaunchChecklistItem; report: QaBatchReportPayload }> {
   const res = await fetch(`/api/admin/qa/checklist/${encodeURIComponent(id)}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAdminHeaders(true),
     body: JSON.stringify(payload),
   });
   const data = await res.json();
@@ -78,9 +94,11 @@ export async function updateQaLaunchChecklistItem(
 }
 
 export async function downloadQaExport(format: 'markdown' | 'csv' | 'json'): Promise<void> {
-  const res = await fetch(`/api/admin/qa/export?format=${encodeURIComponent(format)}`);
+  const res = await fetch(`/api/admin/qa/export?format=${encodeURIComponent(format)}`, {
+    headers: buildAdminHeaders(false),
+  });
   if (!res.ok) {
-    throw new Error('Failed to export QA report');
+    throw new Error('Administrator authorization required to export QA report');
   }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

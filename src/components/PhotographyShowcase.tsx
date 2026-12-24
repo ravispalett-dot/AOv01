@@ -275,44 +275,10 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
     ];
   }, [explorerCircles]);
 
-  // Combined photography list: creator's real uploaded items + high-quality presets
+  // Photography list: strictly the creator's real uploaded items
   const allPhotos: Creation[] = useMemo(() => {
-    const userFilteredCreations = creatorCreations.filter(
-      (cr) => !removedItemIds.includes(cr.id)
-    );
-
-    const availablePresets = PRESET_PHOTOGRAPHY_ITEMS.filter(
-      (preset) => !removedItemIds.includes(preset.id)
-    ).map((preset) => ({
-      id: preset.id,
-      creatorId: creator.id,
-      title: preset.title,
-      description: preset.description,
-      mediaUrl: preset.mediaUrl,
-      mediaType: 'image' as const,
-      category: 'Photography' as const,
-      style: preset.style,
-      year: preset.year,
-      createdAt: '2024-03-01T00:00:00.000Z',
-      likesCount: preset.likesCount,
-      featured: true,
-      circleId: primaryCircles[0]?.id,
-      circleName: preset.circleName,
-      photoEntryType: preset.photoEntryType,
-      concept: preset.concept,
-      galleryPhotos: preset.galleryPhotos,
-      camera: preset.camera,
-      lens: preset.lens,
-      focalLength: preset.focalLength,
-      aperture: preset.aperture,
-      shutterSpeed: preset.shutterSpeed,
-      iso: preset.iso,
-      lighting: preset.lighting,
-      location: preset.location,
-    }));
-
-    return [...userFilteredCreations, ...availablePresets];
-  }, [creatorCreations, creator.id, removedItemIds, primaryCircles]);
+    return creatorCreations.filter((cr) => !removedItemIds.includes(cr.id));
+  }, [creatorCreations, removedItemIds]);
 
   // Filter & Search states
   const [selectedFilter, setSelectedFilter] = useState<PhotographyFilterType>('All');

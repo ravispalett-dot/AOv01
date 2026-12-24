@@ -14,7 +14,6 @@ import {
   School,
   Music,
   ArrowLeft,
-  Globe,
 } from 'lucide-react';
 import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
 import { NotificationTickerBar } from './NotificationTickerBar';
@@ -25,6 +24,7 @@ import {
   resolveOwnPublicProfileId,
 } from '../utils/bandEligibility';
 import { resolveSafeImageUrl } from '../utils/resolveSafeImageUrl';
+import { formatCategoryDisplayLabel } from '../utils/categoryLabel';
 
 export const Navbar: React.FC = () => {
   const {
@@ -93,7 +93,63 @@ export const Navbar: React.FC = () => {
   // and also appears to Logged out state users. For all other logged-in users, it does not appear.
   const showAcademia = isLoggedOut || isArtSchool;
   const navActiveColor = '#0B556A';
-  const isFocusedProgramPage = currentView === 'awards' || currentView === 'opportunities';
+  const isFocusedProgramPage = currentView === 'awards' || currentView === 'opportunities' || currentView === 'alerts';
+
+  const navUserProfile = currentCreator || activeProfile;
+  const navUserResolvedName =
+    [
+      navUserProfile?.schoolDetails?.institutionName,
+      navUserProfile?.bandDetails?.bandName,
+      navUserProfile?.collectiveDetails?.collectiveName,
+      navUserProfile?.organizationDetails?.organizationName,
+      navUserProfile?.publicFigureDetails?.professionalName,
+      navUserProfile?.artistName,
+      navUserProfile?.groupName,
+      navUserProfile?.name,
+      currentUser?.name,
+    ]
+      .map((val) => (typeof val === 'string' ? val.trim() : ''))
+      .find(Boolean) || '';
+
+  const navUserDisplayName = navUserResolvedName || 'My Page';
+  const navUserUserType = navUserProfile?.userType || (currentUser?.isAdmin ? 'Admin' : 'Member');
+  const navUserFirstName = navUserResolvedName
+    ? navUserResolvedName.split(/\s+/).filter(Boolean)[0] || navUserResolvedName
+    : 'My Page';
+
+  const navUserRawDiscipline =
+    navUserProfile?.primaryCategory ||
+    navUserProfile?.schoolDetails?.primaryDiscipline ||
+    navUserProfile?.collectiveDetails?.primaryDiscipline ||
+    navUserProfile?.organizationDetails?.primaryFocusArea ||
+    navUserProfile?.publicFigureDetails?.primaryProfession ||
+    (Array.isArray(navUserProfile?.categories) && navUserProfile.categories.length > 0
+      ? navUserProfile.categories[0]
+      : '') ||
+    navUserProfile?.userType ||
+    (currentUser?.isAdmin ? 'Admin' : 'Member');
+
+  const navUserDiscipline = formatCategoryDisplayLabel(String(navUserRawDiscipline).trim());
+
+  const navUserRawThumb = [
+    navUserProfile?.schoolDetails?.institutionLogo,
+    navUserProfile?.bandDetails?.bandLogo,
+    navUserProfile?.collectiveDetails?.groupPortrait,
+    navUserProfile?.organizationDetails?.organizationLogo,
+    navUserProfile?.publicFigureDetails?.profilePortrait,
+    navUserProfile?.avatar,
+    currentUser?.avatar,
+  ]
+    .map((val) => (typeof val === 'string' ? val.trim() : ''))
+    .find(Boolean);
+
+  const navUserThumbSrc = navUserRawThumb ? resolveSafeImageUrl(navUserRawThumb) : '';
+  const navUserInitial = navUserFirstName.replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase() || 'U';
+  const [navThumbFailed, setNavThumbFailed] = useState(false);
+
+  useEffect(() => {
+    setNavThumbFailed(false);
+  }, [navUserThumbSrc]);
 
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollYRef = useRef(0);
@@ -213,16 +269,38 @@ export const Navbar: React.FC = () => {
                   }
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`group transition-colors flex items-center gap-2 rounded-lg px-1.5 py-0.5 text-left whitespace-nowrap shrink-0 cursor-pointer ${
                   isViewingMyPublicPage
-                    ? 'font-bold text-[#0B556A]'
-                    : 'text-slate-600 hover:text-[#0B1E38]'
+                    ? 'bg-[#FDF8EC]'
+                    : 'hover:bg-[#FAF8F4]'
                 }`}
-                style={isViewingMyPublicPage ? { color: navActiveColor, fontWeight: 700 } : undefined}
-                title="View My Page (Public Profile)"
+                title={`View ${navUserDisplayName} · ${navUserDiscipline}`}
               >
-                <Globe className="h-4 w-4 text-[#0E7490]" />
-                <span>My Page</span>
+                <span className="inline-flex rounded-full p-[1.5px] bg-gradient-to-tr from-[#B67C16] via-[#F4D378] to-[#C68D23] shadow-[0_1px_3px_rgba(182,124,22,0.25)] shrink-0">
+                  {navUserThumbSrc && !navThumbFailed ? (
+                    <img
+                      src={navUserThumbSrc}
+                      alt={navUserFirstName}
+                      onError={() => setNavThumbFailed(true)}
+                      className="h-7 w-7 rounded-full object-cover bg-white block"
+                    />
+                  ) : (
+                    <span
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#FFFDF7] text-[#8E6214] text-[11px] font-bold"
+                      aria-hidden="true"
+                    >
+                      {navUserInitial}
+                    </span>
+                  )}
+                </span>
+                <span className="flex flex-col items-start leading-none min-w-0">
+                  <span className="text-[10px] font-medium text-slate-500 max-w-[110px] truncate">
+                    {navUserUserType}
+                  </span>
+                  <span className="text-[13px] font-bold leading-tight text-[#8E6214] group-hover:text-[#734D0D] max-w-[110px] truncate mt-0.5">
+                    Hi, {navUserFirstName}
+                  </span>
+                </span>
               </button>
             )}
 
@@ -369,10 +447,9 @@ export const Navbar: React.FC = () => {
                 {isAdmin && (
                   <button
                     onClick={() => {
-                      setIsAdmin(true);
                       setCurrentView('admin');
                     }}
-                    className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                    className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                       currentView === 'admin'
                         ? 'text-[#A14B0C] font-bold'
                         : 'text-slate-600 hover:text-[#A14B0C]'

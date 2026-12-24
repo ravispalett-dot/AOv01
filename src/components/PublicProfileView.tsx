@@ -86,6 +86,7 @@ import { extractAboutSchoolPreview } from '../utils/aboutSchoolRichText';
 import { getPublishedSchoolGalleryImages } from '../utils/schoolGallery';
 import { getPrimeSubscriptionStatus } from '../utils/primeSubscription';
 import { getDefaultAwardsForCreator } from '../utils/awardsUtils';
+import { isEventVisibleToPublic } from '../utils/schoolEventCalendar';
 import { PlatformBrandIcon, getPlatformConfig } from './MySocialTab';
 import {
   getIndividualTierSealSrc,
@@ -733,48 +734,6 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     }
   }, [creator.id, creator.stats?.followersCount, isExplorer]);
 
-  // Lightweight scroll spy to keep Public Page menu active indicator in sync
-  useEffect(() => {
-    const sectionIds = isArtSchool
-      ? [
-          'pp-about',
-          'pp-courses',
-          'pp-works',
-          'pp-gallery-honors',
-          'pp-calendar',
-          'pp-mart',
-          'pp-connect',
-        ]
-      : [
-          ...(isExplorer ? ['pp-seals', 'pp-ao-zones'] : []),
-          ...(isExplorer ? ['pp-following'] : []),
-          'pp-about',
-          'pp-mart',
-          ...(!isExplorer ? ['pp-works'] : []),
-          'pp-collections',
-          ...(isProfessionalArtist ? ['pp-certification'] : []),
-          ...(isProfessionalArtist ? ['pp-calendar'] : []),
-          ...(isProfessionalArtist ? ['pp-highlights', 'pp-followers'] : ['pp-highlights']),
-          'pp-connect',
-        ];
-    const handleScroll = () => {
-      const offset = 150;
-      let current = isExplorer ? 'pp-seals' : 'pp-about';
-      for (const id of sectionIds) {
-        const el = document.getElementById(id);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= offset) {
-            current = id;
-          }
-        }
-      }
-      setActiveSection(current);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [creator.id, isArtSchool, isExplorer, isProfessionalArtist]);
-
   const enrolledStudentIdSet = useMemo(
     () => new Set(schoolCircle?.studentProfileIds || []),
     [schoolCircle]
@@ -939,19 +898,19 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   const displayName = creator.artistName || creator.name;
   const monogram = (displayName || 'A').trim().charAt(0).toUpperCase();
 
-  const rawDigits =
-    (creator.mobileNumber || '').replace(/\D/g, '').slice(-10) ||
-    (creator.id === 'creator-ashwini' ? '9980154321' : '9845012345');
-  const fullPhoneDisplay = `+91 ${rawDigits.slice(0, 5)} ${rawDigits.slice(5)}`;
-  const maskedPhoneDisplay = `+91 ${rawDigits.slice(0, 5)} •••••`;
-  const normalizedWhatsApp = `91${rawDigits}`;
-  const creatorEmail =
-    creator.email ||
-    `${(creator.artistName || creator.name).toLowerCase().replace(/[^a-z0-9]/g, '') || 'studio'}@artistocean.com`;
-  const maskedEmailDisplay = `${creatorEmail.slice(0, 3)}••••@${creatorEmail.split('@')[1] || 'artistocean.com'}`;
-  const whatsappUrl = `https://wa.me/${normalizedWhatsApp}?text=${encodeURIComponent(
-    `Hello ${displayName}, I visited your ArtistOcean portfolio and would love to connect.`
-  )}`;
+  const rawDigits = (creator.mobileNumber || '').replace(/\D/g, '').slice(-10);
+  const fullPhoneDisplay = rawDigits ? `+91 ${rawDigits.slice(0, 5)} ${rawDigits.slice(5)}` : 'Not provided';
+  const maskedPhoneDisplay = rawDigits ? `+91 ${rawDigits.slice(0, 5)} •••••` : 'Not provided';
+  const normalizedWhatsApp = rawDigits ? `91${rawDigits}` : '';
+  const creatorEmail = creator.email || '';
+  const maskedEmailDisplay = creatorEmail
+    ? `${creatorEmail.slice(0, 3)}••••@${creatorEmail.split('@')[1] || 'artistocean.com'}`
+    : 'Not provided';
+  const whatsappUrl = normalizedWhatsApp
+    ? `https://wa.me/${normalizedWhatsApp}?text=${encodeURIComponent(
+        `Hello ${displayName}, I visited your ArtistOcean portfolio and would love to connect.`
+      )}`
+    : '#';
 
   const artistOceanId = getArtistOceanId(creator);
   const myCreations = useMemo(
@@ -1026,6 +985,208 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
       })
       .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   }, [events, creator.id, creator.artistName, creator.name]);
+
+  const publishedShowcaseWorksCount = useMemo(
+    () =>
+      myCreations.filter(
+        (item) => (item.publishStatus || 'published') !== 'draft'
+      ).length,
+    [myCreations]
+  );
+
+  const artistDirectPublicEventsCount = useMemo(() => {
+    if (!isProfessionalArtist) return 0;
+    const nameLower = (creator.artistName || creator.name || '').trim().toLowerCase();
+    return events.filter((ev) => {
+      const belongs =
+        ev.organizerId === creator.id ||
+        (nameLower && (ev.organizerName || '').trim().toLowerCase() === nameLower);
+      if (!belongs) return false;
+      return isEventVisibleToPublic(ev);
+    }).length;
+  }, [isProfessionalArtist, events, creator.id, creator.artistName, creator.name]);
+
+  // Single source of truth for which public sections & navigation links have real content
+  const showSealsSection = isExplorer;
+  const showAoZonesSection = isExplorer;
+  const showFollowingSection = isExplorer && explorerFollowedPeople.length > 0;
+  const showCoursesSection = isArtSchool && publishedSchoolCourses.length > 0;
+  const showMartSection = creatorMartItems.length > 0;
+  const showWorksSection =
+    !isExplorer &&
+    (isProfessionalArtist || isArtSchool || isStudent
+      ? publishedShowcaseWorksCount > 0
+      : myCreations.length > 0);
+  const hasSchoolGallery = publishedSchoolGallery.length > 0;
+  const hasArtStudents = artStudentPortraits.length > 0;
+  const showGalleryHonorsSection = isArtSchool && (hasSchoolGallery || hasArtStudents);
+  const showCollectionsSection = isExplorer && publicCollections.length > 0;
+  const showCertificationSection = isProfessionalArtist;
+  const hasSchoolEvents = schoolPublicEvents.length > 0;
+  const hasSchoolHonors = creatorAwards.length > 0;
+  const showCalendarSection = isArtSchool
+    ? hasSchoolEvents || hasSchoolHonors
+    : isProfessionalArtist && (creatorEvents.length > 0 || artistDirectPublicEventsCount > 0);
+  const showHighlightsLeft =
+    !isArtSchool &&
+    !isExplorer &&
+    (creatorAwards.length > 0 || (!isProfessionalArtist && creatorEvents.length > 0));
+  const showHighlightsRight = !isArtSchool && !isExplorer && myPosts.length > 0;
+  const showHighlightsSection = showHighlightsLeft || showHighlightsRight;
+  const showFollowersSection = isProfessionalArtist && artistFollowersList.length > 0;
+
+  const schoolCampusNavLabel =
+    hasSchoolGallery && hasArtStudents
+      ? 'Campus'
+      : hasSchoolGallery
+      ? 'Gallery'
+      : 'Students';
+
+  const schoolCalendarNavLabel =
+    hasSchoolEvents && hasSchoolHonors
+      ? 'Events & Honors'
+      : hasSchoolEvents
+      ? 'School Events'
+      : 'Honors';
+
+  const highlightsNavLabel =
+    showHighlightsLeft && showHighlightsRight
+      ? isProfessionalArtist
+        ? 'Honors & Notes'
+        : 'Honors & Events'
+      : showHighlightsRight
+      ? 'Studio Notes'
+      : !isProfessionalArtist && creatorAwards.length === 0 && creatorEvents.length > 0
+      ? 'Events'
+      : isProfessionalArtist
+      ? 'Honors'
+      : creatorEvents.length > 0
+      ? 'Honors & Events'
+      : 'Honors';
+
+  const publicNavItems = useMemo(
+    () =>
+      [
+        {
+          id: 'pp-seals',
+          label: 'Seals',
+          visible: showSealsSection,
+        },
+        {
+          id: 'pp-ao-zones',
+          label: 'AO Zones',
+          visible: showAoZonesSection,
+        },
+        {
+          id: 'pp-following',
+          label: 'People I Follow',
+          visible: showFollowingSection,
+        },
+        { id: 'pp-about', label: 'About', visible: true },
+        {
+          id: 'pp-courses',
+          label: 'Courses',
+          visible: showCoursesSection,
+        },
+        {
+          id: 'pp-mart',
+          label: isArtSchool ? 'School Store' : isProfessionalArtist ? 'AO Mart' : 'Shop',
+          visible: showMartSection,
+        },
+        {
+          id: 'pp-works',
+          label: isArtSchool ? 'Showcase' : 'Selected Works',
+          visible: showWorksSection,
+        },
+        {
+          id: 'pp-gallery-honors',
+          label: schoolCampusNavLabel,
+          visible: showGalleryHonorsSection,
+        },
+        { id: 'pp-collections', label: 'Collections', visible: showCollectionsSection },
+        {
+          id: 'pp-certification',
+          label: 'Seals',
+          visible: showCertificationSection,
+        },
+        {
+          id: 'pp-calendar',
+          label: isArtSchool ? schoolCalendarNavLabel : 'Events & Calendar',
+          visible: showCalendarSection,
+        },
+        {
+          id: 'pp-highlights',
+          label: highlightsNavLabel,
+          visible: showHighlightsSection,
+        },
+        {
+          id: 'pp-followers',
+          label: 'Followers',
+          visible: showFollowersSection,
+        },
+        { id: 'pp-connect', label: isArtSchool ? 'Admissions' : 'Contact', visible: true },
+      ].filter((navItem) => navItem.visible),
+    [
+      showSealsSection,
+      showAoZonesSection,
+      showFollowingSection,
+      showCoursesSection,
+      isArtSchool,
+      isProfessionalArtist,
+      showMartSection,
+      showWorksSection,
+      schoolCampusNavLabel,
+      showGalleryHonorsSection,
+      showCollectionsSection,
+      showCertificationSection,
+      schoolCalendarNavLabel,
+      showCalendarSection,
+      highlightsNavLabel,
+      showHighlightsSection,
+      showFollowersSection,
+    ]
+  );
+
+  // Lightweight scroll spy synced strictly to visible Public Page sections
+  useEffect(() => {
+    const sectionIds = isArtSchool
+      ? [
+          'pp-about',
+          ...(showCoursesSection ? ['pp-courses'] : []),
+          ...(showWorksSection ? ['pp-works'] : []),
+          ...(showGalleryHonorsSection ? ['pp-gallery-honors'] : []),
+          ...(showCalendarSection ? ['pp-calendar'] : []),
+          ...(showMartSection ? ['pp-mart'] : []),
+          'pp-connect',
+        ]
+      : publicNavItems.map((item) => item.id);
+    const handleScroll = () => {
+      const offset = 150;
+      let current = sectionIds[0] || (isExplorer ? 'pp-seals' : 'pp-about');
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= offset) {
+            current = id;
+          }
+        }
+      }
+      setActiveSection(current);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [
+    creator.id,
+    isArtSchool,
+    isExplorer,
+    showCoursesSection,
+    showWorksSection,
+    showGalleryHonorsSection,
+    showCalendarSection,
+    showMartSection,
+    publicNavItems,
+  ]);
 
   const isIndividualSealProfile = isIndividualProfileForSeal(creator.profileType, creator.userType);
   const isVerifiedAccount = creator.verificationStatus === 'verified';
@@ -1730,68 +1891,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               aria-label="Portfolio sections"
               className="hidden md:flex items-center gap-3 lg:gap-4 text-[13px] font-medium text-slate-600 shrink-0"
             >
-              {[
-                {
-                  id: 'pp-seals',
-                  label: 'Seals',
-                  visible: isExplorer,
-                },
-                {
-                  id: 'pp-ao-zones',
-                  label: 'AO Zones',
-                  visible: isExplorer,
-                },
-                {
-                  id: 'pp-following',
-                  label: 'People I Follow',
-                  visible: isExplorer,
-                },
-                { id: 'pp-about', label: 'About', visible: true },
-                {
-                  id: 'pp-courses',
-                  label: 'Courses',
-                  visible: isArtSchool,
-                },
-                {
-                  id: 'pp-mart',
-                  label: isArtSchool ? 'School Store' : (isProfessionalArtist ? 'AO Mart' : 'Shop'),
-                  visible: isArtSchool || isProfessionalArtist || creatorMartItems.length > 0,
-                },
-                {
-                  id: 'pp-works',
-                  label: isArtSchool ? 'Showcase' : 'Selected Works',
-                  visible: !isExplorer && (isProfessionalArtist || isArtSchool || isStudent || myCreations.length > 0),
-                },
-                {
-                  id: 'pp-gallery-honors',
-                  label: 'Campus',
-                  visible: isArtSchool,
-                },
-                { id: 'pp-collections', label: 'Collections', visible: isExplorer && publicCollections.length > 0 },
-                {
-                  id: 'pp-certification',
-                  label: 'Seals',
-                  visible: isProfessionalArtist,
-                },
-                {
-                  id: 'pp-calendar',
-                  label: isArtSchool ? 'Events & Honors' : 'Events & Calendar',
-                  visible: isArtSchool || isProfessionalArtist,
-                },
-                {
-                  id: 'pp-highlights',
-                  label: isProfessionalArtist ? 'Honors & Notes' : 'Honors & Events',
-                  visible: !isArtSchool && !isExplorer && (creatorAwards.length > 0 || myPosts.length > 0 || (!isProfessionalArtist && creatorEvents.length > 0)),
-                },
-                {
-                  id: 'pp-followers',
-                  label: 'Followers',
-                  visible: isProfessionalArtist,
-                },
-                { id: 'pp-connect', label: isArtSchool ? 'Admissions' : 'Contact', visible: true },
-              ]
-                .filter((navItem) => navItem.visible)
-                .map((navItem) => {
+              {publicNavItems.map((navItem) => {
                   const isNavActive =
                     (isViewingAllGallery && navItem.id === 'pp-gallery') ||
                     (!isViewingAllGallery && activeSection === navItem.id);
@@ -1989,68 +2089,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {isMobileNavOpen && (
           <div className="md:hidden border-t border-[#EFE8D8] bg-white px-4 py-3 space-y-1.5 shadow-lg">
             <div className="flex flex-col text-sm font-medium text-slate-700 space-y-0.5">
-              {[
-                {
-                  id: 'pp-seals',
-                  label: 'Seals',
-                  visible: isExplorer,
-                },
-                {
-                  id: 'pp-ao-zones',
-                  label: 'AO Zones',
-                  visible: isExplorer,
-                },
-                {
-                  id: 'pp-following',
-                  label: 'People I Follow',
-                  visible: isExplorer,
-                },
-                { id: 'pp-about', label: 'About', visible: true },
-                {
-                  id: 'pp-courses',
-                  label: 'Courses',
-                  visible: isArtSchool,
-                },
-                {
-                  id: 'pp-mart',
-                  label: isArtSchool ? 'School Store' : (isProfessionalArtist ? 'AO Mart' : 'Shop'),
-                  visible: isArtSchool || isProfessionalArtist || creatorMartItems.length > 0,
-                },
-                {
-                  id: 'pp-works',
-                  label: isArtSchool ? 'Showcase' : 'Selected Works',
-                  visible: !isExplorer && (isProfessionalArtist || isArtSchool || isStudent || myCreations.length > 0),
-                },
-                {
-                  id: 'pp-gallery-honors',
-                  label: 'Campus',
-                  visible: isArtSchool,
-                },
-                { id: 'pp-collections', label: 'Collections', visible: isExplorer && publicCollections.length > 0 },
-                {
-                  id: 'pp-certification',
-                  label: 'Seals',
-                  visible: isProfessionalArtist,
-                },
-                {
-                  id: 'pp-calendar',
-                  label: isArtSchool ? 'Events & Honors' : 'Events & Calendar',
-                  visible: isArtSchool || isProfessionalArtist,
-                },
-                {
-                  id: 'pp-highlights',
-                  label: isProfessionalArtist ? 'Honors & Notes' : 'Honors & Events',
-                  visible: !isArtSchool && !isExplorer && (creatorAwards.length > 0 || myPosts.length > 0 || (!isProfessionalArtist && creatorEvents.length > 0)),
-                },
-                {
-                  id: 'pp-followers',
-                  label: 'Followers',
-                  visible: isProfessionalArtist,
-                },
-                { id: 'pp-connect', label: isArtSchool ? 'Admissions' : 'Contact', visible: true },
-              ]
-                .filter((navItem) => navItem.visible)
-                .map((navItem) => {
+              {publicNavItems.map((navItem) => {
                   const isNavActive =
                     (isViewingAllGallery && navItem.id === 'pp-gallery') ||
                     (!isViewingAllGallery && activeSection === navItem.id);
@@ -2416,23 +2455,6 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             activeSealImg={activeSealImg}
             verificationSealImg={activeVerificationSealImg}
             sealRoleLabel={sealRoleLabel}
-            onInspectSeal={(which) =>
-              setLightboxMedia(
-                which === 'tier'
-                  ? {
-                      url: activeSealImg,
-                      title: `${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'}`,
-                      subtitle: `${displayName} · Official ArtistOcean Membership Seal`,
-                    }
-                  : {
-                      url: activeVerificationSealImg,
-                      title: isVerifiedAccount
-                        ? `ArtistOcean Verified ${sealRoleLabel} Seal`
-                        : 'Verification in Progress',
-                      subtitle: `${displayName} · ${artistOceanId}`,
-                    }
-              )
-            }
             isViewerPrimeForChat={isViewerPrimeForChat}
             onToggleFollow={handleToggleFollow}
             onOpenChat={() => {
@@ -2482,7 +2504,9 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   <div className="text-sm font-bold text-[#192868] ao-theme-heading mt-0.5 truncate tabular-nums">
                     {creator.schoolDetails?.totalInstructors
                       ? `${creator.schoolDetails.totalInstructors} Mentors`
-                      : `${publishedSchoolCourses.length} Programs`}
+                      : publishedSchoolCourses.length > 0
+                      ? `${publishedSchoolCourses.length} ${publishedSchoolCourses.length === 1 ? 'Program' : 'Programs'}`
+                      : 'Studio Community'}
                     {creator.schoolDetails?.totalStudents
                       ? ` · ${creator.schoolDetails.totalStudents}`
                       : ''}
@@ -2837,24 +2861,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         </svg>
 
         <div className="relative z-10 max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-10 sm:pb-12">
-          {/* Top Framed Role / Presenting Kicker */}
-          <div className="flex justify-center mb-7 sm:mb-9">
-            <div className="inline-block max-w-2xl rounded-2xl border border-[#E8B844]/45 bg-[#051238]/70 backdrop-blur-xs px-6 sm:px-8 py-2.5 text-center shadow-[0_8px_24px_-12px_rgba(242,193,75,0.38)]">
-              <p className="text-xs sm:text-sm font-semibold tracking-wide text-[#FCE28E] leading-relaxed">
-                {isVerifiedAccount ? 'Verified ' : ''}
-                {registeredUserType}
-                {creator.profileType && creator.profileType !== 'Individual'
-                  ? ` · ${creator.profileType}`
-                  : ''}
-                {creator.artStyle ? ` · ${creator.artStyle}` : ''}
-              </p>
-            </div>
-          </div>
-
           {/* Balanced 3-Column Hero Stage: 1:1 Portrait (Left) | Editorial Name & CTAs (Center) | Large Official Seals (Right) */}
           <div className="flex flex-col lg:flex-row items-center lg:items-center justify-between gap-7 lg:gap-8">
-            {/* Left: Standard 1:1 Square Profile Picture with Brushed Metallic-Gold Frame (Matches My Profile Main Card: 184px / 192px) */}
-            <div className="w-[184px] xl:w-[192px] shrink-0">
+            {/* Left: Large 1:1 Square Profile Picture with Brushed Metallic-Gold Frame */}
+            <div className="w-[220px] sm:w-[240px] lg:w-[236px] xl:w-[256px] shrink-0">
               <div
                 role="button"
                 tabIndex={0}
@@ -2906,7 +2916,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               </div>
             </div>
 
-            {/* Center: Luminous Metallic-Gold Editorial Serif Name, Subtitle & Primary Actions */}
+            {/* Center: Luminous Metallic-Gold Editorial Serif Name, Subtitle, Role Badge & Primary Actions */}
             <div className="flex-1 min-w-0 text-center">
               <h1
                 style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
@@ -2934,7 +2944,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               </p>
 
               {/* Action Cluster: 1 Brushed Metallic-Gold Primary CTA + Gold-Rimmed Royal Glass Secondary CTAs */}
-              <div className="mt-6 sm:mt-7 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+              <div className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
                 {!isOwnProfile ? (
                   <button
                     type="button"
@@ -2962,7 +2972,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#FFF4B8]/65 text-[#091434] px-5 py-2.5 text-sm font-bold shadow-[0_12px_28px_-8px_rgba(242,193,75,0.52)] hover:brightness-105 transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
                   >
                     <Mail className="h-4 w-4" />
-                    <span>Studio Contact</span>
+                    <span>Contact Direct</span>
                   </button>
                 )}
 
@@ -2985,17 +2995,8 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   }
                 >
                   <MessageCircle className="h-4 w-4 text-[#FCE28E]" />
-                  <span>{isOwnProfile ? 'Chat Inbox' : 'Direct Chat'}</span>
+                  <span>Chat Now!</span>
                   {!isViewerPrimeForChat && <Lock className="h-3.5 w-3.5 opacity-75" />}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => scrollToSection('pp-connect')}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#091C57]/60 hover:bg-[#102B82]/80 border border-[#E8B844]/35 hover:border-[#F7CF65]/70 text-[#FFFFFF] onboarding-white-text px-4 py-2.5 text-sm font-semibold backdrop-blur-xs transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
-                >
-                  <Mail className="h-4 w-4 text-[#FCE28E]" />
-                  <span>Book / Inquire</span>
                 </button>
 
                 {isLoggedOut && (
@@ -3015,42 +3016,26 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             {isIndividualSealProfile && (
               <div className="shrink-0 flex flex-col items-center gap-3">
                 <div className="flex items-center justify-center gap-3.5 sm:gap-4">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLightboxMedia({
-                        url: activeSealImg,
-                        title: `${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'}`,
-                        subtitle: `${displayName} · Official ArtistOcean Membership Seal`,
-                      })
-                    }
-                    className="group relative flex items-center justify-center rounded-full p-1 transition-transform duration-200 hover:scale-105 cursor-pointer"
-                    title={`${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'} (Click to inspect)`}
+                  <div
+                    className="relative flex items-center justify-center rounded-full p-1 select-none"
+                    title={`${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'}`}
                   >
                     <img
                       src={activeSealImg}
                       alt={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                       referrerPolicy="no-referrer"
-                      className="h-24 w-24 sm:h-28 sm:w-28 lg:h-[116px] lg:w-[116px] object-contain drop-shadow-[0_14px_26px_rgba(2,7,28,0.68)]"
+                      draggable={false}
+                      onContextMenu={(e) => e.preventDefault()}
+                      className="h-24 w-24 sm:h-28 sm:w-28 lg:h-[116px] lg:w-[116px] object-contain drop-shadow-[0_14px_26px_rgba(2,7,28,0.68)] pointer-events-none select-none"
                     />
-                  </button>
+                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLightboxMedia({
-                        url: activeVerificationSealImg,
-                        title: isVerifiedAccount
-                          ? `ArtistOcean Verified ${sealRoleLabel} Seal`
-                          : 'Verification in Progress',
-                        subtitle: `${displayName} · ${artistOceanId}`,
-                      })
-                    }
-                    className="group relative flex items-center justify-center rounded-full p-1 transition-transform duration-200 hover:scale-105 cursor-pointer"
+                  <div
+                    className="relative flex items-center justify-center rounded-full p-1 select-none"
                     title={
                       isVerifiedAccount
-                        ? 'ArtistOcean Verified Seal (Click to inspect)'
-                        : 'Verification in Progress (Click to inspect)'
+                        ? 'ArtistOcean Verified Seal'
+                        : 'Verification in Progress'
                     }
                   >
                     <img
@@ -3061,9 +3046,11 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           : 'Verification in Progress Seal'
                       }
                       referrerPolicy="no-referrer"
-                      className="h-24 w-24 sm:h-28 sm:w-28 lg:h-[116px] lg:w-[116px] object-contain drop-shadow-[0_14px_26px_rgba(2,7,28,0.68)]"
+                      draggable={false}
+                      onContextMenu={(e) => e.preventDefault()}
+                      className="h-24 w-24 sm:h-28 sm:w-28 lg:h-[116px] lg:w-[116px] object-contain drop-shadow-[0_14px_26px_rgba(2,7,28,0.68)] pointer-events-none select-none"
                     />
-                  </button>
+                  </div>
                 </div>
 
                 <div className="text-center">
@@ -3260,24 +3247,12 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
                     <div className="my-6 grid grid-cols-2 gap-4 sm:gap-6 w-full items-end">
                       {/* Left Seal: AO Verified / Verification in Progress */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setLightboxMedia({
-                            url: activeVerificationSealImg,
-                            title: isVerifiedAccount
-                              ? `${displayName} · AO Verified Seal`
-                              : `${displayName} · Verification in Progress`,
-                            subtitle: isVerifiedAccount
-                              ? 'Official ArtistOcean Verified Member Registry Seal'
-                              : 'Member identity verification currently under review by ArtistOcean',
-                          })
-                        }
-                        className="group flex flex-col items-center text-center cursor-pointer focus:outline-none"
+                      <div
+                        className="flex flex-col items-center text-center select-none"
                         title={
                           isVerifiedAccount
-                            ? 'Click to inspect AO Verified Seal'
-                            : 'Click to inspect Verification in Progress Seal'
+                            ? 'AO Verified Seal'
+                            : 'Verification in Progress Seal'
                         }
                       >
                         <img
@@ -3285,25 +3260,17 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           alt={isVerifiedAccount ? 'AO Verified Seal' : 'Verification in Progress Seal'}
                           draggable={false}
                           onContextMenu={(e) => e.preventDefault()}
-                          className="h-28 w-28 sm:h-32 sm:w-32 object-contain drop-shadow-md transition-transform duration-200 group-hover:scale-105 pointer-events-none select-none"
+                          className="h-28 w-28 sm:h-32 sm:w-32 object-contain drop-shadow-md pointer-events-none select-none"
                         />
                         <span className="mt-2.5 text-[11px] font-bold text-[#192868] bg-white/95 border border-[#DFC686] rounded-full px-3 py-0.5 shadow-2xs leading-tight">
                           {isVerifiedAccount ? 'AO Verified Seal' : 'Verification in Progress'}
                         </span>
-                      </button>
+                      </div>
 
                       {/* Right Seal: Art Explorer Basic / Prime Seal */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setLightboxMedia({
-                            url: activeSealImg,
-                            title: `${displayName} · ${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'}`,
-                            subtitle: `Official ArtistOcean ${sealRoleLabel} Membership Seal`,
-                          })
-                        }
-                        className="group flex flex-col items-center text-center cursor-pointer focus:outline-none"
-                        title={`Click to inspect ${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
+                      <div
+                        className="flex flex-col items-center text-center select-none"
+                        title={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                       >
                         <div className="relative h-28 w-28 sm:h-32 sm:w-32 flex items-center justify-center">
                           <img
@@ -3311,7 +3278,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                             alt={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                             draggable={false}
                             onContextMenu={(e) => e.preventDefault()}
-                            className="h-full w-full object-contain drop-shadow-md transition-transform duration-200 group-hover:scale-105 pointer-events-none select-none"
+                            className="h-full w-full object-contain drop-shadow-md pointer-events-none select-none"
                           />
                           {isPrime && (
                             <span className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-xs font-black shadow-xs ring-2 ring-white">
@@ -3322,7 +3289,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         <span className="mt-2.5 text-[11px] font-bold text-[#192868] bg-white/95 border border-[#DFC686] rounded-full px-3 py-0.5 shadow-2xs leading-tight">
                           {isPrime ? `${sealRoleLabel} Prime` : `${sealRoleLabel} Basic`}
                         </span>
-                      </button>
+                      </div>
                     </div>
 
                     <div className="w-full pt-4 border-t border-[#DFC686]/60 flex items-center justify-between gap-2 text-xs font-mono text-slate-600">
@@ -3385,7 +3352,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
                     <div className="pt-4 border-t border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3">
                       <span className="text-xs text-slate-500">
-                        Official ArtistOcean Member Registry · Click any seal to inspect
+                        Official ArtistOcean Member Registry
                       </span>
                       <button
                         type="button"
@@ -3817,13 +3784,22 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   : 'bg-white rounded-[16.5px] p-6 sm:p-9 lg:p-10'
               }
             >
+              {(() => {
+                const showAboutRightColumn =
+                  (isArtSchool && visibleSchoolAnnouncements.length > 0) ||
+                  servicesList.length > 0 ||
+                  Boolean(createdBand) ||
+                  (!isArtSchool && explorerCircles.length > 0);
+                return (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-              {/* Left 7 Cols: Editorial Introduction, Academic Profile & Regional Circles */}
-              <div className="lg:col-span-7 space-y-4">
+              {/* Left Cols: Editorial Introduction, Academic Profile & Regional Circles */}
+              <div className={`${showAboutRightColumn ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-4`}>
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
-                    {isArtSchool ? '01 · Institutional Prospectus' : bioHeadingLabel}
-                  </div>
+                  {isArtSchool && (
+                    <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
+                      01 · Institutional Prospectus
+                    </div>
+                  )}
                   <h2
                     style={
                       isArtSchool
@@ -3845,8 +3821,8 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   )}
                 </div>
 
-                {/* Unboxed quiet metadata line */}
-                {isArtSchool ? (
+                {/* Unboxed quiet metadata line (Art Schools only) */}
+                {isArtSchool && (
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 pb-2 border-b border-[#EFE8D8]">
                     {creator.schoolDetails?.contactPersonName && (
                       <>
@@ -3867,41 +3843,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       </>
                     )}
                   </div>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 pb-2 border-b border-[#EFE8D8]">
-                    <span className="font-semibold text-[#192868] ao-theme-heading">{registeredUserType}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{currentDisciplines.join(' / ')}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{locationString}</span>
-                    {creator.joinedAt && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>Member since {creator.joinedAt.slice(0, 4)}</span>
-                      </>
-                    )}
-                  </div>
                 )}
 
                 {/* About School Preview (Art Schools) or Auto Biography Body Prose (Individual Profiles) */}
-                {isArtSchool ? (
-                  aboutSchoolPreview.isEmpty ? (
-                    <div className="rounded-xl border border-dashed border-[#DFD4BC] bg-[#FAF8F3] px-4 py-4 space-y-2.5 max-w-2xl">
-                      <p className="text-sm text-slate-500">
-                        School introduction coming soon.
-                      </p>
-                      {isOwnProfile && onOpenAboutSchool && (
-                        <button
-                          type="button"
-                          onClick={onOpenAboutSchool}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#192868] hover:bg-[#101C4D] text-white px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
-                        >
-                          <BookOpen className="h-3.5 w-3.5 text-[#F5CE67]" />
-                          <span>Add About School</span>
-                        </button>
-                      )}
-                    </div>
-                  ) : (
+                {isArtSchool && !aboutSchoolPreview.isEmpty ? (
                     <div className="space-y-4 max-w-2xl">
                       <p className="text-[15.5px] text-slate-700 leading-[1.82] line-clamp-5">
                         {aboutSchoolPreview.previewText}
@@ -3929,30 +3874,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         </div>
                       )}
                     </div>
-                  )
-                ) : (
-                  <div className="space-y-4 max-w-2xl">
-                    <p className="text-[15px] text-slate-700 leading-[1.85] whitespace-pre-line">
-                      {leadBio}
-                    </p>
-                    {isProfessionalArtist && (
-                      <div className="flex flex-wrap items-center gap-3 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsViewingAutobiography(true);
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          }}
-                          className="inline-flex items-center gap-2 rounded-xl border border-[#DFD4BC] bg-[#FAF6EA] hover:bg-[#192868] hover:border-[#192868] text-[#192868] hover:text-white px-4 py-2 text-xs font-bold transition-colors cursor-pointer group shadow-2xs"
-                        >
-                          <BookOpen className="h-3.5 w-3.5 text-[#9E7422] group-hover:text-[#F5CE67] transition-colors" />
-                          <span>Auto-biography</span>
-                          <ArrowUpRight className="h-3.5 w-3.5 text-[#9E7422] group-hover:text-[#F5CE67] transition-colors" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
+                ) : null}
 
                 {/* Artistic Philosophy Quote (Live from Studio Hub Auto Biography - Non-Art-School) */}
                 {bioPhilosophyQuote && (
@@ -3967,6 +3889,43 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       &ldquo;{bioPhilosophyQuote}&rdquo;
                     </p>
                   </blockquote>
+                )}
+
+                {/* Commercial Auto-biography CTA Button below Artistic Philosophy */}
+                {!isArtSchool && isProfessionalArtist && (
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsViewingAutobiography(true);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="group relative inline-flex items-center gap-3.5 rounded-2xl bg-gradient-to-r from-[#091844] via-[#10266B] to-[#0B1E57] hover:from-[#0C2058] hover:via-[#143084] hover:to-[#0E256B] border border-[#E8B844]/65 hover:border-[#FCE28E] px-5 py-3.5 text-left text-[#FFFFFF] onboarding-white-text shadow-[0_14px_30px_-10px_rgba(9,20,52,0.55),0_0_0_1px_rgba(242,193,75,0.18)] hover:shadow-[0_18px_36px_-10px_rgba(9,20,52,0.68),0_0_24px_-8px_rgba(242,193,75,0.45)] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] cursor-pointer overflow-hidden"
+                      style={{ color: '#ffffff' }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#FFF4B8]/80 to-transparent"
+                      />
+                      <span
+                        style={{ backgroundImage: GOLD_CTA_GRADIENT }}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#091434] shadow-[0_4px_12px_-4px_rgba(242,193,75,0.65)] ring-1 ring-[#FFF4B8]/70 transition-transform duration-200 group-hover:scale-105"
+                      >
+                        <BookOpen className="h-5 w-5" />
+                      </span>
+                      <span className="flex flex-col leading-tight pr-1">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#FCE28E]">
+                          Featured Story
+                        </span>
+                        <span className="text-sm sm:text-[15px] font-bold tracking-tight text-[#FFFFFF] onboarding-white-text mt-0.5">
+                          Auto-biography
+                        </span>
+                      </span>
+                      <span className="ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 border border-[#E8B844]/40 text-[#FCE28E] group-hover:bg-[#E8B844] group-hover:text-[#091434] transition-all duration-200">
+                        <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </span>
+                    </button>
+                  </div>
                 )}
 
                 {/* Art School: Authentic Conservatory Academic Profile & Accreditation (zero duplication) */}
@@ -4122,9 +4081,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 )}
               </div>
 
-              {/* Right 5 Cols: For Art Schools merges Direct Channels with Offerings & Band; non-schools keep Offerings, Band & Regional Circles */}
+              {/* Right 5 Cols: Only render when there is content (School Announcements, Offerings, Band, or Regional Circles) */}
+              {showAboutRightColumn && (
               <div className="lg:col-span-5 lg:border-l lg:border-[#EFE8D8] lg:pl-8 space-y-6">
-                {isArtSchool && (
+                {isArtSchool && visibleSchoolAnnouncements.length > 0 && (
                   <div
                     className={
                       servicesList.length > 0 || Boolean(createdBand)
@@ -4359,7 +4319,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   </div>
                 )}
               </div>
+              )}
             </div>
+                );
+              })()}
           </div>
         </div>
         </section>
@@ -4367,7 +4330,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* ----------------------------------------------------------------------- */}
         {/* ART EXPLORER: PEOPLE I FOLLOW (USER CARDS SHOWCASE)                     */}
         {/* ----------------------------------------------------------------------- */}
-        {isExplorer && (
+        {showFollowingSection && (
           <section id="pp-following" className="scroll-mt-24">
             <div
               className="rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)]"
@@ -4621,7 +4584,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* ----------------------------------------------------------------------- */}
         {/* SECTION B2: AO MART PRODUCT SHOWCASE (Synced live from My Profile -> AO Mart) */}
         {/* ----------------------------------------------------------------------- */}
-        {(isArtSchool || isProfessionalArtist || creatorMartItems.length > 0) && (
+        {showMartSection && (
           <section
             id="pp-mart"
             className={`scroll-mt-24 ${
@@ -4978,7 +4941,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* ----------------------------------------------------------------------- */}
         {/* ART SCHOOL ONLY: 02 · DEDICATED PUBLISHED COURSES CATALOG               */}
         {/* ----------------------------------------------------------------------- */}
-        {isArtSchool && (
+        {showCoursesSection && (
           <section
             id="pp-courses"
             className="order-2 scroll-mt-24 w-full bg-[#FAF8F3] border-b border-[#E8DFC8]"
@@ -5130,13 +5093,14 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* ----------------------------------------------------------------------- */}
         {/* ART SCHOOL: 04 · CAMPUS GALLERY & STUDENT COMMUNITY (Unified Band)      */}
         {/* ----------------------------------------------------------------------- */}
-        {isArtSchool && (
+        {showGalleryHonorsSection && (
           <section
             id="pp-gallery-honors"
             className="order-4 scroll-mt-24 w-full bg-[#FAF8F3] border-b border-[#E8DFC8]"
           >
             <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-12 sm:py-16 space-y-12">
               {/* Part 1: Campus Gallery (Editorial 4:3 Frames with Measured Caption Scrim) */}
+              {hasSchoolGallery && (
               <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E8DFC8]">
                   <div className="space-y-1">
@@ -5208,9 +5172,14 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   <p className="text-xs text-slate-500 py-4">No gallery photos published yet.</p>
                 )}
               </div>
+              )}
 
               {/* Part 2: Our Art Students (Merged cleanly under Campus Life) */}
-              <div id="pp-art-students" className="pt-10 border-t border-[#E8DFC8] space-y-6">
+              {hasArtStudents && (
+              <div
+                id="pp-art-students"
+                className={`${hasSchoolGallery ? 'pt-10 border-t border-[#E8DFC8] ' : ''}space-y-6`}
+              >
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                   <div className="space-y-1">
                     <div className="text-xs font-semibold text-[#9E7422] tracking-wide">
@@ -5342,6 +5311,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   </div>
                 )}
               </div>
+              )}
             </div>
           </section>
         )}
@@ -5349,7 +5319,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* ----------------------------------------------------------------------- */}
         {/* SECTION B: MY SHOWCASE · PORTFOLIO — SELECTED WORKS                     */}
         {/* ----------------------------------------------------------------------- */}
-        {!isExplorer && (isProfessionalArtist || isArtSchool || isStudent || myCreations.length > 0) && (
+        {showWorksSection && (
           <section
             id="pp-works"
             className={`scroll-mt-24 ${
@@ -5825,60 +5795,42 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
                     <div className="my-5 flex items-center justify-center gap-6">
                       {/* Membership Seal */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setLightboxMedia({
-                            url: activeSealImg,
-                            title: `${displayName} · ${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'}`,
-                            subtitle: `ArtistOcean Official ${sealRoleLabel} Membership Credential`,
-                          })
-                        }
-                        className="group relative cursor-pointer focus:outline-none"
-                        title={`Click to inspect ${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
+                      <div
+                        className="relative select-none"
+                        title={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                       >
                         <img
                           src={activeSealImg}
                           alt={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                           draggable={false}
-                          className="h-28 w-28 sm:h-32 sm:w-32 object-contain drop-shadow-md transition-transform duration-200 group-hover:scale-105 pointer-events-none select-none"
+                          onContextMenu={(e) => e.preventDefault()}
+                          className="h-28 w-28 sm:h-32 sm:w-32 object-contain drop-shadow-md pointer-events-none select-none"
                         />
                         <span className="absolute -bottom-2 inset-x-0 text-[10px] font-bold text-[#192868] bg-white/95 border border-[#DFC686] rounded-full px-2 py-0.5 shadow-2xs whitespace-nowrap">
                           {isPrime ? 'Prime Seal' : 'Basic Seal'}
                         </span>
-                      </button>
+                      </div>
 
                       {/* Verification Seal */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setLightboxMedia({
-                            url: activeVerificationSealImg,
-                            title: isVerifiedAccount
-                              ? `${displayName} · AO Verified Seal`
-                              : `${displayName} · Verification in Progress`,
-                            subtitle: isVerifiedAccount
-                              ? 'ArtistOcean Verified Professional Artist Registry Seal'
-                              : 'Artist identity verification currently under review by ArtistOcean',
-                          })
-                        }
-                        className="group relative cursor-pointer focus:outline-none"
+                      <div
+                        className="relative select-none"
                         title={
                           isVerifiedAccount
-                            ? 'Click to inspect official verification seal'
-                            : 'Click to inspect verification in progress seal'
+                            ? 'Official verification seal'
+                            : 'Verification in progress seal'
                         }
                       >
                         <img
                           src={activeVerificationSealImg}
                           alt={isVerifiedAccount ? 'Verified Artist Seal' : 'Verification in Progress Seal'}
                           draggable={false}
-                          className="h-28 w-28 sm:h-32 sm:w-32 object-contain drop-shadow-md transition-transform duration-200 group-hover:scale-105 pointer-events-none select-none"
+                          onContextMenu={(e) => e.preventDefault()}
+                          className="h-28 w-28 sm:h-32 sm:w-32 object-contain drop-shadow-md pointer-events-none select-none"
                         />
                         <span className="absolute -bottom-2 inset-x-0 text-[10px] font-bold text-[#192868] bg-white/95 border border-[#DFC686] rounded-full px-2 py-0.5 shadow-2xs whitespace-nowrap">
                           {isVerifiedAccount ? 'Verified Seal' : 'In Review'}
                         </span>
-                      </button>
+                      </div>
                     </div>
 
                     <div className="w-full pt-4 border-t border-[#DFC686]/60 flex items-center justify-between gap-2 text-xs font-mono text-slate-600">
@@ -5956,7 +5908,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* ART SCHOOL: 05 · SCHOOL EVENTS LIST + RECOGNITION / HONORS & MILESTONES */}
         {/* (Accreditation seals are unified in Hero & Academic Profile to avoid duplication) */}
         {/* ----------------------------------------------------------------------- */}
-        {isArtSchool && (
+        {showCalendarSection && isArtSchool && (
           <section
             id="pp-calendar"
             className="order-5 scroll-mt-24 w-full bg-white border-b border-[#E8DFC8]"
@@ -5971,10 +5923,14 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     style={{ textWrap: 'balance' }}
                     className="fredericka-the-great-regular font-fredericka font-normal text-2xl sm:text-3xl text-[#192868] ao-theme-heading"
                   >
-                    School Events &amp; Honors
+                    {hasSchoolEvents && hasSchoolHonors
+                      ? 'School Events & Honors'
+                      : hasSchoolEvents
+                      ? 'School Events & Workshops'
+                      : 'Honors & Milestones'}
                   </h2>
                 </div>
-                {isOwnProfile && onOpenMyEvents && (
+                {isOwnProfile && onOpenMyEvents && hasSchoolEvents && (
                   <button
                     type="button"
                     onClick={onOpenMyEvents}
@@ -5987,8 +5943,9 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+              <div className={`grid grid-cols-1 ${hasSchoolEvents && hasSchoolHonors ? 'lg:grid-cols-2' : ''} gap-8 items-start`}>
                 {/* Left Column: School Events & Workshops List */}
+                {hasSchoolEvents && (
                 <div className="bg-[#FAF8F3] rounded-2xl border border-[#E8DFC8] p-5 sm:p-6 space-y-4">
                   <div className="flex items-end justify-between pb-3 border-b border-[#E8DFC8]">
                     <div>
@@ -6075,8 +6032,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     <p className="text-xs text-slate-500 py-8 text-center">No school events listed yet.</p>
                   )}
                 </div>
+                )}
 
                 {/* Right Column: Recognition · Honors & Milestones */}
+                {hasSchoolHonors && (
                 <div className="bg-[#FAF8F3] rounded-2xl border border-[#E8DFC8] p-5 sm:p-6 space-y-4">
                   <div className="flex items-end justify-between pb-3 border-b border-[#E8DFC8]">
                     <div>
@@ -6114,6 +6073,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     <p className="text-xs text-slate-500 py-8 text-center">No honors recorded yet.</p>
                   )}
                 </div>
+                )}
               </div>
             </div>
           </section>
@@ -6122,7 +6082,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* ----------------------------------------------------------------------- */}
         {/* PROFESSIONAL ARTIST: EVENTS & EVENT CALENDAR (Mirrors Art School Layout) */}
         {/* ----------------------------------------------------------------------- */}
-        {isProfessionalArtist && (
+        {showCalendarSection && isProfessionalArtist && (
           <section id="pp-calendar" className="scroll-mt-24">
             <div
               className="rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)]"
@@ -6157,6 +6117,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                   {/* Left Column: Artist Events & Appearances (~33% -> lg:col-span-4) */}
+                  {creatorEvents.length > 0 && (
                   <div className="lg:col-span-4 bg-[#FCFBF7] rounded-2xl border border-[#DFC686]/80 p-5 space-y-4 shadow-2xs">
                     <div className="flex items-center justify-between pb-3 border-b border-[#EFE8D8]">
                       <h3 className="text-sm font-bold text-[#192868] ao-theme-heading">
@@ -6241,9 +6202,10 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       </p>
                     )}
                   </div>
+                  )}
 
-                  {/* Right Column: Interactive Event Calendar (~67% -> lg:col-span-8) */}
-                  <div className="lg:col-span-8 bg-white rounded-2xl border border-[#DFC686]/80 p-4 sm:p-5 shadow-2xs">
+                  {/* Right Column: Interactive Event Calendar */}
+                  <div className={`${creatorEvents.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'} bg-white rounded-2xl border border-[#DFC686]/80 p-4 sm:p-5 shadow-2xs`}>
                     <ArtSchoolEventCalendar
                       school={creator}
                       mode="public"
@@ -6265,8 +6227,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* SECTION C: HONORS, EVENTS & STUDIO NOTES                                */}
         {/* (Studio Hub: My Awards, My Events & My Social / AO Wall Dispatches)     */}
         {/* ----------------------------------------------------------------------- */}
-        {!isArtSchool && !isExplorer &&
-          (creatorAwards.length > 0 || myPosts.length > 0 || (!isProfessionalArtist && creatorEvents.length > 0)) && (
+        {showHighlightsSection && (
           <section
             id="pp-highlights"
             className={`scroll-mt-24 ${
@@ -6279,15 +6240,22 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-start">
               {/* Left Column: Honors & Events */}
+              {showHighlightsLeft && (
               <div
                 className={`${
-                  isArtSchool ? 'lg:col-span-12' : isCelebrity ? 'lg:col-span-12 bg-transparent p-0 shadow-none' : 'lg:col-span-5 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.2)]'
+                  isArtSchool || !showHighlightsRight
+                    ? 'lg:col-span-12'
+                    : isCelebrity
+                    ? 'lg:col-span-12 bg-transparent p-0 shadow-none'
+                    : 'lg:col-span-5 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.2)]'
                 }`}
                 style={isArtSchool || isCelebrity ? undefined : { backgroundImage: GOLD_CARD_RIM }}
               >
                 <div className={isCelebrity ? 'bg-transparent p-0 space-y-6 h-full' : 'bg-white rounded-[16.5px] p-6 sm:p-8 space-y-6 h-full'}>
                 <div className="space-y-1 pb-4 border-b border-[#EFE8D8]">
-                  <div className="text-xs font-semibold text-[#9E7422]">Recognition</div>
+                  <div className="text-xs font-semibold text-[#9E7422]">
+                    {creatorAwards.length > 0 ? 'Recognition' : 'Schedule'}
+                  </div>
                   <h2
                     style={isArtSchool ? undefined : { fontFamily: SERIF_FONT }}
                     className={`text-[#192868] ao-theme-heading ${
@@ -6296,11 +6264,11 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         : 'text-2xl font-bold'
                     }`}
                   >
-                    Honors &amp; Milestones
+                    {creatorAwards.length > 0 ? 'Honors & Milestones' : 'Upcoming & Regional Events'}
                   </h2>
                 </div>
 
-                {creatorAwards.length > 0 ? (
+                {creatorAwards.length > 0 && (
                   <ol className="space-y-5">
                     {creatorAwards.slice(0, 6).map((award) => (
                       <li
@@ -6360,17 +6328,15 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       </li>
                     ))}
                   </ol>
-                ) : (
-                  <p className="text-sm text-slate-500">
-                    Active practitioner on ArtistOcean building a verified portfolio of works.
-                  </p>
                 )}
 
                 {!isArtSchool && !isProfessionalArtist && creatorEvents.length > 0 && (
-                  <div className="pt-5 border-t border-[#EFE8D8] space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#9E7422]">
-                      Upcoming &amp; Regional Events
-                    </h3>
+                  <div className={`${creatorAwards.length > 0 ? 'pt-5 border-t border-[#EFE8D8] ' : ''}space-y-4`}>
+                    {creatorAwards.length > 0 && (
+                      <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#9E7422]">
+                        Upcoming &amp; Regional Events
+                      </h3>
+                    )}
                     <div className="divide-y divide-[#F3ECDC]">
                       {creatorEvents.map((ev) => {
                         const attending = isAttendingEvent(ev.id);
@@ -6450,11 +6416,14 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 )}
                 </div>
               </div>
+              )}
 
               {/* Right Column: Recent Studio Notes / Dispatches (Non-Art-School; Art Schools merge Campus Notice Board with Studio Inquiry below) */}
-              {!isArtSchool && (
+              {showHighlightsRight && (
                 <div
-                  className="lg:col-span-7 rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.2)]"
+                  className={`${
+                    showHighlightsLeft ? 'lg:col-span-7' : 'lg:col-span-12'
+                  } rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.2)]`}
                   style={{ backgroundImage: GOLD_CARD_RIM }}
                 >
                   <div className="bg-white rounded-[16.5px] p-6 sm:p-8 space-y-5 h-full">
@@ -6592,7 +6561,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         {/* ----------------------------------------------------------------------- */}
         {/* PROFESSIONAL ARTIST: FOLLOWERS SHOWCASE (Total Count + 4 Cards -> Page) */}
         {/* ----------------------------------------------------------------------- */}
-        {isProfessionalArtist && (
+        {showFollowersSection && (
           <section id="pp-followers" className="scroll-mt-24">
             <div
               className="rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)]"

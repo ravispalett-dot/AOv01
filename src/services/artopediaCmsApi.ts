@@ -1,4 +1,5 @@
 import type { ArtopediaAssociatedArtistSummary } from '../data/artopediaArtistDirectory';
+import { getActivePlatformBearerToken } from './aoAuthApi';
 import type {
   CmsAiAssistMode,
   CmsArticleCollaborator,
@@ -605,12 +606,14 @@ export const artopediaCmsApi = {
     email?: string;
     name?: string;
   }) => {
+    const platformToken = getActivePlatformBearerToken();
     const res = await contributorRequest<{
       token: string;
       needsActivation: boolean;
       profile: CmsContributorProfile | null;
     }>('/api/artopedia/contributor/session', {
       method: 'POST',
+      headers: platformToken ? { Authorization: `Bearer ${platformToken}` } : undefined,
       body: JSON.stringify(payload),
     });
     inMemoryContributorToken = res.token;

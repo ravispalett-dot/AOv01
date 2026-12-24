@@ -1,5 +1,5 @@
 import React, { Suspense, useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE } from '../context/AppContext';
 import { Creation, Post, CreativeCategory, CreatorProfile as CreatorProfileData } from '../types';
 import { MembershipSeal } from './seals/MembershipSeal';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
@@ -1133,7 +1133,8 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                     className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-neutral-950 px-5 py-3 text-xs font-black shadow-lg shadow-amber-500/20 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                   >
                     <Crown className="h-4 w-4 fill-neutral-950" />
-                    <span>Upgrade to Prime · ₹1,499/yr</span>
+                    <span>Upgrade to Prime · ₹{PRIME_ANNUAL_PRICE}/yr</span>
+                    <span className="line-through opacity-70 font-normal">₹{PRIME_DISPLAY_PRICE}</span>
                   </button>
                 )}
               </div>
@@ -1896,7 +1897,8 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 px-5 py-3 text-xs sm:text-sm font-bold text-neutral-950 transition-all shadow-lg shadow-amber-500/25 active:scale-[0.98] cursor-pointer"
               >
                 <Sparkles className="h-4 w-4 fill-neutral-950" />
-                <span>Upgrade Profile to Prime for ₹499/year</span>
+                <span>Upgrade Profile to Prime for ₹{PRIME_ANNUAL_PRICE}/year</span>
+                <span className="line-through opacity-70 font-normal text-xs">₹{PRIME_DISPLAY_PRICE}</span>
               </button>
 
               <div className="flex items-center gap-2">

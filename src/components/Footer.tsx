@@ -3,8 +3,10 @@ import { useApp } from '../context/AppContext';
 import {
   ArrowUpRight,
   BookOpen,
+  Compass,
+  LogIn,
   ShieldAlert,
-  Users,
+  UserCheck,
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 
@@ -13,9 +15,9 @@ export const Footer: React.FC = () => {
     currentView,
     setCurrentView,
     openNewsRoom,
-    setIsAdmin,
+    isAdmin,
+    currentUser,
     setActiveModal,
-    creators,
     openAOMartFromMainMenu,
   } = useApp();
 
@@ -216,29 +218,29 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Column 3: Platform Controls (3 cols) */}
+          {/* Column 3: Community & Account Access (3 cols) */}
           <div className="md:col-span-3 space-y-3">
-            <h3 className={kickerClass}>Platform Controls</h3>
+            <h3 className={kickerClass}>Community &amp; Access</h3>
 
             <div className="space-y-2">
               <button
                 type="button"
-                onClick={() => setActiveModal('demo-profiles')}
+                onClick={() => navigateAndScrollTop('discover')}
                 className={`group w-full flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
                   isAwardsTheme
                     ? 'border-[#F7DCE2]/30 bg-[#FFFFFF]/[0.08] hover:bg-[#FFFFFF]/[0.15]'
                     : 'border-[#38BDF8]/35 bg-[#38BDF8]/[0.10] hover:bg-[#38BDF8]/[0.18]'
                 }`}
-                title="Switch between Professional Artist Demo Profiles across all 14 disciplines"
+                title="Discover verified creators across all disciplines"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <Users
+                  <Compass
                     className={`h-4 w-4 shrink-0 ${
                       isAwardsTheme ? 'text-[#FDE68A]' : 'text-[#7DD3FC]'
                     }`}
                   />
                   <span className="text-xs sm:text-[13px] font-bold text-[#FFFFFF] onboarding-white-text truncate">
-                    Demo Profiles (14 Disciplines)
+                    Explore Creators
                   </span>
                 </div>
                 <ArrowUpRight
@@ -248,30 +250,65 @@ export const Footer: React.FC = () => {
                 />
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setIsAdmin(true);
-                  navigateAndScrollTop('admin');
-                }}
-                className={`group w-full flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
-                  isAwardsTheme
-                    ? 'border-[#FDE68A]/30 bg-[#FDE68A]/[0.08] hover:bg-[#FDE68A]/[0.15]'
-                    : 'border-[#F59E0B]/30 bg-[#F59E0B]/[0.09] hover:bg-[#F59E0B]/[0.16]'
-                }`}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <ShieldAlert className="h-4 w-4 text-[#FDE68A] shrink-0" />
-                  <span className="text-xs sm:text-[13px] font-bold text-[#FFFFFF] onboarding-white-text truncate">
-                    Admin Console
-                  </span>
-                </div>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#FDE68A] shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </button>
+              {!currentUser ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveModal('login')}
+                  className={`group w-full flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                    isAwardsTheme
+                      ? 'border-[#F7DCE2]/25 bg-[#FFFFFF]/[0.06] hover:bg-[#FFFFFF]/[0.12]'
+                      : 'border-[#FFFFFF]/20 bg-[#FFFFFF]/[0.06] hover:bg-[#FFFFFF]/[0.12]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <LogIn className="h-4 w-4 text-[#7DD3FC] shrink-0" />
+                    <span className="text-xs sm:text-[13px] font-bold text-[#FFFFFF] onboarding-white-text truncate">
+                      Member Sign In
+                    </span>
+                  </div>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#7DD3FC] shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </button>
+              ) : isAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => navigateAndScrollTop('admin')}
+                  className={`group w-full flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                    isAwardsTheme
+                      ? 'border-[#FDE68A]/30 bg-[#FDE68A]/[0.08] hover:bg-[#FDE68A]/[0.15]'
+                      : 'border-[#F59E0B]/30 bg-[#F59E0B]/[0.09] hover:bg-[#F59E0B]/[0.16]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ShieldAlert className="h-4 w-4 text-[#FDE68A] shrink-0" />
+                    <span className="text-xs sm:text-[13px] font-bold text-[#FFFFFF] onboarding-white-text truncate">
+                      Admin Console
+                    </span>
+                  </div>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#FDE68A] shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigateAndScrollTop('profile')}
+                  className={`group w-full flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                    isAwardsTheme
+                      ? 'border-[#F7DCE2]/25 bg-[#FFFFFF]/[0.06] hover:bg-[#FFFFFF]/[0.12]'
+                      : 'border-[#FFFFFF]/20 bg-[#FFFFFF]/[0.06] hover:bg-[#FFFFFF]/[0.12]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <UserCheck className="h-4 w-4 text-[#7DD3FC] shrink-0" />
+                    <span className="text-xs sm:text-[13px] font-bold text-[#FFFFFF] onboarding-white-text truncate">
+                      My Artist Workspace
+                    </span>
+                  </div>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#7DD3FC] shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </button>
+              )}
             </div>
 
             <p className={`text-[11px] leading-relaxed ${subtleTextClass}`}>
-              Data reset and account management actions are restricted to the Admin Console under System Operations.
+              ArtistOcean connects independent artists, educators, and cultural patrons worldwide.
             </p>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { resolveSafeImageUrl } from '../utils/resolveSafeImageUrl';
 import { useApp } from '../context/AppContext';
+import { launchRazorpayCheckout } from '../services/razorpayCheckout';
 import { MartCategory, MartEditionType, MartItem, MartOrder } from '../types';
 import { getVerificationSealSrc, isIndividualProfileForSeal } from './seals/MembershipSeal';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
@@ -315,6 +316,7 @@ export const AOMartPage: React.FC = () => {
   const [postalCode, setPostalCode] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'cod'>('upi');
   const [checkoutError, setCheckoutError] = useState('');
+  const [isPayingOrder, setIsPayingOrder] = useState(false);
 
   const isProfessionalArtist = Boolean(
     activeProfile &&
@@ -827,12 +829,35 @@ export const AOMartPage: React.FC = () => {
     setBagStep('checkout');
   };
 
-  const handleConfirmOrder = (e: React.FormEvent) => {
+  const handleConfirmOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!buyerName.trim() || !buyerPhone.trim() || !shippingAddress.trim() || !city.trim() || !postalCode.trim()) {
       setCheckoutError('Please complete your name, phone number, street address, city, and postal code.');
       return;
     }
+
+    if (paymentMethod !== 'cod') {
+      setCheckoutError('');
+      setIsPayingOrder(true);
+      const payResult = await launchRazorpayCheckout({
+        purpose: 'ao_mart_order',
+        profileId: activeProfile?.id,
+        amountINR: cartGrandTotal,
+        title: 'AO Mart',
+        description: `AO Mart Order (${martCartCount} item${martCartCount === 1 ? '' : 's'})`,
+        customerName: buyerName.trim(),
+        customerEmail: buyerEmail.trim() || 'collector@artistocean.com',
+        customerPhone: buyerPhone.trim(),
+      });
+      setIsPayingOrder(false);
+      if (!payResult.ok || !payResult.verified) {
+        setCheckoutError(
+          payResult.error || 'Online payment could not be completed. You can retry or choose Cash on Delivery.'
+        );
+        return;
+      }
+    }
+
     const created = placeMartOrder({
       buyerName,
       buyerPhone,
@@ -3664,9 +3689,14 @@ export const AOMartPage: React.FC = () => {
                     </button>
                     <button
                       type="submit"
-                      className="flex-1 bg-[#121211] hover:bg-stone-800 text-[#FAF9F6] py-3 text-xs font-bold uppercase tracking-[0.16em] cursor-pointer"
+                      disabled={isPayingOrder}
+                      className="flex-1 bg-[#121211] hover:bg-stone-800 text-[#FAF9F6] py-3 text-xs font-bold uppercase tracking-[0.16em] cursor-pointer disabled:opacity-60"
                     >
-                      Place Order · {formatINR(cartGrandTotal)}
+                      {isPayingOrder
+                        ? 'Processing Payment...'
+                        : paymentMethod === 'cod'
+                        ? `Place COD Order · ${formatINR(cartGrandTotal)}`
+                        : `Pay via Razorpay · ${formatINR(cartGrandTotal)}`}
                     </button>
                   </div>
                 </div>

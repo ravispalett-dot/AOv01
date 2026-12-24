@@ -199,17 +199,10 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
     ];
   }, [explorerCircles, creator.state, creatorLocation]);
 
-  // Combine live creations with preset demo items if empty
+  // Strictly live creator culinary showcases
   const allCheffShowcases = useMemo(() => {
-    const liveList = creatorCreations.filter((c) => !removedItemIds.includes(c.id));
-    if (liveList.length > 0) {
-      return liveList;
-    }
-    return PRESET_CHEFF_SHOWCASES.filter((p) => !removedItemIds.includes(p.id)).map((preset) => ({
-      ...preset,
-      cheffName: creator.artistName || creator.name || preset.cheffName,
-    })) as unknown as Creation[];
-  }, [creatorCreations, removedItemIds, creator.artistName, creator.name]);
+    return creatorCreations.filter((c) => !removedItemIds.includes(c.id));
+  }, [creatorCreations, removedItemIds]);
 
   // Filter & Search state
   const [selectedFilter, setSelectedFilter] = useState<CheffFilterOption>('All');

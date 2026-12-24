@@ -55,7 +55,11 @@ import {
   Calendar,
   Radio,
   Mic2,
+  Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
+import { aoAuthApi } from '../services/aoAuthApi';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import { MembershipSeal } from './seals/MembershipSeal';
@@ -707,15 +711,15 @@ export const OnboardingModal: React.FC = () => {
   const [district, setDistrict] = useState('Bengaluru Urban');
   const [cityVillage, setCityVillage] = useState('');
 
-  // Field: Mobile & OTP Verification
+  // Field: Mobile & Account Security Credentials
   const countryCode = '+91';
   const [mobileNumber, setMobileNumber] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [generatedOtp, setGeneratedOtp] = useState('');
-  const [isMobileVerified, setIsMobileVerified] = useState(false);
+  const [accountPassword, setAccountPassword] = useState('');
+  const [accountConfirmPassword, setAccountConfirmPassword] = useState('');
+  const [showAccountPassword, setShowAccountPassword] = useState(false);
+  const [signupError, setSignupError] = useState('');
+  const [isRegisteringAccount, setIsRegisteringAccount] = useState(false);
   const [countdown, setCountdown] = useState(0);
-  const [otpError, setOtpError] = useState('');
 
   // Optional Bio
   const [bio, setBio] = useState('');
@@ -1309,12 +1313,12 @@ export const OnboardingModal: React.FC = () => {
       setDistrict('Bengaluru Urban');
       setCityVillage('');
       setMobileNumber('');
-      setOtpSent(false);
-      setOtpCode('');
-      setGeneratedOtp('');
-      setIsMobileVerified(false);
+      setAccountPassword('');
+      setAccountConfirmPassword('');
+      setShowAccountPassword(false);
+      setSignupError('');
+      setIsRegisteringAccount(false);
       setCountdown(0);
-      setOtpError('');
       // Reset band fields
       setBandName('');
       setBandLogo(EMPTY_PROFILE_THUMBNAIL);
@@ -1632,42 +1636,25 @@ export const OnboardingModal: React.FC = () => {
 
   if (activeModal !== 'onboarding') return null;
 
-  // Handle Send Mobile OTP
-  const handleSendOtp = () => {
-    const cleanNumber = mobileNumber.replace(/\D/g, '');
-    if (!cleanNumber || cleanNumber.length < 10) {
+  const cleanMobileForSignup = mobileNumber.replace(/\D/g, '').slice(0, 10);
+  const isAccountSecurityReady =
+    cleanMobileForSignup.length === 10 &&
+    accountPassword.length >= 8 &&
+    accountPassword === accountConfirmPassword;
+
+  const handleFinishSignup = async () => {
+    setSignupError('');
+    if (cleanMobileForSignup.length !== 10) {
+      setSignupError('Please enter a valid 10-digit Indian mobile number.');
       showToast('Please enter a valid 10-digit mobile number');
       return;
     }
-
-    const demoCode = Math.floor(1000 + Math.random() * 9000).toString();
-    setGeneratedOtp(demoCode);
-    setOtpSent(true);
-    setOtpError('');
-    setCountdown(30);
-    showToast(`Verification code sent to +91 ${mobileNumber}`);
-  };
-
-  // Handle Verify Mobile OTP
-  const handleVerifyOtp = (codeToVerify?: string) => {
-    const code = (codeToVerify || otpCode).trim();
-    if (!code) {
-      setOtpError('Please enter the 4-digit verification code');
+    if (accountPassword.length < 8) {
+      setSignupError('Please create a password with at least 8 characters.');
       return;
     }
-
-    if (code === generatedOtp || code === '1234') {
-      setIsMobileVerified(true);
-      setOtpError('');
-      showToast('Mobile number verified successfully!');
-    } else {
-      setOtpError('Invalid code. Please enter the correct 4-digit OTP.');
-    }
-  };
-
-  const handleFinishSignup = () => {
-    if (!isMobileVerified) {
-      showToast('Please verify your mobile number with OTP first');
+    if (accountPassword !== accountConfirmPassword) {
+      setSignupError('Passwords do not match.');
       return;
     }
 
@@ -1861,7 +1848,37 @@ export const OnboardingModal: React.FC = () => {
         ? [{ platform: 'website', url: bandWebsite.trim() }]
         : undefined;
 
+    const plannedProfileId = isBand
+      ? `creator-artist-${Date.now()}`
+      : `creator-${Date.now()}`;
+
+    setIsRegisteringAccount(true);
+    let registeredUser: { id: string; profileId?: string } | null = null;
+    try {
+      const regRes = await aoAuthApi.registerUser({
+        name: effectiveName,
+        email: finalEmail,
+        mobileNumber: `${countryCode} ${cleanMobileForSignup}`,
+        password: accountPassword,
+        profileId: plannedProfileId,
+      });
+      registeredUser = regRes.user;
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Unable to register account. Please check your details and try again.';
+      setSignupError(msg);
+      showToast(msg);
+      setIsRegisteringAccount(false);
+      return;
+    } finally {
+      setIsRegisteringAccount(false);
+    }
+
     completeOnboarding({
+      authUserId: registeredUser?.id,
+      authProfileId: registeredUser?.profileId || plannedProfileId,
       name: effectiveName,
       artistName: isCollective && collectiveAltName.trim()
         ? `${effectiveName} (${collectiveAltName.trim()})`
@@ -2176,7 +2193,7 @@ export const OnboardingModal: React.FC = () => {
     : 'Stage 05 · Official Creator Pass & Studio Launch';
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-white text-slate-900 min-h-screen flex flex-col font-sans selection:bg-cyan-100 selection:text-cyan-950 animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-[120] h-[100dvh] max-h-[100dvh] overflow-y-auto overflow-x-hidden overscroll-contain bg-white text-slate-900 flex flex-col font-sans selection:bg-cyan-100 selection:text-cyan-950 animate-in fade-in duration-300">
       {/* ================= LIVE OCEAN BACKGROUND (Logged-Out State Aesthetics) ================= */}
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
         <img
@@ -2207,7 +2224,7 @@ export const OnboardingModal: React.FC = () => {
       </div>
 
       {/* ================= FULL-BLEED STICKY TOP NAVIGATION BAR ================= */}
-      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs">
+      <header className="sticky top-0 z-40 shrink-0 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs">
         <div className="w-full px-4 sm:px-8 lg:px-10 py-3.5 flex items-center justify-between gap-3">
           {/* Zone 1: Brand & Kicker */}
           <div className="flex items-center gap-2.5 shrink-0">
@@ -2398,7 +2415,7 @@ export const OnboardingModal: React.FC = () => {
 
       {/* ================= STAGES 1 TO 5 CONTENT WRAPPER ================= */}
       {!isConfirmationStep && (
-        <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 relative z-10">
+        <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:py-12 space-y-8 relative z-10">
           {/* Section Header with Logged-Out Aesthetics */}
           <div className="border-b border-slate-200/80 pb-6 text-center sm:text-left">
             <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs mb-3 border border-cyan-300/80 bg-white/90 text-cyan-900 shadow-md shadow-cyan-100/60 backdrop-blur-md">
@@ -4458,14 +4475,14 @@ export const OnboardingModal: React.FC = () => {
             )}
 
             {/* Stage 1 Actions */}
-            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+            <div className="pt-6 pb-2 border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
               <button
                 type="button"
                 onClick={handleExitClick}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer py-1.5 px-3 rounded-xl hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-2.5 px-4 sm:py-1.5 sm:px-3 rounded-xl border border-slate-200 bg-white sm:border-transparent sm:bg-transparent hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2"
                 title={`Cancel and return to ${getPreviousPageName()}`}
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
+                <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
                 <span>Cancel & Return</span>
               </button>
               <button
@@ -4683,7 +4700,7 @@ export const OnboardingModal: React.FC = () => {
 
                   setStep(2);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm shadow-cyan-600/20 active:scale-95 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] rounded-xl bg-cyan-600 hover:bg-cyan-700 px-6 sm:px-7 py-3 sm:py-2.5 text-xs font-bold text-white onboarding-white-text text-center transition-all shadow-sm shadow-cyan-600/20 active:scale-95 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2"
               >
                 <span>
                   {profileType === 'Music Band / Ensemble'
@@ -4698,7 +4715,7 @@ export const OnboardingModal: React.FC = () => {
                     ? 'Next: Professional Classification'
                     : 'Next: Art Discipline'}
                 </span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -4998,16 +5015,16 @@ export const OnboardingModal: React.FC = () => {
             </div>
 
             {/* Step 2 Actions */}
-            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+            <div className="pt-6 pb-2 border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
               <button
                 type="button"
                 onClick={() => {
                   setInBandFlow(false);
                   setStep(1);
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-1.5 px-3 rounded-xl hover:bg-slate-100"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-2.5 px-4 sm:py-1.5 sm:px-3 rounded-xl border border-slate-200 bg-white sm:border-transparent sm:bg-transparent hover:bg-slate-100"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
+                <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
                 <span>Back to Identity</span>
               </button>
 
@@ -5028,10 +5045,10 @@ export const OnboardingModal: React.FC = () => {
                   }
                   setStep(3);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] rounded-xl bg-cyan-600 hover:bg-cyan-700 px-6 sm:px-7 py-3 sm:py-2.5 text-xs font-bold text-white onboarding-white-text text-center transition-all shadow-sm active:scale-95 cursor-pointer"
               >
                 <span>Next: Music Band Page & Brand</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -5558,13 +5575,13 @@ export const OnboardingModal: React.FC = () => {
             </div>
 
             {/* Step 3 Actions */}
-            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+            <div className="pt-6 pb-2 border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-1.5 px-3 rounded-xl hover:bg-slate-100"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-2.5 px-4 sm:py-1.5 sm:px-3 rounded-xl border border-slate-200 bg-white sm:border-transparent sm:bg-transparent hover:bg-slate-100"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
+                <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
                 <span>Back to Artist Profile</span>
               </button>
 
@@ -5585,10 +5602,10 @@ export const OnboardingModal: React.FC = () => {
                   }
                   setStep(4);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] rounded-xl bg-cyan-600 hover:bg-cyan-700 px-6 sm:px-7 py-3 sm:py-2.5 text-xs font-bold text-white onboarding-white-text text-center transition-all shadow-sm active:scale-95 cursor-pointer"
               >
                 <span>Next: Mobile Verification</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -6053,13 +6070,13 @@ export const OnboardingModal: React.FC = () => {
             </div>
 
             {/* Stage 2 Actions for Collective */}
-            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+            <div className="pt-6 pb-2 border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-2.5 px-4 sm:py-1.5 sm:px-3 rounded-xl border border-slate-200 bg-white sm:border-transparent sm:bg-transparent hover:bg-slate-100"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span>Back to Identity</span>
               </button>
 
@@ -6100,10 +6117,10 @@ export const OnboardingModal: React.FC = () => {
                   setSelectedDisciplines([mappedCat]);
                   setStep(3);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] rounded-xl bg-cyan-600 hover:bg-cyan-700 px-6 sm:px-7 py-3 sm:py-2.5 text-xs font-bold text-white onboarding-white-text text-center transition-all shadow-sm active:scale-95 cursor-pointer"
               >
                 <span>Next: Location Details</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -6584,13 +6601,13 @@ export const OnboardingModal: React.FC = () => {
             </div>
 
             {/* Stage 2 Actions for Art School */}
-            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+            <div className="pt-6 pb-2 border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-2.5 px-4 sm:py-1.5 sm:px-3 rounded-xl border border-slate-200 bg-white sm:border-transparent sm:bg-transparent hover:bg-slate-100"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span>Back to Identity</span>
               </button>
 
@@ -6641,10 +6658,10 @@ export const OnboardingModal: React.FC = () => {
                   setSelectedDisciplines(allSelected);
                   setStep(3);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] rounded-xl bg-cyan-600 hover:bg-cyan-700 px-6 sm:px-7 py-3 sm:py-2.5 text-xs font-bold text-white onboarding-white-text text-center transition-all shadow-sm active:scale-95 cursor-pointer"
               >
                 <span>Next: Location Details</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -7075,13 +7092,13 @@ export const OnboardingModal: React.FC = () => {
             </div>
 
             {/* Stage 2 Actions for Organization */}
-            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+            <div className="pt-6 pb-2 border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-2.5 px-4 sm:py-1.5 sm:px-3 rounded-xl border border-slate-200 bg-white sm:border-transparent sm:bg-transparent hover:bg-slate-100"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span>Back to Identity</span>
               </button>
 
@@ -7118,10 +7135,10 @@ export const OnboardingModal: React.FC = () => {
                   setSelectedDisciplines([mappedCat]);
                   setStep(3);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] rounded-xl bg-cyan-600 hover:bg-cyan-700 px-6 sm:px-7 py-3 sm:py-2.5 text-xs font-bold text-white onboarding-white-text text-center transition-all shadow-sm active:scale-95 cursor-pointer"
               >
                 <span>Next: Location Details</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -7804,13 +7821,13 @@ export const OnboardingModal: React.FC = () => {
             </div>
 
             {/* Stage 2 Actions for Public Figure */}
-            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+            <div className="pt-6 pb-2 border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-2.5 px-4 sm:py-1.5 sm:px-3 rounded-xl border border-slate-200 bg-white sm:border-transparent sm:bg-transparent hover:bg-slate-100"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span>Back to Identity</span>
               </button>
 
@@ -7843,10 +7860,10 @@ export const OnboardingModal: React.FC = () => {
                   setSelectedDisciplines([mappedCat]);
                   setStep(3);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] rounded-xl bg-cyan-600 hover:bg-cyan-700 px-6 sm:px-7 py-3 sm:py-2.5 text-xs font-bold text-white onboarding-white-text text-center transition-all shadow-sm active:scale-95 cursor-pointer"
               >
                 <span>Next: Location Details</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -8062,13 +8079,13 @@ export const OnboardingModal: React.FC = () => {
             </div>
 
             {/* Stage 2 Actions */}
-            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+            <div className="pt-6 pb-2 border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-2.5 px-4 sm:py-1.5 sm:px-3 rounded-xl border border-slate-200 bg-white sm:border-transparent sm:bg-transparent hover:bg-slate-100"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span>Back to Identity</span>
               </button>
 
@@ -8081,14 +8098,15 @@ export const OnboardingModal: React.FC = () => {
                   }
                   setStep(3);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer hover:opacity-95"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] rounded-xl px-6 sm:px-7 py-3 sm:py-2.5 text-xs font-bold text-white onboarding-white-text text-center transition-all shadow-sm active:scale-95 cursor-pointer hover:opacity-95"
                 style={{
                   backgroundColor: persona.mainColor,
                   boxShadow: `0 2px 8px ${persona.glow}`,
+                  color: '#ffffff',
                 }}
               >
                 <span>Next: Location Details</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -8247,13 +8265,13 @@ export const OnboardingModal: React.FC = () => {
             </div>
 
             {/* Stage 3 Actions */}
-            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+            <div className="pt-6 pb-2 border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-2.5 px-4 sm:py-1.5 sm:px-3 rounded-xl border border-slate-200 bg-white sm:border-transparent sm:bg-transparent hover:bg-slate-100"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span>Back to Discipline</span>
               </button>
 
@@ -8266,27 +8284,34 @@ export const OnboardingModal: React.FC = () => {
                   }
                   setStep(4);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl px-7 py-2.5 text-xs font-bold text-white transition-all shadow-sm active:scale-95 cursor-pointer hover:opacity-95"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] rounded-xl px-6 sm:px-7 py-3 sm:py-2.5 text-xs font-bold text-white onboarding-white-text text-center transition-all shadow-sm active:scale-95 cursor-pointer hover:opacity-95"
                 style={{
                   backgroundColor: persona.mainColor,
                   boxShadow: `0 2px 8px ${persona.glow}`,
+                  color: '#ffffff',
                 }}
               >
                 <span>Next: Mobile Verification</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
         )}
 
-        {/* ================= STAGE 4 (Individual & Band): Mobile Verification (OTP) ================= */}
+        {/* ================= STAGE 4 (Individual & Band): Account Security & Mobile Setup ================= */}
         {step === 4 && (
           <div className="space-y-6 animate-in fade-in duration-150">
             <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-5">
               <div className="flex items-center gap-2.5 text-slate-800 text-xs font-bold uppercase tracking-wider">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span>10-Digit Mobile Number Verification</span>
+                <span>Account Credentials &amp; Mobile Contact</span>
               </div>
+
+              {signupError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                  {signupError}
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
@@ -8298,144 +8323,129 @@ export const OnboardingModal: React.FC = () => {
                   </span>
                   <input
                     type="tel"
+                    inputMode="numeric"
                     maxLength={10}
                     value={mobileNumber}
                     onChange={(e) => {
-                      setMobileNumber(e.target.value.replace(/\D/g, ''));
-                      setIsMobileVerified(false);
-                      setOtpSent(false);
+                      setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 10));
+                      setSignupError('');
                     }}
-                    placeholder="9876543210"
-                    disabled={isMobileVerified}
-                    className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500"
+                    placeholder="10-digit mobile number"
+                    className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
                   />
-                  {!isMobileVerified && (
+                </div>
+                {cleanMobileForSignup.length > 0 && cleanMobileForSignup.length < 10 && (
+                  <p className="text-xs text-amber-700 mt-1">
+                    Enter {10 - cleanMobileForSignup.length} more digit
+                    {10 - cleanMobileForSignup.length === 1 ? '' : 's'}.
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    Create Password <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                    <input
+                      type={showAccountPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={accountPassword}
+                      onChange={(e) => {
+                        setAccountPassword(e.target.value);
+                        setSignupError('');
+                      }}
+                      placeholder="Minimum 8 characters"
+                      className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
+                    />
                     <button
                       type="button"
-                      onClick={handleSendOtp}
-                      disabled={countdown > 0}
-                      className="rounded-xl px-5 py-2.5 text-xs font-bold text-white transition-all shadow-xs disabled:opacity-60 cursor-pointer"
-                      style={{ backgroundColor: persona.mainColor }}
+                      onClick={() => setShowAccountPassword((prev) => !prev)}
+                      className="absolute right-3 top-3 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      aria-label={showAccountPassword ? 'Hide password' : 'Show password'}
                     >
-                      {otpSent ? (countdown > 0 ? `Resend (${countdown}s)` : 'Resend OTP') : 'Send OTP'}
+                      {showAccountPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
                     </button>
-                  )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                    Confirm Password <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                    <input
+                      type={showAccountPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={accountConfirmPassword}
+                      onChange={(e) => {
+                        setAccountConfirmPassword(e.target.value);
+                        setSignupError('');
+                      }}
+                      placeholder="Re-enter password"
+                      className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* OTP Input Block */}
-              {otpSent && !isMobileVerified && (
-                <div
-                  className="p-4 rounded-xl border space-y-3 animate-in fade-in"
-                  style={{
-                    backgroundColor: persona.badgeBg,
-                    borderColor: persona.badgeBorder,
-                  }}
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-900">
-                      Enter 4-Digit Code sent to +91 {mobileNumber}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const code = generatedOtp || '1234';
-                        setOtpCode(code);
-                        handleVerifyOtp(code);
-                      }}
-                      className="text-xs font-bold hover:underline cursor-pointer"
-                      style={{ color: persona.mainColor }}
-                    >
-                      Auto-fill Demo Code
-                    </button>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      maxLength={4}
-                      value={otpCode}
-                      onChange={(e) => {
-                        setOtpCode(e.target.value.replace(/\D/g, ''));
-                        setOtpError('');
-                      }}
-                      placeholder="e.g. 5832"
-                      className="w-36 rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-sm font-mono tracking-widest font-bold text-slate-900 focus:outline-none focus:border-slate-500"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => handleVerifyOtp()}
-                      className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold text-white transition-all shadow-xs active:scale-95 cursor-pointer"
-                      style={{ backgroundColor: persona.mainColor }}
-                    >
-                      <ShieldCheck className="h-4 w-4" />
-                      <span>Verify Code</span>
-                    </button>
-                  </div>
-
-                  {otpError && <p className="text-xs text-rose-600 font-medium">{otpError}</p>}
-                </div>
+              {accountConfirmPassword.length > 0 && accountPassword !== accountConfirmPassword && (
+                <p className="text-xs text-rose-600 font-medium">Passwords do not match.</p>
               )}
 
-              {/* Verified Success State */}
-              {isMobileVerified && (
-                <div className="flex items-center justify-between text-xs text-emerald-800 bg-emerald-50 px-4 py-3 rounded-xl border border-emerald-200 font-medium">
-                  <span className="flex items-center gap-2 font-bold">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    Mobile number verified successfully (+91 {mobileNumber})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMobileVerified(false);
-                      setOtpSent(false);
-                    }}
-                    className="text-xs text-slate-500 hover:underline cursor-pointer"
-                  >
-                    Change Number
-                  </button>
-                </div>
-              )}
+              <p className="text-xs text-slate-500">
+                Your password is securely hashed on the server and used with your email or mobile
+                number to sign in across sessions.
+              </p>
             </div>
 
             {/* Stage Verification Actions */}
-            <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
+            <div className="pt-6 pb-2 border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer py-2.5 px-4 sm:py-1.5 sm:px-3 rounded-xl border border-slate-200 bg-white sm:border-transparent sm:bg-transparent hover:bg-slate-100"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span>{inBandFlow ? 'Back to Music Band Page & Brand' : 'Back to Location'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleFinishSignup}
-                disabled={!isMobileVerified}
-                className={`inline-flex items-center gap-2 rounded-xl px-7 py-2.5 text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer ${
-                  isMobileVerified
-                    ? 'text-white hover:opacity-95'
-                    : 'bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300'
+                disabled={!isAccountSecurityReady || isRegisteringAccount}
+                className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] rounded-xl px-6 sm:px-7 py-3 sm:py-2.5 text-xs font-bold text-center transition-all shadow-sm active:scale-95 cursor-pointer ${
+                  isAccountSecurityReady && !isRegisteringAccount
+                    ? 'text-white onboarding-white-text hover:opacity-95'
+                    : 'bg-slate-200 text-slate-500 cursor-not-allowed border border-slate-300'
                 }`}
                 style={
-                  isMobileVerified
+                  isAccountSecurityReady && !isRegisteringAccount
                     ? {
                         backgroundColor: persona.mainColor,
                         boxShadow: `0 2px 8px ${persona.glow}`,
+                        color: '#ffffff',
                       }
                     : undefined
                 }
               >
                 <span>
-                  {isMobileVerified
+                  {isRegisteringAccount
+                    ? 'Creating Secure Account...'
+                    : isAccountSecurityReady
                     ? inBandFlow
                       ? 'Complete Band Registration & Issue Pass'
                       : 'Complete Registration & Issue Pass'
-                    : 'Verify Mobile OTP to Complete'}
+                    : 'Enter Mobile & Password to Complete'}
                 </span>
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -8445,7 +8455,7 @@ export const OnboardingModal: React.FC = () => {
 
       {/* ================= FINAL STAGE: CONFIRMATION & STUDIO LAUNCH PAGE ================= */}
       {isConfirmationStep && (
-        <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-8 relative z-10 animate-in fade-in duration-300">
+        <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 pt-10 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:py-16 space-y-8 relative z-10 animate-in fade-in duration-300">
           <div className="text-center space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs border border-emerald-300/85 bg-emerald-50 text-emerald-900 shadow-sm">
               <span className="h-2 w-2 rounded-full animate-pulse bg-emerald-600" />
@@ -8774,10 +8784,11 @@ export const OnboardingModal: React.FC = () => {
             <button
               type="button"
               onClick={handleLaunchProfile}
-              className="w-full flex items-center justify-center gap-3 py-4 px-8 rounded-2xl text-white font-extrabold text-sm sm:text-base transition-all shadow-lg active:scale-95 cursor-pointer"
+              className="w-full flex items-center justify-center gap-3 py-4 px-6 sm:px-8 rounded-2xl text-white onboarding-white-text font-extrabold text-sm sm:text-base transition-all shadow-lg active:scale-95 cursor-pointer"
               style={{
                 backgroundColor: persona.mainColor,
                 boxShadow: `0 8px 24px ${persona.glow}`,
+                color: '#ffffff',
               }}
             >
               <span>
@@ -8793,7 +8804,7 @@ export const OnboardingModal: React.FC = () => {
                   ? 'Open Public Figure Profile'
                   : 'Enter My Profile Page'}
               </span>
-              <ArrowRight className="h-5 w-5" />
+              <ArrowRight className="h-5 w-5 shrink-0" />
             </button>
           </div>
         </main>
@@ -8871,8 +8882,8 @@ export const OnboardingModal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCancelExit}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-xs active:scale-95 transition-all cursor-pointer"
-                style={{ backgroundColor: persona.mainColor }}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold text-white onboarding-white-text shadow-xs active:scale-95 transition-all cursor-pointer"
+                style={{ backgroundColor: persona.mainColor, color: '#ffffff' }}
               >
                 Continue Onboarding
               </button>
@@ -8883,7 +8894,7 @@ export const OnboardingModal: React.FC = () => {
 
       {/* Professional Artist Prerequisite Modal Popup */}
       {showArtistPrerequisitePopup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="relative w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl p-6 text-center space-y-4">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-500/10 text-purple-600 border border-purple-500/20">
               <Sparkles className="h-7 w-7" />
@@ -8914,7 +8925,7 @@ export const OnboardingModal: React.FC = () => {
                   setStep(2);
                   showToast('Professional Artist Prerequisite accepted. Proceeding to Professional Artist profile creation!');
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white onboarding-white-text text-xs font-bold shadow-sm transition-all cursor-pointer"
               >
                 Proceed to Sign up
               </button>
@@ -8925,7 +8936,7 @@ export const OnboardingModal: React.FC = () => {
 
       {/* Discipline Change Warning Modal during Band Onboarding */}
       {showDisciplineChangeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="relative w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl p-6 text-center space-y-4">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 border border-amber-500/20">
               <AlertTriangle className="h-7 w-7" />

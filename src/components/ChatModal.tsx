@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useApp, PRIME_ANNUAL_PRICE } from '../context/AppContext';
+import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE } from '../context/AppContext';
 import { MembershipSeal } from './seals/MembershipSeal';
 import { getArtistOceanId } from '../utils/artistOceanId';
 import {
@@ -306,7 +306,10 @@ export const ChatModal: React.FC = () => {
             </div>
 
             <div className="ao-sub-panel p-4 space-y-2 text-xs text-slate-700">
-              <div className="font-bold text-[#0B1E38] mb-1">Included with Artistocean Prime (₹{PRIME_ANNUAL_PRICE}/year):</div>
+              <div className="font-bold text-[#0B1E38] mb-1">
+                Included with Artistocean Prime (₹{PRIME_ANNUAL_PRICE}/year{' '}
+                <span className="line-through text-slate-400 font-normal">₹{PRIME_DISPLAY_PRICE}</span>):
+              </div>
               <div className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 text-[#0E7490] shrink-0" />
                 <span>Direct 1-to-1 messaging with any member across all user types</span>

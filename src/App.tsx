@@ -80,9 +80,6 @@ const ShareProfileModal = lazyWithRetry(() =>
 const LoginModal = lazyWithRetry(() =>
   import('./components/LoginModal').then((m) => ({ default: m.LoginModal }))
 );
-const DemoProfilesModal = lazyWithRetry(() =>
-  import('./components/DemoProfilesModal').then((m) => ({ default: m.DemoProfilesModal }))
-);
 const CreateBandModal = lazyWithRetry(() =>
   import('./components/CreateBandModal').then((m) => ({ default: m.CreateBandModal }))
 );
@@ -154,7 +151,7 @@ const AppContent: React.FC = () => {
     isWhyAoView ||
     isNewsRoomView ||
     isMartView;
-  const showMobileBottomNav = !hasIndependentHeader && !isAdminView;
+  const showMobileBottomNav = !hasIndependentHeader && !isAdminView && activeModal !== 'onboarding';
   const isLightMode = !currentUser || isProfileView || isLandingView || isHomeView || isDiscoverView || isCirclesView || isAcademiaView || isAlertsView || isMartView || isAwardsView || isOpportunitiesView || isWhyAoView || isNewsRoomView || isArtEncyclopediaView || isAdminView || isNotFoundView;
 
   const activeUserType =
@@ -404,7 +401,6 @@ const AppContent: React.FC = () => {
           {activeModal === 'create-post' && <PostComposerModal />}
           {activeModal === 'share-profile' && <ShareProfileModal />}
           {activeModal === 'login' && <LoginModal />}
-          {activeModal === 'demo-profiles' && <DemoProfilesModal />}
           {activeModal === 'create-band' && <CreateBandModal />}
           {(isChatOpen || primeChatPromptOpen) && <ChatModal />}
           {!currentUser && !isAdmin && <ArtistSignupOfferModal />}

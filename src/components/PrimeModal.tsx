@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { useApp, PRIME_ANNUAL_PRICE } from '../context/AppContext';
+import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE, PRIME_DISCOUNT_PERCENT } from '../context/AppContext';
 import { PrimeCouponValidationResult } from '../types';
 import { getArtistOceanId } from '../utils/artistOceanId';
+import { launchRazorpayCheckout } from '../services/razorpayCheckout';
 import {
   formatNextPrimeExpiryForYears,
   getPrimeSubscriptionStatus,
@@ -52,12 +53,14 @@ export const PrimeModal: React.FC = () => {
   // Coupon state
   const [couponInput, setCouponInput] = useState('');
   const [couponResult, setCouponResult] = useState<PrimeCouponValidationResult | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [completedSummary, setCompletedSummary] = useState<{
     paidAmount: number;
     discountAmount: number;
     couponCode?: string;
     durationYears: number;
     validThrough: string;
+    paymentId?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -164,6 +167,7 @@ export const PrimeModal: React.FC = () => {
     setDurationMode('1');
     setCouponInput('');
     setCouponResult(null);
+    setPaymentError(null);
     setCompletedSummary(null);
     setActiveModal(null);
   };
@@ -201,8 +205,9 @@ export const PrimeModal: React.FC = () => {
     setCouponResult(null);
   };
 
-  const handleConfirmPaymentAndUpgrade = (e?: React.FormEvent) => {
+  const handleConfirmPaymentAndUpgrade = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    setPaymentError(null);
     setIsProcessing(true);
     const couponPayload =
       isCouponAllowed && appliedCoupon
@@ -213,23 +218,65 @@ export const PrimeModal: React.FC = () => {
             finalPrice,
           }
         : undefined;
+
+    // 100% coupon discount activates instantly with no gateway charge
+    if (finalPrice === 0) {
+      const snapshot = {
+        paidAmount: 0,
+        discountAmount,
+        couponCode: couponPayload?.code,
+        durationYears: selectedYears,
+        validThrough: previewValidThrough,
+      };
+      setTimeout(() => {
+        setIsProcessing(false);
+        upgradeToPrime(targetProfileId, couponPayload, selectedYears);
+        setCompletedSummary(snapshot);
+        setPaymentStep('success');
+        setTimeout(() => {
+          resetModalAndClose();
+        }, 2400);
+      }, 500);
+      return;
+    }
+
+    const result = await launchRazorpayCheckout({
+      purpose: isRenewing ? 'prime_renewal' : 'prime_subscription',
+      profileId: targetProfileId,
+      durationYears: selectedYears,
+      couponCode: couponPayload?.code,
+      title: 'Artistocean Prime',
+      description: `${roleLabel} Prime Seal · ${selectedYearsLabel}`,
+      customerName: targetCreator?.name || targetCreator?.artistName,
+      customerEmail: targetCreator?.email,
+      customerPhone: targetCreator?.mobileNumber,
+    });
+
+    setIsProcessing(false);
+    if (!result.ok || !result.verified) {
+      setPaymentError(
+        result.error || 'Payment could not be completed. Please try again.'
+      );
+      if (result.error && !result.cancelled) {
+        showToast(result.error);
+      }
+      return;
+    }
+
     const snapshot = {
-      paidAmount: finalPrice,
+      paidAmount: result.amountINR ?? finalPrice,
       discountAmount,
       couponCode: couponPayload?.code,
       durationYears: selectedYears,
       validThrough: previewValidThrough,
+      paymentId: result.paymentId,
     };
-
+    upgradeToPrime(targetProfileId, couponPayload, selectedYears);
+    setCompletedSummary(snapshot);
+    setPaymentStep('success');
     setTimeout(() => {
-      setIsProcessing(false);
-      upgradeToPrime(targetProfileId, couponPayload, selectedYears);
-      setCompletedSummary(snapshot);
-      setPaymentStep('success');
-      setTimeout(() => {
-        resetModalAndClose();
-      }, 2400);
-    }, finalPrice === 0 ? 600 : 900);
+      resetModalAndClose();
+    }, 2800);
   };
 
   const handleDowngrade = () => {
@@ -330,11 +377,9 @@ export const PrimeModal: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  {discountAmount > 0 && (
-                    <span className="text-xs font-mono line-through text-slate-400 tabular-nums">
-                      ₹{totalBasePrice}
-                    </span>
-                  )}
+                  <span className="text-xs font-mono line-through text-slate-400 tabular-nums">
+                    ₹{discountAmount > 0 ? totalBasePrice : PRIME_DISPLAY_PRICE * selectedYears}
+                  </span>
                   <span className={`text-xs font-mono font-bold tabular-nums ${finalPrice === 0 ? 'text-emerald-700' : 'text-[#A14B0C]'}`}>
                     {finalPrice === 0 ? 'FREE (₹0)' : `₹${finalPrice} (${selectedYearsLabel})`}
                   </span>
@@ -388,8 +433,13 @@ export const PrimeModal: React.FC = () => {
                     }`}
                   >
                     <div className="text-xs font-bold text-[#0B1E38]">1 Year</div>
-                    <div className="text-xs font-mono font-bold text-[#0B556A] tabular-nums mt-0.5">
-                      ₹{basePrice}
+                    <div className="flex items-baseline gap-1.5 mt-0.5">
+                      <span className="text-xs font-mono font-bold text-[#0B556A] tabular-nums">
+                        ₹{basePrice}
+                      </span>
+                      <span className="text-[10px] font-mono line-through text-slate-400 tabular-nums">
+                        ₹{PRIME_DISPLAY_PRICE}
+                      </span>
                     </div>
                     <div className="text-[11px] text-emerald-700 font-medium mt-0.5">Coupon eligible</div>
                   </button>
@@ -404,8 +454,13 @@ export const PrimeModal: React.FC = () => {
                     }`}
                   >
                     <div className="text-xs font-bold text-[#0B1E38]">2 Years</div>
-                    <div className="text-xs font-mono font-bold text-[#0B556A] tabular-nums mt-0.5">
-                      ₹{basePrice * 2}
+                    <div className="flex items-baseline gap-1.5 mt-0.5">
+                      <span className="text-xs font-mono font-bold text-[#0B556A] tabular-nums">
+                        ₹{basePrice * 2}
+                      </span>
+                      <span className="text-[10px] font-mono line-through text-slate-400 tabular-nums">
+                        ₹{PRIME_DISPLAY_PRICE * 2}
+                      </span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5">2 × ₹{basePrice}/yr</div>
                   </button>
@@ -535,7 +590,7 @@ export const PrimeModal: React.FC = () => {
                             handleApplyCoupon();
                           }
                         }}
-                        placeholder="Enter coupon code (e.g. AOWELCOME100)"
+                        placeholder="Enter coupon code (e.g. AOWELCOME20)"
                         className="flex-1 px-3 py-2 rounded-xl border border-stone-300 bg-white text-xs font-mono uppercase tracking-wider text-slate-900 focus:outline-none focus:border-[#0E7490]"
                       />
                       {appliedCoupon ? (
@@ -663,7 +718,7 @@ export const PrimeModal: React.FC = () => {
                       </div>
                       <div className="text-xs text-slate-500 flex items-center gap-1.5">
                         <QrCode className="h-3.5 w-3.5 text-[#0E7490]" />
-                        <span>Instant activation via simulated secure gateway</span>
+                        <span>Instant activation via secure payment gateway</span>
                       </div>
                     </div>
                   )}
@@ -672,11 +727,17 @@ export const PrimeModal: React.FC = () => {
 
               {/* Price Breakdown */}
               <div className="ao-sub-panel p-3.5 space-y-1.5 text-xs">
+                <div className="flex justify-between text-slate-400">
+                  <span>Regular Display Price ({selectedYearsLabel} × ₹{PRIME_DISPLAY_PRICE})</span>
+                  <span className="font-mono line-through tabular-nums">
+                    ₹{(PRIME_DISPLAY_PRICE * selectedYears).toFixed(2)}
+                  </span>
+                </div>
                 <div className="flex justify-between text-slate-600">
                   <span>
-                    {roleLabel} Prime ({selectedYearsLabel} × ₹{basePrice})
+                    {roleLabel} Prime Offer ({selectedYearsLabel} × ₹{basePrice})
                   </span>
-                  <span className="font-mono tabular-nums">₹{totalBasePrice.toFixed(2)}</span>
+                  <span className="font-mono font-semibold text-emerald-700 tabular-nums">₹{totalBasePrice.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-slate-500">
                   <span>Valid Through</span>
@@ -688,6 +749,13 @@ export const PrimeModal: React.FC = () => {
                     <span className="font-mono tabular-nums">−₹{discountAmount.toFixed(2)}</span>
                   </div>
                 )}
+                {paymentError && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span>{paymentError}</span>
+                  </div>
+                )}
+
                 <div className="pt-2 border-t border-stone-200/80 flex items-center justify-between gap-4">
                   <div>
                     <div className="text-xs text-slate-500">Total Due Today ({selectedYearsLabel})</div>
@@ -863,8 +931,17 @@ export const PrimeModal: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="font-mono tabular-nums text-2xl font-extrabold text-[#FFFFFF] onboarding-white-text">
-                    ₹{basePrice} <span className="text-xs font-sans font-normal text-[#B8D0F2]">/ 1 year (annual renewal)</span>
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono tabular-nums">
+                    <span className="text-2xl font-extrabold text-[#FFFFFF] onboarding-white-text">
+                      ₹{basePrice}
+                    </span>
+                    <span className="text-sm line-through text-[#94A3B8]">
+                      ₹{PRIME_DISPLAY_PRICE}
+                    </span>
+                    <span className="text-[11px] font-sans font-bold text-[#0B1E38] bg-[#FDE68A] px-1.5 py-0.5 rounded">
+                      {PRIME_DISCOUNT_PERCENT}% OFF
+                    </span>
+                    <span className="text-xs font-sans font-normal text-[#B8D0F2]">/ 1 year</span>
                   </div>
                   <p className="text-xs text-[#D6E4F7] mt-1">
                     Valid for 1 year from activation. Subject to annual renewal; unrenewed accounts automatically revert to Basic Plan &amp; Basic Seal.

@@ -171,7 +171,7 @@ export const LandingPage: React.FC = () => {
             Build your artist profile, showcase your creations and connect with creators around the world.
           </p>
 
-          <div className="mt-5 sm:mt-6 md:mt-7 flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 flex-wrap max-w-xs sm:max-w-none mx-auto">
+          <div className="mt-5 sm:mt-6 md:mt-7 flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 flex-wrap w-full max-w-sm sm:max-w-none mx-auto px-4 sm:px-0">
             {currentUser && canCreateBand && (
               <button
                 type="button"

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { PushNotification } from '../types';
 import { INITIAL_PUSH_NOTIFICATIONS } from '../data/initialNotifications';
@@ -45,6 +45,14 @@ export const NotificationTickerBar: React.FC = () => {
   const [isPaused, setIsPaused] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [tickerSpeed, setTickerSpeed] = useState<'0.5x' | '1x'>('1x');
+
+  useEffect(() => {
+    const handleOpenPushNotifications = () => setIsDrawerOpen(true);
+    window.addEventListener('artistocean:open-push-notifications', handleOpenPushNotifications);
+    return () => {
+      window.removeEventListener('artistocean:open-push-notifications', handleOpenPushNotifications);
+    };
+  }, []);
 
   // Formatted date strictly matching the reference format: "Sunday, 27 September 2026"
   const formattedDate = useMemo(() => {

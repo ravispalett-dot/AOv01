@@ -12,6 +12,8 @@ import {
 import { attachAoAnalyticsServer } from './server/aoAnalyticsService.ts';
 import { attachAoQaServer } from './server/aoQaService.ts';
 import { attachMediaPreviewServer } from './server/mediaPreviewService.ts';
+import { attachAoAuthServer, requirePlatformAdmin } from './server/aoAuthService.ts';
+import { attachRazorpayPaymentServer } from './server/razorpayPaymentService.ts';
 
 dotenv.config();
 
@@ -60,7 +62,16 @@ async function startServer() {
     : safeEnvPort || Number(process.env.DEFAULT_APP_PORT) || 3000;
   const HOST = hasHostArg ? hostArg : process.env.HOST || '0.0.0.0';
 
-  app.use(express.json({ limit: '4mb' }));
+  app.use(
+    express.json({
+      limit: '4mb',
+      verify: (req, _res, buf) => {
+        if (typeof req.url === 'string' && req.url.startsWith('/api/payments/razorpay/webhook')) {
+          (req as http.IncomingMessage & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+        }
+      },
+    })
+  );
 
   // Baseline security & cache-control headers (no-store on APIs & dynamic HTML; cache static media/fonts/hashed assets in production)
   const isProd = process.env.NODE_ENV === 'production' || process.env.npm_lifecycle_event === 'start';
@@ -115,6 +126,15 @@ async function startServer() {
   app.use('/api/admin/artopedia/auth/bootstrap', authRateLimiter);
   app.use('/api/admin/analytics/auth/login', authRateLimiter);
   app.use('/api/admin/analytics/auth/bootstrap', authRateLimiter);
+  app.use('/api/admin/auth/login', authRateLimiter);
+  app.use('/api/admin/auth/bootstrap', authRateLimiter);
+  app.use('/api/auth/login', authRateLimiter);
+  app.use('/api/auth/register', authRateLimiter);
+  app.use('/api/auth/password-reset/request', authRateLimiter);
+  app.use('/api/auth/password-reset/confirm', authRateLimiter);
+
+  // Authoritative Platform User & Administrator Authentication + RBAC
+  attachAoAuthServer(app);
 
   // Authoritative User-to-User Direct Chat (REST + WebSockets + Prime Subscription Gate)
   attachDirectChatServer(app, server);
@@ -125,8 +145,16 @@ async function startServer() {
   // Authoritative AO Global Application Analytics & Business Intelligence System
   attachAoAnalyticsServer(app);
 
-  // Persistent QA Audit & Issue Register (Batch 1-3 Production Readiness)
-  attachAoQaServer(app);
+  const paymentRateLimiter = createRateLimiter('payments', 30, 60_000);
+
+  // Persistent QA Audit & Issue Register (Strictly Admin-Authorized)
+  attachAoQaServer(app, requirePlatformAdmin);
+
+  // Authoritative Razorpay Payment Gateway (Order creation, HMAC verification, Webhook)
+  attachRazorpayPaymentServer(app, {
+    requireAdminMiddleware: requirePlatformAdmin,
+    rateLimiter: paymentRateLimiter,
+  });
 
   const ALLOWED_GEMINI_MODELS = new Set(['gemini-3.8-flash', 'gemini-2.5-flash']);
 
@@ -348,8 +376,17 @@ Return strictly valid JSON of the shape:
     }
   });
 
-  // Application Availability & Readiness Health Check (Batch 3 Section 6)
+  // Public Liveness Health Check (Zero internal filesystem/integration disclosure)
   app.get('/api/health', (_req, res) => {
+    return res.status(200).json({
+      status: 'ok',
+      service: 'artistocean-web',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Detailed Readiness & Store Diagnostics (Strictly Authorized Administrators Only)
+  app.get('/api/admin/health', requirePlatformAdmin, (_req, res) => {
     const dataDir = path.resolve(process.cwd(), '.ao-runtime-data');
     return res.status(200).json({
       status: 'ok',
@@ -359,15 +396,21 @@ Return strictly valid JSON of the shape:
       timestamp: new Date().toISOString(),
       stores: {
         dataDirExists: fs.existsSync(dataDir),
+        authStorePresent: fs.existsSync(path.join(dataDir, 'ao-auth-store.json')),
         qaStorePresent: fs.existsSync(path.join(dataDir, 'ao-qa-store.json')),
         analyticsStorePresent: fs.existsSync(path.join(dataDir, 'ao-analytics-store.json')),
-        artopediaCmsStorePresent: fs.existsSync(path.join(dataDir, 'artopia-cms-store.json')),
+        artopediaCmsStorePresent: fs.existsSync(path.join(dataDir, 'artopedia-cms-store.json')),
         directChatStorePresent: fs.existsSync(path.join(dataDir, 'direct-chat-store.json')),
+        razorpayOrdersStorePresent: fs.existsSync(path.join(dataDir, 'razorpay-orders-store.json')),
       },
       integrations: {
         geminiApiConfigured: Boolean(process.env.GEMINI_API_KEY),
         externalDatabaseConfigured: Boolean(process.env.DATABASE_URL),
-        paymentGatewayConfigured: Boolean(process.env.RAZORPAY_KEY_ID || process.env.STRIPE_SECRET_KEY),
+        paymentGatewayConfigured: Boolean(
+          (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) ||
+            process.env.STRIPE_SECRET_KEY
+        ),
+        razorpayWebhookConfigured: Boolean(process.env.RAZORPAY_WEBHOOK_SECRET),
         smsOtpProviderConfigured: Boolean(process.env.TWILIO_ACCOUNT_SID || process.env.MSG91_AUTH_KEY),
       },
     });

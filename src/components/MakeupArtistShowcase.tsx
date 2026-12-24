@@ -221,17 +221,10 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
     ];
   }, [explorerCircles, creator.state, creatorLocation]);
 
-  // Combine live creations with preset demo items if empty
+  // Strictly live creator makeup showcases
   const allMakeupShowcases = useMemo(() => {
-    const liveList = creatorCreations.filter((c) => !removedItemIds.includes(c.id));
-    if (liveList.length > 0) {
-      return liveList;
-    }
-    return PRESET_MAKEUP_SHOWCASES.filter((p) => !removedItemIds.includes(p.id)).map((preset) => ({
-      ...preset,
-      makeupArtistName: creator.artistName || creator.name || preset.makeupArtistName,
-    })) as unknown as Creation[];
-  }, [creatorCreations, removedItemIds, creator.artistName, creator.name]);
+    return creatorCreations.filter((c) => !removedItemIds.includes(c.id));
+  }, [creatorCreations, removedItemIds]);
 
   // Filter & Search state
   const [selectedFilter, setSelectedFilter] = useState<MakeupFilterOption>('All');

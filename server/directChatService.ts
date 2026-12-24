@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import type { Express, Request, Response, NextFunction } from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
+import { verifyPlatformAdminToken, verifyPlatformUserToken } from './aoAuthService.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -281,21 +282,43 @@ export function attachDirectChatServer(app: Express, httpServer: http.Server): v
 
   // 1. Register / refresh chat session token and authoritative member metadata
   app.post('/api/direct-chat/session', (req: Request, res: Response) => {
-    const { profileId, tier, isAdmin, name, artistName, avatar, userType } = req.body || {};
+    const authHeader = req.headers.authorization || '';
+    const bearerMatch = /^Bearer\s+(.+)$/i.exec(authHeader);
+    const bearerToken = bearerMatch ? bearerMatch[1].trim() : null;
+    const verifiedAdmin = verifyPlatformAdminToken(bearerToken);
+    const verifiedUser = verifiedAdmin ? null : verifyPlatformUserToken(bearerToken);
+
+    if (!verifiedAdmin && !verifiedUser) {
+      return res.status(401).json({
+        error: 'Verified ArtistOcean sign-in is required to establish a Direct Chat session.',
+        code: 'AUTH_REQUIRED',
+      });
+    }
+
+    const { profileId, tier, name, artistName, avatar, userType } = req.body || {};
 
     if (!isValidProfileId(profileId)) {
       return res.status(400).json({ error: 'Valid profileId is required.' });
     }
 
+    // Non-admin users may only establish a chat session for their own verified profile
+    if (verifiedUser && verifiedUser.profileId !== profileId.trim()) {
+      return res.status(403).json({
+        error: 'You can only initiate Direct Chat sessions for your own account.',
+        code: 'FORBIDDEN_PROFILE_MISMATCH',
+      });
+    }
+
     const normalizedTier: 'basic' | 'prime' = tier === 'prime' ? 'prime' : 'basic';
     const member: StoredParticipant = {
       profileId: profileId.trim(),
-      name: sanitizeShortText(name, 120) || 'Artist Ocean Member',
+      name: sanitizeShortText(name, 120) || verifiedUser?.name || verifiedAdmin?.name || 'Artist Ocean Member',
       artistName: sanitizeShortText(artistName, 120) || undefined,
       avatar: sanitizeAvatarUrl(avatar),
       userType: sanitizeShortText(userType, 60) || 'Member',
       tier: normalizedTier,
-      isAdmin: Boolean(isAdmin),
+      // Never trust req.body.isAdmin — strictly derived from verified server admin token
+      isAdmin: Boolean(verifiedAdmin),
     };
 
     store.members[member.profileId] = member;
@@ -339,13 +362,14 @@ export function attachDirectChatServer(app: Express, httpServer: http.Server): v
 
   // 2. Sync subscription tier updates (e.g., after Prime upgrade / coupon redemption / downgrade)
   app.post('/api/direct-chat/subscription', requireChatAuth, (req: AuthenticatedRequest, res: Response) => {
-    const { tier, isAdmin } = req.body || {};
+    const { tier } = req.body || {};
     const auth = req.chatAuth!;
     const updatedTier: 'basic' | 'prime' = tier === 'prime' ? 'prime' : 'basic';
     const updatedMember: StoredParticipant = {
       ...auth.member,
       tier: updatedTier,
-      isAdmin: typeof isAdmin === 'boolean' ? isAdmin : auth.member.isAdmin,
+      // Preserve server-verified isAdmin status; never allow client payload to elevate privileges
+      isAdmin: Boolean(auth.member.isAdmin),
     };
 
     store.members[auth.profileId] = updatedMember;

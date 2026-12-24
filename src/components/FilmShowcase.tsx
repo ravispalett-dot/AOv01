@@ -222,15 +222,9 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
     ];
   }, [explorerCircles, creator.state, creatorLocation]);
 
-  // Combine live creations with preset demo items if empty
+  // Strictly live creator film projects
   const allFilmProjects = useMemo(() => {
-    const liveList = creatorCreations.filter((c) => !removedItemIds.includes(c.id));
-    if (liveList.length > 0) {
-      return liveList;
-    }
-    return PRESET_FILM_PROJECTS.filter(
-      (p) => !removedItemIds.includes(p.id)
-    ) as unknown as Creation[];
+    return creatorCreations.filter((c) => !removedItemIds.includes(c.id));
   }, [creatorCreations, removedItemIds]);
 
   // Filter & Search state

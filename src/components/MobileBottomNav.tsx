@@ -1,6 +1,10 @@
 import React from 'react';
-import { Home, LayoutGrid, Compass, Store, User, LogIn } from 'lucide-react';
+import { Home, Globe, LayoutGrid, Compass, Store, User, LogIn } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import {
+  canHaveBandProfile,
+  resolveOwnPublicProfileId,
+} from '../utils/bandEligibility';
 
 export const MobileBottomNav: React.FC = () => {
   const {
@@ -8,10 +12,15 @@ export const MobileBottomNav: React.FC = () => {
     setCurrentView,
     currentUser,
     activeProfile,
+    creators,
+    selectedCreatorId,
     setActiveModal,
     navigateToProfile,
+    navigateToPublicProfile,
+    activeProfileTab,
     setActiveProfileTab,
     getProfessionalArtistId,
+    getMusicBandId,
     openAOMartFromMainMenu,
     martCartCount,
     isMobileMenuOpen,
@@ -25,9 +34,51 @@ export const MobileBottomNav: React.FC = () => {
   }
 
   const isLoggedOut = !currentUser;
+  const currentCreator =
+    (currentUser?.profileId ? creators.find((c) => c.id === currentUser.profileId) : undefined) ||
+    activeProfile;
+  const canHaveBand = canHaveBandProfile(currentCreator || activeProfile);
+  const createdBandId = canHaveBand ? getMusicBandId() : null;
+  const publicProfileTargetId = resolveOwnPublicProfileId(
+    activeProfile,
+    currentUser,
+    creators,
+    getProfessionalArtistId()
+  );
+
+  // Match Desktop Navbar active-state rules precisely
+  const isViewingOwnBand = Boolean(
+    !isLoggedOut &&
+      createdBandId &&
+      currentView === 'profile' &&
+      selectedCreatorId === createdBandId
+  );
+  const isViewingMyPublicPage = Boolean(
+    !isLoggedOut &&
+      !isViewingOwnBand &&
+      currentView === 'profile' &&
+      activeProfileTab === 'public-profile' &&
+      (!selectedCreatorId || selectedCreatorId === publicProfileTargetId)
+  );
+  const isViewingMyProfileStudio = Boolean(
+    !isLoggedOut &&
+      currentView === 'profile' &&
+      !isViewingMyPublicPage &&
+      !isViewingOwnBand
+  );
 
   const handleGoHome = () => {
     setCurrentView('landing');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleGoMyPage = () => {
+    if (publicProfileTargetId) {
+      navigateToPublicProfile(publicProfileTargetId);
+    } else {
+      setActiveProfileTab('public-profile');
+      setCurrentView('profile');
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -61,14 +112,23 @@ export const MobileBottomNav: React.FC = () => {
   };
 
   const items = [
-    {
-      id: 'home',
-      label: 'Home',
-      active: currentView === 'landing',
-      icon: Home,
-      onClick: handleGoHome,
-      badge: 0,
-    },
+    isLoggedOut
+      ? {
+          id: 'home',
+          label: 'Home',
+          active: currentView === 'landing',
+          icon: Home,
+          onClick: handleGoHome,
+          badge: 0,
+        }
+      : {
+          id: 'my-page',
+          label: 'My Page',
+          active: isViewingMyPublicPage,
+          icon: Globe,
+          onClick: handleGoMyPage,
+          badge: 0,
+        },
     {
       id: 'wall',
       label: 'AO Wall',
@@ -95,8 +155,8 @@ export const MobileBottomNav: React.FC = () => {
     },
     {
       id: 'profile',
-      label: isLoggedOut ? 'Sign In' : 'Profile',
-      active: !isLoggedOut && currentView === 'profile',
+      label: isLoggedOut ? 'Log In' : 'Profile',
+      active: isViewingMyProfileStudio,
       icon: isLoggedOut ? LogIn : User,
       onClick: handleGoProfile,
       badge: 0,
@@ -138,7 +198,10 @@ export const MobileBottomNav: React.FC = () => {
                   }`}
                 />
                 {item.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#0B1E38] px-1 text-[9px] font-extrabold text-[#FFFFFF] onboarding-white-text tabular-nums shadow-2xs">
+                  <span
+                    className="absolute -top-1.5 -right-2.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#0B1E38] px-1 text-[9px] font-extrabold text-[#FFFFFF] onboarding-white-text tabular-nums shadow-2xs"
+                    style={{ color: '#ffffff' }}
+                  >
                     {item.badge > 99 ? '99+' : item.badge}
                   </span>
                 )}

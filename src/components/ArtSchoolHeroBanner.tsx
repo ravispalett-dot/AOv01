@@ -384,30 +384,28 @@ export const ArtSchoolHeroBanner: React.FC<ArtSchoolHeroBannerProps> = ({
               <div className="mt-6 pt-5 border-t border-[#DCD6C8] flex flex-wrap items-center gap-4">
                 <div className="flex items-center gap-2.5">
                   {activeSealImg && (
-                    <button
-                      type="button"
-                      onClick={() => onInspectSeal?.('tier')}
-                      title={`${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'} (Click to inspect)`}
-                      className="group relative flex items-center justify-center rounded-full cursor-pointer"
+                    <div
+                      title={`${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'}`}
+                      className="relative flex items-center justify-center rounded-full select-none"
                     >
                       <img
                         src={activeSealImg}
                         alt={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                         referrerPolicy="no-referrer"
-                        className="h-14 w-14 sm:h-15 sm:w-15 object-contain drop-shadow-[0_6px_14px_rgba(9,20,52,0.2)]"
+                        draggable={false}
+                        onContextMenu={(e) => e.preventDefault()}
+                        className="h-14 w-14 sm:h-15 sm:w-15 object-contain drop-shadow-[0_6px_14px_rgba(9,20,52,0.2)] pointer-events-none select-none"
                       />
-                    </button>
+                    </div>
                   )}
                   {verificationSealImg && (
-                    <button
-                      type="button"
-                      onClick={() => onInspectSeal?.('verification')}
+                    <div
                       title={
                         isVerifiedAccount
-                          ? `ArtistOcean Verified ${sealRoleLabel} Seal (Click to inspect)`
-                          : 'Verification in Progress (Click to inspect)'
+                          ? `ArtistOcean Verified ${sealRoleLabel} Seal`
+                          : 'Verification in Progress'
                       }
-                      className="group relative flex items-center justify-center rounded-full cursor-pointer"
+                      className="relative flex items-center justify-center rounded-full select-none"
                     >
                       <img
                         src={verificationSealImg}
@@ -417,9 +415,11 @@ export const ArtSchoolHeroBanner: React.FC<ArtSchoolHeroBannerProps> = ({
                             : 'Verification in Progress Seal'
                         }
                         referrerPolicy="no-referrer"
-                        className="h-14 w-14 sm:h-15 sm:w-15 object-contain drop-shadow-[0_6px_14px_rgba(9,20,52,0.2)]"
+                        draggable={false}
+                        onContextMenu={(e) => e.preventDefault()}
+                        className="h-14 w-14 sm:h-15 sm:w-15 object-contain drop-shadow-[0_6px_14px_rgba(9,20,52,0.2)] pointer-events-none select-none"
                       />
-                    </button>
+                    </div>
                   )}
                 </div>
                 <div className="text-xs text-[#475569] leading-relaxed">
