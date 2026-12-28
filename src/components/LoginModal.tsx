@@ -3,14 +3,28 @@ import type { ConfirmationResult } from 'firebase/auth';
 import { useApp } from '../context/AppContext';
 import { aoAuthApi } from '../services/aoAuthApi';
 import {
+  auth,
   clearFirebaseRecaptcha,
+  confirmFirebasePhoneLinkOtp,
   confirmFirebasePhoneOtp,
+  deleteVerifiedEmptyPhoneAuthUser,
+  extractFirebaseAuthErrorCode,
+  getFirebaseUserProviderIds,
+  hasLinkedPhoneProvider,
+  isStrictlyPhoneOnlyFirebaseUser,
   normalizePhoneToE164,
+  reloadActiveFirebaseUser,
+  sendFirebasePhoneLinkOtp,
   sendFirebasePhoneOtp,
 } from '../firebase';
 import {
+  auditFirebaseUserOwnedCloudData,
+  type UserOwnedDataAudit,
+} from '../services/firestoreSyncService';
+import {
   X,
   ShieldCheck,
+  ShieldAlert,
   ArrowRight,
   ArrowLeft,
   Lock,
@@ -22,6 +36,7 @@ import {
   Smartphone,
   RefreshCw,
   CheckCircle2,
+  Link2,
 } from 'lucide-react';
 
 type AuthMode = 'login' | 'forgot' | 'reset' | 'otp';
@@ -39,6 +54,55 @@ const OTP_COUNTRY_CODES = [
 
 const LOGIN_RECAPTCHA_CONTAINER_ID = 'ao-firebase-login-recaptcha';
 
+type GoogleLinkRecoveryState =
+  | {
+      stage: 'audit-confirm';
+      phoneE164: string;
+      countryCode: string;
+      localNumber: string;
+      phoneUid: string;
+      audit: UserOwnedDataAudit;
+      isStrictlyPhoneOnly: boolean;
+      canReleaseEmptyPhoneAuth: boolean;
+      providerIds: string[];
+      sessionActiveForPhoneUid: boolean;
+    }
+  | {
+      stage: 'google-no-profile';
+      phoneE164: string;
+      countryCode: string;
+      localNumber: string;
+      googleEmail: string;
+      googleDisplayName: string;
+    }
+  | {
+      stage: 'confirm-google-account';
+      phoneE164: string;
+      countryCode: string;
+      localNumber: string;
+      googleUid: string;
+      googleEmail: string;
+      profileName: string;
+      profileArtistName: string;
+      profileType: string;
+      profileAvatar?: string;
+      alreadyHasLinkedPhone: boolean;
+      existingLinkedPhone?: string;
+      releasedEmptyPhoneUid: boolean;
+    }
+  | {
+      stage: 'verify-link-otp';
+      phoneE164: string;
+      countryCode: string;
+      localNumber: string;
+      googleUid: string;
+      googleEmail: string;
+      profileName: string;
+      profileArtistName: string;
+      maskedPhone: string;
+      releasedEmptyPhoneUid: boolean;
+    };
+
 export const LoginModal: React.FC = () => {
   const {
     activeModal,
@@ -46,6 +110,7 @@ export const LoginModal: React.FC = () => {
     loginWithVerifiedAccount,
     signInWithGoogleAccount,
     completeFirebasePhoneSignIn,
+    syncLinkedPhoneNumber,
     showToast,
     currentView,
   } = useApp();
@@ -71,6 +136,15 @@ export const LoginModal: React.FC = () => {
     firebaseUid: string;
   } | null>(null);
 
+  // Controlled Google + Phone account-linking recovery state
+  const [linkRecovery, setLinkRecovery] = useState<GoogleLinkRecoveryState | null>(null);
+  const [recoveryOtpCode, setRecoveryOtpCode] = useState('');
+  const [recoveryCredentialInUse, setRecoveryCredentialInUse] = useState(false);
+  const [releasedPhoneUid, setReleasedPhoneUid] = useState<string | null>(null);
+  const recoveryConfirmationRef = useRef<ConfirmationResult | null>(null);
+  const recoveryOtpInFlightRef = useRef(false);
+  const authActionInFlightRef = useRef(false);
+
   // Password reset state
   const [resetIdentifier, setResetIdentifier] = useState('');
   const [resetToken, setResetToken] = useState('');
@@ -94,6 +168,12 @@ export const LoginModal: React.FC = () => {
       setOtpResendCooldown(0);
       confirmationResultRef.current = null;
       setOtpVerifiedUnregistered(null);
+      setLinkRecovery(null);
+      setRecoveryOtpCode('');
+      setRecoveryCredentialInUse(false);
+      setReleasedPhoneUid(null);
+      recoveryConfirmationRef.current = null;
+      authActionInFlightRef.current = false;
       setErrorMsg(null);
       setResetMessage(null);
       setResetToken('');
@@ -103,6 +183,7 @@ export const LoginModal: React.FC = () => {
     } else {
       clearFirebaseRecaptcha(LOGIN_RECAPTCHA_CONTAINER_ID);
       confirmationResultRef.current = null;
+      recoveryConfirmationRef.current = null;
     }
   }, [activeModal]);
 
@@ -133,6 +214,8 @@ export const LoginModal: React.FC = () => {
   if (activeModal !== 'login') return null;
 
   const handleGoogleSignIn = async () => {
+    if (authActionInFlightRef.current) return;
+    authActionInFlightRef.current = true;
     setErrorMsg(null);
     setIsLoading(true);
     try {
@@ -144,6 +227,7 @@ export const LoginModal: React.FC = () => {
           : 'Google sign-in was cancelled or blocked. Please try again.';
       setErrorMsg(msg);
     } finally {
+      authActionInFlightRef.current = false;
       setIsLoading(false);
     }
   };
@@ -283,6 +367,350 @@ export const LoginModal: React.FC = () => {
       })
     );
     setActiveModal('onboarding');
+  };
+
+  /**
+   * Account Linking Recovery — Step 1:
+   * Refreshes the active Firebase Auth session and audits all 9 user-owned Firestore
+   * collections for the phone UID BEFORE presenting linking options.
+   * Never deletes any Firebase Auth user automatically.
+   */
+  const handleStartGoogleLinkRecovery = async () => {
+    if (!otpVerifiedUnregistered || authActionInFlightRef.current) return;
+    authActionInFlightRef.current = true;
+    setErrorMsg(null);
+    setRecoveryCredentialInUse(false);
+    setIsLoading(true);
+    try {
+      const currentFbUser = await reloadActiveFirebaseUser();
+
+      // If the phone session was already released in an earlier step or switched away,
+      // proceed cleanly without trapping the user behind a broken session-mismatch error.
+      if (!currentFbUser || currentFbUser.uid !== otpVerifiedUnregistered.firebaseUid) {
+        setLinkRecovery({
+          stage: 'audit-confirm',
+          phoneE164: otpVerifiedUnregistered.phoneE164,
+          countryCode: otpVerifiedUnregistered.countryCode,
+          localNumber: otpVerifiedUnregistered.localNumber,
+          phoneUid: otpVerifiedUnregistered.firebaseUid,
+          audit: {
+            uid: otpVerifiedUnregistered.firebaseUid,
+            checkedAllCollections: false,
+            hasPublicProfiles: false,
+            hasPrivateProfile: false,
+            hasCreations: false,
+            hasPosts: false,
+            hasCircles: false,
+            hasEvents: false,
+            hasSocialLinks: false,
+            hasVerifications: false,
+            hasAdminRecord: false,
+            hasAnyData: false,
+          },
+          isStrictlyPhoneOnly: false,
+          canReleaseEmptyPhoneAuth: false,
+          providerIds: currentFbUser ? getFirebaseUserProviderIds(currentFbUser) : [],
+          sessionActiveForPhoneUid: false,
+        });
+        return;
+      }
+
+      const providerIds = getFirebaseUserProviderIds(currentFbUser);
+      const strictlyPhoneOnly = isStrictlyPhoneOnlyFirebaseUser(currentFbUser);
+      const audit = await auditFirebaseUserOwnedCloudData(currentFbUser.uid);
+      const canReleaseEmptyPhoneAuth =
+        strictlyPhoneOnly && audit.checkedAllCollections && !audit.hasAnyData;
+
+      setLinkRecovery({
+        stage: 'audit-confirm',
+        phoneE164: otpVerifiedUnregistered.phoneE164,
+        countryCode: otpVerifiedUnregistered.countryCode,
+        localNumber: otpVerifiedUnregistered.localNumber,
+        phoneUid: currentFbUser.uid,
+        audit,
+        isStrictlyPhoneOnly: strictlyPhoneOnly,
+        canReleaseEmptyPhoneAuth,
+        providerIds,
+        sessionActiveForPhoneUid: true,
+      });
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Unable to audit the current phone session. Please try again.'
+      );
+    } finally {
+      authActionInFlightRef.current = false;
+      setIsLoading(false);
+    }
+  };
+
+  /**
+   * Account Linking Recovery — Step 2:
+   * Signs into the user's existing Google account (preserving its Firebase UID and ArtistOcean data)
+   * and keeps the modal open so the user can verify their profile identity before linking.
+   *
+   * Optional explicit release of a verified-empty phone-only Auth record ONLY occurs when:
+   * - the user explicitly clicked the release button,
+   * - the refreshed Firebase user still matches the exact phone UID and is strictly phone-only,
+   * - a fresh 9-collection audit confirms zero ArtistOcean records exist on that UID.
+   * If the phone UID was ALREADY released on a prior attempt (e.g., user cancelled Google popup
+   * and retried), we recognize that state and continue directly to Google Sign-In instead of
+   * failing with a misleading "active Firebase session changed" error.
+   */
+  const handleProceedToGoogleAccountCheck = async (releaseVerifiedEmptyPhoneUser: boolean) => {
+    if (!linkRecovery || authActionInFlightRef.current) return;
+    authActionInFlightRef.current = true;
+    setErrorMsg(null);
+    setRecoveryCredentialInUse(false);
+    setIsLoading(true);
+
+    let didReleaseEmptyPhoneUid =
+      linkRecovery.stage === 'confirm-google-account'
+        ? linkRecovery.releasedEmptyPhoneUid
+        : linkRecovery.stage === 'audit-confirm' && releasedPhoneUid === linkRecovery.phoneUid;
+
+    try {
+      if (
+        releaseVerifiedEmptyPhoneUser &&
+        linkRecovery.stage === 'audit-confirm' &&
+        !didReleaseEmptyPhoneUid
+      ) {
+        if (!linkRecovery.canReleaseEmptyPhoneAuth) {
+          setErrorMsg(
+            'This phone sign-in record was not verified empty, so it was kept intact. You can still sign in with Google below.'
+          );
+          return;
+        }
+
+        const activeUser = await reloadActiveFirebaseUser();
+
+        if (!activeUser) {
+          // Session was already signed out or previously released — continue directly to Google Sign-In
+          // rather than leaving the user stuck on this screen.
+          didReleaseEmptyPhoneUid = releasedPhoneUid === linkRecovery.phoneUid;
+        } else if (activeUser.uid !== linkRecovery.phoneUid) {
+          // Firebase Auth already switched to another account (for example, a Google session restored
+          // in the background). Do NOT attempt to delete that account; explain clearly and proceed
+          // only via Google Sign-In without deleting anything.
+          const activeProviders = getFirebaseUserProviderIds(activeUser);
+          setLinkRecovery({
+            ...linkRecovery,
+            canReleaseEmptyPhoneAuth: false,
+            isStrictlyPhoneOnly: false,
+            providerIds: activeProviders,
+            sessionActiveForPhoneUid: false,
+          });
+          setErrorMsg(
+            'Your Firebase session changed before the empty phone record could be released, so nothing was deleted. Tap "Continue with Google Sign-In" below, or re-verify via SMS OTP first if you need to release the unused phone record.'
+          );
+          return;
+        } else if (!isStrictlyPhoneOnlyFirebaseUser(activeUser)) {
+          const activeProviders = getFirebaseUserProviderIds(activeUser);
+          setLinkRecovery({
+            ...linkRecovery,
+            canReleaseEmptyPhoneAuth: false,
+            isStrictlyPhoneOnly: false,
+            providerIds: activeProviders,
+            sessionActiveForPhoneUid: true,
+          });
+          setErrorMsg(
+            `This Firebase account has additional sign-in methods (${activeProviders.join(', ')}), so it cannot be removed. Sign in with Google instead.`
+          );
+          return;
+        } else {
+          const freshAudit = await auditFirebaseUserOwnedCloudData(activeUser.uid);
+          if (!freshAudit.checkedAllCollections || freshAudit.hasAnyData) {
+            setLinkRecovery({
+              ...linkRecovery,
+              audit: freshAudit,
+              canReleaseEmptyPhoneAuth: false,
+            });
+            setErrorMsg(
+              'ArtistOcean records were detected on this phone UID (or the cloud audit was incomplete), so nothing was deleted. Please sign in with Google instead.'
+            );
+            return;
+          }
+
+          await deleteVerifiedEmptyPhoneAuthUser(linkRecovery.phoneUid);
+          setReleasedPhoneUid(linkRecovery.phoneUid);
+          didReleaseEmptyPhoneUid = true;
+          // Immediately reflect in UI state that the empty phone session is now released
+          // so even if the user cancels the Google popup, retrying will not fail the safety check.
+          setLinkRecovery({
+            ...linkRecovery,
+            canReleaseEmptyPhoneAuth: false,
+            sessionActiveForPhoneUid: false,
+          });
+        }
+      }
+
+      const googleResult = await signInWithGoogleAccount({ keepModalOpen: true });
+      if (!googleResult) {
+        setErrorMsg('Google sign-in was cancelled. Tap the button again to continue.');
+        return;
+      }
+
+      if (googleResult.suspended) {
+        setErrorMsg('This Google-linked ArtistOcean account has been suspended by an administrator.');
+        return;
+      }
+
+      if (!googleResult.hasProfile || !googleResult.profile) {
+        setLinkRecovery({
+          stage: 'google-no-profile',
+          phoneE164: linkRecovery.phoneE164,
+          countryCode: linkRecovery.countryCode,
+          localNumber: linkRecovery.localNumber,
+          googleEmail: googleResult.user.email || '',
+          googleDisplayName: googleResult.user.displayName || '',
+        });
+        return;
+      }
+
+      const refreshedGoogleUser = (await reloadActiveFirebaseUser()) || googleResult.user;
+      const alreadyHasLinkedPhone = hasLinkedPhoneProvider(refreshedGoogleUser);
+      setLinkRecovery({
+        stage: 'confirm-google-account',
+        phoneE164: linkRecovery.phoneE164,
+        countryCode: linkRecovery.countryCode,
+        localNumber: linkRecovery.localNumber,
+        googleUid: refreshedGoogleUser.uid,
+        googleEmail: googleResult.privateData?.email || refreshedGoogleUser.email || '',
+        profileName: googleResult.profile.name,
+        profileArtistName: googleResult.profile.artistName || googleResult.profile.name,
+        profileType: googleResult.profile.profileType || 'Individual',
+        profileAvatar: googleResult.profile.avatar || refreshedGoogleUser.photoURL || undefined,
+        alreadyHasLinkedPhone,
+        existingLinkedPhone: refreshedGoogleUser.phoneNumber || undefined,
+        releasedEmptyPhoneUid: didReleaseEmptyPhoneUid,
+      });
+    } catch (err) {
+      const code = extractFirebaseAuthErrorCode(err).toLowerCase();
+      if (code === 'auth/requires-recent-login') {
+        setErrorMsg(
+          'Your phone verification session expired before release. Please tap "Re-verify Mobile via SMS OTP" or continue directly with Google Sign-In.'
+        );
+      } else {
+        setErrorMsg(
+          err instanceof Error
+            ? err.message
+            : 'Unable to complete Google sign-in. Please try again.'
+        );
+      }
+    } finally {
+      authActionInFlightRef.current = false;
+      setIsLoading(false);
+    }
+  };
+
+  /**
+   * Phase 2 Controlled Recovery — Step 3:
+   * After user confirms the authenticated Google account is their intended account,
+   * send a linking OTP bound to that exact Google UID (Web: linkWithPhoneNumber,
+   * Capacitor native: skipNativeAuth + linkWithCredential).
+   */
+  const handleSendRecoveryLinkOtp = async () => {
+    if (
+      !linkRecovery ||
+      (linkRecovery.stage !== 'confirm-google-account' && linkRecovery.stage !== 'verify-link-otp')
+    ) {
+      return;
+    }
+    if (recoveryOtpInFlightRef.current) return;
+    setErrorMsg(null);
+    setRecoveryCredentialInUse(false);
+    recoveryOtpInFlightRef.current = true;
+    setIsLoading(true);
+    try {
+      const result = await sendFirebasePhoneLinkOtp(
+        linkRecovery.localNumber,
+        linkRecovery.countryCode,
+        LOGIN_RECAPTCHA_CONTAINER_ID
+      );
+      recoveryConfirmationRef.current = result.confirmationResult;
+      setRecoveryOtpCode('');
+      setOtpResendCooldown(45);
+      setLinkRecovery({
+        stage: 'verify-link-otp',
+        phoneE164: result.phoneE164,
+        countryCode: linkRecovery.countryCode,
+        localNumber: linkRecovery.localNumber,
+        googleUid: result.targetUid,
+        googleEmail: linkRecovery.googleEmail,
+        profileName: linkRecovery.profileName,
+        profileArtistName: linkRecovery.profileArtistName,
+        maskedPhone: result.phoneMasked,
+        releasedEmptyPhoneUid: linkRecovery.releasedEmptyPhoneUid,
+      });
+      showToast(`6-digit verification code sent via SMS to ${result.phoneMasked}`);
+    } catch (err) {
+      const code = extractFirebaseAuthErrorCode(err).toLowerCase();
+      setRecoveryCredentialInUse(
+        code === 'auth/credential-already-in-use' ||
+          code === 'auth/account-exists-with-different-credential'
+      );
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Unable to send SMS verification code for account linking.'
+      );
+    } finally {
+      recoveryOtpInFlightRef.current = false;
+      setIsLoading(false);
+    }
+  };
+
+  const handleConfirmRecoveryLinkOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!linkRecovery || linkRecovery.stage !== 'verify-link-otp') return;
+    setErrorMsg(null);
+    setRecoveryCredentialInUse(false);
+
+    const cleanedCode = recoveryOtpCode.replace(/\D/g, '');
+    if (cleanedCode.length !== 6) {
+      setErrorMsg('Please enter the 6-digit verification code sent via SMS.');
+      return;
+    }
+    if (!recoveryConfirmationRef.current) {
+      setErrorMsg('Your OTP session expired. Please request a new SMS code.');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const linkedUser = await confirmFirebasePhoneLinkOtp(
+        recoveryConfirmationRef.current,
+        cleanedCode,
+        linkRecovery.googleUid
+      );
+      const verifiedPhone = linkedUser.phoneNumber || linkRecovery.phoneE164;
+      recoveryConfirmationRef.current = null;
+      clearFirebaseRecaptcha(LOGIN_RECAPTCHA_CONTAINER_ID);
+
+      await syncLinkedPhoneNumber(linkedUser, verifiedPhone);
+
+      setLinkRecovery(null);
+      setOtpVerifiedUnregistered(null);
+      setRecoveryOtpCode('');
+      setActiveModal(null);
+      showToast(
+        `Mobile number linked to ${linkRecovery.profileArtistName}! You can now sign in with Google or SMS OTP.`
+      );
+    } catch (err) {
+      const code = extractFirebaseAuthErrorCode(err).toLowerCase();
+      setRecoveryCredentialInUse(
+        code === 'auth/credential-already-in-use' ||
+          code === 'auth/account-exists-with-different-credential'
+      );
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Unable to verify OTP and link this mobile number. Please try again.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleRequestPasswordReset = async (e: React.FormEvent) => {
@@ -471,6 +899,10 @@ export const LoginModal: React.FC = () => {
                 onClick={() => {
                   setMode('login');
                   setErrorMsg(null);
+                  setLinkRecovery(null);
+                  setRecoveryOtpCode('');
+                  setRecoveryCredentialInUse(false);
+                  recoveryConfirmationRef.current = null;
                 }}
                 className={`py-2 rounded-lg transition-all cursor-pointer ${
                   mode === 'login'
@@ -487,6 +919,10 @@ export const LoginModal: React.FC = () => {
                   setOtpStep('request');
                   setErrorMsg(null);
                   setOtpVerifiedUnregistered(null);
+                  setLinkRecovery(null);
+                  setRecoveryOtpCode('');
+                  setRecoveryCredentialInUse(false);
+                  recoveryConfirmationRef.current = null;
                 }}
                 className={`py-2 rounded-lg transition-all cursor-pointer ${
                   mode === 'otp'
@@ -504,7 +940,345 @@ export const LoginModal: React.FC = () => {
 
           {mode === 'otp' && (
             <div className="space-y-4">
-              {otpVerifiedUnregistered ? (
+              {linkRecovery ? (
+                <div className="rounded-xl border border-cyan-200 bg-cyan-50/70 p-4 space-y-3.5">
+                  {linkRecovery.stage === 'audit-confirm' && (
+                    <>
+                      <div className="flex items-start gap-2.5">
+                        {linkRecovery.canReleaseEmptyPhoneAuth || releasedPhoneUid === linkRecovery.phoneUid ? (
+                          <Link2 className="h-5 w-5 text-[#0B556A] shrink-0 mt-0.5" />
+                        ) : (
+                          <ShieldAlert className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                        )}
+                        <div>
+                          <p className="text-xs font-bold text-[#0B1E38]">
+                            {releasedPhoneUid === linkRecovery.phoneUid
+                              ? 'Empty Phone Session Released — Sign in with Google'
+                              : linkRecovery.canReleaseEmptyPhoneAuth
+                              ? 'Link Mobile Number to Your Existing Google Account'
+                              : 'Sign in with Google to Check Your Existing Account'}
+                          </p>
+                          <p className="text-xs text-slate-700 mt-1 leading-relaxed">
+                            {releasedPhoneUid === linkRecovery.phoneUid ? (
+                              <>
+                                The unused phone-only record for <strong>{linkRecovery.phoneE164}</strong> has been released. Now sign in with your existing Google account so we can confirm your profile and link this mobile number to your original Google UID.
+                              </>
+                            ) : linkRecovery.canReleaseEmptyPhoneAuth ? (
+                              <>
+                                We verified that this SMS sign-in session (
+                                <strong>{linkRecovery.phoneE164}</strong>) is a strictly phone-only Firebase Auth record with{' '}
+                                <strong>zero ArtistOcean data</strong> across all collections. Because Firebase only allows one user to hold a mobile number at a time, releasing this empty phone-only session first lets you link{' '}
+                                <strong>{linkRecovery.phoneE164}</strong> directly onto your existing Google account without losing any data.
+                              </>
+                            ) : !linkRecovery.sessionActiveForPhoneUid ? (
+                              <>
+                                Your temporary phone session is no longer active, so no record was modified or deleted. You can continue signing in with Google below to access your existing ArtistOcean account and link your mobile number.
+                              </>
+                            ) : (
+                              <>
+                                This Firebase session cannot be removed because{' '}
+                                {!linkRecovery.isStrictlyPhoneOnly
+                                  ? `it has additional sign-in providers attached (${linkRecovery.providerIds.join(', ') || 'multiple providers'})`
+                                  : !linkRecovery.audit.checkedAllCollections
+                                  ? 'the cloud data audit could not verify all collections'
+                                  : 'existing ArtistOcean data belongs to this UID'}
+                                . No account or data was deleted.
+                              </>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+
+                      {releasedPhoneUid === linkRecovery.phoneUid ? (
+                        <div className="space-y-2">
+                          <button
+                            type="button"
+                            disabled={isLoading}
+                            onClick={() => handleProceedToGoogleAccountCheck(false)}
+                            className="ao-btn-navy w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                          >
+                            <Link2 className="h-4 w-4" />
+                            <span>
+                              {isLoading ? 'Opening Google Sign-In...' : 'Continue with Google Sign-In'}
+                            </span>
+                          </button>
+                        </div>
+                      ) : linkRecovery.canReleaseEmptyPhoneAuth ? (
+                        <div className="space-y-2">
+                          <p className="text-[11px] text-slate-600 leading-snug bg-white/80 rounded-lg border border-cyan-200/80 px-3 py-2">
+                            <strong>Safe linking steps:</strong> (1) Release this verified-empty phone-only record (zero ArtistOcean data), (2) sign in with Google and confirm your existing profile, and (3) verify one SMS OTP to link{' '}
+                            <strong>{linkRecovery.phoneE164}</strong> to your Google UID.
+                          </p>
+                          <button
+                            type="button"
+                            disabled={isLoading}
+                            onClick={() => handleProceedToGoogleAccountCheck(true)}
+                            className="ao-btn-navy w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                          >
+                            <Link2 className="h-4 w-4" />
+                            <span>
+                              {isLoading
+                                ? 'Preparing Google Sign-In...'
+                                : 'Release Empty Phone Session & Sign in with Google'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isLoading}
+                            onClick={() => handleProceedToGoogleAccountCheck(false)}
+                            className="w-full text-center text-xs font-semibold text-[#0B556A] hover:underline py-1 disabled:opacity-50 cursor-pointer"
+                          >
+                            Sign in with Google without removing phone record
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <button
+                            type="button"
+                            disabled={isLoading}
+                            onClick={() => handleProceedToGoogleAccountCheck(false)}
+                            className="ao-btn-navy w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                          >
+                            <span>
+                              {isLoading ? 'Opening Google Sign-In...' : 'Continue with Google Sign-In'}
+                            </span>
+                          </button>
+                          {!linkRecovery.sessionActiveForPhoneUid && (
+                            <button
+                              type="button"
+                              disabled={isLoading}
+                              onClick={() => {
+                                setLinkRecovery(null);
+                                setOtpVerifiedUnregistered(null);
+                                setOtpStep('request');
+                                setErrorMsg(null);
+                              }}
+                              className="w-full text-center text-xs font-semibold text-[#0B556A] hover:underline py-1 cursor-pointer"
+                            >
+                              Re-verify Mobile via SMS OTP
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => {
+                          setLinkRecovery(null);
+                          setErrorMsg(null);
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900 py-0.5 cursor-pointer"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Back</span>
+                      </button>
+                    </>
+                  )}
+
+                  {linkRecovery.stage === 'google-no-profile' && (
+                    <>
+                      <div className="flex items-start gap-2.5">
+                        <ShieldAlert className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-xs font-bold text-[#0B1E38]">
+                            No Existing ArtistOcean Profile on This Google Account
+                          </p>
+                          <p className="text-xs text-slate-700 mt-1 leading-relaxed">
+                            Signed in as <strong>{linkRecovery.googleEmail || linkRecovery.googleDisplayName || 'Google User'}</strong>, but no ArtistOcean profile exists under this Google account. Please choose the Google account you originally registered with.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <button
+                          type="button"
+                          disabled={isLoading}
+                          onClick={() => handleProceedToGoogleAccountCheck(false)}
+                          className="ao-btn-navy w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                        >
+                          <span>Try a Different Google Account</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isLoading}
+                          onClick={() => {
+                            setLinkRecovery(null);
+                            setOtpVerifiedUnregistered(null);
+                            setActiveModal('onboarding');
+                          }}
+                          className="w-full text-center text-xs font-semibold text-[#0B556A] hover:underline py-1 cursor-pointer"
+                        >
+                          Create a New Profile with This Google Account
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {linkRecovery.stage === 'confirm-google-account' && (
+                    <>
+                      <div className="flex items-start gap-2.5">
+                        <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-xs font-bold text-[#0B1E38]">
+                            Confirm Your Existing ArtistOcean Account
+                          </p>
+                          <p className="text-xs text-slate-700 mt-0.5">
+                            Verify that this is the existing Google account you want to link with{' '}
+                            <strong>{linkRecovery.phoneE164}</strong>.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                        {linkRecovery.profileAvatar ? (
+                          <img
+                            src={linkRecovery.profileAvatar}
+                            alt={linkRecovery.profileArtistName}
+                            className="h-10 w-10 rounded-full object-cover border border-slate-200 shrink-0"
+                          />
+                        ) : (
+                          <div className="h-10 w-10 rounded-full bg-[#0B556A]/10 text-[#0B556A] flex items-center justify-center text-xs font-bold shrink-0">
+                            {(linkRecovery.profileArtistName || 'AO').slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-slate-900 truncate">
+                            {linkRecovery.profileArtistName}
+                          </p>
+                          <p className="text-[11px] text-slate-600 truncate">
+                            {linkRecovery.googleEmail}
+                          </p>
+                          <p className="text-[10px] font-semibold text-[#0B556A] mt-0.5">
+                            {linkRecovery.profileType} · Existing UID &amp; data preserved
+                          </p>
+                        </div>
+                      </div>
+
+                      {linkRecovery.alreadyHasLinkedPhone ? (
+                        <div className="space-y-2">
+                          <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                            This Google account already has a verified mobile number linked
+                            {linkRecovery.existingLinkedPhone
+                              ? ` (${linkRecovery.existingLinkedPhone})`
+                              : ''}.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLinkRecovery(null);
+                              setOtpVerifiedUnregistered(null);
+                              setActiveModal(null);
+                              showToast(`Welcome back, ${linkRecovery.profileArtistName}!`);
+                            }}
+                            className="ao-btn-navy w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer"
+                          >
+                            <span>Continue to My Account</span>
+                            <ArrowRight className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-2">
+                          <button
+                            type="button"
+                            disabled={isLoading}
+                            onClick={handleSendRecoveryLinkOtp}
+                            className="ao-btn-navy w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                          >
+                            <KeyRound className="h-4 w-4" />
+                            <span>
+                              {isLoading
+                                ? 'Sending Verification SMS...'
+                                : `Yes, Send SMS OTP to Link ${linkRecovery.phoneE164}`}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isLoading}
+                            onClick={() => handleProceedToGoogleAccountCheck(false)}
+                            className="w-full text-center text-xs font-semibold text-slate-600 hover:text-slate-900 py-1 cursor-pointer"
+                          >
+                            Not my account — Switch Google Account
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {linkRecovery.stage === 'verify-link-otp' && (
+                    <form onSubmit={handleConfirmRecoveryLinkOtp} className="space-y-3">
+                      <div>
+                        <p className="text-xs font-bold text-[#0B1E38]">
+                          Verify SMS OTP to Link {linkRecovery.maskedPhone}
+                        </p>
+                        <p className="text-[11px] text-slate-600 mt-0.5">
+                          Linking to <strong>{linkRecovery.profileArtistName}</strong> ({linkRecovery.googleEmail}). Your UID, posts, artworks, and circles stay unchanged.
+                        </p>
+                      </div>
+
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        autoFocus
+                        value={recoveryOtpCode}
+                        onChange={(e) => {
+                          setRecoveryOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                          setErrorMsg(null);
+                        }}
+                        placeholder="••••••"
+                        required
+                        className="w-full rounded-xl border border-cyan-300 bg-white text-slate-900 placeholder-slate-400 px-3.5 py-2.5 text-center text-lg font-mono tracking-[0.4em] focus:outline-none focus:ring-2 focus:ring-[#0E7490]/15 focus:border-[#0E7490]"
+                      />
+
+                      {recoveryCredentialInUse && (
+                        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 leading-snug">
+                          <strong>Number still attached to another Firebase record:</strong> If an empty phone-only user still holds this number, retry recovery from SMS OTP Sign In and choose <em>Release Empty Phone Session</em>, or remove the empty phone-only user in Firebase Console → Authentication → Users.
+                        </div>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={isLoading || recoveryOtpCode.replace(/\D/g, '').length !== 6}
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 px-4 py-2.5 text-xs font-bold cursor-pointer"
+                      >
+                        <ShieldCheck className="h-4 w-4" />
+                        <span>{isLoading ? 'Linking Account...' : 'Verify OTP & Link to Google Account'}</span>
+                      </button>
+
+                      <div className="flex items-center justify-between text-xs pt-0.5">
+                        <button
+                          type="button"
+                          disabled={isLoading}
+                          onClick={() => {
+                            setLinkRecovery(null);
+                            setRecoveryOtpCode('');
+                            setErrorMsg(null);
+                            setActiveModal(null);
+                            showToast(`Signed in as ${linkRecovery.profileArtistName}. You can link your mobile anytime in Profile Edit.`);
+                          }}
+                          className="font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+                        >
+                          Skip for now
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isLoading || otpResendCooldown > 0}
+                          onClick={handleSendRecoveryLinkOtp}
+                          className="inline-flex items-center gap-1 font-bold text-[#0B556A] hover:underline disabled:opacity-50 cursor-pointer"
+                        >
+                          <RefreshCw className="h-3 w-3" />
+                          <span>
+                            {otpResendCooldown > 0
+                              ? `Resend in ${otpResendCooldown}s`
+                              : 'Resend SMS OTP'}
+                          </span>
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              ) : otpVerifiedUnregistered ? (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 p-4 space-y-3">
                   <div className="flex items-start gap-2.5">
                     <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
@@ -513,23 +1287,37 @@ export const LoginModal: React.FC = () => {
                         Mobile Verified ({otpVerifiedUnregistered.phoneE164})
                       </p>
                       <p className="text-xs text-emerald-800 mt-1">
-                        No ArtistOcean account is linked to this mobile number yet. Complete your profile setup — your mobile number is already verified.
+                        No ArtistOcean account is linked to this mobile number yet. If you previously signed up with Google, link this number to your existing Google account instead of creating a duplicate profile.
                       </p>
                     </div>
                   </div>
                   <div className="flex flex-col gap-2">
                     <button
                       type="button"
+                      disabled={isLoading}
+                      onClick={handleStartGoogleLinkRecovery}
+                      className="ao-btn-navy w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                    >
+                      <Link2 className="h-4 w-4" />
+                      <span>
+                        {isLoading ? 'Checking Account...' : 'Sign in with Google & Link This Number'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isLoading}
                       onClick={handleContinueToVerifiedSignup}
-                      className="ao-btn-navy w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 px-4 py-2.5 text-xs font-bold cursor-pointer"
                     >
                       <UserPlus className="h-4 w-4" />
                       <span>Continue to Sign Up with Verified Mobile</span>
                     </button>
                     <button
                       type="button"
+                      disabled={isLoading}
                       onClick={() => {
                         setOtpVerifiedUnregistered(null);
+                        setLinkRecovery(null);
                         setOtpStep('request');
                       }}
                       className="w-full text-center text-xs font-semibold text-slate-600 hover:text-slate-900 py-1 cursor-pointer"

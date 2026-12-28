@@ -36,6 +36,7 @@ import { ArtistAutobiographyPage } from './ArtistAutobiographyPage';
 import { AutoBiographyWorkspace } from './AutoBiographyWorkspace';
 import { isIndividualMusicArtist } from '../utils/bandEligibility';
 import { aoAuthApi } from '../services/aoAuthApi';
+import { PhoneAccountLinkCard } from './PhoneAccountLinkCard';
 
 const ProfilePhotoCropModal = lazyWithRetry(() =>
   import('./ProfilePhotoCropModal').then((m) => ({ default: m.ProfilePhotoCropModal }))
@@ -1903,18 +1904,32 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             <label className="font-bold text-slate-700 block mb-1">Mobile / WhatsApp (+91)</label>
             <input
               type="tel"
-              maxLength={10}
+              maxLength={16}
               value={editFormData.mobileNumber}
               onChange={(e) =>
                 setEditFormData({
                   ...editFormData,
-                  mobileNumber: e.target.value.replace(/\D/g, ''),
+                  mobileNumber: e.target.value.replace(/[^\d+]/g, ''),
                 })
               }
               placeholder="9980154321"
               className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
             />
           </div>
+
+          {isOwnProfile && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <PhoneAccountLinkCard
+                ownerUid={liveCreator.userId}
+                initialMobileNumber={editFormData.mobileNumber || liveCreator.mobileNumber}
+                containerId="ao-explorer-profile-phone-link-recaptcha"
+                variant="light"
+                onLinked={(phoneE164) =>
+                  setEditFormData((prev) => ({ ...prev, mobileNumber: phoneE164 }))
+                }
+              />
+            </div>
+          )}
 
           <div>
             <label className="font-bold text-slate-700 block mb-1">User Role</label>

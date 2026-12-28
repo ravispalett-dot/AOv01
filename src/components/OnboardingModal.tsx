@@ -64,9 +64,14 @@ import { aoAuthApi } from '../services/aoAuthApi';
 import {
   auth,
   clearFirebaseRecaptcha,
+  confirmFirebasePhoneLinkOtp,
   confirmFirebasePhoneOtp,
+  hasLinkedGoogleProvider,
+  hasLinkedPhoneProvider,
   isVerifiedFirebaseUser,
   normalizePhoneToE164,
+  reloadActiveFirebaseUser,
+  sendFirebasePhoneLinkOtp,
   sendFirebasePhoneOtp,
 } from '../firebase';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
@@ -744,6 +749,8 @@ export const OnboardingModal: React.FC = () => {
   const [otpError, setOtpError] = useState('');
   const signupConfirmationResultRef = useRef<ConfirmationResult | null>(null);
   const signupOtpInFlightRef = useRef(false);
+  const signupOtpModeRef = useRef<'signIn' | 'link'>('signIn');
+  const signupLinkTargetUidRef = useRef<string | null>(null);
   const [accountPassword, setAccountPassword] = useState('');
   const [accountConfirmPassword, setAccountConfirmPassword] = useState('');
   const [showAccountPassword, setShowAccountPassword] = useState(false);
@@ -1758,22 +1765,60 @@ export const OnboardingModal: React.FC = () => {
       return;
     }
 
+    const activeFbUser = (await reloadActiveFirebaseUser()) || auth.currentUser;
+    const isGoogleSession = Boolean(activeFbUser && hasLinkedGoogleProvider(activeFbUser));
+    const shouldLinkToExistingUser = Boolean(
+      activeFbUser && (isGoogleSession || !hasLinkedPhoneProvider(activeFbUser))
+    );
+
+    if (isGoogleSession && activeFbUser && hasLinkedPhoneProvider(activeFbUser)) {
+      const existingLinkedPhone = activeFbUser.phoneNumber || '';
+      if (existingLinkedPhone) {
+        setOtpVerified(true);
+        setOtpVerifiedPhoneE164(existingLinkedPhone);
+        setOtpMaskedPhone(existingLinkedPhone);
+        setOtpSent(true);
+        showToast('Your Google account already has a verified mobile number linked.');
+        return;
+      }
+    }
+
     signupOtpInFlightRef.current = true;
     setOtpSending(true);
     try {
-      const result = await sendFirebasePhoneOtp(
-        cleanMobileForSignup,
-        countryCode,
-        SIGNUP_RECAPTCHA_CONTAINER_ID
-      );
-      signupConfirmationResultRef.current = result.confirmationResult;
-      setOtpSent(true);
-      setOtpVerified(false);
-      setOtpVerifiedPhoneE164(null);
-      setOtpCode('');
-      setOtpMaskedPhone(result.phoneMasked);
-      setCountdown(45);
-      showToast(`6-digit verification code sent via SMS to ${result.phoneMasked}`);
+      if (shouldLinkToExistingUser && activeFbUser) {
+        const result = await sendFirebasePhoneLinkOtp(
+          cleanMobileForSignup,
+          countryCode,
+          SIGNUP_RECAPTCHA_CONTAINER_ID
+        );
+        signupConfirmationResultRef.current = result.confirmationResult;
+        signupOtpModeRef.current = 'link';
+        signupLinkTargetUidRef.current = result.targetUid;
+        setOtpSent(true);
+        setOtpVerified(false);
+        setOtpVerifiedPhoneE164(null);
+        setOtpCode('');
+        setOtpMaskedPhone(result.phoneMasked);
+        setCountdown(45);
+        showToast(`6-digit verification code sent via SMS to ${result.phoneMasked}`);
+      } else {
+        const result = await sendFirebasePhoneOtp(
+          cleanMobileForSignup,
+          countryCode,
+          SIGNUP_RECAPTCHA_CONTAINER_ID
+        );
+        signupConfirmationResultRef.current = result.confirmationResult;
+        signupOtpModeRef.current = 'signIn';
+        signupLinkTargetUidRef.current = null;
+        setOtpSent(true);
+        setOtpVerified(false);
+        setOtpVerifiedPhoneE164(null);
+        setOtpCode('');
+        setOtpMaskedPhone(result.phoneMasked);
+        setCountdown(45);
+        showToast(`6-digit verification code sent via SMS to ${result.phoneMasked}`);
+      }
     } catch (err) {
       const msg =
         err instanceof Error
@@ -1803,17 +1848,26 @@ export const OnboardingModal: React.FC = () => {
 
     setOtpVerifying(true);
     try {
-      const fbUser = await confirmFirebasePhoneOtp(
-        signupConfirmationResultRef.current,
-        cleanedCode
-      );
+      const fbUser =
+        signupOtpModeRef.current === 'link'
+          ? await confirmFirebasePhoneLinkOtp(
+              signupConfirmationResultRef.current,
+              cleanedCode,
+              signupLinkTargetUidRef.current || undefined
+            )
+          : await confirmFirebasePhoneOtp(signupConfirmationResultRef.current, cleanedCode);
+
       const verifiedPhone =
         fbUser.phoneNumber || normalizePhoneToE164(cleanMobileForSignup, countryCode);
       signupConfirmationResultRef.current = null;
       setOtpVerified(true);
       setOtpVerifiedPhoneE164(verifiedPhone);
       setOtpMaskedPhone(verifiedPhone);
-      showToast('Mobile number verified via Firebase SMS OTP!');
+      showToast(
+        signupOtpModeRef.current === 'link'
+          ? 'Mobile number verified and linked to your Google account!'
+          : 'Mobile number verified via Firebase SMS OTP!'
+      );
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Invalid or expired OTP code. Please try again.';
@@ -1824,8 +1878,18 @@ export const OnboardingModal: React.FC = () => {
   };
 
   const handleResetSignupPhone = () => {
+    if (
+      auth.currentUser &&
+      hasLinkedGoogleProvider(auth.currentUser) &&
+      hasLinkedPhoneProvider(auth.currentUser)
+    ) {
+      showToast('This mobile number is already verified and linked to your Google account.');
+      return;
+    }
     clearFirebaseRecaptcha(SIGNUP_RECAPTCHA_CONTAINER_ID);
     signupConfirmationResultRef.current = null;
+    signupOtpModeRef.current = 'signIn';
+    signupLinkTargetUidRef.current = null;
     setOtpSent(false);
     setOtpVerified(false);
     setOtpVerifiedPhoneE164(null);

@@ -11,6 +11,7 @@ const BandProfileLanding = lazyWithRetry(() =>
   import('./BandProfileLanding').then((m) => ({ default: m.BandProfileLanding }))
 );
 import { ProfileMainCardTitle } from './ProfileMainCardTitle';
+import { PhoneAccountLinkCard } from './PhoneAccountLinkCard';
 import { getUserPersona } from '../utils/userPersona';
 import { getArtistOceanId } from '../utils/artistOceanId';
 import {
@@ -420,18 +421,32 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                         <label className="font-bold text-neutral-300 block mb-1">Mobile / WhatsApp (+91)</label>
                         <input
                           type="tel"
-                          maxLength={10}
+                          maxLength={16}
                           value={editFormData.mobileNumber}
                           onChange={(e) =>
                             setEditFormData({
                               ...editFormData,
-                              mobileNumber: e.target.value.replace(/\D/g, ''),
+                              mobileNumber: e.target.value.replace(/[^\d+]/g, ''),
                             })
                           }
                           placeholder="9845012345"
                           className="w-full px-3 py-2 rounded-xl border border-neutral-700 bg-neutral-800 text-xs font-mono font-bold text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500"
                         />
                       </div>
+
+                      {isOwnProfile && (
+                        <div className="sm:col-span-2">
+                          <PhoneAccountLinkCard
+                            ownerUid={creator.userId}
+                            initialMobileNumber={editFormData.mobileNumber || creator.mobileNumber}
+                            containerId="ao-creator-profile-phone-link-recaptcha"
+                            variant="dark"
+                            onLinked={(phoneE164) =>
+                              setEditFormData((prev) => ({ ...prev, mobileNumber: phoneE164 }))
+                            }
+                          />
+                        </div>
+                      )}
 
                       <div>
                         <label className="font-bold text-neutral-300 block mb-1">Email ID</label>

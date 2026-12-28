@@ -89,6 +89,7 @@ import {
   savePostToCloud,
   saveProfileToCloud,
   saveSocialLinkToCloud,
+  saveVerifiedPhoneToPrivateProfile,
   submitVerificationToCloud,
   subscribeAllProfilesForAdmin,
   subscribeOwnedVerifications,
@@ -288,10 +289,19 @@ interface AppContextType {
   firebaseUser: FirebaseUser | null;
   firebaseAuthReady: boolean;
   isFirebaseAdmin: boolean;
-  signInWithGoogleAccount: () => Promise<{ hasProfile: boolean; user: FirebaseUser } | null>;
+  signInWithGoogleAccount: (options?: {
+    keepModalOpen?: boolean;
+  }) => Promise<{
+    hasProfile: boolean;
+    user: FirebaseUser;
+    profile?: CreatorProfile;
+    privateData?: { profileId?: string; email?: string; mobileNumber?: string; gender?: string } | null;
+    suspended?: boolean;
+  } | null>;
   completeFirebasePhoneSignIn: (
     fbUser: FirebaseUser
   ) => Promise<{ hasProfile: boolean; user: FirebaseUser; suspended?: boolean }>;
+  syncLinkedPhoneNumber: (fbUser: FirebaseUser, phoneE164: string) => Promise<void>;
   signInAdminWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
   switchUserPersona: (type: 'new' | 'guest') => void;
   loginAsCreator: (creatorId: string) => void;
@@ -2911,9 +2921,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [firebaseAuthReady, setFirebaseAuthReady] = useState<boolean>(false);
   const [isFirebaseAdmin, setIsFirebaseAdmin] = useState<boolean>(false);
+  const [firebaseAdminUid, setFirebaseAdminUid] = useState<string | null>(null);
   const isFirebaseAdminRef = useRef<boolean>(false);
   isFirebaseAdminRef.current = isFirebaseAdmin;
+  const firebaseAdminUidRef = useRef<string | null>(null);
+  firebaseAdminUidRef.current = firebaseAdminUid;
   const ownerPrivateDataRef = useRef<{ profileId?: string; email?: string; mobileNumber?: string; gender?: string } | null>(null);
+
+  const clearFirebaseAdminState = () => {
+    setIsFirebaseAdmin(false);
+    isFirebaseAdminRef.current = false;
+    setFirebaseAdminUid(null);
+    firebaseAdminUidRef.current = null;
+  };
+
+  const setVerifiedFirebaseAdminForUid = (uid: string) => {
+    setIsFirebaseAdmin(true);
+    isFirebaseAdminRef.current = true;
+    setFirebaseAdminUid(uid);
+    firebaseAdminUidRef.current = uid;
+  };
 
   // Centralized cross-browser / cross-device sync from authoritative server social store
   const lastSocialVersionRef = useRef<number>(0);
@@ -2960,8 +2987,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     unsubs.push(
       subscribePublicProfiles((cloudProfiles) => {
-        // When Firebase Admin listener is active, let subscribeAllProfilesForAdmin manage full list (including suspended)
-        if (isFirebaseAdminRef.current) return;
+        // When Firebase Admin listener is active for the current user, let subscribeAllProfilesForAdmin manage full list (including suspended)
+        if (isFirebaseAdminRef.current && firebaseAdminUidRef.current === auth.currentUser?.uid) return;
         mergeCloudProfilesIntoState(cloudProfiles);
       })
     );
@@ -3074,17 +3101,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Admin & Owner Real-Time Subscriptions (Verifications + Full Profile Directory including Suspended)
   useEffect(() => {
     if (!isVerifiedFirebaseUser(firebaseUser)) return;
+    if (!auth.currentUser || auth.currentUser.uid !== firebaseUser.uid) return;
 
     const unsubs: Array<() => void> = [];
+    const isVerifiedAdminForCurrentUid =
+      isFirebaseAdmin && firebaseAdminUid === firebaseUser.uid;
 
-    if (isFirebaseAdmin) {
+    if (isVerifiedAdminForCurrentUid) {
       unsubs.push(
-        subscribeAllProfilesForAdmin((allProfiles) => {
+        subscribeAllProfilesForAdmin(firebaseUser.uid, (allProfiles) => {
           mergeCloudProfilesIntoState(allProfiles);
         })
       );
       unsubs.push(
-        subscribeVerificationsForAdmin((cloudVerifs) => {
+        subscribeVerificationsForAdmin(firebaseUser.uid, (cloudVerifs) => {
           setVerifications(cloudVerifs);
         })
       );
@@ -3108,27 +3138,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       });
     };
-  }, [firebaseUser, isFirebaseAdmin]);
+  }, [firebaseUser, isFirebaseAdmin, firebaseAdminUid]);
 
   // Auth Readiness Gate: restore user session, admin role, & private PII when signed into Google Cloud Auth
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
-      setFirebaseUser(fbUser);
-      setFirebaseAuthReady(true);
-
       if (!fbUser) {
         ownerPrivateDataRef.current = null;
-        setIsFirebaseAdmin(false);
-        isFirebaseAdminRef.current = false;
+        clearFirebaseAdminState();
+        setFirebaseUser(null);
+        setFirebaseAuthReady(true);
         return;
       }
 
+      // Immediately clear stale admin privileges from any previous account before updating firebaseUser
+      if (fbUser.uid !== firebaseAdminUidRef.current) {
+        clearFirebaseAdminState();
+      }
+
+      setFirebaseUser(fbUser);
+      setFirebaseAuthReady(true);
+
       try {
         const fbAdmin = await checkIsFirebaseAdmin(fbUser);
-        setIsFirebaseAdmin(fbAdmin);
-        isFirebaseAdminRef.current = fbAdmin;
+        if (auth.currentUser?.uid !== fbUser.uid) return;
 
         if (fbAdmin) {
+          setVerifiedFirebaseAdminForUid(fbUser.uid);
           const adminIdentity: PlatformAdminUser = {
             id: fbUser.uid,
             name: fbUser.displayName || 'ArtistOcean Super Admin',
@@ -3137,9 +3173,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             isAdmin: true,
           };
           setAdminSessionUser((prev) => prev || adminIdentity);
+        } else {
+          clearFirebaseAdminState();
         }
 
         const { profiles, privateData } = await fetchOwnedCloudProfile(fbUser.uid);
+        if (auth.currentUser?.uid !== fbUser.uid) return;
         ownerPrivateDataRef.current = privateData;
 
         if (profiles.length > 0) {
@@ -6548,16 +6587,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const signOutAdminSession = async () => {
+    setAdminSessionUser(null);
+    setIsAdminState(false);
+    clearFirebaseAdminState();
     try {
       await aoAuthApi.logoutAdmin();
     } catch {}
     try {
       await signOutFromGoogleCloud();
     } catch {}
-    setAdminSessionUser(null);
-    setIsAdminState(false);
-    setIsFirebaseAdmin(false);
-    isFirebaseAdminRef.current = false;
     setCurrentUser((prev) => (prev?.isAdmin ? null : prev));
     if (currentView === 'admin') {
       setCurrentView('landing');
@@ -6569,14 +6607,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const fbUser = await signInWithGoogleCloud();
       const allowed = await checkIsFirebaseAdmin(fbUser);
       if (!allowed) {
+        clearFirebaseAdminState();
         return {
           ok: false,
           error: `Google account "${fbUser.email || 'unknown'}" is not authorized for Cloud Admin access. Please sign in with ${BOOTSTRAP_ADMIN_EMAIL}.`,
         };
       }
+      setVerifiedFirebaseAdminForUid(fbUser.uid);
       setFirebaseUser(fbUser);
-      setIsFirebaseAdmin(true);
-      isFirebaseAdminRef.current = true;
       const adminIdentity: PlatformAdminUser = {
         id: fbUser.uid,
         name: fbUser.displayName || 'ArtistOcean Super Admin',
@@ -6603,8 +6641,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const signInWithGoogleAccount = async (): Promise<{ hasProfile: boolean; user: FirebaseUser } | null> => {
+  const signInWithGoogleAccount = async (options?: {
+    keepModalOpen?: boolean;
+  }): Promise<{
+    hasProfile: boolean;
+    user: FirebaseUser;
+    profile?: CreatorProfile;
+    privateData?: { profileId?: string; email?: string; mobileNumber?: string; gender?: string } | null;
+    suspended?: boolean;
+  } | null> => {
     const fbUser = await signInWithGoogleCloud();
+    if (fbUser.uid !== firebaseAdminUidRef.current) {
+      clearFirebaseAdminState();
+    }
+    setFirebaseUser(fbUser);
     const { profiles, privateData } = await fetchOwnedCloudProfile(fbUser.uid);
     ownerPrivateDataRef.current = privateData;
 
@@ -6616,7 +6666,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (primary.isSuspended) {
         showToast('This account has been suspended by an administrator.');
-        return { hasProfile: true, user: fbUser };
+        return { hasProfile: true, user: fbUser, profile: primary, privateData, suspended: true };
       }
 
       setCreators((prev) => {
@@ -6640,27 +6690,68 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSelectedCreatorId(primary.id);
       setAdminSessionUser(null);
       setIsAdminState(false);
-      setActiveModal(null);
-      if (primary.userType === 'Art Explorer') {
-        setSelectedCircleId(null);
-        setCurrentView('home');
-      } else if (wasOnLoggedOutScreen) {
-        setSelectedCircleId(null);
-        setCurrentView('circles');
+
+      if (!options?.keepModalOpen) {
+        setActiveModal(null);
+        if (primary.userType === 'Art Explorer') {
+          setSelectedCircleId(null);
+          setCurrentView('home');
+        } else if (wasOnLoggedOutScreen) {
+          setSelectedCircleId(null);
+          setCurrentView('circles');
+        }
+        showToast(`Welcome back, ${primary.artistName || primary.name}!`);
       }
-      showToast(`Welcome back, ${primary.artistName || primary.name}!`);
-      return { hasProfile: true, user: fbUser };
+
+      return { hasProfile: true, user: fbUser, profile: primary, privateData };
     }
 
-    // First-time Google sign-in: open Onboarding prefilled with Google account details
-    setActiveModal('onboarding');
-    showToast(`Signed in as ${fbUser.displayName || fbUser.email}. Complete your profile to publish live!`);
-    return { hasProfile: false, user: fbUser };
+    if (!options?.keepModalOpen) {
+      // First-time Google sign-in: open Onboarding prefilled with Google account details
+      setActiveModal('onboarding');
+      showToast(`Signed in as ${fbUser.displayName || fbUser.email}. Complete your profile to publish live!`);
+    }
+    return { hasProfile: false, user: fbUser, privateData };
+  };
+
+  const syncLinkedPhoneNumber = async (fbUser: FirebaseUser, phoneE164: string): Promise<void> => {
+    const verifiedPhone = fbUser.phoneNumber || phoneE164;
+    if (!verifiedPhone || !/^\+[1-9]\d{7,14}$/.test(verifiedPhone)) {
+      throw new Error('Verified phone number must be in strict E.164 format.');
+    }
+
+    setFirebaseUser(auth.currentUser || fbUser);
+
+    const fallbackProfileId =
+      ownerPrivateDataRef.current?.profileId ||
+      currentUserRef.current?.profileId ||
+      creators.find((c) => c.userId === fbUser.uid)?.id;
+
+    await saveVerifiedPhoneToPrivateProfile(fbUser.uid, verifiedPhone, fallbackProfileId);
+
+    ownerPrivateDataRef.current = {
+      ...(ownerPrivateDataRef.current || {}),
+      profileId: fallbackProfileId || ownerPrivateDataRef.current?.profileId,
+      email: ownerPrivateDataRef.current?.email || fbUser.email || undefined,
+      mobileNumber: verifiedPhone,
+    };
+
+    setCreators((prev) =>
+      prev.map((c) =>
+        c.userId === fbUser.uid || (fallbackProfileId && c.id === fallbackProfileId)
+          ? { ...c, mobileNumber: verifiedPhone }
+          : c
+      )
+    );
   };
 
   const completeFirebasePhoneSignIn = async (
     fbUser: FirebaseUser
   ): Promise<{ hasProfile: boolean; user: FirebaseUser; suspended?: boolean }> => {
+    if (fbUser.uid !== firebaseAdminUidRef.current) {
+      clearFirebaseAdminState();
+    }
+    setFirebaseUser(fbUser);
     const { profiles, privateData } = await fetchOwnedCloudProfile(fbUser.uid);
     ownerPrivateDataRef.current = privateData;
 
@@ -6708,33 +6799,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { hasProfile: true, user: fbUser };
     }
 
-    // Fallback: match existing directory creator by verified phone number (last 10 digits)
-    const verifiedDigits = (fbUser.phoneNumber || '').replace(/\D/g, '');
-    const last10 = verifiedDigits.slice(-10);
-    const matched =
-      last10.length === 10
-        ? creators.find((c) => {
-            const cDigits = (c.mobileNumber || '').replace(/\D/g, '');
-            return cDigits.length >= 10 && cDigits.slice(-10) === last10;
-          })
-        : undefined;
-
-    if (matched) {
-      if (matched.isSuspended) {
-        showToast('This account has been suspended by an administrator.');
-        return { hasProfile: true, user: fbUser, suspended: true };
-      }
-      loginAsCreator(matched.id);
-      setActiveModal(null);
-      showToast(`Signed in via SMS OTP! Welcome back, ${matched.artistName || matched.name}`);
-      return { hasProfile: true, user: fbUser };
-    }
-
+    // Strict UID resolution: never match or merge accounts solely by phone number text in public directory
     return { hasProfile: false, user: fbUser };
   };
 
   const switchUserPersona = (type: 'new' | 'guest') => {
     if (type === 'guest') {
+      clearFirebaseAdminState();
       void signOutFromGoogleCloud().catch(() => {});
       void aoAuthApi.logoutUser().catch(() => {});
       void aoAuthApi.logoutAdmin().catch(() => {});
@@ -7923,6 +7994,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isFirebaseAdmin,
         signInWithGoogleAccount,
         completeFirebasePhoneSignIn,
+        syncLinkedPhoneNumber,
         signInAdminWithGoogle,
         authenticateAdminSession,
         signOutAdminSession,

@@ -2,10 +2,13 @@ import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
+  deleteUser,
   getAuth,
   GoogleAuthProvider,
   indexedDBLocalPersistence,
   initializeAuth,
+  linkWithCredential,
+  linkWithPhoneNumber,
   PhoneAuthProvider,
   RecaptchaVerifier,
   signInWithCredential,
@@ -51,6 +54,85 @@ export function isVerifiedFirebaseUser(
     user &&
       (user.emailVerified ||
         (typeof user.phoneNumber === 'string' && user.phoneNumber.trim().length >= 8))
+  );
+}
+
+/**
+ * Returns normalized unique provider IDs attached to a Firebase user.
+ */
+export function getFirebaseUserProviderIds(user: FirebaseUser | null | undefined): string[] {
+  if (!user) return [];
+  const ids = new Set<string>();
+  if (Array.isArray(user.providerData)) {
+    for (const provider of user.providerData) {
+      if (provider?.providerId) {
+        ids.add(provider.providerId);
+      }
+    }
+  }
+  if (typeof user.phoneNumber === 'string' && user.phoneNumber.trim().length >= 8) {
+    ids.add('phone');
+  }
+  return Array.from(ids);
+}
+
+/**
+ * Refreshes the active Firebase user record from Firebase Auth servers so providerData,
+ * phoneNumber, emailVerified, and token claims are current before account-linking decisions.
+ * Never throws on transient offline reload; returns auth.currentUser after refresh.
+ */
+export async function reloadActiveFirebaseUser(): Promise<FirebaseUser | null> {
+  const current = auth.currentUser;
+  if (!current) return null;
+  try {
+    await current.reload();
+  } catch (err) {
+    const code = extractFirebaseAuthErrorCode(err).toLowerCase();
+    // If the user record was deleted or disabled on the server, sign out stale local state cleanly
+    if (code === 'auth/user-not-found' || code === 'auth/user-token-expired') {
+      try {
+        await firebaseSignOut(auth);
+      } catch {
+        // ignore local sign-out error
+      }
+      return null;
+    }
+  }
+  return auth.currentUser;
+}
+
+/**
+ * Returns true if the Firebase user currently has the Phone Auth provider linked.
+ */
+export function hasLinkedPhoneProvider(user: FirebaseUser | null | undefined): boolean {
+  if (!user) return false;
+  const hasPhoneProvider = Array.isArray(user.providerData)
+    ? user.providerData.some((provider) => provider?.providerId === 'phone')
+    : false;
+  return hasPhoneProvider || (typeof user.phoneNumber === 'string' && user.phoneNumber.trim().length >= 8);
+}
+
+/**
+ * Returns true if the Firebase user currently has the Google Auth provider linked.
+ */
+export function hasLinkedGoogleProvider(user: FirebaseUser | null | undefined): boolean {
+  if (!user || !Array.isArray(user.providerData)) return false;
+  return user.providerData.some((provider) => provider?.providerId === 'google.com');
+}
+
+/**
+ * Returns true ONLY if the Firebase user has exclusively the Phone Auth provider
+ * (no Google, email/password, or other providers and no email address attached).
+ */
+export function isStrictlyPhoneOnlyFirebaseUser(user: FirebaseUser | null | undefined): boolean {
+  if (!user) return false;
+  const providerIds = getFirebaseUserProviderIds(user);
+  return (
+    providerIds.length === 1 &&
+    providerIds[0] === 'phone' &&
+    !user.email &&
+    typeof user.phoneNumber === 'string' &&
+    user.phoneNumber.trim().length >= 8
   );
 }
 
@@ -105,7 +187,7 @@ export function maskPhoneE164(phoneE164: string): string {
   return `${prefix} •••• ${suffix}`;
 }
 
-function extractFirebaseAuthErrorCode(err: unknown): string {
+export function extractFirebaseAuthErrorCode(err: unknown): string {
   const directCode =
     typeof err === 'object' && err !== null && 'code' in err
       ? String((err as { code?: unknown }).code || '').trim()
@@ -123,7 +205,7 @@ function extractFirebaseAuthErrorCode(err: unknown): string {
   if (authCodeMatch) return authCodeMatch[0].toLowerCase();
 
   const upperCodeMatch = message.match(
-    /\b(OPERATION_NOT_ALLOWED|BILLING_NOT_ENABLED|QUOTA_EXCEEDED|APP_NOT_AUTHORIZED|MISSING_CLIENT_IDENTIFIER|SIGN_IN_CANCELED)\b/
+    /\b(OPERATION_NOT_ALLOWED|BILLING_NOT_ENABLED|QUOTA_EXCEEDED|APP_NOT_AUTHORIZED|MISSING_CLIENT_IDENTIFIER|SIGN_IN_CANCELED|CREDENTIAL_ALREADY_IN_USE|PROVIDER_ALREADY_LINKED|REQUIRES_RECENT_LOGIN)\b/
   );
   return upperCodeMatch ? upperCodeMatch[1] : '';
 }
@@ -181,6 +263,16 @@ export function formatFirebasePhoneAuthError(err: unknown): string {
       return `Phone verification was cancelled. Please try again.${codeSuffix}`;
     case 'auth/instant-verification-unsupported':
       return `Android instant phone verification completed without an SMS code and could not be bridged to the web session. Please tap Send OTP again to receive a 6-digit SMS code.${codeSuffix}`;
+    case 'auth/credential-already-in-use':
+    case 'credential_already_in_use':
+    case 'auth/account-exists-with-different-credential':
+      return `This mobile number is already attached to a separate Firebase Authentication account. To prevent data loss, ArtistOcean never auto-merges or auto-deletes accounts. Use the safe recovery steps shown below or remove the unused phone-only record in Firebase Console -> Authentication -> Users.${codeSuffix}`;
+    case 'auth/provider-already-linked':
+    case 'provider_already_linked':
+      return `A verified mobile number is already linked to this account.${codeSuffix}`;
+    case 'auth/requires-recent-login':
+    case 'requires_recent_login':
+      return `For your security, Firebase requires a fresh sign-in before changing or linking credentials. Please sign in again and retry.${codeSuffix}`;
     default: {
       const rawMessage =
         err instanceof Error && err.message
@@ -199,6 +291,15 @@ export function formatFirebasePhoneAuthError(err: unknown): string {
   }
 }
 
+function createCodedPhoneAuthError(err: unknown): Error & { code?: string } {
+  const formatted = new Error(formatFirebasePhoneAuthError(err)) as Error & { code?: string };
+  const rawCode = extractFirebaseAuthErrorCode(err);
+  if (rawCode) {
+    formatted.code = rawCode.toLowerCase();
+  }
+  return formatted;
+}
+
 interface ManagedRecaptchaEntry {
   verifier: RecaptchaVerifier;
   hostElement: HTMLElement;
@@ -209,6 +310,23 @@ interface ManagedRecaptchaEntry {
 const recaptchaSingletonMap = new Map<string, ManagedRecaptchaEntry>();
 const recaptchaInitPromises = new Map<string, Promise<ManagedRecaptchaEntry>>();
 const otpInFlightMap = new Map<string, boolean>();
+let authOperationInFlight: string | null = null;
+
+async function runExclusiveAuthOperation<T>(label: string, fn: () => Promise<T>): Promise<T> {
+  if (authOperationInFlight) {
+    throw new Error(
+      'Another authentication step is already in progress. Please wait a moment and try again.'
+    );
+  }
+  authOperationInFlight = label;
+  try {
+    return await fn();
+  } finally {
+    if (authOperationInFlight === label) {
+      authOperationInFlight = null;
+    }
+  }
+}
 
 function destroyManagedRecaptchaEntry(containerId: string, entry?: ManagedRecaptchaEntry): void {
   const target = entry || recaptchaSingletonMap.get(containerId);
@@ -339,6 +457,7 @@ function isNativePhoneProviderUnavailableError(err: unknown): boolean {
   return (
     combined.includes('phone_provider_not_enabled') ||
     combined.includes('phone provider is not enabled') ||
+    combined.includes('phone sign-in provider is not enabled') ||
     combined.includes('phone provider not enabled') ||
     combined.includes('unimplemented') ||
     combined.includes('not implemented') ||
@@ -348,12 +467,17 @@ function isNativePhoneProviderUnavailableError(err: unknown): boolean {
 
 /**
  * Uses the native Capacitor Firebase Authentication plugin for SMS OTP on Android/iOS,
- * bridging the verified phone credential into the Firebase JS Auth instance via signInWithCredential().
+ * bridging the verified phone credential into the Firebase JS Auth instance via either:
+ * - signInWithCredential() when mode === 'signIn'
+ * - linkWithCredential(auth.currentUser, credential) when mode === 'link' (retains existing Google UID)
+ *
  * Returns null if the native phone provider is not enabled in the Capacitor wrapper so callers can
  * safely fall back to the singleton web RecaptchaVerifier flow.
  */
 async function sendNativeCapacitorPhoneOtp(
-  phoneE164: string
+  phoneE164: string,
+  mode: 'signIn' | 'link' = 'signIn',
+  expectedLinkUid?: string
 ): Promise<ConfirmationResult | null> {
   const listeners: PluginListenerHandle[] = [];
   let timeoutId: number | null = null;
@@ -366,6 +490,22 @@ async function sendNativeCapacitorPhoneOtp(
     }
     const handles = listeners.splice(0, listeners.length);
     await Promise.allSettled(handles.map((handle) => handle.remove()));
+  };
+
+  const applyNativePhoneCredential = async (verificationId: string, cleanedCode: string) => {
+    const credential = PhoneAuthProvider.credential(verificationId, cleanedCode);
+    if (mode === 'link') {
+      const targetUser = auth.currentUser;
+      if (!targetUser || (expectedLinkUid && targetUser.uid !== expectedLinkUid)) {
+        const sessionErr = new Error(
+          'Your signed-in account session changed before linking completed. Please sign in with Google and try again.'
+        ) as Error & { code?: string };
+        sessionErr.code = 'auth/requires-recent-login';
+        throw sessionErr;
+      }
+      return await linkWithCredential(targetUser, credential);
+    }
+    return await signInWithCredential(auth, credential);
   };
 
   try {
@@ -410,8 +550,7 @@ async function sendNativeCapacitorPhoneOtp(
                 verificationId,
                 confirm: async (rawCode: string) => {
                   const cleaned = (rawCode || '').replace(/\D/g, '');
-                  const credential = PhoneAuthProvider.credential(verificationId, cleaned);
-                  return await signInWithCredential(auth, credential);
+                  return await applyNativePhoneCredential(verificationId, cleaned);
                 },
               };
               finishResolve(nativeConfirmation);
@@ -441,8 +580,7 @@ async function sendNativeCapacitorPhoneOtp(
                   verificationId,
                   confirm: async (rawCode: string) => {
                     const cleaned = (rawCode || '').replace(/\D/g, '') || autoCode;
-                    const credential = PhoneAuthProvider.credential(verificationId, cleaned);
-                    return await signInWithCredential(auth, credential);
+                    return await applyNativePhoneCredential(verificationId, cleaned);
                   },
                 };
                 finishResolve(autoConfirmation);
@@ -472,7 +610,8 @@ async function sendNativeCapacitorPhoneOtp(
           requestDispatched = true;
 
           // timeout: 0 disables SMS auto-retrieval on Android so phoneCodeSent fires consistently,
-          // and skipNativeAuth: true ensures Firebase JS SDK signInWithCredential() consumes the OTP cleanly.
+          // and skipNativeAuth: true ensures Firebase JS SDK signInWithCredential() / linkWithCredential()
+          // consumes the OTP cleanly without modifying the native/JS Auth session prematurely.
           await FirebaseAuthentication.signInWithPhoneNumber({
             phoneNumber: phoneE164,
             skipNativeAuth: true,
@@ -513,8 +652,27 @@ async function sendWebPhoneOtpWithSingletonRecaptcha(
   }
 }
 
+async function sendWebPhoneLinkOtpWithSingletonRecaptcha(
+  targetUser: FirebaseUser,
+  phoneE164: string,
+  containerId: string,
+  allowRetry = true
+): Promise<ConfirmationResult> {
+  try {
+    const entry = await getOrCreateFirebaseRecaptcha(containerId);
+    return await linkWithPhoneNumber(targetUser, phoneE164, entry.verifier);
+  } catch (err) {
+    clearFirebaseRecaptcha(containerId);
+    const errMessage = err instanceof Error ? err.message : String(err);
+    if (allowRetry && errMessage.toLowerCase().includes('already been rendered')) {
+      return sendWebPhoneLinkOtpWithSingletonRecaptcha(targetUser, phoneE164, containerId, false);
+    }
+    throw err;
+  }
+}
+
 /**
- * Sends a Firebase SMS OTP:
+ * Sends a Firebase SMS OTP for signing in:
  * - On Capacitor Android/iOS: uses @capacitor-firebase/authentication native phone auth
  *   (bridged into the Firebase JS SDK via PhoneAuthProvider.credential + signInWithCredential),
  *   falling back to the hardened singleton RecaptchaVerifier if the native phone provider is not enabled yet.
@@ -542,29 +700,112 @@ export async function sendFirebasePhoneOtp(
     throw new Error('An OTP request is already in progress. Please wait a moment.');
   }
 
-  otpInFlightMap.set(containerId, true);
-  try {
-    let confirmationResult: ConfirmationResult | null = null;
+  return await runExclusiveAuthOperation(`send-otp:${containerId}`, async () => {
+    otpInFlightMap.set(containerId, true);
+    try {
+      let confirmationResult: ConfirmationResult | null = null;
 
-    if (Capacitor.isNativePlatform()) {
-      confirmationResult = await sendNativeCapacitorPhoneOtp(phoneE164);
+      if (Capacitor.isNativePlatform()) {
+        confirmationResult = await sendNativeCapacitorPhoneOtp(phoneE164, 'signIn');
+      }
+
+      if (!confirmationResult) {
+        confirmationResult = await sendWebPhoneOtpWithSingletonRecaptcha(phoneE164, containerId);
+      }
+
+      return {
+        confirmationResult,
+        phoneE164,
+        phoneMasked: maskPhoneE164(phoneE164),
+      };
+    } catch (err) {
+      clearFirebaseRecaptcha(containerId);
+      throw createCodedPhoneAuthError(err);
+    } finally {
+      otpInFlightMap.delete(containerId);
     }
+  });
+}
 
-    if (!confirmationResult) {
-      confirmationResult = await sendWebPhoneOtpWithSingletonRecaptcha(phoneE164, containerId);
-    }
-
-    return {
-      confirmationResult,
-      phoneE164,
-      phoneMasked: maskPhoneE164(phoneE164),
-    };
-  } catch (err) {
-    clearFirebaseRecaptcha(containerId);
-    throw new Error(formatFirebasePhoneAuthError(err));
-  } finally {
-    otpInFlightMap.delete(containerId);
+/**
+ * Sends a Firebase SMS OTP to LINK a verified phone credential onto the CURRENTLY AUTHENTICATED
+ * Firebase user (e.g. a Google-authenticated user), preserving their original Firebase UID.
+ * - On Capacitor Android/iOS: uses native verification (skipNativeAuth: true) + JS SDK linkWithCredential().
+ * - On web browsers: uses singleton RecaptchaVerifier + linkWithPhoneNumber(auth.currentUser, ...).
+ */
+export async function sendFirebasePhoneLinkOtp(
+  rawPhone: string,
+  countryCode: string,
+  containerId: string
+): Promise<{
+  confirmationResult: ConfirmationResult;
+  phoneE164: string;
+  phoneMasked: string;
+  targetUid: string;
+}> {
+  const currentUser = await reloadActiveFirebaseUser();
+  if (!currentUser) {
+    const authErr = new Error(
+      'Please sign in with your Google account first before linking a mobile number.'
+    ) as Error & { code?: string };
+    authErr.code = 'auth/requires-recent-login';
+    throw authErr;
   }
+
+  const phoneE164 = normalizePhoneToE164(rawPhone, countryCode);
+  if (!phoneE164) {
+    throw new Error(
+      countryCode === '+91'
+        ? 'Please enter a valid 10-digit Indian mobile number.'
+        : 'Please enter a valid mobile number with country code.'
+    );
+  }
+
+  if (hasLinkedPhoneProvider(currentUser)) {
+    const alreadyLinkedErr = new Error(
+      currentUser.phoneNumber
+        ? `This account is already linked to ${maskPhoneE164(currentUser.phoneNumber)}.`
+        : 'A verified mobile number is already linked to this account.'
+    ) as Error & { code?: string };
+    alreadyLinkedErr.code = 'auth/provider-already-linked';
+    throw alreadyLinkedErr;
+  }
+
+  if (otpInFlightMap.get(containerId)) {
+    throw new Error('An OTP request is already in progress. Please wait a moment.');
+  }
+
+  const targetUid = currentUser.uid;
+  return await runExclusiveAuthOperation(`send-link-otp:${containerId}`, async () => {
+    otpInFlightMap.set(containerId, true);
+    try {
+      let confirmationResult: ConfirmationResult | null = null;
+
+      if (Capacitor.isNativePlatform()) {
+        confirmationResult = await sendNativeCapacitorPhoneOtp(phoneE164, 'link', targetUid);
+      }
+
+      if (!confirmationResult) {
+        confirmationResult = await sendWebPhoneLinkOtpWithSingletonRecaptcha(
+          currentUser,
+          phoneE164,
+          containerId
+        );
+      }
+
+      return {
+        confirmationResult,
+        phoneE164,
+        phoneMasked: maskPhoneE164(phoneE164),
+        targetUid,
+      };
+    } catch (err) {
+      clearFirebaseRecaptcha(containerId);
+      throw createCodedPhoneAuthError(err);
+    } finally {
+      otpInFlightMap.delete(containerId);
+    }
+  });
 }
 
 /**
@@ -578,12 +819,90 @@ export async function confirmFirebasePhoneOtp(
   if (code.length !== 6) {
     throw new Error('Please enter the 6-digit verification code sent via SMS.');
   }
-  try {
-    const credential = await confirmationResult.confirm(code);
-    return credential.user;
-  } catch (err) {
-    throw new Error(formatFirebasePhoneAuthError(err));
+  return await runExclusiveAuthOperation('confirm-phone-otp', async () => {
+    try {
+      const credential = await confirmationResult.confirm(code);
+      try {
+        await credential.user.reload();
+      } catch {
+        // Ignore transient reload error; credential.user is already authenticated
+      }
+      return auth.currentUser || credential.user;
+    } catch (err) {
+      throw createCodedPhoneAuthError(err);
+    }
+  });
+}
+
+/**
+ * Confirms a 6-digit SMS OTP to complete phone-provider linking onto the authenticated user,
+ * guaranteeing that the original Firebase UID is preserved.
+ */
+export async function confirmFirebasePhoneLinkOtp(
+  confirmationResult: ConfirmationResult,
+  rawCode: string,
+  expectedUid?: string
+): Promise<FirebaseUser> {
+  const code = (rawCode || '').replace(/\D/g, '');
+  if (code.length !== 6) {
+    throw new Error('Please enter the 6-digit verification code sent via SMS.');
   }
+  return await runExclusiveAuthOperation('confirm-phone-link-otp', async () => {
+    const activeUser = await reloadActiveFirebaseUser();
+    if (expectedUid && (!activeUser || activeUser.uid !== expectedUid)) {
+      const mismatchErr = new Error(
+        'Your signed-in session changed before verification completed. Please sign in with Google again.'
+      ) as Error & { code?: string };
+      mismatchErr.code = 'auth/requires-recent-login';
+      throw mismatchErr;
+    }
+    try {
+      const credential = await confirmationResult.confirm(code);
+      const linkedUser = credential.user;
+      if (expectedUid && linkedUser.uid !== expectedUid) {
+        throw new Error(
+          'Phone linking aborted because the authenticated UID changed unexpectedly.'
+        );
+      }
+      try {
+        await linkedUser.reload();
+      } catch {
+        // Ignore transient reload failures; providerData is already updated on the linked user
+      }
+      return auth.currentUser || linkedUser;
+    } catch (err) {
+      throw createCodedPhoneAuthError(err);
+    }
+  });
+}
+
+/**
+ * Explicit, user-confirmed cleanup helper for removing a strictly phone-only Firebase Auth user
+ * AFTER a full multi-collection Firestore data audit has confirmed it owns zero records
+ * and the user explicitly requested removal to release a phone number conflict.
+ * Never called automatically.
+ */
+export async function deleteVerifiedEmptyPhoneAuthUser(expectedUid: string): Promise<void> {
+  return await runExclusiveAuthOperation('delete-empty-phone-auth', async () => {
+    const currentUser = await reloadActiveFirebaseUser();
+    if (!currentUser || currentUser.uid !== expectedUid) {
+      const sessionErr = new Error(
+        'The phone verification session is no longer active. Please verify your mobile number again.'
+      ) as Error & { code?: string };
+      sessionErr.code = 'auth/requires-recent-login';
+      throw sessionErr;
+    }
+    if (!isStrictlyPhoneOnlyFirebaseUser(currentUser)) {
+      throw new Error(
+        'Safety check failed: only a phone-only Firebase Auth user with no other sign-in providers can be removed.'
+      );
+    }
+    try {
+      await deleteUser(currentUser);
+    } catch (err) {
+      throw createCodedPhoneAuthError(err);
+    }
+  });
 }
 
 export enum OperationType {
@@ -643,19 +962,33 @@ export function handleFirestoreError(
 }
 
 export async function signInWithGoogleCloud(): Promise<FirebaseUser> {
-  if (Capacitor.isNativePlatform()) {
-    const nativeResult = await FirebaseAuthentication.signInWithGoogle();
-    const idToken = nativeResult.credential?.idToken;
-    if (!idToken) {
-      throw new Error('Google sign-in did not return an ID token. Please try again.');
+  return await runExclusiveAuthOperation('google-sign-in', async () => {
+    if (Capacitor.isNativePlatform()) {
+      const nativeResult = await FirebaseAuthentication.signInWithGoogle({
+        skipNativeAuth: true,
+      });
+      const idToken = nativeResult.credential?.idToken;
+      if (!idToken) {
+        throw new Error('Google sign-in did not return an ID token. Please try again.');
+      }
+      const credential = GoogleAuthProvider.credential(idToken);
+      const userCredential = await signInWithCredential(auth, credential);
+      try {
+        await userCredential.user.reload();
+      } catch {
+        // Ignore transient reload errors
+      }
+      return auth.currentUser || userCredential.user;
     }
-    const credential = GoogleAuthProvider.credential(idToken);
-    const userCredential = await signInWithCredential(auth, credential);
-    return userCredential.user;
-  }
 
-  const result = await signInWithPopup(auth, googleProvider);
-  return result.user;
+    const result = await signInWithPopup(auth, googleProvider);
+    try {
+      await result.user.reload();
+    } catch {
+      // Ignore transient reload errors
+    }
+    return auth.currentUser || result.user;
+  });
 }
 
 export async function signOutFromGoogleCloud(): Promise<void> {

@@ -367,19 +367,26 @@ export function subscribePublicProfiles(
  * so administrators can inspect, suspend, reactivate, and edit every profile live.
  */
 export function subscribeAllProfilesForAdmin(
+  expectedAdminUid: string,
   onData: (profiles: CreatorProfile[]) => void
 ): Unsubscribe {
+  if (!expectedAdminUid || !auth.currentUser || auth.currentUser.uid !== expectedAdminUid) {
+    return () => {};
+  }
   const path = 'publicProfiles';
   const q = query(collection(db, path), limit(400));
   return onSnapshot(
     q,
     (snap) => {
+      if (!auth.currentUser || auth.currentUser.uid !== expectedAdminUid) return;
       const items = snap.docs
         .map((d) => docToCreatorProfile(d.data()))
         .sort((a, b) => String(b.joinedAt || '').localeCompare(String(a.joinedAt || '')));
       onData(items);
     },
     (error) => {
+      // Ignore transient permission-denied errors emitted while tearing down after an auth switch or sign-out
+      if (!auth.currentUser || auth.currentUser.uid !== expectedAdminUid) return;
       handleFirestoreError(error, OperationType.LIST, path);
     }
   );
@@ -492,19 +499,26 @@ export function subscribePublicSocialLinks(
  * Admin-only real-time subscription to ALL verification applications across all users.
  */
 export function subscribeVerificationsForAdmin(
+  expectedAdminUid: string,
   onData: (verifications: VerificationApplication[]) => void
 ): Unsubscribe {
+  if (!expectedAdminUid || !auth.currentUser || auth.currentUser.uid !== expectedAdminUid) {
+    return () => {};
+  }
   const path = 'verifications';
   const q = query(collection(db, path), limit(200));
   return onSnapshot(
     q,
     (snap) => {
+      if (!auth.currentUser || auth.currentUser.uid !== expectedAdminUid) return;
       const items = snap.docs
         .map((d) => docToVerification(d.data()))
         .sort((a, b) => String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')));
       onData(items);
     },
     (error) => {
+      // Ignore transient permission-denied errors emitted while tearing down after an auth switch or sign-out
+      if (!auth.currentUser || auth.currentUser.uid !== expectedAdminUid) return;
       handleFirestoreError(error, OperationType.LIST, path);
     }
   );
@@ -518,17 +532,23 @@ export function subscribeOwnedVerifications(
   uid: string,
   onData: (verifications: VerificationApplication[]) => void
 ): Unsubscribe {
+  if (!uid || !auth.currentUser || auth.currentUser.uid !== uid) {
+    return () => {};
+  }
   const path = 'verifications';
   const q = query(collection(db, path), where('ownerUid', '==', uid), limit(25));
   return onSnapshot(
     q,
     (snap) => {
+      if (!auth.currentUser || auth.currentUser.uid !== uid) return;
       const items = snap.docs
         .map((d) => docToVerification(d.data()))
         .sort((a, b) => String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')));
       onData(items);
     },
     (error) => {
+      // Ignore transient permission-denied errors emitted while tearing down after an auth switch or sign-out
+      if (!auth.currentUser || auth.currentUser.uid !== uid) return;
       handleFirestoreError(error, OperationType.LIST, path);
     }
   );
@@ -582,6 +602,172 @@ export async function fetchOwnedCloudProfile(uid: string): Promise<{
   }
 
   return { profiles, privateData };
+}
+
+export interface UserOwnedDataAudit {
+  uid: string;
+  checkedAllCollections: boolean;
+  hasPublicProfiles: boolean;
+  hasPrivateProfile: boolean;
+  hasCreations: boolean;
+  hasPosts: boolean;
+  hasCircles: boolean;
+  hasEvents: boolean;
+  hasSocialLinks: boolean;
+  hasVerifications: boolean;
+  hasAdminRecord: boolean;
+  hasAnyData: boolean;
+}
+
+/**
+ * Fail-closed audit of EVERY user-owned Firestore collection for a given authenticated UID.
+ * Must pass with checkedAllCollections === true and hasAnyData === false before any
+ * controlled release of an empty phone-only Firebase Auth user is permitted.
+ */
+export async function auditFirebaseUserOwnedCloudData(uid: string): Promise<UserOwnedDataAudit> {
+  const failClosed: UserOwnedDataAudit = {
+    uid,
+    checkedAllCollections: false,
+    hasPublicProfiles: true,
+    hasPrivateProfile: true,
+    hasCreations: true,
+    hasPosts: true,
+    hasCircles: true,
+    hasEvents: true,
+    hasSocialLinks: true,
+    hasVerifications: true,
+    hasAdminRecord: true,
+    hasAnyData: true,
+  };
+
+  if (!uid || !auth.currentUser || auth.currentUser.uid !== uid) {
+    return failClosed;
+  }
+
+  try {
+    const [
+      pubSnap,
+      privSnap,
+      creationsSnap,
+      postsSnap,
+      circlesSnap,
+      eventsSnap,
+      socialsSnap,
+      verifsSnap,
+      adminSnap,
+    ] = await Promise.all([
+      getDocs(query(collection(db, 'publicProfiles'), where('ownerUid', '==', uid), limit(1))),
+      getDoc(doc(db, 'privateProfiles', uid)),
+      getDocs(query(collection(db, 'creations'), where('ownerUid', '==', uid), limit(1))),
+      getDocs(query(collection(db, 'posts'), where('ownerUid', '==', uid), limit(1))),
+      getDocs(query(collection(db, 'circles'), where('ownerUid', '==', uid), limit(1))),
+      getDocs(query(collection(db, 'events'), where('ownerUid', '==', uid), limit(1))),
+      getDocs(query(collection(db, 'socialLinks'), where('ownerUid', '==', uid), limit(1))),
+      getDocs(query(collection(db, 'verifications'), where('ownerUid', '==', uid), limit(1))),
+      getDoc(doc(db, 'admins', uid)),
+    ]);
+
+    const hasPublicProfiles = !pubSnap.empty;
+    const hasPrivateProfile = privSnap.exists();
+    const hasCreations = !creationsSnap.empty;
+    const hasPosts = !postsSnap.empty;
+    const hasCircles = !circlesSnap.empty;
+    const hasEvents = !eventsSnap.empty;
+    const hasSocialLinks = !socialsSnap.empty;
+    const hasVerifications = !verifsSnap.empty;
+    const hasAdminRecord = adminSnap.exists();
+
+    const hasAnyData =
+      hasPublicProfiles ||
+      hasPrivateProfile ||
+      hasCreations ||
+      hasPosts ||
+      hasCircles ||
+      hasEvents ||
+      hasSocialLinks ||
+      hasVerifications ||
+      hasAdminRecord;
+
+    return {
+      uid,
+      checkedAllCollections: true,
+      hasPublicProfiles,
+      hasPrivateProfile,
+      hasCreations,
+      hasPosts,
+      hasCircles,
+      hasEvents,
+      hasSocialLinks,
+      hasVerifications,
+      hasAdminRecord,
+      hasAnyData,
+    };
+  } catch {
+    return failClosed;
+  }
+}
+
+/**
+ * Persists a verified E.164 phone number strictly into owner-isolated /privateProfiles/{uid}.
+ * Preserves existing private profile fields and never writes PII to /publicProfiles.
+ */
+export async function saveVerifiedPhoneToPrivateProfile(
+  uid: string,
+  phoneE164: string,
+  fallbackProfileId?: string
+): Promise<void> {
+  if (!uid || !auth.currentUser || auth.currentUser.uid !== uid) {
+    throw new Error('Cannot save verified mobile number: authenticated UID mismatch.');
+  }
+  const normalized = clipStr(phoneE164, 32);
+  if (!normalized || !/^\+[1-9]\d{7,14}$/.test(normalized)) {
+    throw new Error('Verified phone number must be in strict E.164 format.');
+  }
+
+  const privRef = doc(db, 'privateProfiles', uid);
+  let privSnap = null;
+  try {
+    privSnap = await getDoc(privRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `privateProfiles/${uid}`);
+  }
+
+  try {
+    if (privSnap && privSnap.exists()) {
+      await updateDoc(privRef, {
+        mobileNumber: normalized,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      let resolvedProfileId = fallbackProfileId ? toFirestoreSafeId(fallbackProfileId, 'creator') : '';
+      if (!resolvedProfileId) {
+        const pubSnap = await getDocs(
+          query(collection(db, 'publicProfiles'), where('ownerUid', '==', uid), limit(1))
+        );
+        if (!pubSnap.empty) {
+          resolvedProfileId = toFirestoreSafeId(String(pubSnap.docs[0].data().id || pubSnap.docs[0].id), 'creator');
+        }
+      }
+      if (!resolvedProfileId) {
+        return;
+      }
+      await setDoc(privRef, {
+        uid,
+        profileId: resolvedProfileId,
+        email: clipStr(auth.currentUser.email, 160),
+        mobileNumber: normalized,
+        gender: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      privSnap && privSnap.exists() ? OperationType.UPDATE : OperationType.CREATE,
+      `privateProfiles/${uid}`
+    );
+  }
 }
 
 // =========================================================================
@@ -709,10 +895,27 @@ export async function saveProfileToCloud(
     privExists = false;
   }
 
+  const verifiedAuthPhone =
+    auth.currentUser?.uid === uid &&
+    typeof auth.currentUser.phoneNumber === 'string' &&
+    /^\+[1-9]\d{7,14}$/.test(auth.currentUser.phoneNumber.trim())
+      ? auth.currentUser.phoneNumber.trim()
+      : '';
+
+  const rawProfilePhone = clipStr(profile.mobileNumber, 32);
+  let resolvedPrivatePhone = rawProfilePhone;
+  if (verifiedAuthPhone) {
+    const verifiedDigits = verifiedAuthPhone.replace(/\D/g, '').slice(-10);
+    const rawDigits = rawProfilePhone.replace(/\D/g, '').slice(-10);
+    if (!rawProfilePhone || (verifiedDigits.length === 10 && rawDigits === verifiedDigits)) {
+      resolvedPrivatePhone = verifiedAuthPhone;
+    }
+  }
+
   const privateFields = {
     profileId: safeId,
     email: clipStr(profile.email || auth.currentUser?.email, 160),
-    mobileNumber: clipStr(profile.mobileNumber, 32),
+    mobileNumber: resolvedPrivatePhone,
     gender: clipStr(profile.gender, 40),
     updatedAt: serverTimestamp(),
   };
