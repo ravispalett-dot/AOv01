@@ -12,14 +12,18 @@ import {
   Flame,
   Megaphone,
   CheckCircle2,
+  Compass,
+  Sparkles,
 } from 'lucide-react';
-import { Post, CreatorProfile, Creation } from '../types';
+import { Post, CreatorProfile, Creation, Circle } from '../types';
+import { RegionalCircle } from '../utils/circleUtils';
 import { getUserPersona } from '../utils/userPersona';
 
 interface AoWallPostCardProps {
   post: Post;
   author: CreatorProfile;
   linkedCreation?: Creation;
+  preSeededCircles?: RegionalCircle[];
   currentUser: any;
   activeProfile: any;
   isLiked: boolean;
@@ -33,6 +37,7 @@ interface AoWallPostCardProps {
   onToggleFollow: () => void;
   onSelectCreation: (creation: Creation) => void;
   onNavigateToProfile: (creatorId: string) => void;
+  onNavigateToCircle?: (circleId: string, circleData?: Circle) => void;
   onRequireAuth: (action: string) => boolean;
   showToast: (msg: string) => void;
   t: (key: any) => string;
@@ -42,6 +47,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
   post,
   author,
   linkedCreation,
+  preSeededCircles,
   currentUser,
   activeProfile,
   isLiked,
@@ -55,6 +61,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
   onToggleFollow,
   onSelectCreation,
   onNavigateToProfile,
+  onNavigateToCircle,
   onRequireAuth,
   showToast,
   t,
@@ -109,6 +116,15 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
                     </span>
                   </>
                 )}
+                {(linkedCreation || post.postType === 'creation') && (
+                  <>
+                    <span className="text-stone-300 text-xs" aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0B556A]">
+                      <Sparkles className="h-3 w-3" />
+                      <span>Showcase</span>
+                    </span>
+                  </>
+                )}
                 {post.postType === 'event' && (
                   <>
                     <span className="text-stone-300 text-xs" aria-hidden="true">·</span>
@@ -146,7 +162,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
                     ? post.createdAt
                     : new Date(post.createdAt).toLocaleDateString()}
                 </span>
-                {post.circleName && (
+                {post.circleName && (!preSeededCircles || preSeededCircles.length === 0) && (
                   <>
                     <span className="text-stone-300" aria-hidden="true">·</span>
                     <span className="font-semibold text-[#0B556A]">{post.circleName}</span>
@@ -178,8 +194,44 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
           )}
         </div>
 
+        {/* Pre-Seeded AO Circle Groups Strip (Clickable) */}
+        {preSeededCircles && preSeededCircles.length > 0 && (
+          <div className="rounded-xl border border-stone-200/80 bg-[#FAF8F4]/90 px-3 py-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0B1E38] shrink-0">
+              <Compass className="h-3.5 w-3.5 text-[#0B556A] shrink-0" />
+              <span>{preSeededCircles.length > 1 ? 'Pre-Seeded Groups:' : 'AO Circle:'}</span>
+            </span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+              {preSeededCircles.map((circle, idx) => (
+                <React.Fragment key={circle.id}>
+                  {idx > 0 && (
+                    <span className="text-stone-300" aria-hidden="true">
+                      ·
+                    </span>
+                  )}
+                  {onNavigateToCircle ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onNavigateToCircle(circle.id, circle);
+                      }}
+                      className="font-semibold text-[#0B556A] hover:text-[#0B1E38] hover:underline transition-colors cursor-pointer text-left"
+                      title={`Open ${circle.name}`}
+                    >
+                      {circle.name}
+                    </button>
+                  ) : (
+                    <span className="font-semibold text-[#0B556A]">{circle.name}</span>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Post Text */}
-        <p className="text-sm sm:text-[15px] leading-relaxed font-normal text-slate-800">
+        <p className="text-sm sm:text-[15px] leading-relaxed font-normal text-slate-800 whitespace-pre-line">
           {post.text}
         </p>
 

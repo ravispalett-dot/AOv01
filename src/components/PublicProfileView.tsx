@@ -344,7 +344,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   const [failedMediaIds, setFailedMediaIds] = useState<Record<string, boolean>>({});
   const [recentlyAddedMartIds, setRecentlyAddedMartIds] = useState<Record<string, boolean>>({});
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState<string>(() => (isExplorer ? 'pp-seals' : 'pp-about'));
+  const [activeSection, setActiveSection] = useState<string>('pp-about');
   const [schoolWallFilter, setSchoolWallFilter] = useState<'All' | 'Self' | 'School' | 'Students'>('All');
   const [isViewingSchoolWall, setIsViewingSchoolWall] = useState(false);
   const [showAllFollowing, setShowAllFollowing] = useState(false);
@@ -718,7 +718,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     setShowAllFollowing(false);
     setIsViewingAutobiography(false);
     setIsViewingFollowersPage(false);
-    setActiveSection(isExplorer ? 'pp-seals' : 'pp-about');
+    setActiveSection('pp-about');
     if (typeof window !== 'undefined') {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -1067,6 +1067,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   const publicNavItems = useMemo(
     () =>
       [
+        { id: 'pp-about', label: 'About', visible: true },
         {
           id: 'pp-seals',
           label: 'Seals',
@@ -1082,7 +1083,6 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           label: 'People I Follow',
           visible: showFollowingSection,
         },
-        { id: 'pp-about', label: 'About', visible: true },
         {
           id: 'pp-courses',
           label: 'Courses',
@@ -1162,7 +1162,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
       : publicNavItems.map((item) => item.id);
     const handleScroll = () => {
       const offset = 150;
-      let current = sectionIds[0] || (isExplorer ? 'pp-seals' : 'pp-about');
+      let current = sectionIds[0] || 'pp-about';
       for (const id of sectionIds) {
         const el = document.getElementById(id);
         if (el) {
@@ -3182,576 +3182,6 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         }
       >
         {/* ----------------------------------------------------------------------- */}
-        {/* ART EXPLORER: ARTIST OCEAN SEALS SECTION (Synced from My Profile -> My Details) */}
-        {/* ----------------------------------------------------------------------- */}
-        {isExplorer && (
-          <section id="pp-seals" className="scroll-mt-24">
-            <div
-              className="rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)]"
-              style={{ backgroundImage: GOLD_CARD_RIM }}
-            >
-              <div className="bg-white rounded-[16.5px] p-6 sm:p-9 lg:p-10 space-y-8">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#EFE8D8]">
-                  <div className="space-y-1.5">
-                    <div className="text-xs font-bold uppercase tracking-[0.14em] text-[#9E7422]">
-                      Official Membership &amp; Verification
-                    </div>
-                    <h2
-                      style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
-                      className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
-                    >
-                      Artist Ocean Seals
-                    </h2>
-                    <p className="text-sm text-slate-600 max-w-3xl leading-relaxed">
-                      <span className="font-semibold text-[#192868]">{displayName}</span> holds official ArtistOcean membership credentials, reflecting verified registry status, authentic cultural patronage, and active participation across regional art circles.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-                  {/* Left: Official Seals Showcase Pedestal (Mirrors My Profile -> My Details top card) */}
-                  <div className="lg:col-span-5 rounded-2xl border border-[#DFC686] bg-gradient-to-br from-[#FCFBF7] via-[#FAF6EA]/60 to-[#F5EED8]/40 p-6 flex flex-col items-center justify-between text-center shadow-sm">
-                    <div className="space-y-1">
-                      <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#9E7422]">
-                        Verified Registry Credentials
-                      </span>
-                      <div className="text-sm font-semibold text-[#192868] ao-theme-heading">
-                        Official Member Seals
-                      </div>
-                      <div className="text-xs text-slate-500 pt-0.5">
-                        {isPrime && primeStatus.formattedValidThrough ? (
-                          <>
-                            Prime Seal Valid Through:{' '}
-                            <span className="font-semibold text-slate-800 tabular-nums">
-                              {primeStatus.formattedValidThrough}
-                            </span>
-                          </>
-                        ) : primeStatus.isExpiredPrime ? (
-                          <>
-                            Prime Expired:{' '}
-                            <span className="font-semibold text-rose-700 tabular-nums">
-                              {primeStatus.formattedExpiredOn}
-                            </span>{' '}
-                            · Basic Seal Active
-                          </>
-                        ) : (
-                          <>
-                            Expiry Date:{' '}
-                            <span className="font-semibold text-slate-700">
-                              No Expiry (Basic Seal)
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="my-6 grid grid-cols-2 gap-4 sm:gap-6 w-full items-end">
-                      {/* Left Seal: AO Verified / Verification in Progress */}
-                      <div
-                        className="flex flex-col items-center text-center select-none"
-                        title={
-                          isVerifiedAccount
-                            ? 'AO Verified Seal'
-                            : 'Verification in Progress Seal'
-                        }
-                      >
-                        <img
-                          src={activeVerificationSealImg}
-                          alt={isVerifiedAccount ? 'AO Verified Seal' : 'Verification in Progress Seal'}
-                          draggable={false}
-                          onContextMenu={(e) => e.preventDefault()}
-                          className="h-28 w-28 sm:h-32 sm:w-32 object-contain drop-shadow-md pointer-events-none select-none"
-                        />
-                        <span className="mt-2.5 text-[11px] font-bold text-[#192868] bg-white/95 border border-[#DFC686] rounded-full px-3 py-0.5 shadow-2xs leading-tight">
-                          {isVerifiedAccount ? 'AO Verified Seal' : 'Verification in Progress'}
-                        </span>
-                      </div>
-
-                      {/* Right Seal: Art Explorer Basic / Prime Seal */}
-                      <div
-                        className="flex flex-col items-center text-center select-none"
-                        title={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
-                      >
-                        <div className="relative h-28 w-28 sm:h-32 sm:w-32 flex items-center justify-center">
-                          <img
-                            src={activeSealImg}
-                            alt={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
-                            draggable={false}
-                            onContextMenu={(e) => e.preventDefault()}
-                            className="h-full w-full object-contain drop-shadow-md pointer-events-none select-none"
-                          />
-                          {isPrime && (
-                            <span className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-xs font-black shadow-xs ring-2 ring-white">
-                              ★
-                            </span>
-                          )}
-                        </div>
-                        <span className="mt-2.5 text-[11px] font-bold text-[#192868] bg-white/95 border border-[#DFC686] rounded-full px-3 py-0.5 shadow-2xs leading-tight">
-                          {isPrime ? `${sealRoleLabel} Prime` : `${sealRoleLabel} Basic`}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="w-full pt-4 border-t border-[#DFC686]/60 flex items-center justify-between gap-2 text-xs font-mono text-slate-600">
-                      <span className="truncate">AO ID: {artistOceanId}</span>
-                      <span
-                        className={`font-semibold shrink-0 ${
-                          isVerifiedAccount ? 'text-emerald-700' : 'text-amber-700'
-                        }`}
-                      >
-                        {isVerifiedAccount ? 'Active & Verified' : 'Verification Pending'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Right: Seal Registry Details & Patronage Trust Pillars */}
-                  <div className="lg:col-span-7 rounded-2xl border border-[#DFC686]/80 bg-white p-6 space-y-5 shadow-sm flex flex-col justify-between">
-                    <div className="space-y-4">
-                      <h3 className="text-base font-bold text-[#192868] ao-theme-heading">
-                        Why Artist Ocean Seals Matter for Art Explorers
-                      </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-                        <div className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] space-y-1">
-                          <div className="font-bold text-[#192868] ao-theme-heading">
-                            {isVerifiedAccount ? 'Verified Member Identity' : 'Verification in Progress'}
-                          </div>
-                          <p className="text-slate-600 leading-relaxed">
-                            {isVerifiedAccount
-                              ? `Identity and registry credentials for ${displayName} are officially verified under Artist Ocean ID ${artistOceanId}.`
-                              : `Registered under Artist Ocean ID ${artistOceanId} with identity verification currently in progress.`}
-                          </p>
-                        </div>
-                        <div className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] space-y-1">
-                          <div className="font-bold text-[#192868] ao-theme-heading">
-                            {isPrime ? 'ArtistOcean Prime Patron' : 'Standard Basic Member'}
-                          </div>
-                          <p className="text-slate-600 leading-relaxed">
-                            {isPrime && primeStatus.formattedValidThrough
-                              ? `Active Prime Patron status valid through ${primeStatus.formattedValidThrough} with priority studio messaging and collector privileges.`
-                              : 'Permanent Basic Art Explorer membership with no expiry date and open access to Indian art communities.'}
-                          </p>
-                        </div>
-                        <div className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] space-y-1">
-                          <div className="font-bold text-[#192868] ao-theme-heading">
-                            Trusted Cultural Patronage
-                          </div>
-                          <p className="text-slate-600 leading-relaxed">
-                            Enables authenticated inquiries, direct commissions, curated art collections, and verified AO Mart collector orders.
-                          </p>
-                        </div>
-                        <div className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] space-y-1">
-                          <div className="font-bold text-[#192868] ao-theme-heading">
-                            Regional Art Circles
-                          </div>
-                          <p className="text-slate-600 leading-relaxed">
-                            Connected member across local, state, and national regional guilds supporting emerging and master artists.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-xs text-slate-500">
-                        Official ArtistOcean Member Registry
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (navigator.clipboard) {
-                            navigator.clipboard.writeText(publicProfileCanonicalUrl);
-                            showToast('Verified Art Explorer profile link copied.');
-                          }
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686] bg-[#FAF6EA] hover:bg-[#F3E9CE] text-[#192868] px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
-                      >
-                        <Check className="h-3.5 w-3.5 text-[#9E7422]" />
-                        <span>Copy Verified Profile Link</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* ----------------------------------------------------------------------- */}
-        {/* ART EXPLORER: EXPLORE ARTIST OCEAN ZONES (CREATIVE COLORFUL BENTO HUB)  */}
-        {/* ----------------------------------------------------------------------- */}
-        {isExplorer && (() => {
-          const greetingUserName =
-            activeProfile?.artistName ||
-            activeProfile?.name ||
-            currentUser?.name ||
-            displayName;
-
-          const navigateToZone = (view: Parameters<typeof setCurrentView>[0]) => {
-            setCurrentView(view);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          };
-
-          const aoZones: Array<{
-            id: string;
-            kicker: string;
-            label: string;
-            subtitle: string;
-            cta: string;
-            colSpan: string;
-            gradient: string;
-            shadowHover: string;
-            motif: 'waves' | 'sunburst' | 'rings' | 'frames' | 'laurel' | 'arches' | 'steps' | 'crown';
-            icon: React.FC<{ className?: string }>;
-            featured?: boolean;
-            onClick: () => void;
-          }> = [
-            {
-              id: 'ao-wall',
-              kicker: 'Live Community Feed',
-              label: 'Explore AO Wall',
-              subtitle: 'Step into live studio drops, creative works-in-progress, and daily stories from artists across India.',
-              cta: 'Open AO Wall',
-              colSpan: 'sm:col-span-2 lg:col-span-5',
-              gradient: 'linear-gradient(135deg, #0B3B8C 0%, #0284C7 52%, #06B6D4 100%)',
-              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(2,132,199,0.58)]',
-              motif: 'waves',
-              icon: Globe,
-              onClick: () => navigateToZone('home'),
-            },
-            {
-              id: 'explore-artists',
-              kicker: '14+ Creative Disciplines',
-              label: 'Explore Artists',
-              subtitle: 'Discover painters, classical musicians, filmmakers, and heritage craftspeople.',
-              cta: 'Browse Directory',
-              colSpan: 'sm:col-span-1 lg:col-span-4',
-              gradient: 'linear-gradient(135deg, #BE123C 0%, #EA580C 58%, #F59E0B 100%)',
-              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(234,88,12,0.55)]',
-              motif: 'sunburst',
-              icon: Compass,
-              onClick: () => navigateToZone('discover'),
-            },
-            {
-              id: 'my-circles',
-              kicker: 'Regional Guilds',
-              label: 'Explore My Circles',
-              subtitle: 'Join city, state & national circles built around your favourite art forms.',
-              cta: 'View Circles',
-              colSpan: 'sm:col-span-1 lg:col-span-3',
-              gradient: 'linear-gradient(135deg, #312E81 0%, #4F46E5 55%, #8B5CF6 100%)',
-              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(79,70,229,0.55)]',
-              motif: 'rings',
-              icon: Users,
-              onClick: () => navigateToZone('circles'),
-            },
-            {
-              id: 'ao-mart',
-              kicker: 'Curated Marketplace',
-              label: 'Explore AO Mart',
-              subtitle: 'Acquire original paintings, numbered prints, ceramics & studio editions directly from makers.',
-              cta: 'Shop AO Mart',
-              colSpan: 'sm:col-span-1 lg:col-span-4',
-              gradient: 'linear-gradient(135deg, #065F46 0%, #0D9488 55%, #10B981 100%)',
-              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(13,148,136,0.52)]',
-              motif: 'frames',
-              icon: ShoppingBag,
-              onClick: () => navigateToZone('mart'),
-            },
-            {
-              id: 'amar-ramesh-awards',
-              kicker: 'Annual Honours',
-              label: 'Explore Amar Ramesh Awards',
-              subtitle: 'Celebrate laureates, juried showcases, and lifetime cultural excellence.',
-              cta: 'View Awards',
-              colSpan: 'sm:col-span-1 lg:col-span-4',
-              gradient: 'linear-gradient(135deg, #5B0B24 0%, #9F1239 54%, #D97706 100%)',
-              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(159,18,57,0.55)]',
-              motif: 'laurel',
-              icon: Award,
-              onClick: () => navigateToZone('awards'),
-            },
-            {
-              id: 'artopedia',
-              kicker: 'Living Encyclopedia',
-              label: 'Explore Artopedia',
-              subtitle: 'Read richly illustrated chronicles of regional traditions, styles & global heritage art.',
-              cta: 'Read Artopedia',
-              colSpan: 'sm:col-span-2 lg:col-span-4',
-              gradient: 'linear-gradient(135deg, #14532D 0%, #16A34A 58%, #0D9488 100%)',
-              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(22,163,74,0.50)]',
-              motif: 'arches',
-              icon: BookOpen,
-              onClick: () => navigateToZone('art-encyclopedia'),
-            },
-            {
-              id: 'ao-opportunities',
-              kicker: 'Careers & Commissions',
-              label: 'Explore AO Opportunities',
-              subtitle: 'Explore open calls, cultural residencies, stage invitations, and creative commissions across India.',
-              cta: 'Explore Openings',
-              colSpan: 'sm:col-span-1 lg:col-span-6',
-              gradient: 'linear-gradient(135deg, #581C87 0%, #A21CAF 52%, #EC4899 100%)',
-              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(192,38,211,0.52)]',
-              motif: 'steps',
-              icon: Briefcase,
-              onClick: () => navigateToZone('opportunities'),
-            },
-            {
-              id: 'ao-prime',
-              kicker: 'Official Patron Tier',
-              label: 'Upgrade to AO Prime',
-              subtitle: 'Unlock the golden Prime Patron Seal, direct studio messaging, priority event passes & collector benefits.',
-              cta: 'Upgrade to AO Prime',
-              colSpan: 'sm:col-span-1 lg:col-span-6',
-              gradient: 'linear-gradient(135deg, #1E1405 0%, #78350F 48%, #D97706 100%)',
-              shadowHover: 'hover:shadow-[0_22px_46px_-14px_rgba(217,119,6,0.62)]',
-              motif: 'crown',
-              icon: Crown,
-              featured: true,
-              onClick: () => setActiveModal('prime'),
-            },
-          ];
-
-          const renderZoneMotif = (motif: (typeof aoZones)[number]['motif']) => {
-            switch (motif) {
-              case 'waves':
-                return (
-                  <svg viewBox="0 0 220 140" fill="none" className="pointer-events-none absolute -right-4 -bottom-4 h-36 w-52 opacity-20" aria-hidden="true">
-                    <path d="M0 40 C40 10, 80 70, 120 40 C160 10, 190 60, 220 35" stroke="#FFFFFF" strokeWidth="2.5" />
-                    <path d="M0 72 C40 42, 80 102, 120 72 C160 42, 190 92, 220 67" stroke="#FFFFFF" strokeWidth="2" />
-                    <path d="M0 104 C40 74, 80 134, 120 104 C160 74, 190 124, 220 99" stroke="#FFFFFF" strokeWidth="1.5" />
-                  </svg>
-                );
-              case 'sunburst':
-                return (
-                  <svg viewBox="0 0 180 180" fill="none" className="pointer-events-none absolute -right-8 -bottom-8 h-44 w-44 opacity-20" aria-hidden="true">
-                    <circle cx="110" cy="110" r="32" stroke="#FFFFFF" strokeWidth="2" />
-                    <circle cx="110" cy="110" r="58" stroke="#FFFFFF" strokeWidth="1.5" strokeDasharray="6 6" />
-                    <path d="M110 18 V44 M110 176 V150 M18 110 H44 M45 45 L64 64 M156 64 L175 45 M45 175 L64 156" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                );
-              case 'rings':
-                return (
-                  <svg viewBox="0 0 160 160" fill="none" className="pointer-events-none absolute -right-6 -bottom-6 h-40 w-40 opacity-20" aria-hidden="true">
-                    <circle cx="105" cy="105" r="24" stroke="#FFFFFF" strokeWidth="2" />
-                    <circle cx="105" cy="105" r="46" stroke="#FFFFFF" strokeWidth="1.8" />
-                    <circle cx="105" cy="105" r="68" stroke="#FFFFFF" strokeWidth="1.4" strokeDasharray="5 7" />
-                  </svg>
-                );
-              case 'frames':
-                return (
-                  <svg viewBox="0 0 180 160" fill="none" className="pointer-events-none absolute -right-4 -bottom-4 h-40 w-44 opacity-20" aria-hidden="true">
-                    <rect x="64" y="34" width="88" height="104" rx="14" stroke="#FFFFFF" strokeWidth="2" />
-                    <rect x="80" y="50" width="56" height="72" rx="8" stroke="#FFFFFF" strokeWidth="1.5" />
-                    <circle cx="108" cy="78" r="10" stroke="#FFFFFF" strokeWidth="1.5" />
-                  </svg>
-                );
-              case 'laurel':
-                return (
-                  <svg viewBox="0 0 180 160" fill="none" className="pointer-events-none absolute -right-5 -bottom-5 h-40 w-44 opacity-20" aria-hidden="true">
-                    <path d="M90 140 C58 118, 54 70, 86 38" stroke="#FDE68A" strokeWidth="2" strokeLinecap="round" />
-                    <path d="M118 140 C150 118, 154 70, 122 38" stroke="#FDE68A" strokeWidth="2" strokeLinecap="round" />
-                    <circle cx="104" cy="76" r="18" stroke="#FDE68A" strokeWidth="1.8" />
-                  </svg>
-                );
-              case 'arches':
-                return (
-                  <svg viewBox="0 0 180 160" fill="none" className="pointer-events-none absolute -right-4 -bottom-4 h-40 w-44 opacity-20" aria-hidden="true">
-                    <path d="M56 150 V78 C56 46, 136 46, 136 78 V150" stroke="#FFFFFF" strokeWidth="2" />
-                    <path d="M74 150 V86 C74 64, 118 64, 118 86 V150" stroke="#FFFFFF" strokeWidth="1.6" />
-                  </svg>
-                );
-              case 'steps':
-                return (
-                  <svg viewBox="0 0 220 140" fill="none" className="pointer-events-none absolute -right-4 -bottom-4 h-36 w-52 opacity-20" aria-hidden="true">
-                    <path d="M30 120 H80 V90 H130 V60 H180 V30 H220" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M50 135 H100 V105 H150 V75 H200 V45" stroke="#FFFFFF" strokeWidth="1.4" strokeDasharray="4 6" />
-                  </svg>
-                );
-              case 'crown':
-                return (
-                  <svg viewBox="0 0 220 150" fill="none" className="pointer-events-none absolute -right-4 -bottom-4 h-40 w-56 opacity-25" aria-hidden="true">
-                    <polygon points="110,20 150,70 190,42 174,116 46,116 30,42 70,70" stroke="#FDE68A" strokeWidth="2.2" strokeLinejoin="round" />
-                    <line x1="46" y1="130" x2="174" y2="130" stroke="#FDE68A" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                );
-            }
-          };
-
-          return (
-            <section id="pp-ao-zones" className="scroll-mt-24">
-              <div className="rounded-[24px] overflow-hidden border border-slate-200/90 bg-white shadow-[0_24px_64px_-26px_rgba(11,30,56,0.34)]">
-                {/* 1. Colorful Creative Ocean Horizon Banner Header */}
-                <div
-                  className="relative overflow-hidden px-6 sm:px-9 lg:px-11 pt-8 sm:pt-10 pb-9 sm:pb-11 text-[#FFFFFF]"
-                  style={{
-                    backgroundImage:
-                      'linear-gradient(122deg, #071638 0%, #0E3572 38%, #0E6B7E 74%, #C2410C 118%)',
-                  }}
-                >
-                  {/* Soft Painted Ambient Light Washes */}
-                  <div
-                    className="pointer-events-none absolute -top-20 -right-12 h-64 w-64 rounded-full bg-[#F59E0B]/30 blur-3xl"
-                    aria-hidden="true"
-                  />
-                  <div
-                    className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-72 rounded-full bg-[#EC4899]/22 blur-3xl"
-                    aria-hidden="true"
-                  />
-                  <svg
-                    viewBox="0 0 1200 90"
-                    preserveAspectRatio="none"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-10 sm:h-12 w-full opacity-20"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M0 55 Q200 10 420 50 T840 44 T1200 32 L1200 90 L0 90 Z"
-                      fill="#FFFFFF"
-                    />
-                  </svg>
-
-                  <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-5">
-                    <div className="space-y-2 max-w-2xl">
-                      <p className="text-sm sm:text-base font-bold tracking-wide text-[#FDE68A]">
-                        Hi {greetingUserName}
-                      </p>
-                      <h2
-                        style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
-                        className="text-3xl sm:text-4xl lg:text-[2.6rem] font-bold text-[#FFFFFF] onboarding-white-text leading-[1.12] tracking-tight"
-                      >
-                        Explore Artist Ocean Zones.
-                      </h2>
-                      <p className="text-sm sm:text-[15px] text-[#E0F2FE] leading-relaxed">
-                        Every vibrant destination across the Artist Ocean universe — jump straight into live art walls, creator directories, regional circles, curated markets, honours, and living heritage.
-                      </p>
-                    </div>
-
-                    <div className="shrink-0 text-left md:text-right">
-                      <div className="font-mono text-xs font-semibold text-[#FDE68A] tabular-nums">
-                        8 Connected Creative Zones
-                      </div>
-                      <div className="text-xs text-[#E0F2FE]/90 mt-0.5">
-                        Tap any canvas card to explore instantly
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 2. Vibrant 12-Column Asymmetric Bento Grid (5+4+3, 4+4+4, 6+6) */}
-                <div className="p-5 sm:p-8 lg:p-10 bg-gradient-to-b from-[#FAF8F4] via-[#FFFFFF] to-[#FDFBF7]">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
-                    {aoZones.map((zone) => {
-                      const ZoneIcon = zone.icon;
-                      return (
-                        <button
-                          key={zone.id}
-                          type="button"
-                          onClick={zone.onClick}
-                          style={{ backgroundImage: zone.gradient }}
-                          className={`group relative overflow-hidden flex flex-col justify-between text-left rounded-2xl p-5 sm:p-6 min-h-[198px] text-[#FFFFFF] transition-all duration-200 hover:-translate-y-1 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#0B556A] ${zone.colSpan} ${zone.shadowHover} ${
-                            zone.featured
-                              ? 'ring-2 ring-[#FDE68A]/80 shadow-[0_18px_38px_-16px_rgba(180,83,9,0.5)]'
-                              : 'shadow-[0_14px_30px_-16px_rgba(15,23,42,0.35)]'
-                          }`}
-                        >
-                          {/* Subtle top sheen + bespoke geometric SVG art motif */}
-                          <div
-                            className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-black/15 via-transparent to-white/15 opacity-90 transition-opacity duration-200 group-hover:opacity-100"
-                            aria-hidden="true"
-                          />
-                          {renderZoneMotif(zone.motif)}
-
-                          {/* Top Row: Icon Medallion + Quiet Kicker */}
-                          <div className="relative z-10 flex items-start justify-between gap-3">
-                            <span
-                              className={`inline-flex h-11 w-11 items-center justify-center rounded-xl backdrop-blur-md border transition-transform duration-200 group-hover:scale-105 ${
-                                zone.featured
-                                  ? 'bg-[#FDE68A]/20 border-[#FDE68A]/60 text-[#FDE68A]'
-                                  : 'bg-white/18 border-white/30 text-[#FFFFFF]'
-                              }`}
-                            >
-                              <ZoneIcon className="h-5 w-5" />
-                            </span>
-
-                            <span
-                              className={`text-[11px] font-semibold tracking-wide text-right ${
-                                zone.featured ? 'text-[#FDE68A]' : 'text-white/85'
-                              }`}
-                            >
-                              {zone.kicker}
-                            </span>
-                          </div>
-
-                          {/* Middle: Expressive Title & Description */}
-                          <div className="relative z-10 mt-5 space-y-1.5">
-                            <h3 className="text-lg sm:text-[19px] font-extrabold text-[#FFFFFF] onboarding-white-text leading-snug tracking-tight">
-                              {zone.label}
-                            </h3>
-                            <p className="text-xs sm:text-[13px] text-white/90 leading-relaxed line-clamp-2 max-w-md">
-                              {zone.subtitle}
-                            </p>
-                          </div>
-
-                          {/* Bottom Action Row */}
-                          <div className="relative z-10 mt-5 pt-3.5 border-t border-white/20 flex items-center justify-between gap-2">
-                            <span
-                              className={`inline-flex items-center gap-1.5 text-xs font-bold tracking-wide whitespace-nowrap ${
-                                zone.featured
-                                  ? 'text-[#FDE68A]'
-                                  : 'text-[#FFFFFF] onboarding-white-text'
-                              }`}
-                            >
-                              <span>{zone.cta}</span>
-                            </span>
-                            <span
-                              className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
-                                zone.featured
-                                  ? 'bg-[#FDE68A] text-[#451A03]'
-                                  : 'bg-white/20 text-[#FFFFFF] group-hover:bg-white group-hover:text-slate-900'
-                              }`}
-                            >
-                              <ArrowUpRight className="h-4 w-4" />
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 3. Sunlit Colorful Action Footer Strip: Share Profile */}
-                <div
-                  className="px-6 sm:px-9 lg:px-11 py-6 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  style={{
-                    backgroundImage:
-                      'linear-gradient(95deg, #FFF7ED 0%, #FDF2F8 48%, #ECFEFF 100%)',
-                  }}
-                >
-                  <div className="space-y-1">
-                    <div className="text-base sm:text-lg font-extrabold text-[#0F172A] tracking-tight">
-                      Share This Art Explorer Profile
-                    </div>
-                    <p className="text-xs sm:text-sm text-slate-600">
-                      Invite friends and fellow patrons to explore {displayName}&apos;s profile on Artist Ocean.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setActiveModal('share-profile')}
-                      className="inline-flex items-center justify-center gap-2 min-h-[44px] rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-[#FFFFFF] onboarding-white-text px-5 py-2.5 text-xs sm:text-sm font-bold shadow-[0_10px_22px_-8px_rgba(15,23,42,0.45)] transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer whitespace-nowrap"
-                    >
-                      <Share2 className="h-4 w-4 text-[#38BDF8]" />
-                      <span>Share Profile</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </section>
-          );
-        })()}
-
-        {/* ----------------------------------------------------------------------- */}
         {/* SECTION A: AUTO BIOGRAPHY, VERIFIED REGISTRY, OFFERINGS & CIRCLES       */}
         {/* (Sourced from Studio Hub: Auto Biography, My Details, My Credentials, My Circles) */}
         {/* ----------------------------------------------------------------------- */}
@@ -4326,6 +3756,576 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           </div>
         </div>
         </section>
+
+        {/* ----------------------------------------------------------------------- */}
+        {/* ART EXPLORER: ARTIST OCEAN SEALS SECTION (Synced from My Profile -> My Details) */}
+        {/* ----------------------------------------------------------------------- */}
+        {isExplorer && (
+          <section id="pp-seals" className="scroll-mt-24">
+            <div
+              className="rounded-[18px] p-[1.5px] shadow-[0_14px_38px_-22px_rgba(9,20,52,0.22)]"
+              style={{ backgroundImage: GOLD_CARD_RIM }}
+            >
+              <div className="bg-white rounded-[16.5px] p-6 sm:p-9 lg:p-10 space-y-8">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#EFE8D8]">
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-bold uppercase tracking-[0.14em] text-[#9E7422]">
+                      Official Membership &amp; Verification
+                    </div>
+                    <h2
+                      style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
+                      className="text-2xl sm:text-3xl font-bold text-[#192868] ao-theme-heading"
+                    >
+                      Artist Ocean Seals
+                    </h2>
+                    <p className="text-sm text-slate-600 max-w-3xl leading-relaxed">
+                      <span className="font-semibold text-[#192868]">{displayName}</span> holds official ArtistOcean membership credentials, reflecting verified registry status, authentic cultural patronage, and active participation across regional art circles.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                  {/* Left: Official Seals Showcase Pedestal (Mirrors My Profile -> My Details top card) */}
+                  <div className="lg:col-span-5 rounded-2xl border border-[#DFC686] bg-gradient-to-br from-[#FCFBF7] via-[#FAF6EA]/60 to-[#F5EED8]/40 p-6 flex flex-col items-center justify-between text-center shadow-sm">
+                    <div className="space-y-1">
+                      <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#9E7422]">
+                        Verified Registry Credentials
+                      </span>
+                      <div className="text-sm font-semibold text-[#192868] ao-theme-heading">
+                        Official Member Seals
+                      </div>
+                      <div className="text-xs text-slate-500 pt-0.5">
+                        {isPrime && primeStatus.formattedValidThrough ? (
+                          <>
+                            Prime Seal Valid Through:{' '}
+                            <span className="font-semibold text-slate-800 tabular-nums">
+                              {primeStatus.formattedValidThrough}
+                            </span>
+                          </>
+                        ) : primeStatus.isExpiredPrime ? (
+                          <>
+                            Prime Expired:{' '}
+                            <span className="font-semibold text-rose-700 tabular-nums">
+                              {primeStatus.formattedExpiredOn}
+                            </span>{' '}
+                            · Basic Seal Active
+                          </>
+                        ) : (
+                          <>
+                            Expiry Date:{' '}
+                            <span className="font-semibold text-slate-700">
+                              No Expiry (Basic Seal)
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="my-6 grid grid-cols-2 gap-4 sm:gap-6 w-full items-end">
+                      {/* Left Seal: AO Verified / Verification in Progress */}
+                      <div
+                        className="flex flex-col items-center text-center select-none"
+                        title={
+                          isVerifiedAccount
+                            ? 'AO Verified Seal'
+                            : 'Verification in Progress Seal'
+                        }
+                      >
+                        <img
+                          src={activeVerificationSealImg}
+                          alt={isVerifiedAccount ? 'AO Verified Seal' : 'Verification in Progress Seal'}
+                          draggable={false}
+                          onContextMenu={(e) => e.preventDefault()}
+                          className="h-28 w-28 sm:h-32 sm:w-32 object-contain drop-shadow-md pointer-events-none select-none"
+                        />
+                        <span className="mt-2.5 text-[11px] font-bold text-[#192868] bg-white/95 border border-[#DFC686] rounded-full px-3 py-0.5 shadow-2xs leading-tight">
+                          {isVerifiedAccount ? 'AO Verified Seal' : 'Verification in Progress'}
+                        </span>
+                      </div>
+
+                      {/* Right Seal: Art Explorer Basic / Prime Seal */}
+                      <div
+                        className="flex flex-col items-center text-center select-none"
+                        title={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
+                      >
+                        <div className="relative h-28 w-28 sm:h-32 sm:w-32 flex items-center justify-center">
+                          <img
+                            src={activeSealImg}
+                            alt={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
+                            draggable={false}
+                            onContextMenu={(e) => e.preventDefault()}
+                            className="h-full w-full object-contain drop-shadow-md pointer-events-none select-none"
+                          />
+                          {isPrime && (
+                            <span className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-slate-950 text-xs font-black shadow-xs ring-2 ring-white">
+                              ★
+                            </span>
+                          )}
+                        </div>
+                        <span className="mt-2.5 text-[11px] font-bold text-[#192868] bg-white/95 border border-[#DFC686] rounded-full px-3 py-0.5 shadow-2xs leading-tight">
+                          {isPrime ? `${sealRoleLabel} Prime` : `${sealRoleLabel} Basic`}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="w-full pt-4 border-t border-[#DFC686]/60 flex items-center justify-between gap-2 text-xs font-mono text-slate-600">
+                      <span className="truncate">AO ID: {artistOceanId}</span>
+                      <span
+                        className={`font-semibold shrink-0 ${
+                          isVerifiedAccount ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {isVerifiedAccount ? 'Active & Verified' : 'Verification Pending'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Right: Seal Registry Details & Patronage Trust Pillars */}
+                  <div className="lg:col-span-7 rounded-2xl border border-[#DFC686]/80 bg-white p-6 space-y-5 shadow-sm flex flex-col justify-between">
+                    <div className="space-y-4">
+                      <h3 className="text-base font-bold text-[#192868] ao-theme-heading">
+                        Why Artist Ocean Seals Matter for Art Explorers
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                        <div className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] space-y-1">
+                          <div className="font-bold text-[#192868] ao-theme-heading">
+                            {isVerifiedAccount ? 'Verified Member Identity' : 'Verification in Progress'}
+                          </div>
+                          <p className="text-slate-600 leading-relaxed">
+                            {isVerifiedAccount
+                              ? `Identity and registry credentials for ${displayName} are officially verified under Artist Ocean ID ${artistOceanId}.`
+                              : `Registered under Artist Ocean ID ${artistOceanId} with identity verification currently in progress.`}
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] space-y-1">
+                          <div className="font-bold text-[#192868] ao-theme-heading">
+                            {isPrime ? 'ArtistOcean Prime Patron' : 'Standard Basic Member'}
+                          </div>
+                          <p className="text-slate-600 leading-relaxed">
+                            {isPrime && primeStatus.formattedValidThrough
+                              ? `Active Prime Patron status valid through ${primeStatus.formattedValidThrough} with priority studio messaging and collector privileges.`
+                              : 'Permanent Basic Art Explorer membership with no expiry date and open access to Indian art communities.'}
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] space-y-1">
+                          <div className="font-bold text-[#192868] ao-theme-heading">
+                            Trusted Cultural Patronage
+                          </div>
+                          <p className="text-slate-600 leading-relaxed">
+                            Enables authenticated inquiries, direct commissions, curated art collections, and verified AO Mart collector orders.
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FCFBF7] space-y-1">
+                          <div className="font-bold text-[#192868] ao-theme-heading">
+                            Regional Art Circles
+                          </div>
+                          <p className="text-slate-600 leading-relaxed">
+                            Connected member across local, state, and national regional guilds supporting emerging and master artists.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-xs text-slate-500">
+                        Official ArtistOcean Member Registry
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (navigator.clipboard) {
+                            navigator.clipboard.writeText(publicProfileCanonicalUrl);
+                            showToast('Verified Art Explorer profile link copied.');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFC686] bg-[#FAF6EA] hover:bg-[#F3E9CE] text-[#192868] px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <Check className="h-3.5 w-3.5 text-[#9E7422]" />
+                        <span>Copy Verified Profile Link</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ----------------------------------------------------------------------- */}
+        {/* ART EXPLORER: EXPLORE ARTIST OCEAN ZONES (CREATIVE COLORFUL BENTO HUB)  */}
+        {/* ----------------------------------------------------------------------- */}
+        {isExplorer && (() => {
+          const greetingUserName =
+            activeProfile?.artistName ||
+            activeProfile?.name ||
+            currentUser?.name ||
+            displayName;
+
+          const navigateToZone = (view: Parameters<typeof setCurrentView>[0]) => {
+            setCurrentView(view);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          };
+
+          const aoZones: Array<{
+            id: string;
+            kicker: string;
+            label: string;
+            subtitle: string;
+            cta: string;
+            colSpan: string;
+            gradient: string;
+            shadowHover: string;
+            motif: 'waves' | 'sunburst' | 'rings' | 'frames' | 'laurel' | 'arches' | 'steps' | 'crown';
+            icon: React.FC<{ className?: string }>;
+            featured?: boolean;
+            onClick: () => void;
+          }> = [
+            {
+              id: 'ao-wall',
+              kicker: 'Live Community Feed',
+              label: 'Explore AO Wall',
+              subtitle: 'Step into live studio drops, creative works-in-progress, and daily stories from artists across India.',
+              cta: 'Open AO Wall',
+              colSpan: 'sm:col-span-2 lg:col-span-5',
+              gradient: 'linear-gradient(135deg, #0B3B8C 0%, #0284C7 52%, #06B6D4 100%)',
+              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(2,132,199,0.58)]',
+              motif: 'waves',
+              icon: Globe,
+              onClick: () => navigateToZone('home'),
+            },
+            {
+              id: 'explore-artists',
+              kicker: '14+ Creative Disciplines',
+              label: 'Explore Artists',
+              subtitle: 'Discover painters, classical musicians, filmmakers, and heritage craftspeople.',
+              cta: 'Browse Directory',
+              colSpan: 'sm:col-span-1 lg:col-span-4',
+              gradient: 'linear-gradient(135deg, #BE123C 0%, #EA580C 58%, #F59E0B 100%)',
+              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(234,88,12,0.55)]',
+              motif: 'sunburst',
+              icon: Compass,
+              onClick: () => navigateToZone('discover'),
+            },
+            {
+              id: 'my-circles',
+              kicker: 'Regional Guilds',
+              label: 'Explore My Circles',
+              subtitle: 'Join city, state & national circles built around your favourite art forms.',
+              cta: 'View Circles',
+              colSpan: 'sm:col-span-1 lg:col-span-3',
+              gradient: 'linear-gradient(135deg, #312E81 0%, #4F46E5 55%, #8B5CF6 100%)',
+              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(79,70,229,0.55)]',
+              motif: 'rings',
+              icon: Users,
+              onClick: () => navigateToZone('circles'),
+            },
+            {
+              id: 'ao-mart',
+              kicker: 'Curated Marketplace',
+              label: 'Explore AO Mart',
+              subtitle: 'Acquire original paintings, numbered prints, ceramics & studio editions directly from makers.',
+              cta: 'Shop AO Mart',
+              colSpan: 'sm:col-span-1 lg:col-span-4',
+              gradient: 'linear-gradient(135deg, #065F46 0%, #0D9488 55%, #10B981 100%)',
+              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(13,148,136,0.52)]',
+              motif: 'frames',
+              icon: ShoppingBag,
+              onClick: () => navigateToZone('mart'),
+            },
+            {
+              id: 'amar-ramesh-awards',
+              kicker: 'Annual Honours',
+              label: 'Explore Amar Ramesh Awards',
+              subtitle: 'Celebrate laureates, juried showcases, and lifetime cultural excellence.',
+              cta: 'View Awards',
+              colSpan: 'sm:col-span-1 lg:col-span-4',
+              gradient: 'linear-gradient(135deg, #5B0B24 0%, #9F1239 54%, #D97706 100%)',
+              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(159,18,57,0.55)]',
+              motif: 'laurel',
+              icon: Award,
+              onClick: () => navigateToZone('awards'),
+            },
+            {
+              id: 'artopedia',
+              kicker: 'Living Encyclopedia',
+              label: 'Explore Artopedia',
+              subtitle: 'Read richly illustrated chronicles of regional traditions, styles & global heritage art.',
+              cta: 'Read Artopedia',
+              colSpan: 'sm:col-span-2 lg:col-span-4',
+              gradient: 'linear-gradient(135deg, #14532D 0%, #16A34A 58%, #0D9488 100%)',
+              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(22,163,74,0.50)]',
+              motif: 'arches',
+              icon: BookOpen,
+              onClick: () => navigateToZone('art-encyclopedia'),
+            },
+            {
+              id: 'ao-opportunities',
+              kicker: 'Careers & Commissions',
+              label: 'Explore AO Opportunities',
+              subtitle: 'Explore open calls, cultural residencies, stage invitations, and creative commissions across India.',
+              cta: 'Explore Openings',
+              colSpan: 'sm:col-span-1 lg:col-span-6',
+              gradient: 'linear-gradient(135deg, #581C87 0%, #A21CAF 52%, #EC4899 100%)',
+              shadowHover: 'hover:shadow-[0_22px_42px_-16px_rgba(192,38,211,0.52)]',
+              motif: 'steps',
+              icon: Briefcase,
+              onClick: () => navigateToZone('opportunities'),
+            },
+            {
+              id: 'ao-prime',
+              kicker: 'Official Patron Tier',
+              label: 'Upgrade to AO Prime',
+              subtitle: 'Unlock the golden Prime Patron Seal, direct studio messaging, priority event passes & collector benefits.',
+              cta: 'Upgrade to AO Prime',
+              colSpan: 'sm:col-span-1 lg:col-span-6',
+              gradient: 'linear-gradient(135deg, #1E1405 0%, #78350F 48%, #D97706 100%)',
+              shadowHover: 'hover:shadow-[0_22px_46px_-14px_rgba(217,119,6,0.62)]',
+              motif: 'crown',
+              icon: Crown,
+              featured: true,
+              onClick: () => setActiveModal('prime'),
+            },
+          ];
+
+          const renderZoneMotif = (motif: (typeof aoZones)[number]['motif']) => {
+            switch (motif) {
+              case 'waves':
+                return (
+                  <svg viewBox="0 0 220 140" fill="none" className="pointer-events-none absolute -right-4 -bottom-4 h-36 w-52 opacity-20" aria-hidden="true">
+                    <path d="M0 40 C40 10, 80 70, 120 40 C160 10, 190 60, 220 35" stroke="#FFFFFF" strokeWidth="2.5" />
+                    <path d="M0 72 C40 42, 80 102, 120 72 C160 42, 190 92, 220 67" stroke="#FFFFFF" strokeWidth="2" />
+                    <path d="M0 104 C40 74, 80 134, 120 104 C160 74, 190 124, 220 99" stroke="#FFFFFF" strokeWidth="1.5" />
+                  </svg>
+                );
+              case 'sunburst':
+                return (
+                  <svg viewBox="0 0 180 180" fill="none" className="pointer-events-none absolute -right-8 -bottom-8 h-44 w-44 opacity-20" aria-hidden="true">
+                    <circle cx="110" cy="110" r="32" stroke="#FFFFFF" strokeWidth="2" />
+                    <circle cx="110" cy="110" r="58" stroke="#FFFFFF" strokeWidth="1.5" strokeDasharray="6 6" />
+                    <path d="M110 18 V44 M110 176 V150 M18 110 H44 M45 45 L64 64 M156 64 L175 45 M45 175 L64 156" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                );
+              case 'rings':
+                return (
+                  <svg viewBox="0 0 160 160" fill="none" className="pointer-events-none absolute -right-6 -bottom-6 h-40 w-40 opacity-20" aria-hidden="true">
+                    <circle cx="105" cy="105" r="24" stroke="#FFFFFF" strokeWidth="2" />
+                    <circle cx="105" cy="105" r="46" stroke="#FFFFFF" strokeWidth="1.8" />
+                    <circle cx="105" cy="105" r="68" stroke="#FFFFFF" strokeWidth="1.4" strokeDasharray="5 7" />
+                  </svg>
+                );
+              case 'frames':
+                return (
+                  <svg viewBox="0 0 180 160" fill="none" className="pointer-events-none absolute -right-4 -bottom-4 h-40 w-44 opacity-20" aria-hidden="true">
+                    <rect x="64" y="34" width="88" height="104" rx="14" stroke="#FFFFFF" strokeWidth="2" />
+                    <rect x="80" y="50" width="56" height="72" rx="8" stroke="#FFFFFF" strokeWidth="1.5" />
+                    <circle cx="108" cy="78" r="10" stroke="#FFFFFF" strokeWidth="1.5" />
+                  </svg>
+                );
+              case 'laurel':
+                return (
+                  <svg viewBox="0 0 180 160" fill="none" className="pointer-events-none absolute -right-5 -bottom-5 h-40 w-44 opacity-20" aria-hidden="true">
+                    <path d="M90 140 C58 118, 54 70, 86 38" stroke="#FDE68A" strokeWidth="2" strokeLinecap="round" />
+                    <path d="M118 140 C150 118, 154 70, 122 38" stroke="#FDE68A" strokeWidth="2" strokeLinecap="round" />
+                    <circle cx="104" cy="76" r="18" stroke="#FDE68A" strokeWidth="1.8" />
+                  </svg>
+                );
+              case 'arches':
+                return (
+                  <svg viewBox="0 0 180 160" fill="none" className="pointer-events-none absolute -right-4 -bottom-4 h-40 w-44 opacity-20" aria-hidden="true">
+                    <path d="M56 150 V78 C56 46, 136 46, 136 78 V150" stroke="#FFFFFF" strokeWidth="2" />
+                    <path d="M74 150 V86 C74 64, 118 64, 118 86 V150" stroke="#FFFFFF" strokeWidth="1.6" />
+                  </svg>
+                );
+              case 'steps':
+                return (
+                  <svg viewBox="0 0 220 140" fill="none" className="pointer-events-none absolute -right-4 -bottom-4 h-36 w-52 opacity-20" aria-hidden="true">
+                    <path d="M30 120 H80 V90 H130 V60 H180 V30 H220" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M50 135 H100 V105 H150 V75 H200 V45" stroke="#FFFFFF" strokeWidth="1.4" strokeDasharray="4 6" />
+                  </svg>
+                );
+              case 'crown':
+                return (
+                  <svg viewBox="0 0 220 150" fill="none" className="pointer-events-none absolute -right-4 -bottom-4 h-40 w-56 opacity-25" aria-hidden="true">
+                    <polygon points="110,20 150,70 190,42 174,116 46,116 30,42 70,70" stroke="#FDE68A" strokeWidth="2.2" strokeLinejoin="round" />
+                    <line x1="46" y1="130" x2="174" y2="130" stroke="#FDE68A" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                );
+            }
+          };
+
+          return (
+            <section id="pp-ao-zones" className="scroll-mt-24">
+              <div className="rounded-[24px] overflow-hidden border border-slate-200/90 bg-white shadow-[0_24px_64px_-26px_rgba(11,30,56,0.34)]">
+                {/* 1. Colorful Creative Ocean Horizon Banner Header */}
+                <div
+                  className="relative overflow-hidden px-6 sm:px-9 lg:px-11 pt-8 sm:pt-10 pb-9 sm:pb-11 text-[#FFFFFF]"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(122deg, #071638 0%, #0E3572 38%, #0E6B7E 74%, #C2410C 118%)',
+                  }}
+                >
+                  {/* Soft Painted Ambient Light Washes */}
+                  <div
+                    className="pointer-events-none absolute -top-20 -right-12 h-64 w-64 rounded-full bg-[#F59E0B]/30 blur-3xl"
+                    aria-hidden="true"
+                  />
+                  <div
+                    className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-72 rounded-full bg-[#EC4899]/22 blur-3xl"
+                    aria-hidden="true"
+                  />
+                  <svg
+                    viewBox="0 0 1200 90"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-10 sm:h-12 w-full opacity-20"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M0 55 Q200 10 420 50 T840 44 T1200 32 L1200 90 L0 90 Z"
+                      fill="#FFFFFF"
+                    />
+                  </svg>
+
+                  <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-5">
+                    <div className="space-y-2 max-w-2xl">
+                      <p className="text-sm sm:text-base font-bold tracking-wide text-[#FDE68A]">
+                        Hi {greetingUserName}
+                      </p>
+                      <h2
+                        style={{ fontFamily: SERIF_FONT, textWrap: 'balance' }}
+                        className="text-3xl sm:text-4xl lg:text-[2.6rem] font-bold text-[#FFFFFF] onboarding-white-text leading-[1.12] tracking-tight"
+                      >
+                        Explore Artist Ocean Zones.
+                      </h2>
+                      <p className="text-sm sm:text-[15px] text-[#E0F2FE] leading-relaxed">
+                        Every vibrant destination across the Artist Ocean universe — jump straight into live art walls, creator directories, regional circles, curated markets, honours, and living heritage.
+                      </p>
+                    </div>
+
+                    <div className="shrink-0 text-left md:text-right">
+                      <div className="font-mono text-xs font-semibold text-[#FDE68A] tabular-nums">
+                        8 Connected Creative Zones
+                      </div>
+                      <div className="text-xs text-[#E0F2FE]/90 mt-0.5">
+                        Tap any canvas card to explore instantly
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Vibrant 12-Column Asymmetric Bento Grid (5+4+3, 4+4+4, 6+6) */}
+                <div className="p-5 sm:p-8 lg:p-10 bg-gradient-to-b from-[#FAF8F4] via-[#FFFFFF] to-[#FDFBF7]">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
+                    {aoZones.map((zone) => {
+                      const ZoneIcon = zone.icon;
+                      return (
+                        <button
+                          key={zone.id}
+                          type="button"
+                          onClick={zone.onClick}
+                          style={{ backgroundImage: zone.gradient }}
+                          className={`group relative overflow-hidden flex flex-col justify-between text-left rounded-2xl p-5 sm:p-6 min-h-[198px] text-[#FFFFFF] transition-all duration-200 hover:-translate-y-1 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#0B556A] ${zone.colSpan} ${zone.shadowHover} ${
+                            zone.featured
+                              ? 'ring-2 ring-[#FDE68A]/80 shadow-[0_18px_38px_-16px_rgba(180,83,9,0.5)]'
+                              : 'shadow-[0_14px_30px_-16px_rgba(15,23,42,0.35)]'
+                          }`}
+                        >
+                          {/* Subtle top sheen + bespoke geometric SVG art motif */}
+                          <div
+                            className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-black/15 via-transparent to-white/15 opacity-90 transition-opacity duration-200 group-hover:opacity-100"
+                            aria-hidden="true"
+                          />
+                          {renderZoneMotif(zone.motif)}
+
+                          {/* Top Row: Icon Medallion + Quiet Kicker */}
+                          <div className="relative z-10 flex items-start justify-between gap-3">
+                            <span
+                              className={`inline-flex h-11 w-11 items-center justify-center rounded-xl backdrop-blur-md border transition-transform duration-200 group-hover:scale-105 ${
+                                zone.featured
+                                  ? 'bg-[#FDE68A]/20 border-[#FDE68A]/60 text-[#FDE68A]'
+                                  : 'bg-white/18 border-white/30 text-[#FFFFFF]'
+                              }`}
+                            >
+                              <ZoneIcon className="h-5 w-5" />
+                            </span>
+
+                            <span
+                              className={`text-[11px] font-semibold tracking-wide text-right ${
+                                zone.featured ? 'text-[#FDE68A]' : 'text-white/85'
+                              }`}
+                            >
+                              {zone.kicker}
+                            </span>
+                          </div>
+
+                          {/* Middle: Expressive Title & Description */}
+                          <div className="relative z-10 mt-5 space-y-1.5">
+                            <h3 className="text-lg sm:text-[19px] font-extrabold text-[#FFFFFF] onboarding-white-text leading-snug tracking-tight">
+                              {zone.label}
+                            </h3>
+                            <p className="text-xs sm:text-[13px] text-white/90 leading-relaxed line-clamp-2 max-w-md">
+                              {zone.subtitle}
+                            </p>
+                          </div>
+
+                          {/* Bottom Action Row */}
+                          <div className="relative z-10 mt-5 pt-3.5 border-t border-white/20 flex items-center justify-between gap-2">
+                            <span
+                              className={`inline-flex items-center gap-1.5 text-xs font-bold tracking-wide whitespace-nowrap ${
+                                zone.featured
+                                  ? 'text-[#FDE68A]'
+                                  : 'text-[#FFFFFF] onboarding-white-text'
+                              }`}
+                            >
+                              <span>{zone.cta}</span>
+                            </span>
+                            <span
+                              className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
+                                zone.featured
+                                  ? 'bg-[#FDE68A] text-[#451A03]'
+                                  : 'bg-white/20 text-[#FFFFFF] group-hover:bg-white group-hover:text-slate-900'
+                              }`}
+                            >
+                              <ArrowUpRight className="h-4 w-4" />
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 3. Sunlit Colorful Action Footer Strip: Share Profile */}
+                <div
+                  className="px-6 sm:px-9 lg:px-11 py-6 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(95deg, #FFF7ED 0%, #FDF2F8 48%, #ECFEFF 100%)',
+                  }}
+                >
+                  <div className="space-y-1">
+                    <div className="text-base sm:text-lg font-extrabold text-[#0F172A] tracking-tight">
+                      Share This Art Explorer Profile
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-600">
+                      Invite friends and fellow patrons to explore {displayName}&apos;s profile on Artist Ocean.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('share-profile')}
+                      className="inline-flex items-center justify-center gap-2 min-h-[44px] rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-[#FFFFFF] onboarding-white-text px-5 py-2.5 text-xs sm:text-sm font-bold shadow-[0_10px_22px_-8px_rgba(15,23,42,0.45)] transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer whitespace-nowrap"
+                    >
+                      <Share2 className="h-4 w-4 text-[#38BDF8]" />
+                      <span>Share Profile</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        })()}
 
         {/* ----------------------------------------------------------------------- */}
         {/* ART EXPLORER: PEOPLE I FOLLOW (USER CARDS SHOWCASE)                     */}

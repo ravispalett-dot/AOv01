@@ -217,7 +217,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   );
   const isFocusedProgramPage =
     currentView === 'awards' || currentView === 'opportunities' || currentView === 'alerts';
-  const showAcademia = isLoggedOut || isArtSchool;
+  const showAcademia = true;
 
   const activePersona = getUserPersona(
     navUserProfile?.userType || (currentUser ? 'Art Explorer' : null)
@@ -280,7 +280,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
 
   // Profile sub-tabs mirrored 1-for-1 with Desktop ArtExplorerProfile.tsx sidebar
   const profileTabs: Array<{
-    id: ProfileSecondaryTab | 'switch-pro';
+    id: ProfileSecondaryTab | 'switch-pro' | 'switch-explorer-role';
     label: string;
     icon: React.FC<{ className?: string; style?: React.CSSProperties }>;
     count?: number;
@@ -422,7 +422,17 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
             id: 'switch-pro' as const,
             label: 'Switch to Professional Artist',
             icon: Sparkles,
-            badge: isPrime ? 'Prime Ready' : 'Prime Req.',
+            badge: 'Switch',
+          },
+        ]
+      : []),
+    ...(isExplorer && isOwnProfile
+      ? [
+          {
+            id: 'switch-explorer-role' as const,
+            label: 'Switch to Student / Artist',
+            icon: Sparkles,
+            badge: 'Switch',
           },
         ]
       : []),
@@ -734,7 +744,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                   >
                     <div className="flex items-center gap-2.5">
                       <School className="h-4 w-4 shrink-0" />
-                      <span>{!isLoggedOut && isArtSchool ? 'Art School' : t('nav_academia')}</span>
+                      <span>Creator Studio</span>
                     </div>
                     <ChevronRight className="h-3.5 w-3.5 opacity-50" />
                   </button>
@@ -814,6 +824,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                           const isTabActive =
                             isViewingMyProfileStudio &&
                             tab.id !== 'switch-pro' &&
+                            tab.id !== 'switch-explorer-role' &&
                             activeProfileTab === tab.id;
                           const isDeleteTab = tab.id === 'delete-profile';
 
@@ -824,6 +835,17 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                               onClose();
                               window.setTimeout(() => {
                                 window.dispatchEvent(new CustomEvent('artistocean:open-switch-pro'));
+                              }, 80);
+                              return;
+                            }
+                            if (tab.id === 'switch-explorer-role') {
+                              const targetId = getProfessionalArtistId();
+                              navigateToProfileTab('details', targetId || undefined);
+                              onClose();
+                              window.setTimeout(() => {
+                                window.dispatchEvent(
+                                  new CustomEvent('artistocean:open-switch-explorer-role')
+                                );
                               }, 80);
                               return;
                             }

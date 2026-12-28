@@ -63,6 +63,50 @@ export const PRIME_DISPLAY_PRICE = 299;
 export const PRIME_DISCOUNT_PERCENT = Math.round(
   ((PRIME_DISPLAY_PRICE - PRIME_ANNUAL_PRICE) / PRIME_DISPLAY_PRICE) * 100
 );
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import {
+  auth,
+  isVerifiedFirebaseUser,
+  signInWithGoogleCloud,
+  signOutFromGoogleCloud,
+} from '../firebase';
+import {
+  BOOTSTRAP_ADMIN_EMAIL,
+  addPostCommentInCloud,
+  adminReviewVerificationInCloud,
+  adminUpdatePublicProfileInCloud,
+  checkIsFirebaseAdmin,
+  deleteCircleFromCloud,
+  deleteCreationFromCloud,
+  deleteEventFromCloud,
+  deletePostFromCloud,
+  deleteProfileFromCloud,
+  fetchOwnedCloudProfile,
+  fetchPostCommentsFromCloud,
+  saveCircleToCloud,
+  saveCreationToCloud,
+  saveEventToCloud,
+  savePostToCloud,
+  saveProfileToCloud,
+  saveSocialLinkToCloud,
+  submitVerificationToCloud,
+  subscribeAllProfilesForAdmin,
+  subscribeOwnedVerifications,
+  subscribePublicCircles,
+  subscribePublicEvents,
+  subscribePublicPosts,
+  subscribePublicProfiles,
+  subscribePublicSocialLinks,
+  subscribePublishedCreations,
+  subscribeVerificationsForAdmin,
+  updateCircleMembershipInCloud,
+  updateCreationLikeInCloud,
+  updateCreatorFollowersCountInCloud,
+  updateEventAttendanceInCloud,
+  updatePostLikeInCloud,
+  updateProfilePrimeTierInCloud,
+  updateProfileVerificationPendingInCloud,
+} from '../services/firestoreSyncService';
 import {
   aoAuthApi,
   getActivePlatformBearerToken,
@@ -70,6 +114,7 @@ import {
   type PlatformAdminUser,
   type PlatformRegisteredUser,
 } from '../services/aoAuthApi';
+import { aoSocialApi } from '../services/aoSocialApi';
 import {
   canHaveBandProfile,
   isMusicBandProfile,
@@ -81,6 +126,11 @@ import {
 } from '../data/initialAwardsEvents';
 import { getArtistOceanId } from '../utils/artistOceanId';
 import { sanitizeMartImages } from '../utils/imageUtils';
+import {
+  creationToFeedPost,
+  extractCreationIdFromShowcasePostId,
+  getPreSeededCirclesForItem,
+} from '../utils/wallFeedUtils';
 import {
   findCreatorFromLocation,
   getPublicProfilePath,
@@ -235,6 +285,14 @@ interface AppContextType {
   // Auth / Persona
   currentUser: UserAccount | null;
   activeProfile: CreatorProfile | null;
+  firebaseUser: FirebaseUser | null;
+  firebaseAuthReady: boolean;
+  isFirebaseAdmin: boolean;
+  signInWithGoogleAccount: () => Promise<{ hasProfile: boolean; user: FirebaseUser } | null>;
+  completeFirebasePhoneSignIn: (
+    fbUser: FirebaseUser
+  ) => Promise<{ hasProfile: boolean; user: FirebaseUser; suspended?: boolean }>;
+  signInAdminWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
   switchUserPersona: (type: 'new' | 'guest') => void;
   loginAsCreator: (creatorId: string) => void;
   loginWithVerifiedAccount: (serverUser: PlatformRegisteredUser) => void;
@@ -354,6 +412,11 @@ interface AppContextType {
   updateCreatorProfile: (profileId: string, updates: Partial<CreatorProfile>) => void;
   switchArtStudentToProfessionalArtist: (
     profileId: string,
+    extraUpdates?: Partial<CreatorProfile>
+  ) => boolean;
+  switchArtExplorerRole: (
+    profileId: string,
+    targetRole: 'Art Student' | 'Professional Artist',
     extraUpdates?: Partial<CreatorProfile>
   ) => boolean;
   switchCreatorDiscipline: (profileId: string, newDiscipline: CreativeCategory) => void;
@@ -2844,6 +2907,409 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     safeStorage.setItem('artistocean_collections', JSON.stringify(userCollections));
   }, [userCollections]);
 
+  // Firebase Cloud Auth state + real-time Firestore cross-device sync
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [firebaseAuthReady, setFirebaseAuthReady] = useState<boolean>(false);
+  const [isFirebaseAdmin, setIsFirebaseAdmin] = useState<boolean>(false);
+  const isFirebaseAdminRef = useRef<boolean>(false);
+  isFirebaseAdminRef.current = isFirebaseAdmin;
+  const ownerPrivateDataRef = useRef<{ profileId?: string; email?: string; mobileNumber?: string; gender?: string } | null>(null);
+
+  // Centralized cross-browser / cross-device sync from authoritative server social store
+  const lastSocialVersionRef = useRef<number>(0);
+  const currentUserRef = useRef<UserAccount | null>(currentUser);
+  currentUserRef.current = currentUser;
+  const socialCreatorsRef = useRef<CreatorProfile[]>(creators);
+  socialCreatorsRef.current = creators;
+
+  const mergeCloudProfilesIntoState = (cloudProfiles: CreatorProfile[]) => {
+    const priv = ownerPrivateDataRef.current;
+    const activeFbUid = auth.currentUser?.uid;
+    const enrichedCloud = cloudProfiles.map((prof) => {
+      const base = normalizeCreatorPrimeExpiry(prof).creator;
+      if (activeFbUid && base.userId === activeFbUid && priv) {
+        return {
+          ...base,
+          email: priv.email || base.email,
+          mobileNumber: priv.mobileNumber || base.mobileNumber,
+          gender: (priv.gender as CreatorProfile['gender']) || base.gender,
+        };
+      }
+      return base;
+    });
+
+    setCreators((prev) => {
+      const cloudMap = new Map(enrichedCloud.map((c) => [c.id, c]));
+      // Keep any non-demo local-only profile belonging to current unsynced user, while Cloud Firestore always wins for synced docs
+      const localOnly = prev.filter(
+        (c) =>
+          c &&
+          !cloudMap.has(c.id) &&
+          !isDemoProfileId(c.id) &&
+          !isDemoEmail(c.email) &&
+          c.userId === currentUserRef.current?.id &&
+          !activeFbUid
+      );
+      return [...enrichedCloud, ...localOnly];
+    });
+  };
+
+  // Real-time Cloud Firestore subscriptions (work across ALL browsers, phones, dev & live published URLs)
+  useEffect(() => {
+    const unsubs: Array<() => void> = [];
+
+    unsubs.push(
+      subscribePublicProfiles((cloudProfiles) => {
+        // When Firebase Admin listener is active, let subscribeAllProfilesForAdmin manage full list (including suspended)
+        if (isFirebaseAdminRef.current) return;
+        mergeCloudProfilesIntoState(cloudProfiles);
+      })
+    );
+
+    unsubs.push(
+      subscribePublishedCreations((cloudCreations) => {
+        setCreations((prev) => {
+          const cloudIds = new Set(cloudCreations.map((c) => c.id));
+          const localDrafts = prev.filter(
+            (c) => c && !cloudIds.has(c.id) && !c.id.startsWith('demo-') && c.publishStatus === 'draft'
+          );
+          return [...cloudCreations, ...localDrafts];
+        });
+      })
+    );
+
+    unsubs.push(
+      subscribePublicPosts((cloudPosts) => {
+        setPosts((prev) => {
+          const prevById = new Map(prev.map((p) => [p.id, p]));
+          return cloudPosts.map((cp) => {
+            const existing = prevById.get(cp.id);
+            return existing && existing.comments?.length
+              ? { ...cp, comments: existing.comments }
+              : cp;
+          });
+        });
+
+        // Hydrate comments subcollection for posts that have comments so comments reflect across all users
+        const postsNeedingComments = cloudPosts.filter((p) => p.commentsCount > 0).slice(0, 30);
+        if (postsNeedingComments.length > 0) {
+          void Promise.all(
+            postsNeedingComments.map(async (p) => {
+              try {
+                const comments = await fetchPostCommentsFromCloud(p.id);
+                return { postId: p.id, comments };
+              } catch {
+                return null;
+              }
+            })
+          ).then((results) => {
+            const byPostId = new Map<string, Post['comments']>();
+            for (const item of results) {
+              if (item && item.comments.length > 0) {
+                byPostId.set(item.postId, item.comments);
+              }
+            }
+            if (byPostId.size === 0) return;
+            setPosts((prev) =>
+              prev.map((p) => {
+                const fetched = byPostId.get(p.id);
+                if (!fetched) return p;
+                return {
+                  ...p,
+                  comments: fetched,
+                  commentsCount: Math.max(p.commentsCount, fetched.length),
+                };
+              })
+            );
+          });
+        }
+      })
+    );
+
+    unsubs.push(
+      subscribePublicCircles((cloudCircles) => {
+        setCircles((prev) => {
+          const cloudIds = new Set(cloudCircles.map((c) => c.id));
+          // Keep pre-seeded regional/category circles that haven't been saved to cloud yet, while cloud circles always win
+          const remainingPreSeeded = prev.filter(
+            (c) =>
+              !cloudIds.has(c.id) &&
+              (c.id.startsWith('circle-') || c.id.startsWith('regional-') || c.id.startsWith('school-circle-'))
+          );
+          return [...cloudCircles, ...remainingPreSeeded];
+        });
+      })
+    );
+
+    unsubs.push(
+      subscribePublicEvents((cloudEvents) => {
+        setEvents((prev) => {
+          const cloudIds = new Set(cloudEvents.map((e) => e.id));
+          const localOnly = prev.filter((e) => !cloudIds.has(e.id) && e.status === 'Draft');
+          return [...cloudEvents, ...localOnly];
+        });
+      })
+    );
+
+    unsubs.push(
+      subscribePublicSocialLinks((cloudLinks) => {
+        setSocialLinks((prev) => {
+          const cloudIds = new Set(cloudLinks.map((l) => l.id));
+          return [...cloudLinks, ...prev.filter((l) => !cloudIds.has(l.id) && !auth.currentUser)];
+        });
+      })
+    );
+
+    return () => {
+      unsubs.forEach((fn) => {
+        try {
+          fn();
+        } catch {
+          // ignore unsubscribe errors
+        }
+      });
+    };
+  }, []);
+
+  // Admin & Owner Real-Time Subscriptions (Verifications + Full Profile Directory including Suspended)
+  useEffect(() => {
+    if (!isVerifiedFirebaseUser(firebaseUser)) return;
+
+    const unsubs: Array<() => void> = [];
+
+    if (isFirebaseAdmin) {
+      unsubs.push(
+        subscribeAllProfilesForAdmin((allProfiles) => {
+          mergeCloudProfilesIntoState(allProfiles);
+        })
+      );
+      unsubs.push(
+        subscribeVerificationsForAdmin((cloudVerifs) => {
+          setVerifications(cloudVerifs);
+        })
+      );
+    } else {
+      unsubs.push(
+        subscribeOwnedVerifications(firebaseUser.uid, (ownedVerifs) => {
+          setVerifications((prev) => {
+            const cloudIds = new Set(ownedVerifs.map((v) => v.id));
+            return [...ownedVerifs, ...prev.filter((v) => !cloudIds.has(v.id) && v.userId !== firebaseUser.uid)];
+          });
+        })
+      );
+    }
+
+    return () => {
+      unsubs.forEach((fn) => {
+        try {
+          fn();
+        } catch {
+          // ignore unsubscribe errors
+        }
+      });
+    };
+  }, [firebaseUser, isFirebaseAdmin]);
+
+  // Auth Readiness Gate: restore user session, admin role, & private PII when signed into Google Cloud Auth
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      setFirebaseUser(fbUser);
+      setFirebaseAuthReady(true);
+
+      if (!fbUser) {
+        ownerPrivateDataRef.current = null;
+        setIsFirebaseAdmin(false);
+        isFirebaseAdminRef.current = false;
+        return;
+      }
+
+      try {
+        const fbAdmin = await checkIsFirebaseAdmin(fbUser);
+        setIsFirebaseAdmin(fbAdmin);
+        isFirebaseAdminRef.current = fbAdmin;
+
+        if (fbAdmin) {
+          const adminIdentity: PlatformAdminUser = {
+            id: fbUser.uid,
+            name: fbUser.displayName || 'ArtistOcean Super Admin',
+            email: fbUser.email || BOOTSTRAP_ADMIN_EMAIL,
+            role: 'admin',
+            isAdmin: true,
+          };
+          setAdminSessionUser((prev) => prev || adminIdentity);
+        }
+
+        const { profiles, privateData } = await fetchOwnedCloudProfile(fbUser.uid);
+        ownerPrivateDataRef.current = privateData;
+
+        if (profiles.length > 0) {
+          const primary =
+            profiles.find((p) => p.id === privateData?.profileId) ||
+            profiles.find((p) => p.profileType !== 'Music Band / Ensemble' && !p.bandDetails) ||
+            profiles[0];
+
+          setCreators((prev) => {
+            const byId = new Map(prev.map((c) => [c.id, c]));
+            for (const p of profiles) {
+              byId.set(p.id, p);
+            }
+            return Array.from(byId.values());
+          });
+
+          if (
+            !currentUserRef.current?.isAdmin &&
+            (!currentUserRef.current || currentUserRef.current.id !== fbUser.uid)
+          ) {
+            setCurrentUser({
+              id: fbUser.uid,
+              name: primary.name,
+              email: privateData?.email || fbUser.email || '',
+              isAdmin: false,
+              profileId: primary.id,
+              profileType: primary.profileType,
+              avatar: primary.avatar || fbUser.photoURL || undefined,
+            });
+            setSelectedCreatorId((prevId) => prevId || primary.id);
+          }
+        }
+      } catch {
+        // Ignore transient offline errors; user remains usable
+      }
+    });
+    return unsub;
+  }, []);
+
+  const syncFromCentralServer = async (): Promise<CreatorProfile[] | null> => {
+    try {
+      const payload = await aoSocialApi.fetchState();
+      if (!payload || !Array.isArray(payload.creators)) return null;
+      lastSocialVersionRef.current = payload.version;
+
+      const serverDeletedSet = new Set(
+        Array.isArray(payload.deletedProfileIds) ? payload.deletedProfileIds : []
+      );
+      const localDeletedSet = getDeletedProfileIdSet();
+      const allDeletedIds = new Set([...localDeletedSet, ...serverDeletedSet]);
+
+      const activeUser = currentUserRef.current;
+      const serverCreatorIds = new Set(payload.creators.map((c) => c.id));
+      const cleanServerCreators = payload.creators
+        .filter((c) => c && c.id && !allDeletedIds.has(c.id) && !isDemoProfileId(c.id) && !isDemoEmail(c.email))
+        .map((item) => normalizeCreatorPrimeExpiry(item).creator);
+
+      // Preserve any legacy owned profile created locally before central sync until it uploads
+      const ownedLocalOnly = socialCreatorsRef.current.filter(
+        (c) =>
+          c &&
+          !serverCreatorIds.has(c.id) &&
+          !allDeletedIds.has(c.id) &&
+          !isDemoProfileId(c.id) &&
+          !isDemoEmail(c.email) &&
+          activeUser &&
+          !activeUser.isAdmin &&
+          (c.userId === activeUser.id || c.id === activeUser.profileId)
+      );
+
+      // Auto-migrate owned local-only profile(s) to the central server when signed in with a valid token
+      if (ownedLocalOnly.length > 0 && getActivePlatformBearerToken()) {
+        void aoSocialApi.upsertProfiles({ profiles: ownedLocalOnly }).catch(() => {});
+      }
+
+      const mergedCreators = [...ownedLocalOnly, ...cleanServerCreators];
+      if (mergedCreators.length > 0) {
+        setCreators((prev) => {
+          const byId = new Map(prev.map((c) => [c.id, c]));
+          for (const item of mergedCreators) {
+            if (!byId.has(item.id)) byId.set(item.id, item);
+          }
+          return Array.from(byId.values());
+        });
+      }
+
+      // Keep local deleted records aligned with server tombstones
+      if (serverDeletedSet.size > 0) {
+        setDeletedProfiles((prev) => prev.filter((d) => !serverDeletedSet.has(d.profileId)));
+      }
+
+      // Merge creations (server authoritative, keep non-deleted)
+      if (Array.isArray(payload.creations)) {
+        const cleanServerCreations = payload.creations.filter(
+          (cr) => cr && cr.id && !allDeletedIds.has(cr.creatorId) && !cr.id.startsWith('demo-')
+        );
+        const serverCreationIds = new Set(cleanServerCreations.map((c) => c.id));
+        setCreations((prev) => {
+          const localExtra = prev.filter(
+            (cr) =>
+              cr &&
+              !serverCreationIds.has(cr.id) &&
+              !allDeletedIds.has(cr.creatorId) &&
+              !cr.id.startsWith('demo-')
+          );
+          return [...localExtra, ...cleanServerCreations];
+        });
+      }
+
+      // Merge posts
+      if (Array.isArray(payload.posts)) {
+        const cleanServerPosts = payload.posts.filter(
+          (p) => p && p.id && !allDeletedIds.has(p.creatorId) && !p.id.startsWith('demo-')
+        );
+        const serverPostIds = new Set(cleanServerPosts.map((p) => p.id));
+        setPosts((prev) => {
+          const localExtra = prev.filter(
+            (p) =>
+              p &&
+              !serverPostIds.has(p.id) &&
+              !allDeletedIds.has(p.creatorId) &&
+              !p.id.startsWith('demo-')
+          );
+          return [...localExtra, ...cleanServerPosts];
+        });
+      }
+
+      // Merge social links
+      if (Array.isArray(payload.socialLinks)) {
+        const serverLinkIds = new Set(payload.socialLinks.map((s) => s.id));
+        setSocialLinks((prev) => {
+          const localExtra = prev.filter(
+            (s) => s && !serverLinkIds.has(s.id) && !allDeletedIds.has(s.creatorId)
+          );
+          return [...localExtra, ...payload.socialLinks.filter((s) => !allDeletedIds.has(s.creatorId))];
+        });
+      }
+
+      // Merge networks
+      if (Array.isArray(payload.networks) && payload.networks.length > 0) {
+        const serverNetIds = new Set(payload.networks.map((n) => n.id));
+        setNetworks((prev) => [...prev.filter((n) => !serverNetIds.has(n.id)), ...payload.networks]);
+      }
+
+      // Merge circles (never drop built-in pre-seeded circles)
+      if (Array.isArray(payload.circles) && payload.circles.length > 0) {
+        const serverCircleIds = new Set(payload.circles.map((c) => c.id));
+        setCircles((prev) => {
+          const remaining = prev.filter((c) => !serverCircleIds.has(c.id));
+          return [...payload.circles, ...remaining];
+        });
+      }
+
+      // Merge server verification applications when authenticated (owner or admin)
+      if (Array.isArray(payload.verifications) && getActivePlatformBearerToken()) {
+        const serverVerifIds = new Set(payload.verifications.map((v) => v.id));
+        setVerifications((prev) => [
+          ...payload.verifications,
+          ...prev.filter((v) => !serverVerifIds.has(v.id)),
+        ]);
+      }
+      return mergedCreators;
+    } catch {
+      // Keep cached local state if offline / server temporarily unreachable
+      return null;
+    }
+  };
+
+  // Cloud Firestore onSnapshot listeners above handle live cross-device sync without polling.
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
@@ -3100,6 +3566,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
     );
 
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void updateCreatorFollowersCountInCloud(creatorId, isNowFollowing ? 1 : -1).catch(() => {});
+    }
+
     trackAoEvent(isNowFollowing ? 'profile_follow' : 'profile_unfollow', {
       module: 'social',
       entityId: creatorId,
@@ -3108,6 +3578,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const toggleLikePost = (postId: string) => {
+    const showcaseCreationId = extractCreationIdFromShowcasePostId(postId);
+    if (showcaseCreationId) {
+      toggleLikeCreation(showcaseCreationId);
+      return;
+    }
     const isLiked = likedPostIds.includes(postId);
     setLikedPostIds((prev) => (isLiked ? prev.filter((id) => id !== postId) : [...prev, postId]));
     setPosts((prev) =>
@@ -3123,6 +3598,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     if (!isLiked) {
       trackAoEvent('post_liked', { module: 'community', entityId: postId });
+    }
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void updatePostLikeInCloud(postId, isLiked ? -1 : 1).catch(() => {});
     }
   };
 
@@ -3140,6 +3618,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return c;
       })
     );
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void updateCreationLikeInCloud(creationId, isLiked ? -1 : 1).catch(() => {});
+    }
     if (!isLiked) {
       trackAoEvent('creation_liked', { module: 'portfolios', entityId: creationId });
     }
@@ -3176,15 +3657,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
 
+    const resolvedCategory = (category || activeProfile.primaryCategory || 'Visual Art') as CreativeCategory;
+    const defaultCircles = getPreSeededCirclesForItem(activeProfile, resolvedCategory);
+    const resolvedCircleId = circleId || defaultCircles[0]?.id;
+    const resolvedCircleName = circleName || defaultCircles[0]?.name;
+
     const newPost: Post = {
-      id: `post-${Date.now()}`,
+      id: `post-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       creatorId: activeProfile.id,
       text,
       mediaUrl: mediaUrl || undefined,
       creationId: creationId || undefined,
-      circleId: circleId || undefined,
-      circleName: circleName || undefined,
-      category: category || activeProfile.primaryCategory,
+      circleId: resolvedCircleId,
+      circleName: resolvedCircleName,
+      category: resolvedCategory,
       postType: postType || (creationId ? 'creation' : 'artist'),
       state: activeProfile.state || activeProfile.region,
       district: activeProfile.district || activeProfile.locality,
@@ -3195,10 +3681,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       comments: [],
     };
 
-    setPosts([newPost, ...posts]);
+    setPosts((prev) => [newPost, ...prev]);
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void savePostToCloud(newPost, auth.currentUser.uid, activeProfile).catch((err) => {
+        console.error('Failed to sync post to cloud:', err);
+        showToast('Could not sync post to live cloud. Please sign in with Google and retry.');
+      });
+    } else {
+      if (getActivePlatformBearerToken()) {
+        void aoSocialApi.upsertPost(newPost).catch(() => {});
+      }
+      showToast('Post saved locally. Sign in with Google to publish live to all users.');
+      return;
+    }
     const authorName = activeProfile?.artistName || activeProfile?.name || currentUser?.name || 'Artist';
     addPushNotification({
-      title: 'New Community Post',
+      title: resolvedCircleName ? `New Post in ${resolvedCircleName}` : 'New Community Post',
       message: `${authorName}: "${text.slice(0, 75)}${text.length > 75 ? '...' : ''}"`,
       type: 'post',
       isPriority: true,
@@ -3208,9 +3706,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     trackAoEvent('post_created', {
       module: 'community',
       entityId: newPost.id,
-      metadata: { category: newPost.category, postType: newPost.postType || 'artist' },
+      metadata: {
+        category: newPost.category,
+        postType: newPost.postType || 'artist',
+        circleId: newPost.circleId || '',
+      },
     });
-    showToast('Post published to your feed and profile');
+    showToast(
+      resolvedCircleName
+        ? `Post published live to ${resolvedCircleName} & Global AO Wall`
+        : 'Post published live to Global AO Wall and your profile'
+    );
   };
 
   const addComment = (postId: string, text: string) => {
@@ -3220,35 +3726,93 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       activeProfile?.avatar ||
       'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80';
 
+    const newCommentObj = {
+      id: `comment-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      userId: currentUser.id,
+      userName: authorName,
+      userAvatar: authorAvatar,
+      text,
+      createdAt: new Date().toISOString(),
+    };
+
+    const showcaseCreationId = extractCreationIdFromShowcasePostId(postId);
+    if (showcaseCreationId) {
+      const existingLinkedPost = posts.find((p) => p.creationId === showcaseCreationId);
+      if (existingLinkedPost) {
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === existingLinkedPost.id
+              ? {
+                  ...p,
+                  commentsCount: p.commentsCount + 1,
+                  comments: [...(p.comments || []), newCommentObj],
+                }
+              : p
+          )
+        );
+        if (isVerifiedFirebaseUser(auth.currentUser)) {
+          void addPostCommentInCloud(existingLinkedPost.id, newCommentObj, auth.currentUser.uid).catch(
+            (err) => console.error('Failed to sync comment to cloud:', err)
+          );
+        }
+      } else {
+        const targetCreation = creations.find((c) => c.id === showcaseCreationId);
+        if (targetCreation) {
+          const targetAuthor = creators.find((c) => c.id === targetCreation.creatorId);
+          const basePost = creationToFeedPost(targetCreation, targetAuthor);
+          const materializedPost: Post = {
+            ...basePost,
+            id: `post-showcase-${targetCreation.id}`,
+            commentsCount: 1,
+            comments: [newCommentObj],
+          };
+          setPosts((prev) => [materializedPost, ...prev]);
+          if (isVerifiedFirebaseUser(auth.currentUser)) {
+            const fbUid = auth.currentUser.uid;
+            void savePostToCloud(materializedPost, fbUid, targetAuthor || activeProfile || undefined)
+              .then(() => addPostCommentInCloud(materializedPost.id, newCommentObj, fbUid))
+              .catch((err) => console.error('Failed to sync showcase comment to cloud:', err));
+          }
+        }
+      }
+      trackAoEvent('post_commented', { module: 'community', entityId: postId });
+      showToast('Comment added');
+      return;
+    }
+
     setPosts((prev) =>
       prev.map((p) => {
         if (p.id === postId) {
-          const newComment = {
-            id: `comment-${Date.now()}`,
-            userId: currentUser.id,
-            userName: authorName,
-            userAvatar: authorAvatar,
-            text,
-            createdAt: new Date().toISOString(),
-          };
           return {
             ...p,
             commentsCount: p.commentsCount + 1,
-            comments: [...(p.comments || []), newComment],
+            comments: [...(p.comments || []), newCommentObj],
           };
         }
         return p;
       })
     );
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void addPostCommentInCloud(postId, newCommentObj, auth.currentUser.uid).catch((err) => {
+        console.error('Failed to sync comment to cloud:', err);
+      });
+    }
     trackAoEvent('post_commented', { module: 'community', entityId: postId });
     showToast('Comment added');
   };
 
   const addCreation = (data: Omit<Creation, 'id' | 'createdAt' | 'likesCount'>): Creation => {
     const nowIso = new Date().toISOString();
+    const ownerProfile =
+      creators.find((c) => c.id === data.creatorId) || activeProfile || undefined;
+    const preSeededCircles = getPreSeededCirclesForItem(ownerProfile, data.category);
+    const defaultCircle = preSeededCircles[0];
+
     const newCreation: Creation = {
       ...data,
-      id: `creation-${Date.now()}`,
+      id: `creation-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      circleId: data.circleId || defaultCircle?.id,
+      circleName: data.circleName || defaultCircle?.name,
       createdAt: nowIso,
       updatedAt: data.updatedAt || nowIso,
       publishStatus: data.publishStatus || 'published',
@@ -3256,6 +3820,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setCreations((prev) => [newCreation, ...prev]);
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void saveCreationToCloud(newCreation, auth.currentUser.uid, ownerProfile).catch((err) => {
+        console.error('Failed to sync creation to cloud:', err);
+        showToast('Could not sync content to live cloud. Please sign in with Google and retry.');
+      });
+    } else {
+      if (getActivePlatformBearerToken()) {
+        void aoSocialApi.upsertCreation(newCreation).catch(() => {});
+      }
+      showToast('Content saved locally. Sign in with Google to publish live to all users.');
+    }
 
     if (newCreation.publishStatus !== 'draft') {
       const creatorName = activeProfile?.artistName || activeProfile?.name || 'Artist';
@@ -3264,20 +3839,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         message: `${creatorName} published "${newCreation.title}"`,
         type: 'creation',
         isPriority: true,
-        linkView: 'profile',
+        linkView: 'home',
         targetId: activeProfile?.id,
         category: newCreation.category,
       });
 
       // Update creator creation stats
       if (activeProfile) {
+        const nextCount = (activeProfile.stats?.creationsCount || 0) + 1;
+        const updatedCreator = {
+          ...activeProfile,
+          stats: { ...activeProfile.stats, creationsCount: nextCount },
+        };
         setCreators((prev) =>
-          prev.map((c) =>
-            c.id === activeProfile.id
-              ? { ...c, stats: { ...c.stats, creationsCount: c.stats.creationsCount + 1 } }
-              : c
-          )
+          prev.map((c) => (c.id === activeProfile.id ? updatedCreator : c))
         );
+        if (isVerifiedFirebaseUser(auth.currentUser)) {
+          void saveProfileToCloud(updatedCreator, auth.currentUser.uid).catch(() => {});
+        }
       }
     }
 
@@ -3296,11 +3875,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateCreation = (creationId: string, updates: Partial<Creation>) => {
     const nowIso = new Date().toISOString();
-    setCreations((prev) =>
-      prev.map((c) =>
+    setCreations((prev) => {
+      const next = prev.map((c) =>
         c.id === creationId ? { ...c, ...updates, updatedAt: updates.updatedAt || nowIso } : c
-      )
-    );
+      );
+      const changed = next.find((c) => c.id === creationId);
+      if (changed && isVerifiedFirebaseUser(auth.currentUser)) {
+        const ownerProfile = creators.find((c) => c.id === changed.creatorId) || activeProfile || undefined;
+        void saveCreationToCloud(changed, auth.currentUser.uid, ownerProfile).catch((err) => {
+          console.error('Failed to update creation in cloud:', err);
+        });
+      }
+      return next;
+    });
     showToast(
       updates.publishStatus === 'draft'
         ? 'Saved as draft'
@@ -3312,6 +3899,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteCreation = (creationId: string) => {
     setCreations((prev) => prev.filter((c) => c.id !== creationId));
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void deleteCreationFromCloud(creationId).catch((err) => {
+        console.error('Failed to delete creation from cloud:', err);
+      });
+    }
     showToast('Content removed');
   };
 
@@ -3321,6 +3913,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCircles((prev) =>
       prev.map((c) => (c.id === circleId ? { ...c, memberCount: c.memberCount + 1 } : c))
     );
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void updateCircleMembershipInCloud(circleId, 1).catch(() => {});
+    }
     trackAoEvent(circleId.startsWith('school-circle-') ? 'school_circle_joined' : 'page_view', {
       module: 'circles',
       entityId: circleId,
@@ -3333,6 +3928,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCircles((prev) =>
       prev.map((c) => (c.id === circleId ? { ...c, memberCount: Math.max(0, c.memberCount - 1) } : c))
     );
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void updateCircleMembershipInCloud(circleId, -1).catch(() => {});
+    }
     showToast('Left circle');
   };
 
@@ -3342,12 +3940,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setEvents((prev) =>
         prev.map((e) => (e.id === eventId ? { ...e, attendeesCount: Math.max(0, e.attendeesCount - 1) } : e))
       );
+      if (isVerifiedFirebaseUser(auth.currentUser)) {
+        void updateEventAttendanceInCloud(eventId, -1).catch(() => {});
+      }
       showToast('Removed RSVP for event');
     } else {
       setAttendingEventIds([...attendingEventIds, eventId]);
       setEvents((prev) =>
         prev.map((e) => (e.id === eventId ? { ...e, attendeesCount: e.attendeesCount + 1 } : e))
       );
+      if (isVerifiedFirebaseUser(auth.currentUser)) {
+        void updateEventAttendanceInCloud(eventId, 1).catch(() => {});
+      }
       showToast('RSVP confirmed! Added to your attending events');
     }
   };
@@ -3369,6 +3973,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updatedAt: nowIso,
     };
     setEvents((prev) => [newEvent, ...prev]);
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void saveEventToCloud(newEvent, auth.currentUser.uid).catch(() => {});
+    }
     showToast(
       newEvent.status === 'Draft'
         ? `Saved "${newEvent.title}" as draft`
@@ -3383,8 +3990,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     options?: { silent?: boolean }
   ) => {
     const nowIso = new Date().toISOString();
-    setEvents((prev) =>
-      prev.map((ev) => {
+    setEvents((prev) => {
+      const next = prev.map((ev) => {
         if (ev.id !== eventId) return ev;
         const nextMode = updates.eventMode ?? ev.eventMode;
         return {
@@ -3393,8 +4000,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           isVirtual: nextMode ? nextMode === 'Online' : ev.isVirtual,
           updatedAt: nowIso,
         };
-      })
-    );
+      });
+      const updated = next.find((ev) => ev.id === eventId);
+      if (updated && isVerifiedFirebaseUser(auth.currentUser)) {
+        void saveEventToCloud(updated, auth.currentUser.uid).catch(() => {});
+      }
+      return next;
+    });
     if (!options?.silent) {
       showToast('Event schedule updated');
     }
@@ -3404,6 +4016,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const target = events.find((e) => e.id === eventId);
     setEvents((prev) => prev.filter((e) => e.id !== eventId));
     setAttendingEventIds((prev) => prev.filter((id) => id !== eventId));
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void deleteEventFromCloud(eventId).catch(() => {});
+    }
     showToast(target ? `Deleted "${target.title}"` : 'Event deleted');
   };
 
@@ -3507,6 +4122,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setCircles([newCircle, ...circles]);
     setJoinedCircleIds([...joinedCircleIds, newCircle.id]);
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void saveCircleToCloud(newCircle, auth.currentUser.uid).catch((err) => {
+        console.error('Failed to sync circle to cloud:', err);
+        showToast('Could not sync circle to live cloud. Please sign in with Google and retry.');
+      });
+    } else {
+      showToast('Circle saved locally. Sign in with Google to publish live to all users.');
+    }
     addPushNotification({
       title: 'New Creative Circle Founded',
       message: `${creatorName} founded "${data.name}" in ${data.category}`,
@@ -3524,7 +4147,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const newApp: VerificationApplication = {
       id: `verif-${Date.now()}`,
-      userId: currentUser.id,
+      userId: auth.currentUser?.uid || currentUser.id,
+      profileId: activeProfile.id,
       applicantName: activeProfile.name,
       artistName: activeProfile.artistName,
       primaryCategory: activeProfile.primaryCategory,
@@ -3539,12 +4163,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCreators((prev) =>
       prev.map((c) => (c.id === activeProfile.id ? { ...c, verificationStatus: 'pending' } : c))
     );
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      const fbUid = auth.currentUser.uid;
+      void submitVerificationToCloud(newApp, activeProfile.id, fbUid, activeProfile)
+        .then(() => updateProfileVerificationPendingInCloud(activeProfile.id))
+        .catch((err) => {
+          console.error('Failed to sync verification application to cloud:', err);
+          showToast('Could not submit verification to live cloud. Please retry.');
+        });
+    } else if (getActivePlatformBearerToken()) {
+      void aoSocialApi.submitVerification(newApp).catch(() => {});
+      showToast('Submitted locally. Sign in with Google so Admin sees your application live.');
+      return;
+    }
     trackAoEvent('verification_submitted', { module: 'verifications', entityId: newApp.id });
-    showToast('Verification application submitted for review');
+    showToast('Verification application submitted for live Admin review');
   };
 
   const reviewVerification = (id: string, status: VerificationStatus) => {
     const targetApp = verifications.find((v) => v.id === id);
+    const matchedProfile = targetApp
+      ? creators.find(
+          (c) =>
+            (targetApp.profileId && c.id === targetApp.profileId) ||
+            c.id === targetApp.userId ||
+            c.userId === targetApp.userId
+        )
+      : undefined;
+    const targetProfileId = targetApp?.profileId || matchedProfile?.id;
+
     setVerifications((prev) => {
       const next = prev.map((v) => (v.id === id ? { ...v, status, reviewedAt: new Date().toISOString() } : v));
       safeStorage.setItem('artistocean_verifications', JSON.stringify(next));
@@ -3554,7 +4201,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (targetApp) {
       setCreators((prev) => {
         const next = prev.map((c) =>
-          c.userId === targetApp.userId || c.id === targetApp.userId ? { ...c, verificationStatus: status } : c
+          c.id === targetProfileId || c.userId === targetApp.userId || c.id === targetApp.userId
+            ? { ...c, verificationStatus: status }
+            : c
         );
         safeStorage.setItem('artistocean_creators', JSON.stringify(next));
         return next;
@@ -3563,10 +4212,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         trackAoEvent('verification_approved', { module: 'verifications', entityId: id });
       }
     }
+
+    if (isFirebaseAdmin && auth.currentUser?.emailVerified) {
+      const reviewerLabel = adminSessionUser?.email || auth.currentUser.email || 'Admin';
+      void adminReviewVerificationInCloud(id, status, reviewerLabel).catch((err) => {
+        console.error('Failed to update verification in cloud:', err);
+        showToast('Cloud update failed for verification. Check Admin Google sign-in.');
+      });
+      if (targetProfileId) {
+        void adminUpdatePublicProfileInCloud(targetProfileId, { verificationStatus: status }).catch(
+          (err) => {
+            console.error('Failed to update profile verificationStatus in cloud:', err);
+            showToast('Cloud update failed for creator seal. Check Admin Google sign-in.');
+          }
+        );
+      }
+    } else {
+      showToast(
+        'Saved locally only — click "Connect Cloud Admin (Google)" in the Admin header so approvals apply live to all users.'
+      );
+      if (getPlatformAdminToken()) {
+        void aoSocialApi.adminReviewVerification(id, status).catch(() => {});
+      }
+      return;
+    }
+
+    if (getPlatformAdminToken()) {
+      void aoSocialApi.adminReviewVerification(id, status).catch(() => {});
+    }
     showToast(
       status === 'verified'
-        ? '✅ User verified! Verification in Progress seal replaced with Verified seal.'
-        : `Verification status set to: ${status}`
+        ? '✅ User verified live! Verified seal synced across all devices.'
+        : `Verification status updated live to: ${status}`
     );
   };
 
@@ -3829,6 +4506,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
       return updated;
     });
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      const primePatch = {
+        tier: 'prime' as const,
+        primeActivatedAt: todayIso,
+        primeExpiresAt: nextExpiryIso,
+        primeExpiredAt: '',
+      };
+      if (isFirebaseAdmin) {
+        void adminUpdatePublicProfileInCloud(profileId, primePatch).catch((err) => {
+          console.error('Failed to sync Prime upgrade to cloud (admin):', err);
+        });
+      } else {
+        void updateProfilePrimeTierInCloud(profileId, primePatch).catch((err) => {
+          console.error('Failed to sync Prime upgrade to cloud:', err);
+        });
+      }
+    }
     if (effectiveCoupon) {
       showToast(
         effectiveCoupon.finalPrice === 0
@@ -3905,6 +4599,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
       return updated;
     });
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      const basicPatch = {
+        tier: 'basic' as const,
+        primeActivatedAt: '',
+        primeExpiresAt: '',
+        primeExpiredAt: '',
+      };
+      if (isFirebaseAdmin) {
+        void adminUpdatePublicProfileInCloud(profileId, basicPatch).catch((err) => {
+          console.error('Failed to sync downgrade to cloud (admin):', err);
+        });
+      } else {
+        void updateProfilePrimeTierInCloud(profileId, basicPatch).catch((err) => {
+          console.error('Failed to sync downgrade to cloud:', err);
+        });
+      }
+    }
     trackAoEvent('prime_downgraded', { module: 'prime', profileId, entityId: profileId });
     showToast(
       isExplorer
@@ -3986,17 +4697,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const primeCheck = getPrimeSubscriptionStatus(target);
-    if (!primeCheck.isEffectivePrime) {
-      showToast(
-        'Art Students with a Basic Seal cannot upgrade directly to Professional Artist. Upgrade to Prime Seal first.'
-      );
-      return false;
-    }
-
+    const preservePrime = primeCheck.isEffectivePrime;
     const todayIso = formatYmd(getTodayStart());
-    const validPrimeActivatedAt = target.primeActivatedAt || todayIso;
-    const validPrimeExpiresAt =
-      target.primeExpiresAt || computeNextPrimeExpiryIso(undefined, false, 1);
+    const validPrimeActivatedAt = preservePrime ? target.primeActivatedAt || todayIso : undefined;
+    const validPrimeExpiresAt = preservePrime
+      ? target.primeExpiresAt || computeNextPrimeExpiryIso(undefined, false, 1)
+      : undefined;
     const permanentAoId = target.aoId || getArtistOceanId(target);
 
     const primaryDiscipline = (
@@ -4079,10 +4785,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           professionalServices: migratedServices,
           artProfessionalServices: migratedServices,
           schoolDetails: undefined,
-          tier: 'prime',
+          tier: preservePrime ? 'prime' : 'basic',
           primeActivatedAt: validPrimeActivatedAt,
           primeExpiresAt: validPrimeExpiresAt,
-          primeExpiredAt: undefined,
+          primeExpiredAt: preservePrime ? undefined : c.primeExpiredAt,
           verificationStatus:
             !c.verificationStatus || c.verificationStatus === 'none'
               ? 'pending'
@@ -4172,10 +4878,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           extraUpdates?.artistName || target.artistName || extraUpdates?.name || target.name,
         primaryCategory: primaryDiscipline,
         reasons: [
-          'Prime Art Student Migrated to Professional Artist',
-          'Professional Artist Prime Seal Active',
+          'Art Student Switched to Professional Artist',
+          preservePrime
+            ? 'Professional Artist Prime Seal Preserved'
+            : 'Professional Artist Basic Seal Active',
         ],
-        evidenceNotes: `Migrated from Prime Art Student to Individual Professional Artist (${primaryDiscipline}) with AO ID ${permanentAoId}.`,
+        evidenceNotes: `Migrated from Art Student to Individual Professional Artist (${primaryDiscipline}) with AO ID ${permanentAoId}.`,
         submittedAt: new Date().toISOString(),
         status: 'pending',
       };
@@ -4184,6 +4892,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         safeStorage.setItem('artistocean_verifications', JSON.stringify(next));
         return next;
       });
+    }
+
+    if (migratedSnapshot) {
+      if (isVerifiedFirebaseUser(auth.currentUser)) {
+        const fbUid = auth.currentUser.uid;
+        void saveProfileToCloud(migratedSnapshot, fbUid).catch(() => {});
+        proRegionalCircles.forEach((cir) => {
+          void saveCircleToCloud(cir, fbUid).catch(() => {});
+        });
+      } else if (getActivePlatformBearerToken()) {
+        void aoSocialApi.upsertProfiles({ profiles: [migratedSnapshot] }).catch(() => {});
+      }
     }
 
     trackAoEvent('profile_updated', {
@@ -4195,7 +4915,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       metadata: {
         aoId: permanentAoId,
         primaryCategory: primaryDiscipline,
-        tier: 'prime',
+        tier: preservePrime ? 'prime' : 'basic',
         migratedFrom: 'Art Student',
         hasSnapshot: Boolean(migratedSnapshot),
       },
@@ -4203,7 +4923,252 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
 
     showToast(
-      `Switched to Professional Artist with Prime Seal active! Official AO ID (${permanentAoId}), AO Mart, Auto Biography & Public Page unlocked.`
+      `Switched to Professional Artist (${preservePrime ? 'Prime Seal' : 'Basic Seal'} preserved)! Official AO ID (${permanentAoId}), AO Mart, Auto Biography & Public Page unlocked.`
+    );
+    return true;
+  };
+
+  const switchArtExplorerRole = (
+    profileId: string,
+    targetRole: 'Art Student' | 'Professional Artist',
+    extraUpdates?: Partial<CreatorProfile>
+  ): boolean => {
+    const target = creators.find((c) => c.id === profileId);
+    if (!target) {
+      showToast('Profile not found.');
+      return false;
+    }
+
+    if (target.userType === targetRole) {
+      return true;
+    }
+
+    if (target.userType !== 'Art Explorer') {
+      showToast('Only Art Explorer profiles can use the Art Explorer role switch.');
+      return false;
+    }
+
+    const primeCheck = getPrimeSubscriptionStatus(target);
+    const preservePrime = primeCheck.isEffectivePrime;
+    const todayIso = formatYmd(getTodayStart());
+    const validPrimeActivatedAt = preservePrime ? target.primeActivatedAt || todayIso : undefined;
+    const validPrimeExpiresAt = preservePrime
+      ? target.primeExpiresAt || computeNextPrimeExpiryIso(undefined, false, 1)
+      : undefined;
+    const permanentAoId = target.aoId || getArtistOceanId(target);
+
+    const primaryDiscipline = (
+      extraUpdates?.primaryCategory ||
+      target.primaryCategory ||
+      target.categories?.[0] ||
+      'Visual Art'
+    ) as CreativeCategory;
+
+    const locationLabel =
+      [
+        extraUpdates?.locality || target.cityVillage || target.locality || target.district,
+        extraUpdates?.state || target.state || target.region,
+        extraUpdates?.country || target.country || 'India',
+      ]
+        .filter(Boolean)
+        .join(', ') || 'India';
+
+    const rawBio = (extraUpdates?.bio ?? target.bio ?? '').trim();
+    const isTargetPro = targetRole === 'Professional Artist';
+    let migratedBio = rawBio;
+    if (!migratedBio) {
+      migratedBio = isTargetPro
+        ? `Professional Artist practicing ${primaryDiscipline} (${
+            extraUpdates?.artStyle || target.artStyle || `${primaryDiscipline} Studio Practice`
+          }) based in ${locationLabel}. Showcasing original ${primaryDiscipline} works, commissions, and collaborations across creative circles on Artist Ocean.`
+        : `Art Student specializing in ${primaryDiscipline} (${
+            extraUpdates?.artStyle || target.artStyle || `${primaryDiscipline} Academic & Studio Study`
+          }) based in ${locationLabel}. Building a portfolio, learning from mentors, and collaborating in student creative circles on Artist Ocean.`;
+    } else if (migratedBio.includes('Creative on Artistocean · Art Explorer')) {
+      migratedBio = migratedBio.replace(
+        'Creative on Artistocean · Art Explorer',
+        `Creative on Artistocean · ${targetRole}`
+      );
+    } else if (migratedBio.startsWith('Art Explorer passionate about ')) {
+      migratedBio = migratedBio.replace(
+        'Art Explorer passionate about ',
+        isTargetPro ? 'Professional Artist practicing ' : 'Art Student specializing in '
+      );
+    }
+
+    const defaultProServices = `Original ${primaryDiscipline} commissions, studio collaborations, exhibitions, live showcases, and creative advisory.`;
+    const migratedServices = isTargetPro
+      ? (
+          extraUpdates?.professionalServices ??
+          target.professionalServices ??
+          target.artProfessionalServices ??
+          ''
+        ).trim() || defaultProServices
+      : extraUpdates?.professionalServices ?? target.professionalServices;
+
+    const migratedExperienceYears = isTargetPro
+      ? extraUpdates?.experienceYears && extraUpdates.experienceYears >= 1
+        ? extraUpdates.experienceYears
+        : target.experienceYears && target.experienceYears >= 1
+        ? target.experienceYears
+        : 2
+      : extraUpdates?.experienceYears ?? target.experienceYears ?? 1;
+
+    let migratedSnapshot: CreatorProfile | null = null;
+
+    setCreators((prev) => {
+      const updated = prev.map((c) => {
+        if (c.id !== profileId) return c;
+        const nextCreator: CreatorProfile = {
+          ...c,
+          ...extraUpdates,
+          aoId: permanentAoId,
+          userType: targetRole,
+          profileType: 'Individual',
+          creatorType: c.creatorType || 'independent',
+          primaryCategory: primaryDiscipline,
+          categories: [primaryDiscipline],
+          artStyle:
+            extraUpdates?.artStyle ||
+            c.artStyle ||
+            (isTargetPro
+              ? `${primaryDiscipline} Contemporary & Classical Practice`
+              : `${primaryDiscipline} Studio & Academic Practice`),
+          bio: migratedBio,
+          experienceYears: migratedExperienceYears,
+          ...(isTargetPro
+            ? {
+                professionalServices: migratedServices,
+                artProfessionalServices: migratedServices,
+              }
+            : {}),
+          schoolDetails: undefined,
+          tier: preservePrime ? 'prime' : 'basic',
+          primeActivatedAt: validPrimeActivatedAt,
+          primeExpiresAt: validPrimeExpiresAt,
+          primeExpiredAt: preservePrime ? undefined : c.primeExpiredAt,
+          verificationStatus:
+            !c.verificationStatus || c.verificationStatus === 'none'
+              ? 'pending'
+              : c.verificationStatus,
+        };
+        migratedSnapshot = nextCreator;
+        return nextCreator;
+      });
+      safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
+      return updated;
+    });
+
+    // Provision 3 Regional Circles for the newly selected role & primary discipline
+    const roleRegionalCircles = generateRegionalCirclesForUser({
+      categories: [primaryDiscipline],
+      userType: targetRole,
+      artStyle: extraUpdates?.artStyle || target.artStyle,
+      country: extraUpdates?.country || target.country || 'India',
+      state: extraUpdates?.state || target.state || target.region,
+      region: extraUpdates?.state || target.state || target.region,
+      district: extraUpdates?.district || target.district,
+      locality: extraUpdates?.locality || target.cityVillage || target.locality,
+      creatorId: profileId,
+      creatorName:
+        extraUpdates?.artistName ||
+        target.artistName ||
+        extraUpdates?.name ||
+        target.name,
+    });
+
+    setCircles((prev) => {
+      const toAdd = roleRegionalCircles.filter((rc) => !prev.some((c) => c.id === rc.id));
+      if (toAdd.length === 0) return prev;
+      const next = [...toAdd, ...prev];
+      safeStorage.setItem('artistocean_circles', JSON.stringify(next));
+      return next;
+    });
+
+    if (activeProfile?.id === profileId || currentUser?.profileId === profileId) {
+      setJoinedCircleIds((prev) => {
+        const merged = Array.from(new Set([...prev, ...roleRegionalCircles.map((rc) => rc.id)]));
+        safeStorage.setItem('artistocean_joined_circles', JSON.stringify(merged));
+        return merged;
+      });
+
+      setCurrentUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              name: extraUpdates?.name || prev.name,
+              email: extraUpdates?.email || prev.email,
+              avatar: extraUpdates?.avatar || prev.avatar,
+              profileType: 'Individual',
+            }
+          : prev
+      );
+    }
+
+    // Ensure official Verification record exists for the new creator role
+    const hasVerifRecord = verifications.some(
+      (v) => v.userId === target.userId || v.userId === profileId
+    );
+    let createdVerifApp: VerificationApplication | null = null;
+    if (!hasVerifRecord && target.verificationStatus !== 'verified') {
+      createdVerifApp = {
+        id: `verif-exp-${Date.now()}`,
+        userId: target.userId || profileId,
+        applicantName: extraUpdates?.name || target.name,
+        artistName:
+          extraUpdates?.artistName || target.artistName || extraUpdates?.name || target.name,
+        primaryCategory: primaryDiscipline,
+        reasons: [
+          `Art Explorer Switched to ${targetRole}`,
+          preservePrime ? `${targetRole} Prime Seal Active` : `${targetRole} Basic Seal Active`,
+        ],
+        evidenceNotes: `Switched from Art Explorer to Individual ${targetRole} (${primaryDiscipline}) with AO ID ${permanentAoId}.`,
+        submittedAt: new Date().toISOString(),
+        status: 'pending',
+      };
+      setVerifications((prev) => {
+        const next = [createdVerifApp!, ...prev];
+        safeStorage.setItem('artistocean_verifications', JSON.stringify(next));
+        return next;
+      });
+    }
+
+    // Persist immediately to Cloud Firestore (or fallback social API) for cross-device sync
+    if (migratedSnapshot) {
+      if (isVerifiedFirebaseUser(auth.currentUser)) {
+        const fbUid = auth.currentUser.uid;
+        void saveProfileToCloud(migratedSnapshot, fbUid).catch(() => {});
+        roleRegionalCircles.forEach((cir) => {
+          void saveCircleToCloud(cir, fbUid).catch(() => {});
+        });
+        if (createdVerifApp) {
+          void submitVerificationToCloud(createdVerifApp, profileId, fbUid).catch(() => {});
+        }
+      } else if (getActivePlatformBearerToken()) {
+        void aoSocialApi.upsertProfiles({ profiles: [migratedSnapshot] }).catch(() => {});
+      }
+    }
+
+    trackAoEvent('profile_updated', {
+      module: 'profile',
+      profileId,
+      userId: target.userId,
+      userType: targetRole,
+      entityId: profileId,
+      metadata: {
+        aoId: permanentAoId,
+        primaryCategory: primaryDiscipline,
+        tier: preservePrime ? 'prime' : 'basic',
+        migratedFrom: 'Art Explorer',
+        hasSnapshot: Boolean(migratedSnapshot),
+      },
+      immediate: true,
+    });
+
+    showToast(
+      isTargetPro
+        ? `Switched to Professional Artist (${primaryDiscipline})! Official AO ID (${permanentAoId}), My Showcase, AO Mart, Auto Biography & Public Page unlocked.`
+        : `Switched to Art Student (${primaryDiscipline})! Official AO ID (${permanentAoId}), My Showcase, Auto Biography, My Awards & School Wall unlocked.`
     );
     return true;
   };
@@ -4218,10 +5183,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       switchArtStudentToProfessionalArtist(profileId, updates);
       return;
     }
+    if (
+      existing &&
+      existing.userType === 'Art Explorer' &&
+      (updates.userType === 'Art Student' || updates.userType === 'Professional Artist')
+    ) {
+      switchArtExplorerRole(profileId, updates.userType, updates);
+      return;
+    }
+
+    const isAdminEditing =
+      isAdmin &&
+      (currentView === 'admin' ||
+        existing?.userId !== auth.currentUser?.uid ||
+        updates.verificationStatus !== undefined ||
+        updates.isFeatured !== undefined ||
+        updates.isSuspended !== undefined ||
+        updates.tier !== undefined);
 
     setCreators((prev) => {
       const updated = prev.map((c) => (c.id === profileId ? { ...c, ...updates } : c));
       safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
+      const changed = updated.find((c) => c.id === profileId);
+      if (changed) {
+        if (isAdminEditing) {
+          if (isFirebaseAdmin && auth.currentUser?.emailVerified) {
+            void adminUpdatePublicProfileInCloud(profileId, updates).catch((err) => {
+              console.error('Admin cloud profile update failed:', err);
+              showToast('Could not save admin change to live cloud. Verify Admin Google sign-in.');
+            });
+          } else {
+            showToast(
+              'Saved locally only — click "Connect Cloud Admin (Google)" in the Admin header so changes sync live.'
+            );
+          }
+          if (getPlatformAdminToken()) {
+            void aoSocialApi.adminUpdateProfile(profileId, updates).catch(() => {});
+          }
+        } else if (isVerifiedFirebaseUser(auth.currentUser)) {
+          void saveProfileToCloud(changed, auth.currentUser.uid).catch((err) => {
+            console.error('Cloud profile update failed:', err);
+            showToast('Could not save profile changes to live cloud. Please retry.');
+          });
+        } else if (getActivePlatformBearerToken()) {
+          void aoSocialApi.upsertProfiles({ profiles: [changed] }).catch(() => {});
+        }
+      }
       return updated;
     });
     if (activeProfile?.id === profileId) {
@@ -4238,7 +5245,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         );
       }
     }
-    showToast('Profile information updated successfully!');
+    if (!isAdminEditing || (isFirebaseAdmin && auth.currentUser?.emailVerified)) {
+      showToast('Profile information updated live!');
+    }
   };
 
   const switchCreatorDiscipline = (profileId: string, newDiscipline: CreativeCategory) => {
@@ -4411,6 +5420,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
     setCreators(nextCreators);
     safeStorage.setItem('artistocean_creators', JSON.stringify(nextCreators));
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      idsToRemove.forEach((id) => {
+        void deleteProfileFromCloud(id).catch(() => {});
+      });
+      removedCreationsList.forEach((cr) => {
+        void deleteCreationFromCloud(cr.id).catch(() => {});
+      });
+      removedPostsList.forEach((p) => {
+        void deletePostFromCloud(p.id).catch(() => {});
+      });
+    }
+    if (getActivePlatformBearerToken()) {
+      void aoSocialApi.deleteProfile(profileId, Array.from(idsToRemove)).catch(() => {});
+    }
 
     // Remove all creations authored by this user
     const nextCreations = creations.filter((cr) => !idsToRemove.has(cr.creatorId));
@@ -4565,6 +5588,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           connectedAt: new Date().toISOString().slice(0, 10),
         };
         updated = [newLink, ...prev];
+        if (isVerifiedFirebaseUser(auth.currentUser)) {
+          const ownerProf = creators.find((c) => c.id === creatorId) || activeProfile || undefined;
+          void saveSocialLinkToCloud(newLink, auth.currentUser.uid, ownerProf).catch(() => {});
+        }
       }
       safeStorage.setItem('artistocean_social_links', JSON.stringify(updated));
       return updated;
@@ -4857,7 +5884,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         creatorId: bandProfileId,
         text: `🎸 Official Band Launch: ${enrichedBandDetails.bandName} (${enrichedBandDetails.bandType}) is now live on ArtistOcean! Performing ${enrichedBandDetails.primaryGenre}${enrichedBandDetails.subgenre ? ` · ${enrichedBandDetails.subgenre}` : ''} in ${enrichedBandDetails.languagesPerformed.join(', ')}. ${enrichedBandDetails.availableForLive ? 'Open for live concert & festival bookings!' : 'Currently recording in the studio.'}`,
         mediaUrl: enrichedBandDetails.bandLogo,
-        createdAt: 'Just now',
+        createdAt: new Date().toISOString(),
         likesCount: 16,
         commentsCount: 0,
         comments: [],
@@ -4869,6 +5896,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCurrentUser(newUser);
       setCreations([bandCreation, ...creations]);
       setPosts([welcomePost, ...posts]);
+      if (isVerifiedFirebaseUser(auth.currentUser)) {
+        const fbUid = auth.currentUser.uid;
+        void (async () => {
+          try {
+            await saveProfileToCloud({ ...artistProfile, userId: fbUid }, fbUid);
+            await saveProfileToCloud({ ...bandProfile, userId: fbUid }, fbUid);
+            await saveCreationToCloud(bandCreation, fbUid);
+            await savePostToCloud(welcomePost, fbUid);
+          } catch (err) {
+            console.error('Cloud onboarding sync error (band):', err);
+          }
+        })();
+      }
+      if (getActivePlatformBearerToken()) {
+        void aoSocialApi
+          .upsertProfiles({
+            profiles: [bandProfile, artistProfile],
+            creations: [bandCreation],
+            posts: [welcomePost],
+          })
+          .catch(() => {});
+      }
       setSelectedCreatorId(bandProfileId);
       setCurrentView('profile');
       showToast(`🎸 Welcome to your Music Band Page, ${enrichedBandDetails.bandName}!`);
@@ -4921,8 +5970,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       },
     };
 
+    let autoVerifApp: VerificationApplication | undefined;
     if (!data.profileType || data.profileType === 'Individual') {
-      const autoVerifApp: VerificationApplication = {
+      autoVerifApp = {
         id: `verif-${Date.now()}`,
         userId: newUserId,
         applicantName: data.name,
@@ -4933,8 +5983,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         submittedAt: new Date().toISOString(),
         status: 'pending',
       };
+      const verifToAdd = autoVerifApp;
       setVerifications((prev) => {
-        const next = [autoVerifApp, ...prev];
+        const next = [verifToAdd, ...prev];
         safeStorage.setItem('artistocean_verifications', JSON.stringify(next));
         return next;
       });
@@ -5107,8 +6158,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setJoinedCircleIds(newCircleIds);
     safeStorage.setItem('artistocean_joined_circles', JSON.stringify(newCircleIds));
 
+    // Persist newly registered user & onboarding content to Cloud Firestore (visible on ALL devices immediately)
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      const fbUid = auth.currentUser.uid;
+      void (async () => {
+        try {
+          await saveProfileToCloud({ ...newProfile, userId: fbUid }, fbUid);
+          for (const cr of newCreationsList.slice(0, 5)) {
+            await saveCreationToCloud(cr, fbUid);
+          }
+          for (const s of newSocials.slice(0, 5)) {
+            await saveSocialLinkToCloud(s, fbUid);
+          }
+          const circlesToSync = [...newRegionalCircles.slice(0, 3), ...(createdSchoolCircle ? [createdSchoolCircle] : [])];
+          for (const cir of circlesToSync) {
+            await saveCircleToCloud(cir, fbUid);
+          }
+          if (autoVerifApp) {
+            await submitVerificationToCloud(autoVerifApp, newProfileId, fbUid);
+          }
+        } catch (err) {
+          console.error('Cloud onboarding sync error:', err);
+        }
+      })();
+    }
+
+    if (getActivePlatformBearerToken()) {
+      void aoSocialApi
+        .upsertProfiles({
+          profiles: [newProfile],
+          creations: newCreationsList,
+          socialLinks: newSocials,
+          networks: newNetworksToAdd,
+          circles: [...newRegionalCircles, ...(createdSchoolCircle ? [createdSchoolCircle] : [])],
+          verification: autoVerifApp,
+        })
+        .catch(() => {});
+    }
+
     setSelectedCreatorId(newProfileId);
-    setCurrentView('profile');
+    setCurrentView(data.userType === 'Art Explorer' ? 'home' : 'profile');
     trackAoEvent('onboarding_completed', {
       module: 'auth',
       userId: newUserId,
@@ -5462,16 +6551,191 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       await aoAuthApi.logoutAdmin();
     } catch {}
+    try {
+      await signOutFromGoogleCloud();
+    } catch {}
     setAdminSessionUser(null);
     setIsAdminState(false);
+    setIsFirebaseAdmin(false);
+    isFirebaseAdminRef.current = false;
     setCurrentUser((prev) => (prev?.isAdmin ? null : prev));
     if (currentView === 'admin') {
       setCurrentView('landing');
     }
   };
 
+  const signInAdminWithGoogle = async (): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const fbUser = await signInWithGoogleCloud();
+      const allowed = await checkIsFirebaseAdmin(fbUser);
+      if (!allowed) {
+        return {
+          ok: false,
+          error: `Google account "${fbUser.email || 'unknown'}" is not authorized for Cloud Admin access. Please sign in with ${BOOTSTRAP_ADMIN_EMAIL}.`,
+        };
+      }
+      setFirebaseUser(fbUser);
+      setIsFirebaseAdmin(true);
+      isFirebaseAdminRef.current = true;
+      const adminIdentity: PlatformAdminUser = {
+        id: fbUser.uid,
+        name: fbUser.displayName || 'ArtistOcean Super Admin',
+        email: fbUser.email || BOOTSTRAP_ADMIN_EMAIL,
+        role: 'admin',
+        isAdmin: true,
+      };
+      setAdminSessionUser(adminIdentity);
+      setIsAdminState(true);
+      setCurrentUser({
+        id: adminIdentity.id,
+        name: adminIdentity.name,
+        email: adminIdentity.email,
+        isAdmin: true,
+        profileId: '',
+        avatar: fbUser.photoURL || undefined,
+      });
+      showToast('Connected live Cloud Admin Console (Firestore sync active)');
+      return { ok: true };
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Google Admin sign-in was cancelled or failed.';
+      return { ok: false, error: msg };
+    }
+  };
+
+  const signInWithGoogleAccount = async (): Promise<{ hasProfile: boolean; user: FirebaseUser } | null> => {
+    const fbUser = await signInWithGoogleCloud();
+    const { profiles, privateData } = await fetchOwnedCloudProfile(fbUser.uid);
+    ownerPrivateDataRef.current = privateData;
+
+    if (profiles.length > 0) {
+      const primary =
+        profiles.find((p) => p.id === privateData?.profileId) ||
+        profiles.find((p) => p.profileType !== 'Music Band / Ensemble' && !p.bandDetails) ||
+        profiles[0];
+
+      if (primary.isSuspended) {
+        showToast('This account has been suspended by an administrator.');
+        return { hasProfile: true, user: fbUser };
+      }
+
+      setCreators((prev) => {
+        const byId = new Map(prev.map((c) => [c.id, c]));
+        for (const p of profiles) {
+          byId.set(p.id, p);
+        }
+        return Array.from(byId.values());
+      });
+
+      const wasOnLoggedOutScreen = !currentUser && currentView === 'landing';
+      setCurrentUser({
+        id: fbUser.uid,
+        name: primary.name,
+        email: privateData?.email || fbUser.email || '',
+        isAdmin: false,
+        profileId: primary.id,
+        profileType: primary.profileType,
+        avatar: primary.avatar || fbUser.photoURL || undefined,
+      });
+      setSelectedCreatorId(primary.id);
+      setAdminSessionUser(null);
+      setIsAdminState(false);
+      setActiveModal(null);
+      if (primary.userType === 'Art Explorer') {
+        setSelectedCircleId(null);
+        setCurrentView('home');
+      } else if (wasOnLoggedOutScreen) {
+        setSelectedCircleId(null);
+        setCurrentView('circles');
+      }
+      showToast(`Welcome back, ${primary.artistName || primary.name}!`);
+      return { hasProfile: true, user: fbUser };
+    }
+
+    // First-time Google sign-in: open Onboarding prefilled with Google account details
+    setActiveModal('onboarding');
+    showToast(`Signed in as ${fbUser.displayName || fbUser.email}. Complete your profile to publish live!`);
+    return { hasProfile: false, user: fbUser };
+  };
+
+  const completeFirebasePhoneSignIn = async (
+    fbUser: FirebaseUser
+  ): Promise<{ hasProfile: boolean; user: FirebaseUser; suspended?: boolean }> => {
+    const { profiles, privateData } = await fetchOwnedCloudProfile(fbUser.uid);
+    ownerPrivateDataRef.current = privateData;
+
+    if (profiles.length > 0) {
+      const primary =
+        profiles.find((p) => p.id === privateData?.profileId) ||
+        profiles.find((p) => p.profileType !== 'Music Band / Ensemble' && !p.bandDetails) ||
+        profiles[0];
+
+      if (primary.isSuspended) {
+        showToast('This account has been suspended by an administrator.');
+        return { hasProfile: true, user: fbUser, suspended: true };
+      }
+
+      setCreators((prev) => {
+        const byId = new Map(prev.map((c) => [c.id, c]));
+        for (const p of profiles) {
+          byId.set(p.id, p);
+        }
+        return Array.from(byId.values());
+      });
+
+      const wasOnLoggedOutScreen = !currentUser && currentView === 'landing';
+      setCurrentUser({
+        id: fbUser.uid,
+        name: primary.name,
+        email: privateData?.email || fbUser.email || '',
+        isAdmin: false,
+        profileId: primary.id,
+        profileType: primary.profileType,
+        avatar: primary.avatar || fbUser.photoURL || undefined,
+      });
+      setSelectedCreatorId(primary.id);
+      setAdminSessionUser(null);
+      setIsAdminState(false);
+      setActiveModal(null);
+      if (primary.userType === 'Art Explorer') {
+        setSelectedCircleId(null);
+        setCurrentView('home');
+      } else if (wasOnLoggedOutScreen) {
+        setSelectedCircleId(null);
+        setCurrentView('circles');
+      }
+      showToast(`Signed in via SMS OTP! Welcome back, ${primary.artistName || primary.name}`);
+      return { hasProfile: true, user: fbUser };
+    }
+
+    // Fallback: match existing directory creator by verified phone number (last 10 digits)
+    const verifiedDigits = (fbUser.phoneNumber || '').replace(/\D/g, '');
+    const last10 = verifiedDigits.slice(-10);
+    const matched =
+      last10.length === 10
+        ? creators.find((c) => {
+            const cDigits = (c.mobileNumber || '').replace(/\D/g, '');
+            return cDigits.length >= 10 && cDigits.slice(-10) === last10;
+          })
+        : undefined;
+
+    if (matched) {
+      if (matched.isSuspended) {
+        showToast('This account has been suspended by an administrator.');
+        return { hasProfile: true, user: fbUser, suspended: true };
+      }
+      loginAsCreator(matched.id);
+      setActiveModal(null);
+      showToast(`Signed in via SMS OTP! Welcome back, ${matched.artistName || matched.name}`);
+      return { hasProfile: true, user: fbUser };
+    }
+
+    return { hasProfile: false, user: fbUser };
+  };
+
   const switchUserPersona = (type: 'new' | 'guest') => {
     if (type === 'guest') {
+      void signOutFromGoogleCloud().catch(() => {});
       void aoAuthApi.logoutUser().catch(() => {});
       void aoAuthApi.logoutAdmin().catch(() => {});
       setCurrentUser(null);
@@ -5512,7 +6776,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     setAdminSessionUser(null);
     setIsAdminState(false);
-    if (wasOnLoggedOutScreen) {
+    if (target.userType === 'Art Explorer') {
+      setSelectedCircleId(null);
+      setCurrentView('home');
+    } else if (wasOnLoggedOutScreen) {
       setSelectedCircleId(null);
       setCurrentView('circles');
     }
@@ -5591,16 +6858,54 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSelectedCreatorId(fallbackProfile.id);
     setAdminSessionUser(null);
     setIsAdminState(false);
-    setCurrentView('profile');
+    setCurrentView('home');
     showToast(`Welcome back, ${serverUser.name}`);
+
+    // Hydrate full profile from central server store (fixes signing in from a fresh browser/device)
+    void syncFromCentralServer().then((freshCreators) => {
+      const pool = freshCreators || socialCreatorsRef.current;
+      const hydrated = pool.find(
+        (c) =>
+          c.id === serverUser.profileId ||
+          c.userId === serverUser.id ||
+          (serverUser.email && c.email?.toLowerCase() === serverUser.email.toLowerCase()) ||
+          (serverUser.mobileNumber &&
+            c.mobileNumber?.replace(/\D/g, '').slice(-10) === serverUser.mobileNumber)
+      );
+      if (hydrated) {
+        setSelectedCreatorId(hydrated.id);
+        setCurrentUser((prev) =>
+          prev && prev.id === serverUser.id
+            ? { ...prev, profileId: hydrated.id, profileType: hydrated.profileType, name: hydrated.name }
+            : prev
+        );
+        if (hydrated.userType === 'Art Explorer') {
+          setCurrentView('home');
+        }
+      }
+    });
   };
 
   const toggleFeatureCreator = (creatorId: string) => {
     if (!isAdmin) return;
+    const target = creators.find((c) => c.id === creatorId);
+    const nextFeatured = target ? !target.isFeatured : true;
     setCreators((prev) =>
       prev.map((c) => (c.id === creatorId ? { ...c, isFeatured: !c.isFeatured } : c))
     );
-    showToast('Updated featured status');
+    if (isFirebaseAdmin && auth.currentUser?.emailVerified) {
+      void adminUpdatePublicProfileInCloud(creatorId, { isFeatured: nextFeatured }).catch((err) => {
+        console.error('Failed to update featured status in cloud:', err);
+        showToast('Cloud update failed. Check Admin Google sign-in.');
+      });
+    } else {
+      showToast('Saved locally only — connect Cloud Admin (Google) to apply live.');
+      return;
+    }
+    if (getPlatformAdminToken()) {
+      void aoSocialApi.adminUpdateProfile(creatorId, { isFeatured: nextFeatured }).catch(() => {});
+    }
+    showToast('Updated featured status live');
   };
 
   const toggleSuspendCreator = (creatorId: string) => {
@@ -5614,17 +6919,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       void aoAuthApi
         .setUserSuspensionStatus(target.userId || target.id, nextSuspended ? 'suspended' : 'active')
         .catch(() => {});
+      if (isFirebaseAdmin && auth.currentUser?.emailVerified) {
+        void adminUpdatePublicProfileInCloud(creatorId, { isSuspended: nextSuspended }).catch((err) => {
+          console.error('Failed to update suspension status in cloud:', err);
+          showToast('Cloud update failed. Check Admin Google sign-in.');
+        });
+      } else {
+        showToast('Saved locally only — connect Cloud Admin (Google) to apply live.');
+        return;
+      }
+      if (getPlatformAdminToken()) {
+        void aoSocialApi.adminUpdateProfile(creatorId, { isSuspended: nextSuspended }).catch(() => {});
+      }
     }
-    showToast('Updated account status');
+    showToast('Updated account status live');
   };
 
   const deletePost = (postId: string) => {
     setPosts((prev) => prev.filter((p) => p.id !== postId));
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void deletePostFromCloud(postId).catch((err) => {
+        console.error('Failed to delete post from cloud:', err);
+      });
+    }
+    if (getActivePlatformBearerToken()) {
+      void aoSocialApi.deletePost(postId).catch(() => {});
+    }
     showToast('Post removed');
   };
 
   const deleteCircle = (circleId: string) => {
     setCircles((prev) => prev.filter((c) => c.id !== circleId));
+    if (isVerifiedFirebaseUser(auth.currentUser)) {
+      void deleteCircleFromCloud(circleId).catch((err) => {
+        console.error('Failed to delete circle from cloud:', err);
+      });
+    }
     showToast('Circle removed');
   };
 
@@ -6392,6 +7722,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     (!currentUser && creators.find((c) => c.id === selectedCreatorId)?.userType === 'Art Explorer') ||
     false;
 
+  const loggedInArtExplorer = Boolean(
+    currentUser &&
+      !currentUser.isAdmin &&
+      (creators.find((c) => c.id === currentUser.profileId) ||
+        creators.find((c) => c.userId === currentUser.id))?.userType === 'Art Explorer'
+  );
+
+  // Redirect logged-in Art Explorer users from the public landing page to AO Wall
+  useEffect(() => {
+    if (loggedInArtExplorer && currentView === 'landing') {
+      setCurrentView('home');
+    }
+  }, [loggedInArtExplorer, currentView]);
+
   // Global Analytics: lifecycle listeners, actor context sync, page_view tracking, and debounced platform snapshot sync
   useEffect(() => {
     initGlobalAnalyticsListeners();
@@ -6551,6 +7895,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         redeemPrimeCoupon,
         updateCreatorProfile,
         switchArtStudentToProfessionalArtist,
+        switchArtExplorerRole,
         switchCreatorDiscipline,
         deleteBand,
         deletedProfiles,
@@ -6573,6 +7918,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteAllUserData,
         loginAsCreator,
         loginWithVerifiedAccount,
+        firebaseUser,
+        firebaseAuthReady,
+        isFirebaseAdmin,
+        signInWithGoogleAccount,
+        completeFirebasePhoneSignIn,
+        signInAdminWithGoogle,
         authenticateAdminSession,
         signOutAdminSession,
         adminSessionUser,

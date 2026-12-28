@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { resolveSafeImageUrl } from '../utils/resolveSafeImageUrl';
 import { useApp } from '../context/AppContext';
-import { launchRazorpayCheckout } from '../services/razorpayCheckout';
+import { launchPayuCheckout } from '../services/payuCheckout';
 import { MartCategory, MartEditionType, MartItem, MartOrder } from '../types';
 import { getVerificationSealSrc, isIndividualProfileForSeal } from './seals/MembershipSeal';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
@@ -839,7 +839,7 @@ export const AOMartPage: React.FC = () => {
     if (paymentMethod !== 'cod') {
       setCheckoutError('');
       setIsPayingOrder(true);
-      const payResult = await launchRazorpayCheckout({
+      const payResult = await launchPayuCheckout({
         purpose: 'ao_mart_order',
         profileId: activeProfile?.id,
         amountINR: cartGrandTotal,
@@ -3693,10 +3693,10 @@ export const AOMartPage: React.FC = () => {
                       className="flex-1 bg-[#121211] hover:bg-stone-800 text-[#FAF9F6] py-3 text-xs font-bold uppercase tracking-[0.16em] cursor-pointer disabled:opacity-60"
                     >
                       {isPayingOrder
-                        ? 'Processing Payment...'
+                        ? 'Awaiting PayUMoney...'
                         : paymentMethod === 'cod'
                         ? `Place COD Order · ${formatINR(cartGrandTotal)}`
-                        : `Pay via Razorpay · ${formatINR(cartGrandTotal)}`}
+                        : `Pay via PayUMoney · ${formatINR(cartGrandTotal)}`}
                     </button>
                   </div>
                 </div>

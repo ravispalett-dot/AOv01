@@ -2,6 +2,7 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { triggerGuardedChunkReload } from './utils/lazyWithRetry';
+import { FirestoreErrorBoundary } from './components/FirestoreErrorBoundary';
 
 if (typeof window !== 'undefined') {
   window.addEventListener('vite:preloadError', (event) => {
@@ -10,4 +11,8 @@ if (typeof window !== 'undefined') {
   });
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(
+  <FirestoreErrorBoundary>
+    <App />
+  </FirestoreErrorBoundary>
+);

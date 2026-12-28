@@ -304,6 +304,26 @@ export const Navbar: React.FC = () => {
               </button>
             )}
 
+            {/* Independent AO Mart Storefront Item (Matches Compact Public Profile & AO Mart Menu Button Style) */}
+            <button
+              type="button"
+              onClick={openAOMartFromMainMenu}
+              className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 hover:border-[#D4BE8C] bg-[#FAF8F4] hover:bg-white px-2.5 py-1 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
+              title={isLoggedOut ? 'Explore AO Mart Marketplace' : 'Open My AO Mart Storefront'}
+              aria-label={isLoggedOut ? 'AO Mart Marketplace' : 'My AO Mart Storefront'}
+            >
+              <img
+                src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
+                alt="AO Mart"
+                className="h-[18px] w-auto object-contain block transition-opacity group-hover:opacity-90"
+              />
+              {martCartCount > 0 && (
+                <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-[#0B1E38] px-1 text-[10px] font-bold text-[#FFFFFF] onboarding-white-text tabular-nums">
+                  {martCartCount > 99 ? '99+' : martCartCount}
+                </span>
+              )}
+            </button>
+
             <button
               onClick={() => setCurrentView('home')}
               className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
@@ -318,43 +338,7 @@ export const Navbar: React.FC = () => {
               {t('nav_wall')}
             </button>
 
-            {showAcademia && (
-              <button
-                onClick={() => {
-                  if (!isLoggedOut && isArtSchool) {
-                    if (publicProfileTargetId) {
-                      navigateToPublicProfile(publicProfileTargetId);
-                    } else {
-                      setActiveProfileTab('public-profile');
-                      setCurrentView('profile');
-                    }
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                    return;
-                  }
-                  setCurrentView('academia');
-                }}
-                className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                  (!isLoggedOut && isArtSchool ? isViewingArtSchoolPublicProfile : currentView === 'academia')
-                    ? 'font-bold text-[#0B556A]'
-                    : 'text-slate-600 hover:text-[#0B1E38]'
-                }`}
-                style={
-                  (!isLoggedOut && isArtSchool ? isViewingArtSchoolPublicProfile : currentView === 'academia')
-                    ? { color: navActiveColor, fontWeight: 700 }
-                    : undefined
-                }
-                title={
-                  !isLoggedOut && isArtSchool
-                    ? `View ${activeProfile?.artistName || activeProfile?.name || 'Art School'} Public Profile`
-                    : 'ArtistOcean Art Schools · Educational Institutions & Art Academies'
-                }
-              >
-                <School className="h-4 w-4" />
-                <span>{!isLoggedOut && isArtSchool ? 'Art School' : t('nav_academia')}</span>
-              </button>
-            )}
-
-            {/* Profile link */}
+            {/* Profile link (Button 4) */}
             <button
               onClick={() => {
                 if (isLoggedOut) {
@@ -386,6 +370,37 @@ export const Navbar: React.FC = () => {
             >
               <User className="h-4 w-4" />
               <span>{t('nav_profile')}</span>
+            </button>
+
+            {/* Creator Studio (Button 5) - Always visible to all users */}
+            <button
+              onClick={() => {
+                if (!isLoggedOut && isArtSchool) {
+                  if (publicProfileTargetId) {
+                    navigateToPublicProfile(publicProfileTargetId);
+                  } else {
+                    setActiveProfileTab('public-profile');
+                    setCurrentView('profile');
+                  }
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  return;
+                }
+                setCurrentView('academia');
+              }}
+              className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                (!isLoggedOut && isArtSchool ? isViewingArtSchoolPublicProfile : currentView === 'academia')
+                  ? 'font-bold text-[#0B556A]'
+                  : 'text-slate-600 hover:text-[#0B1E38]'
+              }`}
+              style={
+                (!isLoggedOut && isArtSchool ? isViewingArtSchoolPublicProfile : currentView === 'academia')
+                  ? { color: navActiveColor, fontWeight: 700 }
+                  : undefined
+              }
+              title="Creator Studio"
+            >
+              <School className="h-4 w-4" />
+              <span>Creator Studio</span>
             </button>
 
             {/* Music Band Page Main Menu Item (strictly ONLY for Individual Music Artists with a Band or Direct Music Band/Ensemble) */}
@@ -461,27 +476,6 @@ export const Navbar: React.FC = () => {
                 )}
               </>
             )}
-
-            {/* Independent AO Mart Storefront Item (Matches Compact Public Profile & AO Mart Menu Button Style) */}
-            <span className="h-4 w-px shrink-0 bg-stone-200/95" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={openAOMartFromMainMenu}
-              className="group inline-flex items-center gap-1.5 rounded-xl border border-stone-200/95 hover:border-[#D4BE8C] bg-[#FAF8F4] hover:bg-white px-2.5 py-1 shadow-[0_1px_2px_rgba(11,30,56,0.04)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
-              title={isLoggedOut ? 'Explore AO Mart Marketplace' : 'Open My AO Mart Storefront'}
-              aria-label={isLoggedOut ? 'AO Mart Marketplace' : 'My AO Mart Storefront'}
-            >
-              <img
-                src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
-                alt="AO Mart"
-                className="h-[18px] w-auto object-contain block transition-opacity group-hover:opacity-90"
-              />
-              {martCartCount > 0 && (
-                <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-[#0B1E38] px-1 text-[10px] font-bold text-[#FFFFFF] onboarding-white-text tabular-nums">
-                  {martCartCount > 99 ? '99+' : martCartCount}
-                </span>
-              )}
-            </button>
           </nav>
           )}
         </div>

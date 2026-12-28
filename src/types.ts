@@ -668,6 +668,7 @@ export interface Circle {
 export interface VerificationApplication {
   id: string;
   userId: string;
+  profileId?: string;
   applicantName: string;
   artistName: string;
   primaryCategory: CreativeCategory;

@@ -88,14 +88,16 @@ export const DiscoverView: React.FC = () => {
     );
   }, [creators]);
 
-  const aoFamilyCount = useMemo(() => {
-    return creators.filter((c) => !c.isSuspended).length;
+  const activeCreators = useMemo(() => {
+    return creators.filter((c) => !c.isSuspended);
   }, [creators]);
+
+  const aoFamilyCount = activeCreators.length;
 
   // Search & Filters State directly mapped to Onboarding data
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CreativeCategory | 'All'>('All');
-  const [selectedUserType, setSelectedUserType] = useState<UserType | 'All'>('Professional Artist');
+  const [selectedUserType, setSelectedUserType] = useState<UserType | 'All'>('All');
   const [selectedProfileType, setSelectedProfileType] = useState<ProfileType | 'All'>('All');
   const [selectedGender, setSelectedGender] = useState<string>('All');
   const [selectedState, setSelectedState] = useState<string>('All States');
@@ -154,7 +156,7 @@ export const DiscoverView: React.FC = () => {
   const resetAllFilters = () => {
     setSearchQuery('');
     setSelectedCategory('All');
-    setSelectedUserType('Professional Artist');
+    setSelectedUserType('All');
     setSelectedProfileType('All');
     setSelectedGender('All');
     setSelectedState('All States');
@@ -205,6 +207,7 @@ export const DiscoverView: React.FC = () => {
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
     selectedCategory !== 'All' ||
+    selectedUserType !== 'All' ||
     selectedProfileType !== 'All' ||
     selectedGender !== 'All' ||
     selectedState !== 'All States' ||
@@ -216,6 +219,7 @@ export const DiscoverView: React.FC = () => {
   const activeFilterCount = [
     searchQuery.trim() !== '',
     selectedCategory !== 'All',
+    selectedUserType !== 'All',
     selectedProfileType !== 'All',
     selectedGender !== 'All',
     selectedState !== 'All States',
@@ -233,11 +237,8 @@ export const DiscoverView: React.FC = () => {
       if (c.isSuspended) {
         return false;
       }
-      // 0. STRICT RESTRICTION: Explore Artists page strictly restricts other user types (Art Student, Art Explorer, etc.)
-      // MUST ONLY show User cards of "Professional Artists".
-      if (c.userType !== 'Professional Artist') {
-        return false;
-      }
+      // 0. Default directory view restricts to Professional Artists via selectedUserType;
+      // clicking Individual breakup options (Art Student / Art Explorer) filters to that user type.
 
       // 1. Omnisearch across onboarding text fields
       if (cleanQ) {
@@ -296,7 +297,9 @@ export const DiscoverView: React.FC = () => {
       // 4. Profile Entity Type (from PROFILE_TYPES)
       if (selectedProfileType !== 'All') {
         const matchesType =
-          selectedProfileType === 'Music Band / Ensemble'
+          selectedProfileType === 'Individual'
+            ? (!c.profileType || c.profileType === 'Individual') && !c.bandDetails
+            : selectedProfileType === 'Music Band / Ensemble'
             ? (c.profileType === 'Music Band / Ensemble' || c.profileType === 'Band / Group' || Boolean(c.bandDetails))
             : selectedProfileType === 'Collective / Troupe'
             ? (c.profileType === 'Collective / Troupe' || c.profileType === 'Art Group')
@@ -468,7 +471,7 @@ export const DiscoverView: React.FC = () => {
                   : undefined
               }
             >
-              {professionalArtists.length}
+              {activeCreators.length}
             </span>
           </button>
 
@@ -476,7 +479,7 @@ export const DiscoverView: React.FC = () => {
           {ART_DISCIPLINES.map((disc) => {
             const Icon = disc.icon;
             const isSelected = selectedCategory === disc.category;
-            const count = professionalArtists.filter(
+            const count = activeCreators.filter(
               (c) =>
                 c.primaryCategory === disc.category ||
                 (c.categories && c.categories.includes(disc.category))
@@ -534,7 +537,10 @@ export const DiscoverView: React.FC = () => {
           </span>
           {selectedProfileType !== 'All' && (
             <button
-              onClick={() => setSelectedProfileType('All')}
+              onClick={() => {
+                setSelectedProfileType('All');
+                setSelectedUserType('All');
+              }}
               className="text-xs font-medium hover:underline cursor-pointer"
               style={{ color: persona.mainColor }}
             >
@@ -545,7 +551,10 @@ export const DiscoverView: React.FC = () => {
         <div className="grid grid-cols-1 gap-1">
           <button
             type="button"
-            onClick={() => setSelectedProfileType('All')}
+            onClick={() => {
+              setSelectedProfileType('All');
+              setSelectedUserType('All');
+            }}
             className={`px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between transition-all text-xs cursor-pointer ${
               selectedProfileType === 'All'
                 ? 'font-bold border shadow-2xs'
@@ -566,9 +575,71 @@ export const DiscoverView: React.FC = () => {
               <Check className="h-3 w-3" style={{ color: persona.mainColor }} />
             )}
           </button>
-          {PROFILE_TYPES.map((pt) => {
+          {PROFILE_TYPES.flatMap((pt) => {
+            if (pt.type === 'Individual') {
+              const individualBreakup: { userType: UserType; title: string; emoji: string }[] = [
+                { userType: 'Professional Artist', title: 'Professional Artist', emoji: '🎨' },
+                { userType: 'Art Student', title: 'Art Student', emoji: '🎓' },
+                { userType: 'Art Explorer', title: 'Art Explorer', emoji: '🧭' },
+              ];
+              return individualBreakup.map((item) => {
+                const isSelected = selectedProfileType === 'Individual' && selectedUserType === item.userType;
+                const count = creators.filter(
+                  (c) =>
+                    !c.isSuspended &&
+                    (!c.profileType || c.profileType === 'Individual') &&
+                    !c.bandDetails &&
+                    c.userType === item.userType
+                ).length;
+                return (
+                  <button
+                    key={`Individual-${item.userType}`}
+                    type="button"
+                    onClick={() => {
+                      setSelectedProfileType('Individual');
+                      setSelectedUserType(item.userType);
+                    }}
+                    className={`px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between transition-all text-xs cursor-pointer ${
+                      isSelected
+                        ? 'font-bold border shadow-2xs'
+                        : 'hover:bg-slate-100 text-slate-700'
+                    }`}
+                    style={
+                      isSelected
+                        ? {
+                            backgroundColor: persona.badgeBg,
+                            color: persona.badgeText,
+                            borderColor: persona.badgeBorder,
+                          }
+                        : undefined
+                    }
+                  >
+                    <div className="flex items-center gap-1.5 truncate">
+                      {isSelected && (
+                        <Check className="h-3 w-3 shrink-0" style={{ color: persona.mainColor }} />
+                      )}
+                      <span className="truncate">
+                        {item.emoji} {item.title}
+                      </span>
+                    </div>
+                    <span
+                      className="font-mono text-xs px-1.5 py-0.2 rounded ml-1.5 shrink-0"
+                      style={
+                        isSelected
+                          ? { backgroundColor: persona.badgeBorder, color: persona.badgeText, fontWeight: 700 }
+                          : { color: '#94a3b8' }
+                      }
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              });
+            }
+
             const isSelected = selectedProfileType === pt.type;
             const count = creators.filter((c) => {
+              if (c.isSuspended) return false;
               if (pt.type === 'Music Band / Ensemble') {
                 return c.profileType === 'Music Band / Ensemble' || c.profileType === 'Band / Group' || Boolean(c.bandDetails);
               }
@@ -580,11 +651,14 @@ export const DiscoverView: React.FC = () => {
               }
               return c.profileType === pt.type;
             }).length;
-            return (
+            return [
               <button
                 key={pt.type}
                 type="button"
-                onClick={() => setSelectedProfileType(pt.type)}
+                onClick={() => {
+                  setSelectedProfileType(pt.type);
+                  setSelectedUserType('All');
+                }}
                 className={`px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between transition-all text-xs cursor-pointer ${
                   isSelected
                     ? 'font-bold border shadow-2xs'
@@ -618,8 +692,8 @@ export const DiscoverView: React.FC = () => {
                 >
                   {count}
                 </span>
-              </button>
-            );
+              </button>,
+            ];
           })}
         </div>
       </div>
@@ -832,7 +906,7 @@ export const DiscoverView: React.FC = () => {
               </h1>
               <span className="text-stone-300 font-light">|</span>
               <span className="text-xs font-mono tabular-nums font-semibold text-slate-600">
-                {filteredCreators.length} of {professionalArtists.length} Professional Artists
+                {filteredCreators.length} of {aoFamilyCount} Registered Members
               </span>
             </div>
             <p className={`text-xs mt-1 ${isLightMode ? 'text-slate-600' : 'text-neutral-400'}`}>
@@ -1122,8 +1196,14 @@ export const DiscoverView: React.FC = () => {
                       ? 'bg-indigo-50 text-indigo-950 border-indigo-200'
                       : 'bg-indigo-950/60 text-indigo-200 border-indigo-800/80'
                   }`}>
-                    Entity: {selectedProfileType}
-                    <button onClick={() => setSelectedProfileType('All')} className="hover:opacity-75">
+                    Entity: {selectedProfileType === 'Individual' ? selectedUserType : selectedProfileType}
+                    <button
+                      onClick={() => {
+                        setSelectedProfileType('All');
+                        setSelectedUserType('All');
+                      }}
+                      className="hover:opacity-75"
+                    >
                       <X className="h-3 w-3" />
                     </button>
                   </span>
@@ -1192,8 +1272,8 @@ export const DiscoverView: React.FC = () => {
             )}
 
             {/* CREATOR DIRECTORY: GRID OR LIST VIEW */}
-            {professionalArtists.length === 0 ? (
-              /* Completely Clean / 0 Professional Artists State */
+            {aoFamilyCount === 0 ? (
+              /* Completely Clean / 0 Registered Profiles State */
               <div className="ao-main-card">
                 <div className="ao-card-ribbon" />
                 <div className="p-10 text-center space-y-3">
@@ -1202,13 +1282,13 @@ export const DiscoverView: React.FC = () => {
                   </div>
                   <div className="max-w-md mx-auto space-y-1">
                     <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C]">
-                      Strict Directory Restriction Active
+                      ArtistOcean Community Directory
                     </p>
                     <h3 className="font-display font-bold text-base text-[#0B1E38] mt-1">
-                      No Professional Artists in Directory
+                      No Members in Directory Yet
                     </h3>
                     <p className="text-xs leading-relaxed text-slate-600">
-                      The Explore Artists page exclusively showcases <strong>Professional Artists</strong>. Other user personas (Art Students and Art Explorers) are strictly restricted from this directory.
+                      Be the first to register and publish your profile to the live ArtistOcean directory.
                     </p>
                   </div>
                   <div className="pt-2 flex flex-wrap items-center justify-center gap-3">

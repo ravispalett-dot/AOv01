@@ -1,0 +1,769 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HARDENED PRIMITIVES
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUid(uid) {
+      return uid is string && uid.size() >= 1 && uid.size() <= 128 && uid.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isPhoneVerified() {
+      return isSignedIn()
+        && ('phone_number' in request.auth.token)
+        && request.auth.token.phone_number is string
+        && request.auth.token.phone_number.size() >= 8;
+    }
+
+    function isVerifiedUser() {
+      return isEmailVerified() || isPhoneVerified();
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBootstrapAdmin() {
+      return isEmailVerified() && request.auth.token.email == 'ravispalett@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (isEmailVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function isOptionalBoundedList(data, key, maxLen) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxLen);
+    }
+
+    function isValidCategoriesList(listVal) {
+      return listVal is list
+        && listVal.size() >= 1
+        && listVal.size() <= 15
+        && listVal[0] is string
+        && listVal[0].size() >= 1
+        && listVal[0].size() <= 60;
+    }
+
+    function isOwnedProfile(profileId) {
+      return isValidId(profileId)
+        && exists(/databases/$(database)/documents/publicProfiles/$(profileId))
+        && get(/databases/$(database)/documents/publicProfiles/$(profileId)).data.ownerUid == request.auth.uid;
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS (Anti-Update-Gap Helpers)
+    // =========================================================================
+    function isValidPublicProfile(data, profileId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'userId', 'name', 'artistName', 'primaryCategory',
+          'categories', 'creatorType', 'userType', 'profileType', 'country',
+          'tier', 'verificationStatus', 'isFeatured', 'isSuspended', 'joinedAt',
+          'followersCount', 'followingCount', 'creationsCount', 'profileViews',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'userId', 'aoId', 'username', 'name', 'artistName',
+          'avatar', 'coverPhoto', 'bio', 'experienceYears', 'primaryCategory',
+          'categories', 'artStyle', 'creatorType', 'groupName', 'userType',
+          'profileType', 'country', 'state', 'district', 'cityVillage', 'region',
+          'locality', 'createdBandId', 'tier', 'primeActivatedAt', 'primeExpiresAt',
+          'primeExpiredAt', 'verificationStatus', 'isFeatured', 'isSuspended',
+          'joinedAt', 'followersCount', 'followingCount', 'creationsCount',
+          'profileViews', 'createdAt', 'updatedAt'
+        ])
+        && data.id == profileId
+        && isValidId(data.id)
+        && isValidUid(data.ownerUid)
+        && isValidUid(data.userId)
+        && isOptionalString(data, 'aoId', 64)
+        && isOptionalString(data, 'username', 80)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 120
+        && isOptionalString(data, 'avatar', 150000)
+        && isOptionalString(data, 'coverPhoto', 150000)
+        && isOptionalString(data, 'bio', 4000)
+        && (!('experienceYears' in data) || (data.experienceYears is number && data.experienceYears >= 0 && data.experienceYears <= 100))
+        && data.primaryCategory is string && data.primaryCategory.size() >= 1 && data.primaryCategory.size() <= 60
+        && isValidCategoriesList(data.categories)
+        && isOptionalString(data, 'artStyle', 240)
+        && data.creatorType in ['independent', 'group']
+        && isOptionalString(data, 'groupName', 120)
+        && data.userType in ['Art Explorer', 'Art Student', 'Professional Artist']
+        && data.profileType is string && data.profileType.size() >= 1 && data.profileType.size() <= 60
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && isOptionalString(data, 'state', 80)
+        && isOptionalString(data, 'district', 80)
+        && isOptionalString(data, 'cityVillage', 100)
+        && isOptionalString(data, 'region', 80)
+        && isOptionalString(data, 'locality', 100)
+        && isOptionalString(data, 'createdBandId', 128)
+        && data.tier in ['basic', 'prime']
+        && isOptionalString(data, 'primeActivatedAt', 40)
+        && isOptionalString(data, 'primeExpiresAt', 40)
+        && isOptionalString(data, 'primeExpiredAt', 40)
+        && data.verificationStatus in ['none', 'pending', 'verified', 'rejected']
+        && data.isFeatured is bool
+        && data.isSuspended is bool
+        && data.joinedAt is string && data.joinedAt.size() >= 4 && data.joinedAt.size() <= 40
+        && data.followersCount is number && data.followersCount >= 0 && data.followersCount <= 100000000
+        && data.followingCount is number && data.followingCount >= 0 && data.followingCount <= 100000000
+        && data.creationsCount is number && data.creationsCount >= 0 && data.creationsCount <= 1000000
+        && data.profileViews is number && data.profileViews >= 0 && data.profileViews <= 1000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'profileId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'profileId', 'email', 'mobileNumber', 'gender', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && isValidUid(data.uid)
+        && isValidId(data.profileId)
+        && isOptionalString(data, 'email', 160)
+        && isOptionalString(data, 'mobileNumber', 32)
+        && isOptionalString(data, 'gender', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCreation(data, creationId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'creatorId', 'title', 'mediaType', 'category',
+          'publishStatus', 'likesCount', 'featured', 'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'creatorId', 'title', 'description', 'mediaUrl',
+          'mediaType', 'category', 'style', 'year', 'externalUrl',
+          'circleId', 'circleName', 'content_type',
+          'publishStatus', 'likesCount', 'featured', 'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.id == creationId
+        && isValidId(data.id)
+        && isValidUid(data.ownerUid)
+        && isValidId(data.creatorId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isOptionalString(data, 'description', 4000)
+        && isOptionalString(data, 'mediaUrl', 150000)
+        && data.mediaType in ['image', 'audio', 'video', 'text']
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && isOptionalString(data, 'style', 160)
+        && (!('year' in data) || (data.year is number && data.year >= 1900 && data.year <= 2100))
+        && isOptionalString(data, 'externalUrl', 500)
+        && isOptionalString(data, 'circleId', 128)
+        && isOptionalString(data, 'circleName', 160)
+        && isOptionalString(data, 'content_type', 40)
+        && data.publishStatus in ['published', 'draft', 'archived']
+        && data.likesCount is number && data.likesCount >= 0 && data.likesCount <= 100000000
+        && data.featured is bool
+        && data.createdAtIso is string && data.createdAtIso.size() >= 4 && data.createdAtIso.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data, postId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'creatorId', 'text', 'visibility',
+          'likesCount', 'commentsCount', 'reachCount', 'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'creatorId', 'text', 'mediaUrl', 'creationId',
+          'circleId', 'circleName', 'category', 'postType', 'state', 'district',
+          'visibility', 'likesCount', 'commentsCount', 'reachCount',
+          'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.id == postId
+        && isValidId(data.id)
+        && isValidUid(data.ownerUid)
+        && isValidId(data.creatorId)
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 5000
+        && isOptionalString(data, 'mediaUrl', 150000)
+        && isOptionalString(data, 'creationId', 128)
+        && isOptionalString(data, 'circleId', 128)
+        && isOptionalString(data, 'circleName', 160)
+        && isOptionalString(data, 'category', 60)
+        && isOptionalString(data, 'postType', 40)
+        && isOptionalString(data, 'state', 80)
+        && isOptionalString(data, 'district', 80)
+        && data.visibility in ['public', 'hidden']
+        && data.likesCount is number && data.likesCount >= 0 && data.likesCount <= 100000000
+        && data.commentsCount is number && data.commentsCount >= 0 && data.commentsCount <= 10000000
+        && data.reachCount is number && data.reachCount >= 0 && data.reachCount <= 1000000000
+        && data.createdAtIso is string && data.createdAtIso.size() >= 4 && data.createdAtIso.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPostComment(data, postId, commentId) {
+      return data.keys().hasAll(['id', 'postId', 'ownerUid', 'userName', 'text', 'createdAtIso', 'createdAt'])
+        && data.keys().hasOnly(['id', 'postId', 'ownerUid', 'userName', 'userAvatar', 'text', 'createdAtIso', 'createdAt'])
+        && data.id == commentId
+        && data.postId == postId
+        && isValidId(data.id)
+        && isValidId(data.postId)
+        && isValidUid(data.ownerUid)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && isOptionalString(data, 'userAvatar', 150000)
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
+        && data.createdAtIso is string && data.createdAtIso.size() >= 4 && data.createdAtIso.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCircle(data, circleId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'name', 'category', 'memberCount', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'creatorId', 'creatorName', 'name', 'description', 'category',
+          'level', 'country', 'state', 'region', 'district', 'locality',
+          'memberCount', 'coverImage', 'rules', 'isSchoolCircle', 'schoolProfileId',
+          'studentProfileIds', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.id == circleId
+        && isValidId(data.id)
+        && isValidUid(data.ownerUid)
+        && isOptionalString(data, 'creatorId', 128)
+        && isOptionalString(data, 'creatorName', 120)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && isOptionalString(data, 'description', 2000)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && isOptionalString(data, 'level', 40)
+        && isOptionalString(data, 'country', 80)
+        && isOptionalString(data, 'state', 80)
+        && isOptionalString(data, 'region', 80)
+        && isOptionalString(data, 'district', 80)
+        && isOptionalString(data, 'locality', 100)
+        && data.memberCount is number && data.memberCount >= 0 && data.memberCount <= 100000000
+        && isOptionalString(data, 'coverImage', 150000)
+        && isOptionalBoundedList(data, 'rules', 20)
+        && isOptionalBool(data, 'isSchoolCircle')
+        && isOptionalString(data, 'schoolProfileId', 128)
+        && isOptionalBoundedList(data, 'studentProfileIds', 500)
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArtEvent(data, eventId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'title', 'category', 'date', 'isPublic', 'attendeesCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'organizerId', 'organizerName', 'title', 'description',
+          'category', 'date', 'location', 'coverImage', 'isPublic', 'attendeesCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == eventId
+        && isValidId(data.id)
+        && isValidUid(data.ownerUid)
+        && isOptionalString(data, 'organizerId', 128)
+        && isOptionalString(data, 'organizerName', 120)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isOptionalString(data, 'description', 4000)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+        && isOptionalString(data, 'location', 200)
+        && isOptionalString(data, 'coverImage', 150000)
+        && data.isPublic is bool
+        && data.attendeesCount is number && data.attendeesCount >= 0 && data.attendeesCount <= 100000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSocialLink(data, linkId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'creatorId', 'platform', 'url', 'isPublic', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'creatorId', 'platform', 'url', 'label', 'isPublic', 'createdAt'])
+        && data.id == linkId
+        && isValidId(data.id)
+        && isValidUid(data.ownerUid)
+        && isValidId(data.creatorId)
+        && data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 40
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 500
+        && isOptionalString(data, 'label', 80)
+        && data.isPublic is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVerification(data, verificationId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'profileId', 'applicantName', 'artistName',
+          'primaryCategory', 'status', 'submittedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'profileId', 'applicantName', 'artistName',
+          'primaryCategory', 'reasons', 'evidenceNotes', 'evidenceUrl', 'status',
+          'submittedAtIso', 'reviewedAtIso', 'reviewedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.id == verificationId
+        && isValidId(data.id)
+        && isValidUid(data.ownerUid)
+        && isValidId(data.profileId)
+        && data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 120
+        && data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 120
+        && data.primaryCategory is string && data.primaryCategory.size() >= 1 && data.primaryCategory.size() <= 60
+        && isOptionalBoundedList(data, 'reasons', 15)
+        && isOptionalString(data, 'evidenceNotes', 2000)
+        && isOptionalString(data, 'evidenceUrl', 500)
+        && data.status in ['pending', 'verified', 'rejected']
+        && data.submittedAtIso is string && data.submittedAtIso.size() >= 4 && data.submittedAtIso.size() <= 40
+        && isOptionalString(data, 'reviewedAtIso', 40)
+        && isOptionalString(data, 'reviewedBy', 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && data.uid == uid
+        && isValidUid(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION RULES
+    // =========================================================================
+
+    // 1. Public Profiles (Zero PII; Explore Artists & Social Directory)
+    match /publicProfiles/{profileId} {
+      allow get: if isValidId(profileId) && (
+        resource == null
+        || existing().isSuspended == false
+        || isOwner(existing().ownerUid)
+        || isAdmin()
+      );
+      allow list: if existing().isSuspended == false
+        || (isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin()));
+
+      allow create: if isVerifiedUser()
+        && isValidId(profileId)
+        && isValidPublicProfile(incoming(), profileId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            incoming().ownerUid == request.auth.uid
+            && incoming().userId == request.auth.uid
+            && incoming().tier == 'basic'
+            && incoming().verificationStatus in ['none', 'pending']
+            && incoming().isFeatured == false
+            && incoming().isSuspended == false
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(profileId)
+        && isValidPublicProfile(incoming(), profileId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'aoId', 'username', 'name', 'artistName', 'avatar', 'coverPhoto', 'bio',
+            'experienceYears', 'primaryCategory', 'categories', 'artStyle',
+            'creatorType', 'groupName', 'userType', 'profileType',
+            'country', 'state', 'district', 'cityVillage', 'region', 'locality',
+            'createdBandId', 'tier', 'primeActivatedAt', 'primeExpiresAt', 'primeExpiredAt',
+            'verificationStatus', 'isFeatured', 'isSuspended', 'updatedAt'
+          ])) ||
+          (
+            isOwner(existing().ownerUid)
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().userId == existing().userId
+            && incoming().isFeatured == existing().isFeatured
+            && incoming().isSuspended == existing().isSuspended
+            && (
+              incoming().verificationStatus == existing().verificationStatus
+              || (existing().verificationStatus in ['none', 'rejected'] && incoming().verificationStatus == 'pending')
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'aoId', 'username', 'name', 'artistName', 'avatar', 'coverPhoto', 'bio',
+              'experienceYears', 'primaryCategory', 'categories', 'artStyle',
+              'creatorType', 'groupName', 'userType', 'profileType',
+              'country', 'state', 'district', 'cityVillage', 'region', 'locality',
+              'createdBandId', 'tier', 'primeActivatedAt', 'primeExpiresAt', 'primeExpiredAt',
+              'verificationStatus', 'creationsCount', 'followingCount', 'updatedAt'
+            ])
+          ) ||
+          (
+            incoming().ownerUid == existing().ownerUid
+            && incoming().userId == existing().userId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['followersCount', 'updatedAt'])
+            && (incoming().followersCount == existing().followersCount + 1 || incoming().followersCount == existing().followersCount - 1)
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(profileId)
+        && (isOwner(existing().ownerUid) || isAdmin());
+    }
+
+    // 2. Private Profiles (Strictly Isolated PII)
+    match /privateProfiles/{uid} {
+      allow get: if isValidUid(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidUid(uid)
+        && isValidPrivateProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isOwner(uid) || isAdmin());
+
+      allow update: if isVerifiedUser()
+        && isValidUid(uid)
+        && isValidPrivateProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isOwner(uid) || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'profileId', 'email', 'mobileNumber', 'gender', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidUid(uid)
+        && (isOwner(uid) || isAdmin());
+    }
+
+    // 3. Creations (Artworks & Showcase)
+    match /creations/{creationId} {
+      allow get: if isValidId(creationId) && (
+        resource == null
+        || existing().publishStatus == 'published'
+        || isOwner(existing().ownerUid)
+        || isAdmin()
+      );
+      allow list: if existing().publishStatus == 'published'
+        || (isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin()));
+
+      allow create: if isVerifiedUser()
+        && isValidId(creationId)
+        && isValidCreation(incoming(), creationId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            incoming().ownerUid == request.auth.uid
+            && isOwnedProfile(incoming().creatorId)
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(creationId)
+        && isValidCreation(incoming(), creationId)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().creatorId == existing().creatorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'publishStatus', 'featured', 'circleId', 'circleName', 'updatedAt'
+          ])) ||
+          (
+            isOwner(existing().ownerUid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'mediaUrl', 'mediaType', 'category',
+              'style', 'year', 'externalUrl', 'circleId', 'circleName', 'content_type',
+              'publishStatus', 'featured', 'updatedAt'
+            ])
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && (incoming().likesCount == existing().likesCount + 1 || incoming().likesCount == existing().likesCount - 1)
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(creationId)
+        && (isOwner(existing().ownerUid) || isAdmin());
+    }
+
+    // 4. Community Posts + Comments Subcollection
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && (
+        resource == null
+        || existing().visibility == 'public'
+        || isOwner(existing().ownerUid)
+        || isAdmin()
+      );
+      allow list: if existing().visibility == 'public'
+        || (isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin()));
+
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidPost(incoming(), postId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            incoming().ownerUid == request.auth.uid
+            && isOwnedProfile(incoming().creatorId)
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidPost(incoming(), postId)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().creatorId == existing().creatorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'visibility', 'text', 'updatedAt'
+          ])) ||
+          (
+            isOwner(existing().ownerUid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'text', 'mediaUrl', 'visibility', 'updatedAt'
+            ])
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && (incoming().likesCount == existing().likesCount + 1 || incoming().likesCount == existing().likesCount - 1)
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt'])
+            && incoming().commentsCount == existing().commentsCount + 1
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(postId)
+        && (isOwner(existing().ownerUid) || isAdmin());
+
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId)
+          && (
+            resource == null
+            || (
+              exists(/databases/$(database)/documents/posts/$(postId))
+              && (
+                get(/databases/$(database)/documents/posts/$(postId)).data.visibility == 'public'
+                || isOwner(get(/databases/$(database)/documents/posts/$(postId)).data.ownerUid)
+                || isAdmin()
+              )
+            )
+          );
+        allow list: if isValidId(postId)
+          && exists(/databases/$(database)/documents/posts/$(postId))
+          && (
+            get(/databases/$(database)/documents/posts/$(postId)).data.visibility == 'public'
+            || isOwner(get(/databases/$(database)/documents/posts/$(postId)).data.ownerUid)
+            || isAdmin()
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && isValidPostComment(incoming(), postId, commentId)
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/posts/$(postId));
+
+        allow delete: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && (isOwner(existing().ownerUid) || isAdmin());
+      }
+    }
+
+    // 5. Circles
+    match /circles/{circleId} {
+      allow get: if isValidId(circleId) && (
+        resource == null
+        || existing().isPublic == true
+        || isOwner(existing().ownerUid)
+        || isAdmin()
+      );
+      allow list: if existing().isPublic == true
+        || (isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin()));
+
+      allow create: if isVerifiedUser()
+        && isValidId(circleId)
+        && isValidCircle(incoming(), circleId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(circleId)
+        && isValidCircle(incoming(), circleId)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'creatorName', 'name', 'description', 'category', 'level', 'country',
+            'state', 'region', 'district', 'locality', 'coverImage', 'rules',
+            'isSchoolCircle', 'schoolProfileId', 'studentProfileIds',
+            'isPublic', 'memberCount', 'updatedAt'
+          ])) ||
+          (
+            isOwner(existing().ownerUid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'creatorName', 'name', 'description', 'category', 'level', 'country',
+              'state', 'region', 'district', 'locality', 'coverImage', 'rules',
+              'isSchoolCircle', 'schoolProfileId', 'studentProfileIds',
+              'isPublic', 'memberCount', 'updatedAt'
+            ])
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt'])
+            && (incoming().memberCount == existing().memberCount + 1 || incoming().memberCount == existing().memberCount - 1)
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(circleId)
+        && (isOwner(existing().ownerUid) || isAdmin());
+    }
+
+    // 6. Cultural Events
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && (
+        resource == null
+        || existing().isPublic == true
+        || isOwner(existing().ownerUid)
+        || isAdmin()
+      );
+      allow list: if existing().isPublic == true
+        || (isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin()));
+
+      allow create: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidArtEvent(incoming(), eventId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidArtEvent(incoming(), eventId)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'date', 'location', 'coverImage', 'isPublic', 'attendeesCount', 'updatedAt'
+          ])) ||
+          (
+            isOwner(existing().ownerUid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'date', 'location', 'coverImage', 'isPublic', 'updatedAt'
+            ])
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['attendeesCount', 'updatedAt'])
+            && (incoming().attendeesCount == existing().attendeesCount + 1 || incoming().attendeesCount == existing().attendeesCount - 1)
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(eventId)
+        && (isOwner(existing().ownerUid) || isAdmin());
+    }
+
+    // 7. Social Links
+    match /socialLinks/{linkId} {
+      allow get: if isValidId(linkId) && (
+        resource == null
+        || existing().isPublic == true
+        || isOwner(existing().ownerUid)
+        || isAdmin()
+      );
+      allow list: if existing().isPublic == true
+        || (isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin()));
+
+      allow create: if isVerifiedUser()
+        && isValidId(linkId)
+        && isValidSocialLink(incoming(), linkId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isOwnedProfile(incoming().creatorId);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(linkId)
+        && (isOwner(existing().ownerUid) || isAdmin());
+    }
+
+    // 8. Verification Applications (Private + Admin Reviewable)
+    match /verifications/{verificationId} {
+      allow get: if isValidId(verificationId)
+        && isSignedIn()
+        && (resource == null || isOwner(existing().ownerUid) || isAdmin());
+      allow list: if isSignedIn()
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(verificationId)
+        && isValidVerification(incoming(), verificationId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwnedProfile(incoming().profileId);
+
+      allow update: if isVerifiedUser()
+        && isValidId(verificationId)
+        && isValidVerification(incoming(), verificationId)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().profileId == existing().profileId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedAtIso', 'reviewedBy', 'updatedAt'])) ||
+          (
+            isOwner(existing().ownerUid)
+            && existing().status == 'pending'
+            && incoming().status == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['reasons', 'evidenceNotes', 'evidenceUrl', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(verificationId);
+    }
+
+    // 9. Admin Role Registry
+    match /admins/{uid} {
+      allow get: if isValidUid(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidUid(uid)
+        && isValidAdminRecord(incoming(), uid)
+        && incoming().createdAt == request.time;
+      allow delete: if isBootstrapAdmin() && isValidUid(uid);
+    }
+  }
+}

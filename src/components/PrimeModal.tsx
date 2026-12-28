@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE, PRIME_DISCOUNT_PERCENT } from '../context/AppContext';
 import { PrimeCouponValidationResult } from '../types';
 import { getArtistOceanId } from '../utils/artistOceanId';
-import { launchRazorpayCheckout } from '../services/razorpayCheckout';
+import { launchPayuCheckout } from '../services/payuCheckout';
 import {
   formatNextPrimeExpiryForYears,
   getPrimeSubscriptionStatus,
@@ -240,7 +240,7 @@ export const PrimeModal: React.FC = () => {
       return;
     }
 
-    const result = await launchRazorpayCheckout({
+    const result = await launchPayuCheckout({
       purpose: isRenewing ? 'prime_renewal' : 'prime_subscription',
       profileId: targetProfileId,
       durationYears: selectedYears,
@@ -718,7 +718,7 @@ export const PrimeModal: React.FC = () => {
                       </div>
                       <div className="text-xs text-slate-500 flex items-center gap-1.5">
                         <QrCode className="h-3.5 w-3.5 text-[#0E7490]" />
-                        <span>Instant activation via secure payment gateway</span>
+                        <span>Instant activation via secure PayUMoney gateway</span>
                       </div>
                     </div>
                   )}
@@ -778,7 +778,7 @@ export const PrimeModal: React.FC = () => {
                     {isProcessing ? (
                       <>
                         <RefreshCw className="h-4 w-4 animate-spin" />
-                        <span>{finalPrice === 0 ? 'Activating Prime...' : 'Processing Payment...'}</span>
+                        <span>{finalPrice === 0 ? 'Activating Prime...' : 'Awaiting PayUMoney...'}</span>
                       </>
                     ) : finalPrice === 0 ? (
                       <>
@@ -790,8 +790,8 @@ export const PrimeModal: React.FC = () => {
                         <Crown className="h-4 w-4 text-amber-300" />
                         <span>
                           {isRenewing
-                            ? `Pay ₹${finalPrice} & Renew (${selectedYearsLabel})`
-                            : `Pay ₹${finalPrice} & Activate (${selectedYearsLabel})`}
+                            ? `Pay ₹${finalPrice} via PayUMoney · Renew (${selectedYearsLabel})`
+                            : `Pay ₹${finalPrice} via PayUMoney · Activate (${selectedYearsLabel})`}
                         </span>
                       </>
                     )}

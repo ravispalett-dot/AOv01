@@ -440,7 +440,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
   isOwnProfile,
   isPublicView = false,
 }) => {
-  const { creations, addCreation, updateCreation, deleteCreation, showToast } = useApp();
+  const { creations, addCreation, updateCreation, deleteCreation, addPost, showToast } = useApp();
 
   const canManage = isOwnProfile && !isPublicView;
 
@@ -968,11 +968,25 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
     if (editingItem) {
       updateCreation(editingItem.id, payload);
     } else {
-      addCreation(payload);
+      const created = addCreation(payload);
+      if (publishStatus !== 'draft') {
+        const postSummary = created.description?.trim()
+          ? `${created.title} — ${created.description.trim()}`
+          : `New ${created.content_type || created.category} showcase published: "${created.title}"`;
+        addPost(
+          postSummary,
+          created.mediaUrl || created.thumbnail_url || created.posterUrl || undefined,
+          created.id,
+          created.circleId,
+          created.circleName,
+          created.category,
+          'creation'
+        );
+      }
       showToast(
         publishStatus === 'draft'
           ? 'Saved to drafts in My Showcase'
-          : 'Published to My Showcase'
+          : 'Published to My Showcase, Pre-Seeded Circles & Global AO Wall'
       );
     }
 

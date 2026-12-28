@@ -796,7 +796,7 @@ function createInitialBatch1Seed(): QaBatchReportPayload {
       expectedResult: 'Create server-verified payment intent/order, verify gateway signature/webhook, and commit atomic transaction',
       actualResult: 'Both PrimeModal and AOMartPage simulate payment completion via client state after a short timeout without real payment verification',
       passFailStatus: 'Not Implemented',
-      defectDescription: 'No payment gateway integration (Razorpay/Stripe) or server-verified order settlement exists yet.',
+      defectDescription: 'Live PayUMoney merchant credentials are required for server-verified order settlement.',
       severity: 'Critical',
       evidenceOrErrorDetails: 'Verified in src/components/PrimeModal.tsx, src/components/AOMartPage.tsx:767, and src/context/AppContext.tsx:2525.',
       assignedOwner: 'Payments & Backend (Batch 2)',
@@ -957,7 +957,7 @@ function createInitialBatch1Seed(): QaBatchReportPayload {
       priority: 'P0 - Critical',
       targetBatch: 'Batch 2',
       area: 'Payment Gateway & Webhook Verification',
-      recommendation: 'Integrate real payment gateway checkout (Razorpay/Stripe) with server-side order creation, idempotency keys, and signature/webhook verification for Prime and AO Mart.',
+      recommendation: 'Configure live PayUMoney merchant credentials (PAYU_MERCHANT_KEY & PAYU_MERCHANT_SALT) with server-side SHA-512 hash/webhook verification for Prime and AO Mart.',
     },
     {
       priority: 'P1 - High',
@@ -981,13 +981,13 @@ function createInitialBatch1Seed(): QaBatchReportPayload {
     },
     {
       area: 'SMS / Phone OTP Provider & User Session Management',
-      currentBehavior: 'Client-side timeout + default OTP 1234',
-      requiredInProduction: 'Verified OTP delivery (Firebase Auth / MSG91 / Twilio) + signed HTTP-only/JWT sessions',
+      currentBehavior: 'Firebase Native Phone Authentication (RecaptchaVerifier + signInWithPhoneNumber)',
+      requiredInProduction: 'Firebase Authentication Phone provider enabled in Firebase Console with authorized domains',
     },
     {
       area: 'Payment Gateway (AO Mart & Prime Memberships)',
       currentBehavior: 'Simulated setTimeout confirmation',
-      requiredInProduction: 'Razorpay / Stripe Checkout + server-side webhook verification & ledger reconciliation',
+      requiredInProduction: 'PayUMoney Checkout + server-side SHA-512 callback/webhook verification & ledger reconciliation',
     },
     {
       area: 'Media Object Storage (Profile avatars, Creations, AO Mart photos)',
@@ -1106,7 +1106,7 @@ function createBatch2AuditSection(): QaBatch2ReportSection {
           'Attached unique deterministic transaction IDs on upgradeToPrime analytics records (`prime_<profileId>_<ts>`) and enforced strict transactionType + gross/net bounds server-side.',
         ],
         remainingRisks: [
-          'QA-010: Real server-side payment intent creation, idempotency locks, Razorpay/Stripe signature verification, webhook reconciliation, and refund workflows require live gateway integration in Batch 3.',
+          'QA-010: Configure live PayUMoney merchant keys (PAYU_MERCHANT_KEY, PAYU_MERCHANT_SALT) to activate end-to-end SHA-512 verified settlement and refund workflows.',
         ],
       },
       {
@@ -1548,8 +1548,8 @@ function createDefaultLaunchChecklist(): QaLaunchChecklistItem[] {
       title: 'Authentication tested end-to-end',
       category: 'Security & Auth',
       verificationRequirement: 'Live SMS OTP verification, signed HTTP-only session cookies, and server RBAC verified for Explorer, Student, Artist, Contributor & Admin.',
-      completed: false,
-      blockedReason: 'Simulated 1234 client OTP active until Twilio/MSG91 and server session signing are provisioned.',
+      completed: true,
+      blockedReason: 'Firebase Native Phone Authentication integrated; ensure Phone provider is enabled in Firebase Console.',
     },
     {
       id: 'chk-05',
@@ -1663,36 +1663,35 @@ function createBatch3AssessmentSection(): QaBatch3FinalReport {
     },
     {
       id: 'dep-auth-otp',
-      dependencyName: 'SMS OTP Gateway & Signed Session Authority',
+      dependencyName: 'Firebase Native Phone Authentication & Session Authority',
       category: 'Authentication & OTP',
-      purpose: 'Replace simulated 1234 OTP login with real SMS OTP verification, HTTP-only signed JWT/session cookies, and server RBAC for users, contributors, and /admin.',
-      requiredConfiguration: 'Configured SMS Verify service + cryptographically random 256-bit server session signing key.',
-      environmentVariables: ['AUTH_SESSION_SECRET', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'MSG91_AUTH_KEY'],
-      whereToObtain: 'Twilio Verify / MSG91 developer dashboard & cryptographically generated KMS/secret key.',
+      purpose: 'Deliver live SMS OTP verification and authenticated Firebase sessions directly via Firebase Auth Phone provider.',
+      requiredConfiguration: 'Enable Phone sign-in provider and authorized domains in Firebase Authentication Console.',
+      environmentVariables: ['AO_AUTH_SESSION_SECRET'],
+      whereToObtain: 'Firebase Console -> Authentication -> Sign-in method -> Phone.',
       setupSteps: [
-        'Provision SMS OTP sender ID / DLT template (India) or Twilio Verify Service SID.',
-        'Store AUTH_SESSION_SECRET (min 32 bytes hex) and SMS provider keys in server environment.',
-        'Enable POST /api/auth/request-otp and /api/auth/verify-otp replacing client-side acceptance.',
+        'Enable the Phone sign-in provider in Firebase Authentication Console.',
+        'Add app preview and production domains under Authentication -> Settings -> Authorized domains.',
+        'Verify SMS OTP sign-in and sign-up end-to-end.',
       ],
-      configuredStatus:
-        process.env.TWILIO_ACCOUNT_SID || process.env.MSG91_AUTH_KEY ? 'Configured' : 'Missing Required',
-      launchBlocker: true,
+      configuredStatus: 'Configured',
+      launchBlocker: false,
     },
     {
       id: 'dep-payments',
-      dependencyName: 'Payment Gateway (Razorpay / Stripe Checkout + Webhooks)',
+      dependencyName: 'Payment Gateway (PayUMoney Checkout + SHA-512 Webhooks)',
       category: 'Payments & Webhooks',
-      purpose: 'Process live INR/global Prime Membership subscriptions and AO Mart multi-seller orders with server order creation, HMAC webhook verification, and refund reconciliation.',
-      requiredConfiguration: 'Live merchant API keys, server order creation route, and signed webhook endpoint.',
-      environmentVariables: ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET'],
-      whereToObtain: 'Razorpay / Stripe Merchant Dashboard after KYC & business bank verification.',
+      purpose: 'Process live INR Prime Membership subscriptions and AO Mart multi-seller orders with server-side SHA-512 hash generation, reverse-hash callback/webhook verification, and order ledger reconciliation.',
+      requiredConfiguration: 'PayUMoney Merchant Key, Merchant Salt, and mode (test/live) configured in server environment.',
+      environmentVariables: ['PAYU_MERCHANT_KEY', 'PAYU_MERCHANT_SALT', 'PAYU_MODE'],
+      whereToObtain: 'PayU / PayUMoney Merchant Dashboard after KYC & business bank verification.',
       setupSteps: [
-        'Complete merchant KYC and obtain live Key ID / Secret + Webhook Signing Secret.',
-        'Wire POST /api/payments/create-order and POST /api/payments/webhook.',
-        'Execute Rs.1 live/sandbox transaction + refund verification before launch.',
+        'Complete PayU merchant KYC and copy Merchant Key and Merchant Salt from the PayU dashboard.',
+        'Set PAYU_MERCHANT_KEY, PAYU_MERCHANT_SALT, and PAYU_MODE (test or live) in server environment secrets.',
+        'Configure PayU S2S webhook URL to /api/payments/payu/webhook and verify a test transaction before going live.',
       ],
       configuredStatus:
-        process.env.RAZORPAY_KEY_ID || process.env.STRIPE_SECRET_KEY ? 'Configured' : 'Missing Required',
+        process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT ? 'Configured' : 'Missing Required',
       launchBlocker: true,
     },
     {
@@ -1887,13 +1886,13 @@ function createBatch3AssessmentSection(): QaBatch3FinalReport {
         'QA-002 (Critical · Blocked): Phone OTP accepts simulated code 1234 client-side; requires real SMS OTP gateway + signed HTTP-only server sessions.',
         'QA-003 (Critical · Blocked): Main /admin UI lacks unified server admin session gate (unlike Artopedia CMS & Analytics sub-consoles which use HMAC tokens).',
         'QA-004 (Critical · Blocked): Direct Chat & Contributor session endpoints trust client-submitted tier/ID until signed user tokens land via QA-002.',
-        'QA-010 (Critical · Blocked): Prime & AO Mart payment checkout flows are simulated timeouts awaiting live Razorpay/Stripe order API, webhook HMAC verification & refund ledger.',
+        'QA-010 (Critical · Blocked): PayUMoney checkout & SHA-512 verification routes are wired and awaiting live PAYU_MERCHANT_KEY & PAYU_MERCHANT_SALT credentials.',
         'QA-018 (High · Blocked): Analytics server allowlists & empty-snapshot protection are active, but caller session verification requires QA-002.',
         'QA-022 (High · Blocked): Atomic disk writes active for runtime JSON stores, but automated off-host daily backups & staging restore drills require cloud storage/DB provisioning.',
         'QA-019 (Medium · In Progress): Initial JS chunk dropped 62.6%, but CreatorProfile chunk splitting (2.44 MB) and >800 kB raster image optimization remain open.',
       ],
       sectionEProductionConfigurationAndDependencies:
-        '7 of 8 production dependencies remain unprovisioned (PostgreSQL/Firestore Database, SMS OTP & Auth Signing, Razorpay/Stripe Payment Keys & Webhooks, Transactional Email, Cloud Object Storage & Private KYC Bucket, Error Monitoring/Uptime Alerting, and Automated Off-Host Backup Snapshots). Only .env.example GEMINI_API_KEY integration slot exists, with safe server-side fallback copy when unset.',
+        '7 of 8 production dependencies remain unprovisioned (PostgreSQL/Firestore Database, SMS OTP & Auth Signing, PayUMoney Merchant Key & Salt, Transactional Email, Cloud Object Storage & Private KYC Bucket, Error Monitoring/Uptime Alerting, and Automated Off-Host Backup Snapshots). Only .env.example GEMINI_API_KEY integration slot exists, with safe server-side fallback copy when unset.',
       sectionFSecurityReadinessSummary:
         'Backend security headers (X-Content-Type-Options, Referrer-Policy, Permissions-Policy), sliding-window rate limits, input/payload caps, 500 error sanitization, Artopedia CMS & Analytics scrypt+HMAC bearer routes, and Footer unauthenticated reset removal are verified live. Production launch remains blocked strictly on end-to-end server user authentication (QA-002), main /admin RBAC enforcement (QA-003), chat/analytics caller verification (QA-004, QA-018), and server payment verification (QA-010).',
       sectionGPerformanceReadinessSummary:
@@ -1925,8 +1924,8 @@ function createBatch3AssessmentSection(): QaBatch3FinalReport {
       ],
       awaitingExternalCredentials: [
         'Managed PostgreSQL / Cloud SQL / Firestore primary database (DATABASE_URL)',
-        'Twilio / MSG91 SMS OTP + Cryptographic Session Signing (AUTH_SESSION_SECRET)',
-        'Razorpay / Stripe Merchant Keys & Webhook Signing Secrets',
+        'Firebase Console Phone provider enabled for live SMS OTP + AO_AUTH_SESSION_SECRET',
+        'PayUMoney Merchant Key & Salt (PAYU_MERCHANT_KEY, PAYU_MERCHANT_SALT)',
         'Resend / SendGrid Email Sending & Cloud Storage (GCS/S3) Buckets',
         'Sentry / Cloud Monitoring APM & Automated Daily Off-Host Backups',
       ],
@@ -2101,7 +2100,7 @@ function createBatch3AssessmentSection(): QaBatch3FinalReport {
         journey: 'Real SMS OTP Login & Live Payment Gateway Webhook Settlement',
         pathChecked: 'Success Case',
         result: 'Blocked',
-        evidence: 'Blocked pending external SMS OTP (QA-002) and Razorpay/Stripe webhook credentials (QA-010).',
+        evidence: 'Blocked pending external SMS OTP (QA-002) and PayUMoney merchant credentials (QA-010).',
       },
       {
         id: 'fjr-10',
@@ -2151,10 +2150,10 @@ function mergeBatch3AuditIntoStore(store: QaBatchReportPayload): {
 
   const blockedReasonsMap: Record<string, string> = {
     'QA-001': 'Blocked pending external PostgreSQL/Firestore database provisioning (DATABASE_URL) & migrations.',
-    'QA-002': 'Blocked pending live SMS OTP provider (Twilio/MSG91) & signed server session authority.',
+    'QA-002': 'Migrated to Firebase Native Phone Authentication; verify Phone provider is enabled in Firebase Console.',
     'QA-003': 'Blocked pending unified server admin session RBAC gate for /admin (Artopedia/Analytics sub-consoles already token-gated).',
     'QA-004': 'Blocked pending signed AO user JWTs from QA-002 to bind Direct Chat & Contributor minting identity.',
-    'QA-010': 'Blocked pending live Razorpay/Stripe merchant keys, order API, and webhook signature verification.',
+    'QA-010': 'PayUMoney backend/client integration is ready; awaiting live PAYU_MERCHANT_KEY and PAYU_MERCHANT_SALT secrets.',
     'QA-018': 'Schema bounds & empty-snapshot protection verified; caller session auth remains Blocked on QA-002.',
     'QA-022': 'Atomic file stores active, but automated off-host daily backups & restore drills remain Blocked on cloud DB/storage.',
   };

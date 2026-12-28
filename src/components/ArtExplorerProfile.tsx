@@ -1,7 +1,7 @@
 import React, { Suspense, useState, useRef, useEffect } from 'react';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE, PRIME_DISCOUNT_PERCENT } from '../context/AppContext';
-import { launchRazorpayCheckout } from '../services/razorpayCheckout';
+import { launchPayuCheckout } from '../services/payuCheckout';
 import { CreatorProfile, Creation, Post, ArtEvent, Circle, CreativeCategory, UserType, ProfileType, PrimeCouponValidationResult } from '../types';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import {
@@ -121,6 +121,7 @@ const SchoolWallTab = lazyWithRetry(() =>
 const MyCirclesExperience = lazyWithRetry(() =>
   import('./MyCirclesExperience').then((m) => ({ default: m.MyCirclesExperience }))
 );
+import { ProfileRoleSwitchModal } from './ProfileRoleSwitchModal';
 
 // Curated 1:1 artist & explorer avatar presets for quick portrait changes
 const SAMPLE_AVATAR_PRESETS = [
@@ -303,6 +304,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     downgradeToBasic,
     updateCreatorProfile,
     switchArtStudentToProfessionalArtist,
+    switchArtExplorerRole,
     switchCreatorDiscipline,
     deleteBand,
     deleteUserProfile,
@@ -323,7 +325,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
   // Direct Phone & WhatsApp Prime Gate state
   const [explorerPrimeModalOpen, setExplorerPrimeModalOpen] = useState(false);
-  const [switchProModalOpen, setSwitchProModalOpen] = useState(false);
+  // Standardized Profile Role Switch Modal state (Art Explorer & Art Student)
+  const [roleSwitchModalOpen, setRoleSwitchModalOpen] = useState(false);
+  const [roleSwitchTarget, setRoleSwitchTarget] = useState<
+    'Art Student' | 'Professional Artist'
+  >('Professional Artist');
+  const [roleSwitchDiscipline, setRoleSwitchDiscipline] = useState<CreativeCategory>(
+    (creator.primaryCategory || creator.categories?.[0] || 'Visual Art') as CreativeCategory
+  );
   const [deleteBandModalOpen, setDeleteBandModalOpen] = useState(false);
   const [deleteProfileConfirmOpen, setDeleteProfileConfirmOpen] = useState(false);
   const [deleteProfileReason, setDeleteProfileReason] = useState('');
@@ -840,7 +849,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           }
         : undefined;
 
-    // 100% coupon discount activates immediately without calling Razorpay
+    // 100% coupon discount activates immediately without calling PayUMoney
     if (checkoutFinalPrice === 0) {
       const receiptSnapshot = {
         basePrice: checkoutBasePrice,
@@ -859,7 +868,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       return;
     }
 
-    const result = await launchRazorpayCheckout({
+    const result = await launchPayuCheckout({
       purpose: isPrime || isExpiredPrime ? 'prime_renewal' : 'prime_subscription',
       profileId: liveCreator.id,
       durationYears: selectedRenewalYears,
@@ -1067,26 +1076,41 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       }
     };
     const handleOpenSwitchPro = () => {
-      setSwitchProModalOpen(true);
+      setRoleSwitchTarget('Professional Artist');
+      setRoleSwitchDiscipline(
+        (liveCreator.primaryCategory || liveCreator.categories?.[0] || 'Visual Art') as CreativeCategory
+      );
+      setRoleSwitchModalOpen(true);
+    };
+    const handleOpenSwitchExplorerRole = () => {
+      setRoleSwitchTarget('Professional Artist');
+      setRoleSwitchDiscipline(
+        (liveCreator.primaryCategory || liveCreator.categories?.[0] || 'Visual Art') as CreativeCategory
+      );
+      setRoleSwitchModalOpen(true);
     };
     window.addEventListener('artistocean:reset-profile-subpage', handleResetSubpage);
     window.addEventListener('artistocean:set-profile-tab', handleSetProfileTab);
     window.addEventListener('artistocean:open-switch-pro', handleOpenSwitchPro);
+    window.addEventListener('artistocean:open-switch-explorer-role', handleOpenSwitchExplorerRole);
     return () => {
       window.removeEventListener('artistocean:reset-profile-subpage', handleResetSubpage);
       window.removeEventListener('artistocean:set-profile-tab', handleSetProfileTab);
       window.removeEventListener('artistocean:open-switch-pro', handleOpenSwitchPro);
+      window.removeEventListener('artistocean:open-switch-explorer-role', handleOpenSwitchExplorerRole);
     };
-  }, [isExplorer, currentUser, setActiveModal, setActiveProfileTab]);
+  }, [isExplorer, currentUser, setActiveModal, setActiveProfileTab, liveCreator.primaryCategory, liveCreator.categories]);
 
   useEffect(() => {
-    if (!switchProModalOpen) return;
+    if (!roleSwitchModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSwitchProModalOpen(false);
+      if (e.key === 'Escape') {
+        setRoleSwitchModalOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [switchProModalOpen]);
+  }, [roleSwitchModalOpen]);
 
   // "My Prime" is private to the logged-in owner; "My Showcase" is hidden for Art Explorer; "My Awards" is strictly only for Art Student & Professional Artist
   useEffect(() => {
@@ -1201,21 +1225,65 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   }, [creator.id, isArtSchool, isStudent, isArtist]);
 
   const handleTriggerSwitchToProfessional = () => {
-    setSwitchProModalOpen(true);
+    setRoleSwitchTarget('Professional Artist');
+    setRoleSwitchDiscipline(
+      (liveCreator.primaryCategory || liveCreator.categories?.[0] || 'Visual Art') as CreativeCategory
+    );
+    setRoleSwitchModalOpen(true);
+  };
+
+  const handleTriggerSwitchFromExplorer = (
+    preferredRole: 'Art Student' | 'Professional Artist' = 'Professional Artist'
+  ) => {
+    setRoleSwitchTarget(preferredRole);
+    setRoleSwitchDiscipline(
+      (liveCreator.primaryCategory || liveCreator.categories?.[0] || 'Visual Art') as CreativeCategory
+    );
+    setRoleSwitchModalOpen(true);
   };
 
   const handleConfirmSwitchToProfessional = (openPublicPageAfter = false) => {
-    const didSwitch = switchArtStudentToProfessionalArtist(liveCreator.id);
+    const discipline =
+      roleSwitchDiscipline ||
+      ((liveCreator.primaryCategory || liveCreator.categories?.[0] || 'Visual Art') as CreativeCategory);
+    const didSwitch = switchArtStudentToProfessionalArtist(liveCreator.id, {
+      primaryCategory: discipline,
+      categories: [discipline],
+    });
     if (!didSwitch) {
       return;
     }
-    setSwitchProModalOpen(false);
+    setRoleSwitchModalOpen(false);
     setExplorerPaymentModalOpen(false);
     setIsEditingCard1(false);
     setIsFollowingPageOpen(false);
     if (openPublicPageAfter) {
       setActiveSecondaryTab('public-profile');
     } else if (activeSecondaryTab === 'school-wall') {
+      setActiveSecondaryTab('details');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleConfirmRoleSwitch = (openPublicPageAfter = false) => {
+    if (liveCreator.userType === 'Art Student') {
+      handleConfirmSwitchToProfessional(openPublicPageAfter);
+      return;
+    }
+    const didSwitch = switchArtExplorerRole(liveCreator.id, roleSwitchTarget, {
+      primaryCategory: roleSwitchDiscipline,
+      categories: [roleSwitchDiscipline],
+    });
+    if (!didSwitch) {
+      return;
+    }
+    setRoleSwitchModalOpen(false);
+    setExplorerPaymentModalOpen(false);
+    setIsEditingCard1(false);
+    setIsFollowingPageOpen(false);
+    if (openPublicPageAfter) {
+      setActiveSecondaryTab('public-profile');
+    } else {
       setActiveSecondaryTab('details');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1416,15 +1484,6 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
   const handleSaveCard1Edits = (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      liveCreator.userType === 'Art Student' &&
-      editFormData.userType === 'Professional Artist' &&
-      !isPrime
-    ) {
-      setEditFormData((prev) => ({ ...prev, userType: 'Art Student' }));
-      setSwitchProModalOpen(true);
-      return;
-    }
 
     const isTargetExplorer = (editFormData.userType || liveCreator.userType) === 'Art Explorer';
     const finalCategories = isTargetExplorer
@@ -1863,27 +1922,17 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               value={editFormData.userType}
               onChange={(e) => {
                 const nextRole = e.target.value as UserType;
-                if (isStudent && nextRole === 'Professional Artist' && !isPrime) {
-                  setSwitchProModalOpen(true);
-                  return;
-                }
                 setEditFormData({ ...editFormData, userType: nextRole });
               }}
               className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
             >
               <option value="Art Explorer">Art Explorer</option>
-              <option value="Professional Artist">
-                {isStudent && !isPrime
-                  ? 'Professional Artist (Requires Prime Seal First)'
-                  : 'Professional Artist'}
-              </option>
+              <option value="Professional Artist">Professional Artist</option>
               <option value="Art Student">Art Student</option>
             </select>
             {isStudent && (
               <p className="text-[11px] text-slate-500 mt-1 leading-snug">
-                {isPrime
-                  ? 'Prime Seal active: switching to Professional Artist retains your Prime Seal by default.'
-                  : 'Upgrade to Art Student Prime Seal first to switch to Professional Artist.'}
+                Switching to Professional Artist carries over your current {isPrime ? 'Prime' : 'Basic'} Seal automatically — no seal upgrade required.
               </p>
             )}
           </div>
@@ -2694,6 +2743,57 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               </div>
               </div>
             </div>
+
+            {/* Standardized Profile Role Switch Card in Side Panel (Art Explorer & Art Student) */}
+            {(isExplorer || isStudent) && isOwnProfile && (
+              <div className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#0B556A] via-[#0B3C52] to-[#0B1E38] border-2 border-[#0E7490]/50 shadow-md text-white onboarding-white-text space-y-3">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 border border-white/25 text-amber-300">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-display font-bold text-sm text-white leading-tight">
+                      Switch Profile Role
+                    </div>
+                    <div className="text-xs text-cyan-100/90 mt-0.5 leading-snug">
+                      {isExplorer
+                        ? 'Switch from Art Explorer to Art Student or Professional Artist'
+                        : 'Switch from Art Student to Professional Artist — no seal upgrade required'}
+                    </div>
+                  </div>
+                </div>
+
+                {isExplorer ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleTriggerSwitchFromExplorer('Art Student')}
+                      className="flex flex-col items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-white/12 hover:bg-white/22 border border-white/20 text-white text-xs font-bold transition-all cursor-pointer active:scale-[0.98]"
+                    >
+                      <GraduationCap className="h-4 w-4 text-amber-300" />
+                      <span className="leading-tight text-center">Art Student</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleTriggerSwitchFromExplorer('Professional Artist')}
+                      className="flex flex-col items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-300 text-slate-950 text-xs font-bold transition-all cursor-pointer active:scale-[0.98] shadow-xs"
+                    >
+                      <Palette className="h-4 w-4 text-slate-950" />
+                      <span className="leading-tight text-center">Prof. Artist</span>
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleTriggerSwitchToProfessional}
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-300 text-slate-950 text-xs font-bold transition-all cursor-pointer active:scale-[0.98] shadow-xs"
+                  >
+                    <Palette className="h-4 w-4 text-slate-950 shrink-0" />
+                    <span>Switch to Professional Artist</span>
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Last Card in Side Panel: Delete My Profile Card (Red Background) */}
             {canEditCard1 && (
@@ -5308,52 +5408,70 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     </div>
                   </div>
 
-                  {/* Art Student -> Professional Artist Prime Progression Banner */}
-                  {isStudent && (
-                    <div
-                      className={`mb-4 rounded-2xl border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                        isPrime
-                          ? 'border-emerald-300/90 bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/70'
-                          : 'border-amber-300/85 bg-gradient-to-r from-amber-50/85 via-white to-stone-50/80'
-                      }`}
-                    >
+                  {/* Art Student -> Professional Artist Progression Banner (Standardized, No Seal Upgrade Required) */}
+                  {isStudent && isOwnProfile && (
+                    <div className="mb-4 rounded-2xl border border-cyan-300/85 bg-gradient-to-r from-cyan-50/85 via-white to-amber-50/70 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-start gap-3 min-w-0">
-                        <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-xs ${
-                            isPrime ? 'bg-[#0B556A]' : 'bg-amber-600'
-                          }`}
-                        >
-                          {isPrime ? <Sparkles className="h-4 w-4" /> : <Crown className="h-4 w-4" />}
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0B556A] text-white shadow-xs">
+                          <Sparkles className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs sm:text-sm font-bold text-[#0B1E38]">
-                            {isPrime
-                              ? 'Prime Art Student Ready to Switch to Professional Artist'
-                              : 'Prime Seal Required Before Switching to Professional Artist'}
+                            Switch to Professional Artist
                           </p>
                           <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                            {isPrime
-                              ? 'Your Art Student Prime Seal is active. Switch to Professional Artist anytime — your migrated profile keeps its Prime Seal by default and unlocks AO Mart, Auto Biography, Official AO ID, and the complete Professional Artist Public Page.'
-                              : 'Art Students with a Basic Seal cannot upgrade directly to Professional Artist. Upgrade to Art Student Prime Seal first, then switch to Professional Artist with your Prime Seal carried over automatically.'}
+                            Ready to graduate into a full artist studio? Switch your Art Student profile to{' '}
+                            <strong className="text-[#0B1E38]">Professional Artist</strong> anytime with no seal upgrade required — your permanent AO ID, {isPrime ? 'Prime' : 'Basic'} Seal tier, and circles carry over automatically while unlocking AO Mart, Auto Biography, and the complete Professional Artist Public Page.
                           </p>
                         </div>
                       </div>
                       <button
                         type="button"
-                        onClick={() =>
-                          isPrime ? handleTriggerSwitchToProfessional() : openPrimeCheckoutModal()
-                        }
-                        className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer shrink-0 whitespace-nowrap ${
-                          isPrime
-                            ? 'bg-[#0B556A] hover:bg-[#084252] text-white'
-                            : 'bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B] text-slate-950'
-                        }`}
+                        onClick={handleTriggerSwitchToProfessional}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B556A] hover:bg-[#084252] text-white onboarding-white-text text-xs font-bold shadow-xs transition-all cursor-pointer shrink-0 whitespace-nowrap"
                       >
-                        {isPrime ? <Sparkles className="h-3.5 w-3.5" /> : <Crown className="h-3.5 w-3.5" />}
-                        <span>
-                          {isPrime ? 'Switch to Professional Artist' : 'Upgrade to Prime Seal'}
-                        </span>
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>Switch to Professional Artist</span>
                       </button>
+                    </div>
+                  )}
+
+                  {/* Art Explorer -> Art Student / Professional Artist Progression Banner */}
+                  {isExplorer && isOwnProfile && (
+                    <div className="mb-4 rounded-2xl border border-cyan-300/85 bg-gradient-to-r from-cyan-50/85 via-white to-amber-50/70 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0B556A] text-white shadow-xs">
+                          <Sparkles className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs sm:text-sm font-bold text-[#0B1E38]">
+                            Switch to Art Student or Professional Artist
+                          </p>
+                          <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                            Ready to publish your creative work? Switch your Art Explorer profile to{' '}
+                            <strong className="text-[#0B1E38]">Art Student</strong> or{' '}
+                            <strong className="text-[#0B1E38]">Professional Artist</strong> anytime — your permanent AO ID, Seal tier, and circles carry over automatically.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleTriggerSwitchFromExplorer('Art Student')}
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#0B556A]/30 bg-white hover:bg-[#EDF5F7] text-[#0B556A] text-xs font-bold shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+                        >
+                          <GraduationCap className="h-3.5 w-3.5" />
+                          <span>Art Student</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleTriggerSwitchFromExplorer('Professional Artist')}
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B556A] hover:bg-[#084252] text-white text-xs font-bold shadow-xs transition-all cursor-pointer whitespace-nowrap"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>Professional Artist</span>
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -8731,7 +8849,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#0B556A] to-[#0E7490] hover:from-[#084252] hover:to-[#0B556A] text-white onboarding-white-text text-xs font-bold shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
                     >
                       <Sparkles className="h-4 w-4" />
-                      <span>Switch to Professional Artist Now (Prime Seal Included)</span>
+                      <span>Switch to Professional Artist Now</span>
                     </button>
                   )}
 
@@ -9157,7 +9275,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           />
                           <div className="flex items-center gap-1.5 text-xs text-slate-500">
                             <QrCode className="h-3.5 w-3.5 text-[#0E7490]" />
-                            <span>Instant payment authorization via secure UPI gateway</span>
+                            <span>Instant payment authorization via secure PayUMoney gateway</span>
                           </div>
                         </div>
                       )}
@@ -9289,7 +9407,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                           <span>
                             {checkoutFinalPrice === 0
                               ? 'Activating Prime Free...'
-                              : `Processing ₹${checkoutFinalPrice}...`}
+                              : `Awaiting PayUMoney ₹${checkoutFinalPrice}...`}
                           </span>
                         </>
                       ) : checkoutFinalPrice === 0 ? (
@@ -10521,280 +10639,32 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
         </div>
       )}
 
-      {/* Art Student -> Professional Artist Prime-Gated Switch Modal */}
-      {switchProModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Switch from Art Student to Professional Artist"
-          className="fixed inset-0 z-[105] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in duration-200"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSwitchProModalOpen(false);
+      {/* Standardized Profile Role Switch Modal (Art Explorer & Art Student) */}
+      {(isExplorer || isStudent) && (
+        <ProfileRoleSwitchModal
+          isOpen={roleSwitchModalOpen}
+          onClose={() => setRoleSwitchModalOpen(false)}
+          currentRole={isExplorer ? 'Art Explorer' : 'Art Student'}
+          targetRole={isStudent ? 'Professional Artist' : roleSwitchTarget}
+          onTargetRoleChange={(nextTarget) => {
+            if (!isStudent) setRoleSwitchTarget(nextTarget);
           }}
-        >
-          <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-stone-200 bg-gradient-to-br from-white via-[#FDFCFA] to-[#F7F4EE] shadow-2xl text-slate-900 animate-in zoom-in-95 duration-150">
-            <div
-              className="h-1 w-full bg-gradient-to-r from-[#0B1E38] via-[#0E7490] to-[#B45309]"
-              aria-hidden="true"
-            />
-            <div className="p-6 sm:p-7 space-y-5">
-              {/* Header */}
-              <div className="flex items-start justify-between gap-3 border-b border-stone-200/80 pb-4">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-md ${
-                      isPrime ? 'bg-[#0B556A]' : 'bg-amber-600'
-                    }`}
-                  >
-                    {isPrime ? <Sparkles className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
-                  </div>
-                  <div>
-                    <h3 className="font-display font-extrabold text-base sm:text-lg text-[#0B1E38] leading-tight">
-                      {isPrime
-                        ? 'Switch to Professional Artist'
-                        : 'Prime Seal Required to Switch'}
-                    </h3>
-                    <p className="text-xs font-semibold text-[#A14B0C] mt-0.5">
-                      {isPrime
-                        ? 'Prime Art Student → Professional Artist (Prime Seal Active by Default)'
-                        : 'Art Student with Basic Seal must upgrade to Prime Seal first'}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSwitchProModalOpen(false)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-stone-100 transition-colors cursor-pointer"
-                  aria-label="Close dialog"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              {!isPrime ? (
-                /* ========================================================= */
-                /* STATE A: BASIC SEAL ART STUDENT — MUST UPGRADE TO PRIME   */
-                /* ========================================================= */
-                <>
-                  {/* 3-Step Visual Seal Progression */}
-                  <div className="rounded-2xl border border-amber-200/90 bg-amber-50/55 p-4">
-                    <div className="grid grid-cols-3 items-center gap-2 text-center">
-                      <div className="flex flex-col items-center gap-1.5">
-                        <img
-                          src={getSealUrl(basicSealToUse)}
-                          alt="Art Student Basic Seal"
-                          className="h-14 w-14 object-contain drop-shadow-xs"
-                        />
-                        <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                          Art Student
-                        </span>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white border border-stone-200 text-slate-600">
-                          Current · Basic Seal
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col items-center gap-1.5">
-                        <img
-                          src={getSealUrl(primeSealToUse)}
-                          alt="Art Student Prime Seal"
-                          className="h-14 w-14 object-contain drop-shadow-sm ring-2 ring-amber-400/70 rounded-full bg-white/80 p-0.5"
-                        />
-                        <span className="text-[11px] font-bold text-amber-900 leading-tight">
-                          Step 1 · Upgrade
-                        </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900">
-                          Prime Seal First
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col items-center gap-1.5">
-                        <img
-                          src={getSealUrl(
-                            getIndividualTierSealSrc(
-                              'prime',
-                              'Professional Artist',
-                              false,
-                              'Individual'
-                            )
-                          )}
-                          alt="Professional Artist Prime Seal"
-                          className="h-14 w-14 object-contain drop-shadow-sm"
-                        />
-                        <span className="text-[11px] font-bold text-[#0B556A] leading-tight">
-                          Step 2 · Switch
-                        </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#0B556A]/10 border border-[#0B556A]/25 text-[#0B556A]">
-                          Pro · Prime Seal
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                    <p>
-                      An <strong className="text-[#0B1E38]">Art Student with a Basic Seal</strong> cannot switch directly to{' '}
-                      <strong className="text-[#0B1E38]">Professional Artist</strong>.
-                    </p>
-                    <p className="text-xs text-slate-600">
-                      Upgrade your Art Student profile to <strong className="text-amber-800">Prime Seal</strong> first. Once your Prime Seal is active, you can immediately switch to{' '}
-                      <strong className="text-[#0B556A]">Professional Artist</strong> — and your migrated Professional Artist profile will retain the{' '}
-                      <strong className="text-[#0B556A]">Prime Seal by default</strong> along with complete Professional Artist tools and Public Page.
-                    </p>
-                  </div>
-
-                  <div className="pt-2 flex flex-wrap items-center justify-end gap-2.5 border-t border-stone-200/80">
-                    <button
-                      type="button"
-                      onClick={() => setSwitchProModalOpen(false)}
-                      className="px-4 py-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSwitchProModalOpen(false);
-                        setIsFollowingPageOpen(false);
-                        setActiveSecondaryTab('prime');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="px-4 py-2.5 rounded-xl border border-stone-300 bg-stone-50 hover:bg-stone-100 text-slate-800 text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      View My Prime
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSwitchProModalOpen(false);
-                        openPrimeCheckoutModal();
-                      }}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B] text-slate-950 font-bold text-xs shadow-md transition-all cursor-pointer active:scale-[0.98]"
-                    >
-                      <Crown className="h-3.5 w-3.5 fill-slate-950" />
-                      <span>Upgrade to Prime Seal · ₹{PRIME_ANNUAL_PRICE}/yr</span>
-                    </button>
-                  </div>
-                </>
-              ) : (
-                /* ========================================================= */
-                /* STATE B: PRIME ART STUDENT — CONFIRM FULL PRO MIGRATION   */
-                /* ========================================================= */
-                <>
-                  {/* Visual Seal Carry-Over Banner */}
-                  <div className="rounded-2xl border border-emerald-200/90 bg-gradient-to-r from-emerald-50/70 via-white to-cyan-50/60 p-4 flex items-center justify-around gap-3">
-                    <div className="flex flex-col items-center text-center gap-1">
-                      <img
-                        src={getSealUrl(primeSealToUse)}
-                        alt="Art Student Prime Seal"
-                        className="h-16 w-16 object-contain drop-shadow-sm"
-                      />
-                      <span className="text-xs font-bold text-slate-800">Art Student</span>
-                      <span className="text-[11px] font-semibold text-emerald-700">Prime Seal Active</span>
-                    </div>
-
-                    <div className="flex flex-col items-center text-[#0B556A]">
-                      <ArrowRight className="h-5 w-5" />
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider mt-0.5">
-                        Default Prime
-                      </span>
-                    </div>
-
-                    <div className="flex flex-col items-center text-center gap-1">
-                      <img
-                        src={getSealUrl(
-                          getIndividualTierSealSrc(
-                            'prime',
-                            'Professional Artist',
-                            false,
-                            'Individual'
-                          )
-                        )}
-                        alt="Professional Artist Prime Seal"
-                        className="h-16 w-16 object-contain drop-shadow-md"
-                      />
-                      <span className="text-xs font-bold text-[#0B1E38]">Professional Artist</span>
-                      <span className="text-[11px] font-bold text-[#A14B0C]">
-                        Prime Seal by Default
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Full Professional Artist Infrastructure Checklist */}
-                  <div className="rounded-2xl border border-stone-200/90 bg-white p-4 space-y-2 text-xs text-slate-700">
-                    <div className="font-bold text-[#0B1E38] uppercase tracking-wider text-[11px]">
-                      Complete Professional Artist Infrastructure Unlocked:
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                      <div className="flex items-start gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>Professional Artist Prime Seal</strong> active through{' '}
-                          {primeStatus.formattedValidThrough || 'your current term'}
-                        </span>
-                      </div>
-                      <div className="flex items-start gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>Complete Public Page</strong> with Showcase, Storefront, Calendar &amp; Direct Inquiry
-                        </span>
-                      </div>
-                      <div className="flex items-start gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>Official Permanent AO ID</strong> ({artistOceanId}) &amp; Verified Registry Record
-                        </span>
-                      </div>
-                      <div className="flex items-start gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>AO Mart Storefront</strong> (0% commission direct sales &amp; deliveries)
-                        </span>
-                      </div>
-                      <div className="flex items-start gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>Auto Biography Studio</strong> (4-tab editorial builder &amp; public reader)
-                        </span>
-                      </div>
-                      <div className="flex items-start gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>AO Awards, Visiting Card</strong> &amp; Regional Artist Circles
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 flex flex-wrap items-center justify-end gap-2.5 border-t border-stone-200/80">
-                    <button
-                      type="button"
-                      onClick={() => setSwitchProModalOpen(false)}
-                      className="px-4 py-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleConfirmSwitchToProfessional(true)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#0B556A]/30 bg-[#0B556A]/10 hover:bg-[#0B556A]/15 text-[#0B556A] font-bold text-xs transition-colors cursor-pointer"
-                    >
-                      <Globe className="h-3.5 w-3.5" />
-                      <span>Switch &amp; View Public Page</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleConfirmSwitchToProfessional(false)}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0B556A] hover:bg-[#084252] text-white font-bold text-xs shadow-md transition-all cursor-pointer active:scale-[0.98]"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>Confirm Switch to Professional Artist</span>
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
+          selectedDiscipline={roleSwitchDiscipline}
+          onDisciplineChange={setRoleSwitchDiscipline}
+          isPrime={isPrime}
+          primeValidThrough={primeStatus.formattedValidThrough}
+          currentSealUrl={getSealUrl(isPrime ? primeSealToUse : basicSealToUse)}
+          targetSealUrl={getSealUrl(
+            getIndividualTierSealSrc(
+              isPrime ? 'prime' : 'basic',
+              isStudent ? 'Professional Artist' : roleSwitchTarget,
+              false,
+              'Individual'
+            )
+          )}
+          artistOceanId={artistOceanId}
+          onConfirm={handleConfirmRoleSwitch}
+        />
       )}
     </div>
   );

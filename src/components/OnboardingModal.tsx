@@ -59,7 +59,16 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
+import type { ConfirmationResult } from 'firebase/auth';
 import { aoAuthApi } from '../services/aoAuthApi';
+import {
+  auth,
+  clearFirebaseRecaptcha,
+  confirmFirebasePhoneOtp,
+  isVerifiedFirebaseUser,
+  normalizePhoneToE164,
+  sendFirebasePhoneOtp,
+} from '../firebase';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import { MembershipSeal } from './seals/MembershipSeal';
@@ -711,9 +720,30 @@ export const OnboardingModal: React.FC = () => {
   const [district, setDistrict] = useState('Bengaluru Urban');
   const [cityVillage, setCityVillage] = useState('');
 
-  // Field: Mobile & Account Security Credentials
-  const countryCode = '+91';
+  // Field: Mobile & Account Security Credentials (Firebase Native Phone Authentication)
+  const SIGNUP_RECAPTCHA_CONTAINER_ID = 'ao-firebase-signup-recaptcha';
+  const OTP_SIGNUP_COUNTRY_CODES = [
+    { code: '+91', label: 'IN +91' },
+    { code: '+1', label: 'US/CA +1' },
+    { code: '+44', label: 'UK +44' },
+    { code: '+61', label: 'AU +61' },
+    { code: '+971', label: 'UAE +971' },
+    { code: '+65', label: 'SG +65' },
+    { code: '+49', label: 'DE +49' },
+    { code: '+33', label: 'FR +33' },
+  ];
+  const [countryCode, setCountryCode] = useState('+91');
   const [mobileNumber, setMobileNumber] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otpVerifiedPhoneE164, setOtpVerifiedPhoneE164] = useState<string | null>(null);
+  const [otpMaskedPhone, setOtpMaskedPhone] = useState<string | null>(null);
+  const [otpError, setOtpError] = useState('');
+  const signupConfirmationResultRef = useRef<ConfirmationResult | null>(null);
+  const signupOtpInFlightRef = useRef(false);
   const [accountPassword, setAccountPassword] = useState('');
   const [accountConfirmPassword, setAccountConfirmPassword] = useState('');
   const [showAccountPassword, setShowAccountPassword] = useState(false);
@@ -1277,16 +1307,30 @@ export const OnboardingModal: React.FC = () => {
     schoolProfileId?: string;
     schoolName?: string;
   } | null>(null);
+  const pendingOtpHandoffRef = useRef<{
+    phoneE164: string;
+    countryCode: string;
+    localNumber: string;
+    firebaseUid: string;
+  } | null>(null);
   const [invitedSchoolContext, setInvitedSchoolContext] = useState<{
     id: string;
     name: string;
   } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      clearFirebaseRecaptcha(SIGNUP_RECAPTCHA_CONTAINER_ID);
+    };
+  }, []);
 
   // Whenever the onboarding flow is opened, always reset to Stage 1 and clear exit confirmation
   useEffect(() => {
     if (activeModal === 'onboarding') {
       const preset = pendingInstitutionalPresetRef.current;
       pendingInstitutionalPresetRef.current = null;
+      const otpHandoff = pendingOtpHandoffRef.current;
+      pendingOtpHandoffRef.current = null;
 
       if (preset?.schoolProfileId) {
         setInvitedSchoolContext({
@@ -1300,11 +1344,12 @@ export const OnboardingModal: React.FC = () => {
       setShowExitConfirm(false);
       setInBandFlow(false);
       setStep(1);
-      setName('');
+      const fbUser = auth.currentUser;
+      setName(fbUser?.displayName || '');
       setGender('');
-      setEmail('');
-      setAvatar(EMPTY_PROFILE_THUMBNAIL);
-      setIsCustomPhoto(false);
+      setEmail(fbUser?.email || '');
+      setAvatar(fbUser?.photoURL || EMPTY_PROFILE_THUMBNAIL);
+      setIsCustomPhoto(Boolean(fbUser?.photoURL));
       setUserType(preset?.userType || 'Professional Artist');
       setProfileType(preset?.profileType || 'Individual');
       setSelectedDiscipline('Music');
@@ -1312,7 +1357,44 @@ export const OnboardingModal: React.FC = () => {
       setState('Karnataka');
       setDistrict('Bengaluru Urban');
       setCityVillage('');
-      setMobileNumber('');
+      signupConfirmationResultRef.current = null;
+      if (otpHandoff?.phoneE164) {
+        setCountryCode(otpHandoff.countryCode || '+91');
+        setMobileNumber(otpHandoff.localNumber || '');
+        setOtpSent(true);
+        setOtpCode('');
+        setOtpVerified(true);
+        setOtpVerifiedPhoneE164(otpHandoff.phoneE164);
+        setOtpMaskedPhone(otpHandoff.phoneE164);
+      } else if (fbUser?.phoneNumber) {
+        const verifiedDigits = fbUser.phoneNumber.replace(/\D/g, '');
+        const matchedCc =
+          OTP_SIGNUP_COUNTRY_CODES.find((item) =>
+            fbUser.phoneNumber!.startsWith(item.code)
+          )?.code || '+91';
+        const ccDigits = matchedCc.replace(/\D/g, '');
+        const localDigits = verifiedDigits.startsWith(ccDigits)
+          ? verifiedDigits.slice(ccDigits.length)
+          : verifiedDigits;
+        setCountryCode(matchedCc);
+        setMobileNumber(localDigits);
+        setOtpSent(true);
+        setOtpCode('');
+        setOtpVerified(true);
+        setOtpVerifiedPhoneE164(fbUser.phoneNumber);
+        setOtpMaskedPhone(fbUser.phoneNumber);
+      } else {
+        setCountryCode('+91');
+        setMobileNumber('');
+        setOtpSent(false);
+        setOtpCode('');
+        setOtpVerified(false);
+        setOtpVerifiedPhoneE164(null);
+        setOtpMaskedPhone(null);
+      }
+      setOtpSending(false);
+      setOtpVerifying(false);
+      setOtpError('');
       setAccountPassword('');
       setAccountConfirmPassword('');
       setShowAccountPassword(false);
@@ -1448,6 +1530,9 @@ export const OnboardingModal: React.FC = () => {
       setPubFigAchievements('');
       setPubFigAwards([]);
       setPubFigNotableWorks([]);
+    } else {
+      clearFirebaseRecaptcha(SIGNUP_RECAPTCHA_CONTAINER_ID);
+      signupConfirmationResultRef.current = null;
     }
   }, [activeModal]);
 
@@ -1476,9 +1561,22 @@ export const OnboardingModal: React.FC = () => {
         setInvitedSchoolContext(null);
       }
     };
+    const handleOtpOnboardingHandoff = (e: Event) => {
+      const customEvent = e as CustomEvent<{
+        phoneE164: string;
+        countryCode: string;
+        localNumber: string;
+        firebaseUid: string;
+      }>;
+      if (customEvent.detail?.phoneE164) {
+        pendingOtpHandoffRef.current = customEvent.detail;
+      }
+    };
     window.addEventListener('artistocean:open-institutional-onboarding', handleInstitutionalOnboarding);
+    window.addEventListener('artistocean:open-otp-onboarding', handleOtpOnboardingHandoff);
     return () => {
       window.removeEventListener('artistocean:open-institutional-onboarding', handleInstitutionalOnboarding);
+      window.removeEventListener('artistocean:open-otp-onboarding', handleOtpOnboardingHandoff);
     };
   }, []);
 
@@ -1565,7 +1663,8 @@ export const OnboardingModal: React.FC = () => {
         ? pubFigStageName.trim()
         : (name || 'Creator');
     setActiveModal(null);
-    setCurrentView('profile');
+    const isExplorerAccount = userType === 'Art Explorer' && !isBand;
+    setCurrentView(isExplorerAccount ? 'home' : 'profile');
     if (isBand) {
       const bandId = getMusicBandId();
       if (bandId) {
@@ -1577,6 +1676,8 @@ export const OnboardingModal: React.FC = () => {
     showToast(
       isBand
         ? `Welcome to your Music Band Page, ${displayName}!`
+        : isExplorerAccount
+        ? `Welcome to AO Wall, ${displayName}!`
         : `Welcome to your artist studio, ${displayName}!`
     );
   };
@@ -1636,24 +1737,117 @@ export const OnboardingModal: React.FC = () => {
 
   if (activeModal !== 'onboarding') return null;
 
-  const cleanMobileForSignup = mobileNumber.replace(/\D/g, '').slice(0, 10);
-  const isAccountSecurityReady =
-    cleanMobileForSignup.length === 10 &&
-    accountPassword.length >= 8 &&
-    accountPassword === accountConfirmPassword;
+  const cleanMobileForSignup = mobileNumber.replace(/\D/g, '').slice(0, 12);
+  const isSignupPhoneValid = Boolean(normalizePhoneToE164(cleanMobileForSignup, countryCode));
+  const hasPasswordInput = accountPassword.length > 0 || accountConfirmPassword.length > 0;
+  const isOptionalPasswordValid =
+    !hasPasswordInput ||
+    (accountPassword.length >= 8 && accountPassword === accountConfirmPassword);
+  const isAccountSecurityReady = otpVerified && isOptionalPasswordValid;
+
+  const handleSendSignupOtp = async () => {
+    if (signupOtpInFlightRef.current) return;
+    setOtpError('');
+    setSignupError('');
+    if (!isSignupPhoneValid) {
+      setOtpError(
+        countryCode === '+91'
+          ? 'Please enter a valid 10-digit Indian mobile number.'
+          : 'Please enter a valid mobile number with country code.'
+      );
+      return;
+    }
+
+    signupOtpInFlightRef.current = true;
+    setOtpSending(true);
+    try {
+      const result = await sendFirebasePhoneOtp(
+        cleanMobileForSignup,
+        countryCode,
+        SIGNUP_RECAPTCHA_CONTAINER_ID
+      );
+      signupConfirmationResultRef.current = result.confirmationResult;
+      setOtpSent(true);
+      setOtpVerified(false);
+      setOtpVerifiedPhoneE164(null);
+      setOtpCode('');
+      setOtpMaskedPhone(result.phoneMasked);
+      setCountdown(45);
+      showToast(`6-digit verification code sent via SMS to ${result.phoneMasked}`);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Unable to send SMS verification code. Please check your mobile number and try again.';
+      setOtpError(msg);
+      showToast(msg);
+    } finally {
+      signupOtpInFlightRef.current = false;
+      setOtpSending(false);
+    }
+  };
+
+  const handleVerifySignupOtp = async () => {
+    setOtpError('');
+    setSignupError('');
+    const cleanedCode = otpCode.replace(/\D/g, '');
+    if (cleanedCode.length !== 6) {
+      setOtpError('Please enter the 6-digit verification code sent to your mobile.');
+      return;
+    }
+    if (!signupConfirmationResultRef.current) {
+      setOtpError('Your OTP session expired. Please request a new SMS code.');
+      setOtpSent(false);
+      return;
+    }
+
+    setOtpVerifying(true);
+    try {
+      const fbUser = await confirmFirebasePhoneOtp(
+        signupConfirmationResultRef.current,
+        cleanedCode
+      );
+      const verifiedPhone =
+        fbUser.phoneNumber || normalizePhoneToE164(cleanMobileForSignup, countryCode);
+      signupConfirmationResultRef.current = null;
+      setOtpVerified(true);
+      setOtpVerifiedPhoneE164(verifiedPhone);
+      setOtpMaskedPhone(verifiedPhone);
+      showToast('Mobile number verified via Firebase SMS OTP!');
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Invalid or expired OTP code. Please try again.';
+      setOtpError(msg);
+    } finally {
+      setOtpVerifying(false);
+    }
+  };
+
+  const handleResetSignupPhone = () => {
+    clearFirebaseRecaptcha(SIGNUP_RECAPTCHA_CONTAINER_ID);
+    signupConfirmationResultRef.current = null;
+    setOtpSent(false);
+    setOtpVerified(false);
+    setOtpVerifiedPhoneE164(null);
+    setOtpMaskedPhone(null);
+    setOtpCode('');
+    setOtpError('');
+    setSignupError('');
+    setCountdown(0);
+  };
 
   const handleFinishSignup = async () => {
     setSignupError('');
-    if (cleanMobileForSignup.length !== 10) {
-      setSignupError('Please enter a valid 10-digit Indian mobile number.');
-      showToast('Please enter a valid 10-digit mobile number');
+    if (!otpVerified) {
+      setSignupError('Please verify your mobile number via SMS OTP to complete registration.');
+      showToast('Please verify your mobile number via SMS OTP first');
       return;
     }
-    if (accountPassword.length < 8) {
-      setSignupError('Please create a password with at least 8 characters.');
+    if (hasPasswordInput && accountPassword.length < 8) {
+      setSignupError('Optional password must be at least 8 characters long.');
       return;
     }
-    if (accountPassword !== accountConfirmPassword) {
+    if (hasPasswordInput && accountPassword !== accountConfirmPassword) {
       setSignupError('Passwords do not match.');
       return;
     }
@@ -1854,20 +2048,33 @@ export const OnboardingModal: React.FC = () => {
 
     setIsRegisteringAccount(true);
     let registeredUser: { id: string; profileId?: string } | null = null;
+    const cloudUid: string | undefined = isVerifiedFirebaseUser(auth.currentUser)
+      ? auth.currentUser.uid
+      : undefined;
     try {
-      const regRes = await aoAuthApi.registerUser({
-        name: effectiveName,
-        email: finalEmail,
-        mobileNumber: `${countryCode} ${cleanMobileForSignup}`,
-        password: accountPassword,
-        profileId: plannedProfileId,
-      });
-      registeredUser = regRes.user;
+      // Optional backup password registration for password sign-in alongside Firebase Phone Auth
+      if (accountPassword.length >= 8) {
+        try {
+          const regRes = await aoAuthApi.registerUser({
+            name: effectiveName,
+            email: finalEmail,
+            mobileNumber: otpVerifiedPhoneE164 || cleanMobileForSignup,
+            password: accountPassword,
+            profileId: plannedProfileId,
+          });
+          registeredUser = regRes.user;
+        } catch (regErr) {
+          if (!cloudUid) {
+            throw regErr;
+          }
+          // Firebase Phone Auth already authenticated this user; continue creating their live profile
+        }
+      }
     } catch (err) {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Unable to register account. Please check your details and try again.';
+          : 'Unable to complete registration. Please verify your mobile OTP and try again.';
       setSignupError(msg);
       showToast(msg);
       setIsRegisteringAccount(false);
@@ -1877,7 +2084,7 @@ export const OnboardingModal: React.FC = () => {
     }
 
     completeOnboarding({
-      authUserId: registeredUser?.id,
+      authUserId: cloudUid || registeredUser?.id,
       authProfileId: registeredUser?.profileId || plannedProfileId,
       name: effectiveName,
       artistName: isCollective && collectiveAltName.trim()
@@ -1903,7 +2110,7 @@ export const OnboardingModal: React.FC = () => {
         : isPublicFig
         ? mappedPubFigCategory
         : (finalCategories[0] || 'Visual Art'),
-      mobileNumber: `${countryCode} ${mobileNumber.trim()}`,
+      mobileNumber: otpVerifiedPhoneE164 || `${countryCode} ${cleanMobileForSignup}`,
       country: 'India',
       state: state.trim() || 'Karnataka',
       district: district.trim() || 'Bengaluru Urban',
@@ -8298,112 +8505,234 @@ export const OnboardingModal: React.FC = () => {
           </div>
         )}
 
-        {/* ================= STAGE 4 (Individual & Band): Account Security & Mobile Setup ================= */}
+        {/* ================= STAGE 4 (Individual & Band): Twilio SMS OTP Verification & Optional Password ================= */}
         {step === 4 && (
           <div className="space-y-6 animate-in fade-in duration-150">
             <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50/80 shadow-xs space-y-5">
-              <div className="flex items-center gap-2.5 text-slate-800 text-xs font-bold uppercase tracking-wider">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span>Account Credentials &amp; Mobile Contact</span>
+              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 text-slate-800 text-xs font-bold uppercase tracking-wider">
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  <span>Mobile SMS OTP Verification</span>
+                </div>
+                {otpVerified && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    OTP Verified
+                  </span>
+                )}
               </div>
 
-              {signupError && (
+              {(signupError || otpError) && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
-                  {signupError}
+                  {signupError || otpError}
                 </div>
               )}
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
-                  Mobile Number (India) <span className="text-rose-500">*</span>
+                  Mobile Number <span className="text-rose-500">*</span>
                 </label>
-                <div className="flex gap-2">
-                  <span className="inline-flex items-center px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-slate-700 text-sm font-semibold">
-                    +91
-                  </span>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={mobileNumber}
-                    onChange={(e) => {
-                      setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 10));
-                      setSignupError('');
-                    }}
-                    placeholder="10-digit mobile number"
-                    className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
-                  />
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="flex gap-2 flex-1">
+                    <select
+                      aria-label="Country code"
+                      value={countryCode}
+                      disabled={otpVerified || otpSending}
+                      onChange={(e) => {
+                        setCountryCode(e.target.value);
+                        setOtpSent(false);
+                        setOtpCode('');
+                        setOtpError('');
+                        setSignupError('');
+                      }}
+                      className="rounded-xl border border-slate-300 bg-white px-2.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500"
+                    >
+                      {OTP_SIGNUP_COUNTRY_CODES.map((item) => (
+                        <option key={item.code} value={item.code}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={12}
+                      disabled={otpVerified || otpSending}
+                      value={mobileNumber}
+                      onChange={(e) => {
+                        setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 12));
+                        if (otpSent) {
+                          setOtpSent(false);
+                          setOtpCode('');
+                        }
+                        setOtpError('');
+                        setSignupError('');
+                      }}
+                      placeholder="Enter mobile number"
+                      className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-600"
+                    />
+                  </div>
+
+                  {!otpVerified ? (
+                    <button
+                      type="button"
+                      onClick={handleSendSignupOtp}
+                      disabled={
+                        otpSending ||
+                        !isSignupPhoneValid ||
+                        (otpSent && countdown > 0)
+                      }
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white bg-[#0B1E38] hover:bg-[#142F54] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
+                    >
+                      <KeyRound className="h-3.5 w-3.5" />
+                      <span>
+                        {otpSending
+                          ? 'Sending...'
+                          : otpSent && countdown > 0
+                          ? `Resend (${countdown}s)`
+                          : otpSent
+                          ? 'Resend OTP'
+                          : 'Send SMS OTP'}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleResetSignupPhone}
+                      className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition-colors cursor-pointer shrink-0"
+                    >
+                      Change Number
+                    </button>
+                  )}
                 </div>
-                {cleanMobileForSignup.length > 0 && cleanMobileForSignup.length < 10 && (
-                  <p className="text-xs text-amber-700 mt-1">
-                    Enter {10 - cleanMobileForSignup.length} more digit
-                    {10 - cleanMobileForSignup.length === 1 ? '' : 's'}.
+
+                {/* Dedicated invisible reCAPTCHA mount node for Firebase Phone Auth */}
+                <div id={SIGNUP_RECAPTCHA_CONTAINER_ID} aria-hidden="true" />
+
+                {!otpVerified && !otpSent && (
+                  <p className="text-xs text-slate-500 mt-1.5">
+                    We&apos;ll send a real 6-digit verification code via SMS to confirm your mobile number.
                   </p>
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
-                    Create Password <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+              {/* 6-Digit SMS OTP Entry Box */}
+              {otpSent && !otpVerified && (
+                <div className="rounded-xl border border-cyan-200 bg-cyan-50/70 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-cyan-950">
+                      Enter the 6-digit SMS code sent to{' '}
+                      <span className="font-bold">{otpMaskedPhone || `${countryCode} ${cleanMobileForSignup}`}</span>
+                    </p>
+                    <span className="text-[11px] font-medium text-cyan-800 shrink-0">
+                      Expires in 5 min
+                    </span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2.5">
                     <input
-                      type={showAccountPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      value={accountPassword}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={otpCode}
                       onChange={(e) => {
-                        setAccountPassword(e.target.value);
-                        setSignupError('');
+                        setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                        setOtpError('');
                       }}
-                      placeholder="Minimum 8 characters"
-                      className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
+                      placeholder="Enter 6-digit code"
+                      className="flex-1 rounded-xl border border-cyan-300 bg-white px-4 py-2.5 text-center text-base font-mono font-bold tracking-[0.35em] text-slate-900 placeholder:text-slate-400 placeholder:tracking-normal placeholder:font-sans focus:outline-none focus:border-cyan-600"
                     />
                     <button
                       type="button"
-                      onClick={() => setShowAccountPassword((prev) => !prev)}
-                      className="absolute right-3 top-3 text-slate-400 hover:text-slate-700 cursor-pointer"
-                      aria-label={showAccountPassword ? 'Hide password' : 'Show password'}
+                      onClick={handleVerifySignupOtp}
+                      disabled={otpVerifying || otpCode.replace(/\D/g, '').length !== 6}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
                     >
-                      {showAccountPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>{otpVerifying ? 'Verifying...' : 'Verify OTP'}</span>
                     </button>
                   </div>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
-                    Confirm Password <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                    <input
-                      type={showAccountPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      value={accountConfirmPassword}
-                      onChange={(e) => {
-                        setAccountConfirmPassword(e.target.value);
-                        setSignupError('');
-                      }}
-                      placeholder="Re-enter password"
-                      className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {accountConfirmPassword.length > 0 && accountPassword !== accountConfirmPassword && (
-                <p className="text-xs text-rose-600 font-medium">Passwords do not match.</p>
               )}
 
-              <p className="text-xs text-slate-500">
-                Your password is securely hashed on the server and used with your email or mobile
-                number to sign in across sessions.
-              </p>
+              {otpVerified && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex items-center gap-2.5 text-xs text-emerald-900 font-medium">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span>
+                    Mobile number <strong className="font-bold">{otpVerifiedPhoneE164 || `${countryCode} ${cleanMobileForSignup}`}</strong> is verified. You can sign in anytime using SMS OTP.
+                  </span>
+                </div>
+              )}
+
+              {/* Optional Backup Password */}
+              <div className="pt-2 border-t border-slate-200/80 space-y-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Optional Password{' '}
+                    <span className="font-normal normal-case text-slate-500">
+                      (Leave blank to sign in exclusively with SMS OTP)
+                    </span>
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Create Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type={showAccountPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        value={accountPassword}
+                        onChange={(e) => {
+                          setAccountPassword(e.target.value);
+                          setSignupError('');
+                        }}
+                        placeholder="Optional (min 8 chars)"
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAccountPassword((prev) => !prev)}
+                        className="absolute right-3 top-3 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        aria-label={showAccountPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showAccountPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+                      Confirm Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type={showAccountPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        value={accountConfirmPassword}
+                        onChange={(e) => {
+                          setAccountConfirmPassword(e.target.value);
+                          setSignupError('');
+                        }}
+                        placeholder="Re-enter if set"
+                        className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {accountConfirmPassword.length > 0 && accountPassword !== accountConfirmPassword && (
+                  <p className="text-xs text-rose-600 font-medium">Passwords do not match.</p>
+                )}
+              </div>
             </div>
 
             {/* Stage Verification Actions */}
@@ -8443,7 +8772,7 @@ export const OnboardingModal: React.FC = () => {
                     ? inBandFlow
                       ? 'Complete Band Registration & Issue Pass'
                       : 'Complete Registration & Issue Pass'
-                    : 'Enter Mobile & Password to Complete'}
+                    : 'Verify Mobile OTP to Complete'}
                 </span>
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
               </button>
@@ -8596,7 +8925,7 @@ export const OnboardingModal: React.FC = () => {
                   </div>
                   <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
                     <span className="text-slate-500 font-medium shrink-0">Mobile (OTP Verified)</span>
-                    <span className="font-bold text-slate-900 text-right">+91 {mobileNumber}</span>
+                    <span className="font-bold text-slate-900 text-right">{otpVerifiedPhoneE164 || `${countryCode} ${mobileNumber}`}</span>
                   </div>
                   <div className="flex justify-between gap-4 py-2">
                     <span className="text-slate-500 font-medium shrink-0">Public Email</span>
@@ -8644,7 +8973,7 @@ export const OnboardingModal: React.FC = () => {
                   </div>
                   <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
                     <span className="text-slate-500 font-medium shrink-0">Mobile (OTP Verified)</span>
-                    <span className="font-bold text-slate-900 text-right">+91 {mobileNumber}</span>
+                    <span className="font-bold text-slate-900 text-right">{otpVerifiedPhoneE164 || `${countryCode} ${mobileNumber}`}</span>
                   </div>
                   <div className="flex justify-between gap-4 py-2">
                     <span className="text-slate-500 font-medium shrink-0">Official Email</span>
@@ -8690,7 +9019,7 @@ export const OnboardingModal: React.FC = () => {
                   </div>
                   <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
                     <span className="text-slate-500 font-medium shrink-0">Mobile (OTP Verified)</span>
-                    <span className="font-bold text-slate-900 text-right">+91 {mobileNumber}</span>
+                    <span className="font-bold text-slate-900 text-right">{otpVerifiedPhoneE164 || `${countryCode} ${mobileNumber}`}</span>
                   </div>
                   <div className="flex justify-between gap-4 py-2">
                     <span className="text-slate-500 font-medium shrink-0">Official Email</span>
@@ -8737,7 +9066,7 @@ export const OnboardingModal: React.FC = () => {
                   </div>
                   <div className="flex justify-between gap-4 py-2 border-b border-slate-100">
                     <span className="text-slate-500 font-medium shrink-0">Mobile (OTP Verified)</span>
-                    <span className="font-bold text-slate-900 text-right">+91 {mobileNumber}</span>
+                    <span className="font-bold text-slate-900 text-right">{otpVerifiedPhoneE164 || `${countryCode} ${mobileNumber}`}</span>
                   </div>
                   <div className="flex justify-between gap-4 py-2">
                     <span className="text-slate-500 font-medium shrink-0">Official Email</span>
@@ -8768,7 +9097,7 @@ export const OnboardingModal: React.FC = () => {
                   </div>
                   <div className="flex justify-between py-2 border-b border-slate-100">
                     <span className="text-slate-500 font-medium">Mobile (OTP Verified)</span>
-                    <span className="font-bold text-slate-900">+91 {mobileNumber}</span>
+                    <span className="font-bold text-slate-900">{otpVerifiedPhoneE164 || `${countryCode} ${mobileNumber}`}</span>
                   </div>
                   <div className="flex justify-between py-2">
                     <span className="text-slate-500 font-medium">Contact Email</span>

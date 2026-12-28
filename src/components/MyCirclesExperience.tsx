@@ -38,6 +38,10 @@ import {
 } from '../utils/circleUtils';
 import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
 import { UserPersonaConfig } from '../utils/userPersona';
+import {
+  creationToFeedPost,
+  extractCreationIdFromShowcasePostId,
+} from '../utils/wallFeedUtils';
 
 import martHeroImg from '../assets/images/ao_mart_gallery_hero_1795072432590.jpg';
 import martPaintingsImg from '../assets/images/ao_mart_collection_paintings_1795077922753.jpg';
@@ -267,6 +271,7 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
     addComment,
     toggleLikePost,
     likedPostIds,
+    likedCreationIds,
     toggleBookmarkPost,
     isBookmarkedPost,
     toggleFollow,
@@ -459,24 +464,55 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
     return map;
   }, [myUnifiedCircles, creators]);
 
-  // Workspace Discussions
-  const workspacePosts = useMemo<Post[]>(() => {
+  // Workspace Creations (Showcase - published items only)
+  const workspaceCreations = useMemo<Creation[]>(() => {
     const seen = new Set<string>();
+    const list: Creation[] = [];
+    for (const item of creations) {
+      if (item.publishStatus === 'draft') continue;
+      if (seen.has(item.id)) continue;
+      if (targetCirclesForWorkspace.some((circle) => isCreationMatchingCircle(item, circle, creators))) {
+        seen.add(item.id);
+        list.push(item);
+      }
+    }
+    return list;
+  }, [creations, targetCirclesForWorkspace, creators]);
+
+  // Workspace Circle Posts (All matching circle posts + published showcase creations as Posts)
+  const workspacePosts = useMemo<Post[]>(() => {
+    const seenPostIds = new Set<string>();
+    const coveredCreationIds = new Set<string>();
     const list: Post[] = [];
+
     for (const post of posts) {
-      if (seen.has(post.id)) continue;
+      if (seenPostIds.has(post.id)) continue;
+      if (post.creationId && coveredCreationIds.has(post.creationId)) continue;
       const matches = targetCirclesForWorkspace.some((circle) =>
         isPostMatchingCircle(post, circle, creators)
       );
       if (matches) {
-        seen.add(post.id);
+        seenPostIds.add(post.id);
+        if (post.creationId) coveredCreationIds.add(post.creationId);
         list.push(post);
       }
     }
+
+    for (const cr of workspaceCreations) {
+      if (coveredCreationIds.has(cr.id)) continue;
+      const author = creators.find((c) => c.id === cr.creatorId);
+      const matchedCircle =
+        activeCircle ||
+        targetCirclesForWorkspace.find((circle) => isCreationMatchingCircle(cr, circle, creators)) ||
+        null;
+      list.push(creationToFeedPost(cr, author, matchedCircle));
+      coveredCreationIds.add(cr.id);
+    }
+
     return list.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-  }, [posts, targetCirclesForWorkspace, creators]);
+  }, [posts, workspaceCreations, targetCirclesForWorkspace, activeCircle, creators]);
 
   // Workspace Members (deduplicated across selected circle(s))
   const workspaceMembers = useMemo<CreatorProfile[]>(() => {
@@ -520,20 +556,6 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
       );
     });
   }, [workspaceMembers, memberRoleFilter]);
-
-  // Workspace Creations (Showcase)
-  const workspaceCreations = useMemo<Creation[]>(() => {
-    const seen = new Set<string>();
-    const list: Creation[] = [];
-    for (const item of creations) {
-      if (seen.has(item.id)) continue;
-      if (targetCirclesForWorkspace.some((circle) => isCreationMatchingCircle(item, circle, creators))) {
-        seen.add(item.id);
-        list.push(item);
-      }
-    }
-    return list;
-  }, [creations, targetCirclesForWorkspace, creators]);
 
   // Workspace Gatherings (Events)
   const workspaceEvents = useMemo<ArtEvent[]>(() => {
@@ -1152,7 +1174,7 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
             <div className="flex items-center gap-5 overflow-x-auto border-t border-stone-200/70 pt-3 -mb-1">
               {(
                 [
-                  { id: 'discussions', label: 'Discussions', count: workspacePosts.length },
+                  { id: 'discussions', label: 'Circle Posts', count: workspacePosts.length },
                   { id: 'members', label: 'Members', count: workspaceMembers.length },
                   { id: 'showcase', label: 'Shared Works', count: workspaceCreations.length },
                   { id: 'gatherings', label: 'Gatherings', count: workspaceEvents.length },
@@ -1255,14 +1277,19 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
                         </select>
                       </div>
 
-                      <button
-                        type="submit"
-                        disabled={!composerText.trim()}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B556A] hover:bg-[#094557] disabled:opacity-45 text-white onboarding-white-text text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
-                      >
-                        <Send className="h-3.5 w-3.5" />
-                        <span>Publish to Circle</span>
-                      </button>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="hidden md:inline text-[11px] text-slate-400">
+                          Also appears on Global AO Wall
+                        </span>
+                        <button
+                          type="submit"
+                          disabled={!composerText.trim()}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B556A] hover:bg-[#094557] disabled:opacity-45 text-white onboarding-white-text text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                          <span>Publish Post</span>
+                        </button>
+                      </div>
                     </div>
                   </form>
                 )}
@@ -1280,9 +1307,15 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
                   </div>
                 ) : (
                   <div className="divide-y divide-stone-200/80">
-                    {workspacePosts.slice(0, 12).map((post) => {
+                    {workspacePosts.slice(0, 16).map((post) => {
                       const author = creators.find((c) => c.id === post.creatorId);
-                      const isLiked = likedPostIds.includes(post.id);
+                      const linkedCreation = post.creationId
+                        ? creations.find((c) => c.id === post.creationId)
+                        : undefined;
+                      const synthCreationId = extractCreationIdFromShowcasePostId(post.id);
+                      const isLiked = synthCreationId
+                        ? likedCreationIds.includes(synthCreationId)
+                        : likedPostIds.includes(post.id);
                       const isSaved = isBookmarkedPost(post.id);
                       const commentsOpen = Boolean(openCommentPostIds[post.id]);
                       const commentList = post.comments || [];
@@ -1311,8 +1344,15 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
                                 className="h-10 w-10 rounded-full object-cover border border-stone-200 shrink-0"
                               />
                               <div className="min-w-0">
-                                <div className="text-sm font-bold text-[#0B1E38] group-hover:text-[#0B556A] transition-colors truncate">
-                                  {author?.artistName || author?.name || 'ArtistOcean Member'}
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-sm font-bold text-[#0B1E38] group-hover:text-[#0B556A] transition-colors truncate">
+                                    {author?.artistName || author?.name || 'ArtistOcean Member'}
+                                  </span>
+                                  {(linkedCreation || post.postType === 'creation') && (
+                                    <span className="text-[11px] font-semibold text-[#0B556A] shrink-0">
+                                      · Showcase
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                                   <span>{author ? getRoleDisplayLabel(author) : 'Member'}</span>
@@ -1342,10 +1382,15 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
                           </p>
 
                           {post.mediaUrl && !failedImages[`post-media-${post.id}`] && (
-                            <div className="overflow-hidden rounded-xl border border-stone-200/80 bg-stone-100 max-h-80">
+                            <div
+                              onClick={() => linkedCreation && setSelectedCreation(linkedCreation)}
+                              className={`overflow-hidden rounded-xl border border-stone-200/80 bg-stone-100 max-h-80 ${
+                                linkedCreation ? 'cursor-pointer' : ''
+                              }`}
+                            >
                               <img
                                 src={post.mediaUrl}
-                                alt="Shared circle post media"
+                                alt={linkedCreation?.title || 'Shared circle post media'}
                                 referrerPolicy="no-referrer"
                                 onError={() =>
                                   setFailedImages((prev) => ({
@@ -1356,6 +1401,28 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
                                 className="w-full h-full max-h-80 object-cover"
                               />
                             </div>
+                          )}
+
+                          {linkedCreation && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCreation(linkedCreation)}
+                              className="w-full flex items-center justify-between gap-3 rounded-xl border border-stone-200/90 bg-[#FAF8F4] hover:bg-stone-100/80 px-3.5 py-2.5 text-left transition-colors cursor-pointer group"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-semibold text-[#0B556A]">
+                                  {linkedCreation.category}
+                                  {linkedCreation.style ? ` · ${linkedCreation.style}` : ''}
+                                </p>
+                                <p className="text-xs font-bold text-[#0B1E38] truncate group-hover:text-[#0B556A]">
+                                  {linkedCreation.title}
+                                </p>
+                              </div>
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B556A] shrink-0">
+                                <span>View</span>
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              </span>
+                            </button>
                           )}
 
                           {/* Action Bar */}

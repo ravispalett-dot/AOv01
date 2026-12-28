@@ -12,7 +12,7 @@ const SAMPLE_MEDIA_OPTIONS = [
 ];
 
 export const CreateCreationModal: React.FC = () => {
-  const { activeModal, setActiveModal, activeProfile, addCreation, setSelectedCreation } = useApp();
+  const { activeModal, setActiveModal, activeProfile, addCreation, addPost, setSelectedCreation } = useApp();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -42,6 +42,19 @@ export const CreateCreationModal: React.FC = () => {
       externalUrl: externalUrl || undefined,
       featured: true,
     });
+
+    const postText = description.trim()
+      ? `${title.trim()} — ${description.trim()}`
+      : `New ${category} showcase published: "${title.trim()}"`;
+    addPost(
+      postText,
+      mediaUrl || undefined,
+      newCreation.id,
+      newCreation.circleId,
+      newCreation.circleName,
+      category,
+      'creation'
+    );
 
     setActiveModal(null);
     setSelectedCreation(newCreation);

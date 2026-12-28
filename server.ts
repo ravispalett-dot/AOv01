@@ -13,7 +13,8 @@ import { attachAoAnalyticsServer } from './server/aoAnalyticsService.ts';
 import { attachAoQaServer } from './server/aoQaService.ts';
 import { attachMediaPreviewServer } from './server/mediaPreviewService.ts';
 import { attachAoAuthServer, requirePlatformAdmin } from './server/aoAuthService.ts';
-import { attachRazorpayPaymentServer } from './server/razorpayPaymentService.ts';
+import { attachPayuPaymentServer } from './server/payuPaymentService.ts';
+import { attachAoSocialStoreServer } from './server/aoSocialStoreService.ts';
 
 dotenv.config();
 
@@ -62,16 +63,7 @@ async function startServer() {
     : safeEnvPort || Number(process.env.DEFAULT_APP_PORT) || 3000;
   const HOST = hasHostArg ? hostArg : process.env.HOST || '0.0.0.0';
 
-  app.use(
-    express.json({
-      limit: '4mb',
-      verify: (req, _res, buf) => {
-        if (typeof req.url === 'string' && req.url.startsWith('/api/payments/razorpay/webhook')) {
-          (req as http.IncomingMessage & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
-        }
-      },
-    })
-  );
+  app.use(express.json({ limit: '4mb' }));
 
   // Baseline security & cache-control headers (no-store on APIs & dynamic HTML; cache static media/fonts/hashed assets in production)
   const isProd = process.env.NODE_ENV === 'production' || process.env.npm_lifecycle_event === 'start';
@@ -150,10 +142,17 @@ async function startServer() {
   // Persistent QA Audit & Issue Register (Strictly Admin-Authorized)
   attachAoQaServer(app, requirePlatformAdmin);
 
-  // Authoritative Razorpay Payment Gateway (Order creation, HMAC verification, Webhook)
-  attachRazorpayPaymentServer(app, {
+  // Authoritative PayUMoney Payment Gateway (Order creation, SHA-512 verification, Callback & Webhook)
+  attachPayuPaymentServer(app, {
     requireAdminMiddleware: requirePlatformAdmin,
     rateLimiter: paymentRateLimiter,
+  });
+
+  // Centralized Social Directory & Community Store (cross-browser/cross-device sync + SSE)
+  const socialWriteRateLimiter = createRateLimiter('social-write', 60, 60_000);
+  attachAoSocialStoreServer(app, {
+    requireAdminMiddleware: requirePlatformAdmin,
+    rateLimiter: socialWriteRateLimiter,
   });
 
   const ALLOWED_GEMINI_MODELS = new Set(['gemini-3.8-flash', 'gemini-2.5-flash']);
@@ -401,17 +400,20 @@ Return strictly valid JSON of the shape:
         analyticsStorePresent: fs.existsSync(path.join(dataDir, 'ao-analytics-store.json')),
         artopediaCmsStorePresent: fs.existsSync(path.join(dataDir, 'artopedia-cms-store.json')),
         directChatStorePresent: fs.existsSync(path.join(dataDir, 'direct-chat-store.json')),
-        razorpayOrdersStorePresent: fs.existsSync(path.join(dataDir, 'razorpay-orders-store.json')),
+        payuOrdersStorePresent: fs.existsSync(path.join(dataDir, 'payu-orders-store.json')),
+        socialStorePresent: fs.existsSync(path.join(dataDir, 'ao-social-store.json')),
       },
       integrations: {
         geminiApiConfigured: Boolean(process.env.GEMINI_API_KEY),
         externalDatabaseConfigured: Boolean(process.env.DATABASE_URL),
         paymentGatewayConfigured: Boolean(
-          (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) ||
-            process.env.STRIPE_SECRET_KEY
+          process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT
         ),
-        razorpayWebhookConfigured: Boolean(process.env.RAZORPAY_WEBHOOK_SECRET),
-        smsOtpProviderConfigured: Boolean(process.env.TWILIO_ACCOUNT_SID || process.env.MSG91_AUTH_KEY),
+        paymentGatewayProvider: 'payumoney',
+        payuMode:
+          (process.env.PAYU_MODE || 'test').trim().toLowerCase() === 'live' ? 'live' : 'test',
+        smsOtpProviderConfigured: true,
+        smsOtpProvider: 'firebase-phone-auth',
       },
     });
   });

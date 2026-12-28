@@ -243,23 +243,6 @@ export const LandingPage: React.FC = () => {
             Reach a beautiful public profile in ~5 minutes · Free to join
           </p>
 
-          {/* Smooth Scroll Cue to Explore Below */}
-          <button
-            type="button"
-            onClick={() => {
-              const el = document.getElementById('diverse-disciplines');
-              if (el) {
-                el.scrollIntoView({ behavior: 'smooth' });
-              }
-            }}
-            className="pt-6 sm:pt-8 flex flex-col items-center justify-center mx-auto text-slate-400 hover:text-cyan-600 transition-colors cursor-pointer group"
-            title="Scroll down to explore disciplines"
-          >
-            <span className="text-xs uppercase font-bold tracking-[0.2em] text-slate-500 group-hover:text-cyan-600 transition-colors">
-              Explore Disciplines
-            </span>
-            <ChevronDown className="h-4 w-4 animate-bounce mt-1 text-cyan-600" />
-          </button>
         </div>
       </section>
 

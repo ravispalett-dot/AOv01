@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorCard } from './CreatorCard';
-import { CreativeCategory } from '../types';
+import { CreativeCategory, CreatorProfile } from '../types';
 import {
   getDisciplineDisplayName,
   formatDistrictName,
@@ -28,15 +28,24 @@ import {
   SlidersHorizontal,
   Globe2,
   GraduationCap,
+  PenSquare,
 } from 'lucide-react';
 import { CreatorsNearYouWidget } from './CreatorsNearYouWidget';
 import { AoWallPostCard } from './AoWallPostCard';
+import { ComposeAoWallPostModal } from './ComposeAoWallPostModal';
 import {
   AoWallUnifiedFilterPanel,
   WallTab,
   GlobalFilterType,
 } from './AoWallUnifiedFilterPanel';
 import { getUserPersona } from '../utils/userPersona';
+import {
+  buildUnifiedPostsStream,
+  creationToFeedPost,
+  extractCreationIdFromShowcasePostId,
+  resolvePreSeededCirclesForPost,
+  UnifiedFeedEntry,
+} from '../utils/wallFeedUtils';
 
 const DISCOVERY_LABELS: Record<GlobalFilterType, string> = {
   all: 'All Discovery',
@@ -72,6 +81,7 @@ export const HomeFeed: React.FC = () => {
     toggleBookmarkPost,
     setSelectedCreation,
     setActiveModal,
+    addPost,
     addComment,
     joinedCircleIds,
     navigateToCircle,
@@ -102,9 +112,10 @@ export const HomeFeed: React.FC = () => {
       ? followedCreatorIds.length
       : activeProfile?.stats?.followingCount || 0;
 
-  // Unified mobile filter & expandable top search states
+  // Unified mobile filter, expandable top search & compose post modal states
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const [isComposeModalOpen, setIsComposeModalOpen] = useState(false);
 
   // Unified Filter States (All managed in ONE right-hand filter sidebar)
   const [activeWall, setActiveWall] = useState<WallTab>('global');
@@ -296,10 +307,17 @@ export const HomeFeed: React.FC = () => {
     return true;
   };
 
-  const matchesPostQuery = (p: (typeof posts)[number], author?: any) => {
+  const matchesPostQuery = (
+    p: (typeof posts)[number],
+    author?: any,
+    preSeededCircles?: RegionalCircle[]
+  ) => {
     if (!cleanQuery) return true;
     const linkedCreation = creations.find((cr) => cr.id === p.creationId);
     const matchesText = p.text.toLowerCase().includes(cleanQuery);
+    const matchesCircle =
+      (p.circleName || '').toLowerCase().includes(cleanQuery) ||
+      (preSeededCircles || []).some((c) => c.name.toLowerCase().includes(cleanQuery));
     const matchesCreator =
       author &&
       (author.name.toLowerCase().includes(cleanQuery) ||
@@ -319,21 +337,40 @@ export const HomeFeed: React.FC = () => {
       (p.eventDetails.title.toLowerCase().includes(cleanQuery) ||
         p.eventDetails.venue.toLowerCase().includes(cleanQuery) ||
         p.eventDetails.city.toLowerCase().includes(cleanQuery));
-    return Boolean(matchesText || matchesCreator || matchesCreation || matchesEvent);
+    return Boolean(
+      matchesText || matchesCircle || matchesCreator || matchesCreation || matchesEvent
+    );
   };
 
   // =========================================================================
-  // 1. GLOBAL AO WALL FEED
+  // 1. GLOBAL AO WALL FEED (All Pre-Seeded Group Posts + User Showcase Content)
   // =========================================================================
-  const globalPosts = useMemo(() => {
-    return posts.filter((p) => {
-      const author = creators.find((c) => c.id === p.creatorId);
+  const allGlobalEntries = useMemo<UnifiedFeedEntry[]>(() => {
+    return buildUnifiedPostsStream({
+      posts,
+      creations,
+      creators,
+      deduplicateByCreationId: true,
+    });
+  }, [posts, creations, creators]);
+
+  const globalEntries = useMemo<UnifiedFeedEntry[]>(() => {
+    return allGlobalEntries.filter((entry) => {
+      const { post: p, author, preSeededCircles } = entry;
       if (!matchesDiscoveryFilter(p, author)) return false;
       if (!matchesDisciplineFilter(selectedDiscipline, p.category, author)) return false;
       if (!matchesLocationFilter(p.state, p.district, author)) return false;
-      return matchesPostQuery(p, author);
+      return matchesPostQuery(p, author, preSeededCircles);
     });
-  }, [posts, creators, creations, discoveryFilter, selectedDiscipline, selectedState, selectedDistrict, cleanQuery]);
+  }, [
+    allGlobalEntries,
+    creations,
+    discoveryFilter,
+    selectedDiscipline,
+    selectedState,
+    selectedDistrict,
+    cleanQuery,
+  ]);
 
   // =========================================================================
   // 2. CIRCLES AO WALL FEED
@@ -447,17 +484,92 @@ export const HomeFeed: React.FC = () => {
     cleanQuery,
   ]);
 
+  const circlesPostEntries = useMemo<UnifiedFeedEntry[]>(() => {
+    const seenCreationIds = new Set<string>();
+    const list: UnifiedFeedEntry[] = [];
+
+    for (const p of circlesPosts) {
+      if (p.creationId && seenCreationIds.has(p.creationId)) continue;
+      const author = creators.find((c) => c.id === p.creatorId);
+      const linkedCreation = p.creationId
+        ? creations.find((cr) => cr.id === p.creationId)
+        : undefined;
+      if (linkedCreation && linkedCreation.publishStatus === 'draft') continue;
+
+      if (p.creationId) seenCreationIds.add(p.creationId);
+      const matchedCircles = activeCircles.filter((c) => isPostInRegionalCircle(p, c, creators));
+      const preSeededCircles = resolvePreSeededCirclesForPost(
+        p,
+        author,
+        linkedCreation,
+        matchedCircles
+      );
+
+      list.push({
+        post: p,
+        author,
+        linkedCreation,
+        preSeededCircles,
+        isSynthesizedShowcase: false,
+      });
+    }
+
+    return list.sort(
+      (a, b) => new Date(b.post.createdAt).getTime() - new Date(a.post.createdAt).getTime()
+    );
+  }, [circlesPosts, creators, creations, activeCircles]);
+
+  const circlesUnifiedEntries = useMemo<UnifiedFeedEntry[]>(() => {
+    const coveredCreationIds = new Set<string>();
+    const combined: UnifiedFeedEntry[] = [];
+
+    for (const entry of circlesPostEntries) {
+      if (entry.post.creationId) coveredCreationIds.add(entry.post.creationId);
+      combined.push(entry);
+    }
+
+    for (const cr of circlesCreations) {
+      if (cr.publishStatus === 'draft') continue;
+      if (coveredCreationIds.has(cr.id)) continue;
+      const author = creators.find((c) => c.id === cr.creatorId);
+      const synthesizedPost = creationToFeedPost(cr, author, cr.matchedCircle);
+      const matchedCircles = activeCircles.filter((c) => isCreationInRegionalCircle(cr, c, creators));
+      const preSeededCircles = resolvePreSeededCirclesForPost(
+        synthesizedPost,
+        author,
+        cr,
+        matchedCircles
+      );
+
+      combined.push({
+        post: synthesizedPost,
+        author,
+        linkedCreation: cr,
+        preSeededCircles,
+        isSynthesizedShowcase: true,
+      });
+      coveredCreationIds.add(cr.id);
+    }
+
+    return combined.sort(
+      (a, b) => new Date(b.post.createdAt).getTime() - new Date(a.post.createdAt).getTime()
+    );
+  }, [circlesPostEntries, circlesCreations, creators, activeCircles]);
+
   const getCircleItemCount = (circle: RegionalCircle) => {
     const cPosts = posts.filter((p) => isPostInRegionalCircle(p, circle, creators)).length;
-    const cCreations = creations.filter((cr) => isCreationInRegionalCircle(cr, circle, creators)).length;
+    const cCreations = creations.filter(
+      (cr) => cr.publishStatus !== 'draft' && isCreationInRegionalCircle(cr, circle, creators)
+    ).length;
     return { posts: cPosts, creations: cCreations, total: cPosts + cCreations };
   };
 
   // =========================================================================
   // 3. FOLLOWING AO WALL FEED
   // =========================================================================
-  const followingPosts = useMemo(() => {
-    return posts.filter((p) => {
+  const followingEntries = useMemo<UnifiedFeedEntry[]>(() => {
+    return allGlobalEntries.filter((entry) => {
+      const { post: p, author, preSeededCircles } = entry;
       const isFromFollowed =
         followedCreatorIds.includes(p.creatorId) ||
         (activeProfile && p.creatorId === activeProfile.id);
@@ -465,15 +577,13 @@ export const HomeFeed: React.FC = () => {
       if (!isFromFollowed) return false;
       if (followingSubFilter === 'saved' && !bookmarkedPostIds.includes(p.id)) return false;
 
-      const author = creators.find((c) => c.id === p.creatorId);
       if (!matchesDiscoveryFilter(p, author)) return false;
       if (!matchesDisciplineFilter(selectedDiscipline, p.category, author)) return false;
       if (!matchesLocationFilter(p.state, p.district, author)) return false;
-      return matchesPostQuery(p, author);
+      return matchesPostQuery(p, author, preSeededCircles);
     });
   }, [
-    posts,
-    creators,
+    allGlobalEntries,
     creations,
     followedCreatorIds,
     activeProfile,
@@ -494,27 +604,26 @@ export const HomeFeed: React.FC = () => {
     return getSchoolCirclesForStudent(activeProfile.id);
   }, [activeProfile, isArtStudent, getSchoolCirclesForStudent]);
 
-  const schoolWallPosts = useMemo(() => {
+  const schoolWallEntries = useMemo<UnifiedFeedEntry[]>(() => {
     if (!isArtStudent || studentSchoolCircles.length === 0) return [];
     const schoolIds = new Set(
       studentSchoolCircles.map((c) => c.schoolProfileId || c.creatorId)
     );
     const circleIds = new Set(studentSchoolCircles.map((c) => c.id));
-    return posts.filter((p) => {
+    return allGlobalEntries.filter((entry) => {
+      const { post: p, author, preSeededCircles } = entry;
       const isFromEnrolledSchool =
         schoolIds.has(p.creatorId) || (p.circleId && circleIds.has(p.circleId));
       if (!isFromEnrolledSchool) return false;
-      const author = creators.find((c) => c.id === p.creatorId);
       if (!matchesDiscoveryFilter(p, author)) return false;
       if (!matchesDisciplineFilter(selectedDiscipline, p.category, author)) return false;
       if (!matchesLocationFilter(p.state, p.district, author)) return false;
-      return matchesPostQuery(p, author);
+      return matchesPostQuery(p, author, preSeededCircles);
     });
   }, [
     isArtStudent,
     studentSchoolCircles,
-    posts,
-    creators,
+    allGlobalEntries,
     creations,
     discoveryFilter,
     selectedDiscipline,
@@ -523,14 +632,14 @@ export const HomeFeed: React.FC = () => {
     cleanQuery,
   ]);
 
-  const displayedPosts =
+  const displayedEntries =
     activeWall === 'global'
-      ? globalPosts
+      ? globalEntries
       : activeWall === 'circles'
-      ? circlesPosts
+      ? circlesUnifiedEntries
       : activeWall === 'school-wall'
-      ? schoolWallPosts
-      : followingPosts;
+      ? schoolWallEntries
+      : followingEntries;
 
   // Count active filters across the unified filter panel
   const activeFilterCount =
@@ -640,7 +749,7 @@ export const HomeFeed: React.FC = () => {
       : []),
   ];
 
-  const renderPostsList = (postsToDisplay: typeof posts) => {
+  const renderPostsList = (entriesToDisplay: UnifiedFeedEntry[]) => {
     if (
       !currentUser &&
       (activeWall === 'circles' || activeWall === 'following' || activeWall === 'school-wall')
@@ -648,7 +757,7 @@ export const HomeFeed: React.FC = () => {
       return null;
     }
 
-    if (postsToDisplay.length === 0) {
+    if (entriesToDisplay.length === 0) {
       return (
         <div className="space-y-6">
           <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center space-y-3 shadow-xs">
@@ -724,10 +833,36 @@ export const HomeFeed: React.FC = () => {
 
     return (
       <div className="space-y-5">
-        {postsToDisplay.map((post) => {
-          const author = creators.find((c) => c.id === post.creatorId);
-          if (!author) return null;
-          const linkedCreation = creations.find((c) => c.id === post.creationId);
+        {entriesToDisplay.map((entry) => {
+          const { post, linkedCreation, preSeededCircles } = entry;
+          const author: CreatorProfile =
+            entry.author ||
+            creators.find((c) => c.id === post.creatorId) || {
+              id: post.creatorId,
+              userId: post.creatorId,
+              name: 'Artistocean Artist',
+              artistName: 'Artistocean Artist',
+              avatar:
+                'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=150&q=80',
+              primaryCategory: (post.category || 'Visual Art') as CreativeCategory,
+              categories: [(post.category || 'Visual Art') as CreativeCategory],
+              artStyle: post.category || 'Fine Art',
+              experienceYears: 0,
+              creatorType: 'independent',
+              locality: post.district || 'India',
+              region: post.state || 'India',
+              country: 'India',
+              bio: '',
+              tier: 'basic',
+              verificationStatus: 'none',
+              stats: { followersCount: 0, followingCount: 0, creationsCount: 0, profileViews: 0 },
+              joinedAt: post.createdAt,
+            };
+
+          const synthCreationId = extractCreationIdFromShowcasePostId(post.id);
+          const isLiked = synthCreationId
+            ? likedCreationIds.includes(synthCreationId)
+            : likedPostIds.includes(post.id);
 
           return (
             <AoWallPostCard
@@ -735,9 +870,13 @@ export const HomeFeed: React.FC = () => {
               post={post}
               author={author}
               linkedCreation={linkedCreation}
+              preSeededCircles={preSeededCircles}
+              onNavigateToCircle={(circleId, circleData) =>
+                navigateToCircle(circleId, circleData)
+              }
               currentUser={currentUser}
               activeProfile={activeProfile}
-              isLiked={likedPostIds.includes(post.id)}
+              isLiked={isLiked}
               isBookmarked={bookmarkedPostIds.includes(post.id)}
               isFollowingAuthor={currentUser ? isFollowing(author.id) : false}
               commentInput={commentInput[post.id] || ''}
@@ -953,7 +1092,7 @@ export const HomeFeed: React.FC = () => {
     setCirclesContentType,
     circlesLevelFilter,
     setCirclesLevelFilter,
-    circlesPostsCount: circlesPosts.length,
+    circlesPostsCount: circlesPostEntries.length,
     circlesCreationsCount: circlesCreations.length,
     getCircleItemCount,
     followingSubFilter,
@@ -976,16 +1115,14 @@ export const HomeFeed: React.FC = () => {
       id: 'global',
       label: 'Global AO Wall',
       shortLabel: 'Global',
-      meta: `${globalPosts.length}`,
+      meta: `${globalEntries.length}`,
       icon: <Globe2 className="h-3.5 w-3.5 shrink-0" />,
     },
     {
       id: 'circles',
       label: 'Circles AO Wall',
       shortLabel: 'Circles',
-      meta: currentUser
-        ? `${circlesPosts.length + circlesCreations.length}`
-        : 'Members',
+      meta: currentUser ? `${circlesUnifiedEntries.length}` : 'Members',
       locked: !currentUser,
       icon: <Compass className="h-3.5 w-3.5 shrink-0" />,
     },
@@ -993,7 +1130,7 @@ export const HomeFeed: React.FC = () => {
       id: 'following',
       label: 'Following AO Wall',
       shortLabel: 'Following',
-      meta: currentUser ? `${followingPosts.length}` : 'Members',
+      meta: currentUser ? `${followingEntries.length}` : 'Members',
       locked: !currentUser,
       icon: <UserCheck className="h-3.5 w-3.5 shrink-0" />,
     },
@@ -1003,7 +1140,7 @@ export const HomeFeed: React.FC = () => {
             id: 'school-wall' as WallTab,
             label: 'School Wall',
             shortLabel: 'School',
-            meta: `${schoolWallPosts.length}`,
+            meta: `${schoolWallEntries.length}`,
             icon: <GraduationCap className="h-3.5 w-3.5 shrink-0" />,
           },
         ]
@@ -1091,13 +1228,23 @@ export const HomeFeed: React.FC = () => {
                   <div className="inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0">
                     <Flame className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#A14B0C]" />
                     <span className="font-mono tabular-nums font-bold text-[#0B1E38]">
-                      {posts.length.toLocaleString()}
+                      {allGlobalEntries.length.toLocaleString()}
                     </span>
                     <span className="sm:hidden">Drops</span>
                     <span className="hidden sm:inline">Live Drops</span>
                   </div>
                 </div>
               </div>
+
+              {/* Mobile Create Post Button */}
+              <button
+                type="button"
+                onClick={() => setIsComposeModalOpen(true)}
+                className="lg:hidden inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#0B556A] hover:bg-[#094557] text-white onboarding-white-text text-[11px] sm:text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                <PenSquare className="h-3.5 w-3.5 shrink-0" />
+                <span>Create Post</span>
+              </button>
             </div>
           ) : (
             <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 min-w-0 flex-1">
@@ -1123,43 +1270,67 @@ export const HomeFeed: React.FC = () => {
                   </span>
                   <span className="whitespace-nowrap">
                     <strong className="font-mono tabular-nums text-[#0B1E38]">
-                      {posts.length.toLocaleString()}
+                      {allGlobalEntries.length.toLocaleString()}
                     </strong>{' '}
                     <span className="sm:hidden">Drops</span>
                     <span className="hidden sm:inline">Live Drops</span>
                   </span>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveModal('login')}
-                className="ao-btn-navy onboarding-white-text px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap"
-              >
-                Sign In
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => requireAuthForAction('create a post')}
+                  className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0B556A] hover:bg-[#094557] text-white onboarding-white-text text-[11px] font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  <PenSquare className="h-3 w-3 shrink-0" />
+                  <span>Post</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveModal('login')}
+                  className="ao-btn-navy onboarding-white-text px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  Sign In
+                </button>
+              </div>
             </div>
           )}
 
-          {/* Desktop Search Input (on mobile, moved to Search icon next to Following that enlarges on top) */}
-          <div className="hidden lg:block relative lg:w-72 shrink-0">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="text"
-              value={wallSearchQuery}
-              onChange={(e) => setWallSearchQuery(e.target.value)}
-              placeholder="Search feed, artists, works..."
-              className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-stone-300/90 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0B556A] shadow-xs transition-all"
-            />
-            {wallSearchQuery && (
-              <button
-                type="button"
-                onClick={() => setWallSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                aria-label="Clear search"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+          {/* Desktop Create Post Button + Search Input */}
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (!requireAuthForAction('create a post')) return;
+                setIsComposeModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B556A] hover:bg-[#094557] text-white onboarding-white-text text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <PenSquare className="h-3.5 w-3.5 shrink-0" />
+              <span>Create Post</span>
+            </button>
+
+            <div className="relative w-64 xl:w-72 shrink-0">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={wallSearchQuery}
+                onChange={(e) => setWallSearchQuery(e.target.value)}
+                placeholder="Search feed, artists, works..."
+                className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-stone-300/90 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0B556A] shadow-xs transition-all"
+              />
+              {wallSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setWallSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -1393,53 +1564,11 @@ export const HomeFeed: React.FC = () => {
             ) : activeWall === 'circles' && currentUser ? (
               <>
                 {circlesContentType === 'creations' && renderCreationsGrid(circlesCreations)}
-                {circlesContentType === 'posts' && renderPostsList(circlesPosts)}
-                {circlesContentType === 'all' && (
-                  <div className="space-y-6">
-                    {circlesCreations.length > 0 && (
-                      <div className="ao-main-card-compact">
-                        <div className="ao-card-ribbon" />
-                        <div className="p-4 sm:p-5 space-y-3">
-                          <div className="flex items-center justify-between pb-2.5 border-b border-stone-200/80">
-                            <div className="flex items-center gap-2">
-                              <Palette className="h-4 w-4 text-[#0B556A]" />
-                              <h3 className="font-display font-bold text-sm text-[#0B1E38]">
-                                Featured Creations from Your Circles (
-                                <span className="font-mono tabular-nums">
-                                  {circlesCreations.length}
-                                </span>
-                                )
-                              </h3>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setCirclesContentType('creations')}
-                              className="text-xs font-semibold text-[#0B556A] hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                            >
-                              <span>View All Creations</span>
-                              <ArrowRight className="h-3 w-3" />
-                            </button>
-                          </div>
-                          {renderCreationsGrid(circlesCreations.slice(0, 3))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-2 px-0.5">
-                        <MessageSquare className="h-4 w-4 text-slate-500" />
-                        <h3 className="font-display font-bold text-sm text-[#0B1E38]">
-                          Circle Community Posts (
-                          <span className="font-mono tabular-nums">{circlesPosts.length}</span>)
-                        </h3>
-                      </div>
-                      {renderPostsList(circlesPosts)}
-                    </div>
-                  </div>
-                )}
+                {circlesContentType === 'posts' && renderPostsList(circlesPostEntries)}
+                {circlesContentType === 'all' && renderPostsList(circlesUnifiedEntries)}
               </>
             ) : (
-              renderPostsList(displayedPosts)
+              renderPostsList(displayedEntries)
             )}
           </main>
 
@@ -1532,6 +1661,21 @@ export const HomeFeed: React.FC = () => {
           </aside>
         </div>
       </div>
+
+      {/* Compose Post Modal Popup */}
+      <ComposeAoWallPostModal
+        isOpen={isComposeModalOpen}
+        onClose={() => setIsComposeModalOpen(false)}
+        activeProfile={activeProfile}
+        userName={currentUser?.name || 'Artist'}
+        myCircles={myCircles}
+        onPublish={({ text, mediaUrl, circleId, circleName, category, postType }) => {
+          addPost(text, mediaUrl, undefined, circleId, circleName, category, postType);
+          if (circlesContentType === 'creations') {
+            setCirclesContentType('all');
+          }
+        }}
+      />
     </div>
   );
 };

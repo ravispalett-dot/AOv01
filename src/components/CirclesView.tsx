@@ -16,9 +16,17 @@ import {
   UserCheck,
   Layers,
   MapPin,
+  Send,
+  Image as ImageIcon,
+  Globe2,
 } from 'lucide-react';
 import { getCreatorRegionalCircles } from '../utils/circleUtils';
+import {
+  buildUnifiedPostsStream,
+  extractCreationIdFromShowcasePostId,
+} from '../utils/wallFeedUtils';
 import { getUserPersona } from '../utils/userPersona';
+import { AoWallPostCard } from './AoWallPostCard';
 
 /**
  * Extracts and formats geographic location & hierarchy level for any circle.
@@ -94,10 +102,44 @@ export const CirclesView: React.FC = () => {
     creations,
     posts,
     navigateToProfile,
+    navigateToCircle,
     setSelectedCreation,
+    addPost,
+    addComment,
+    toggleLikePost,
+    likedPostIds,
+    likedCreationIds,
+    bookmarkedPostIds,
+    toggleBookmarkPost,
+    toggleFollow,
+    isFollowing,
+    showToast,
+    t,
   } = useApp();
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [circlePostText, setCirclePostText] = useState('');
+  const [circlePostMediaUrl, setCirclePostMediaUrl] = useState('');
+  const [showMediaInput, setShowMediaInput] = useState(false);
+  const [circleContentFilter, setCircleContentFilter] = useState<'all' | 'showcase' | 'community'>('all');
+  const [commentInput, setCommentInput] = useState<Record<string, string>>({});
+
+  const requireAuthForAction = (actionName: string): boolean => {
+    if (!currentUser) {
+      setActiveModal('login');
+      showToast(`Please sign in or create an account to ${actionName}.`);
+      return false;
+    }
+    return true;
+  };
+
+  const handleCircleCommentSubmit = (postId: string) => {
+    if (!requireAuthForAction('comment')) return;
+    const text = commentInput[postId];
+    if (!text || !text.trim()) return;
+    addComment(postId, text);
+    setCommentInput((prev) => ({ ...prev, [postId]: '' }));
+  };
 
   // Identify active artist/creator persona across all user types
   const activeArtist =
@@ -191,15 +233,51 @@ export const CirclesView: React.FC = () => {
         cr.primaryCategory === activeCircle.category ||
         cr.categories.includes(activeCircle.category)
     );
-    const circleCreations = creations.filter((cr) => cr.category === activeCircle.category);
-    const circlePosts = posts.filter((p) => {
-      const author = creators.find((c) => c.id === p.creatorId);
-      return author?.primaryCategory === activeCircle.category;
+
+    const unifiedCircleEntries = buildUnifiedPostsStream({
+      posts,
+      creations,
+      creators,
+      targetCircle: activeCircle,
+      deduplicateByCreationId: true,
     });
 
-    const circleFounder =
-      creators.find((c) => c.id === activeCircle.creatorId || c.artistName === activeCircle.creatorName) ||
-      null;
+    const filteredCircleEntries = unifiedCircleEntries.filter((entry) => {
+      if (circleContentFilter === 'showcase') {
+        return Boolean(entry.linkedCreation || entry.post.postType === 'creation');
+      }
+      if (circleContentFilter === 'community') {
+        return !entry.linkedCreation && entry.post.postType !== 'creation';
+      }
+      return true;
+    });
+
+    const showcaseCount = unifiedCircleEntries.filter(
+      (e) => Boolean(e.linkedCreation || e.post.postType === 'creation')
+    ).length;
+    const communityCount = unifiedCircleEntries.length - showcaseCount;
+
+    const handlePublishCirclePost = (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!requireAuthForAction('publish posts in this circle')) return;
+      const cleanText = circlePostText.trim();
+      if (!cleanText) {
+        showToast('Write a message to publish to this circle.');
+        return;
+      }
+      addPost(
+        cleanText,
+        circlePostMediaUrl.trim() || undefined,
+        undefined,
+        activeCircle.id,
+        activeCircle.name,
+        activeCircle.category,
+        'artist'
+      );
+      setCirclePostText('');
+      setCirclePostMediaUrl('');
+      setShowMediaInput(false);
+    };
 
     return (
       <div
@@ -340,104 +418,207 @@ export const CirclesView: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Column: Showcase & Activity */}
-            <div className="lg:col-span-8 space-y-7">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-display font-bold text-[#0B1E38] text-base flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-[#0B556A]" />
-                    <span>Featured Circle Creations ({circleCreations.length > 0 ? circleCreations.length : Math.min(creations.length, 4)})</span>
-                  </h3>
-                  <span className="text-xs font-semibold text-[#A14B0C]">Click to explore full work</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {(circleCreations.length > 0 ? circleCreations : creations.slice(0, 4)).map((cr) => {
-                    const author = creators.find((c) => c.id === cr.creatorId);
-                    return (
-                      <div
-                        key={cr.id}
-                        onClick={() => setSelectedCreation(cr)}
-                        className="ao-main-card-compact cursor-pointer hover:-translate-y-0.5 transition-all group flex flex-col"
-                      >
-                        <div className="ao-card-ribbon" />
-                        <div className="p-4 space-y-2.5 flex-1 flex flex-col">
-                          <div className="relative overflow-hidden rounded-xl aspect-video bg-[#0B1E38]">
-                            <img
-                              src={cr.mediaUrl}
-                              alt={cr.title}
-                              className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+            {/* Right Column: Unified Circle Posts Stream (Composer + All Circle & Showcase Posts) */}
+            <div className="lg:col-span-8 space-y-5">
+              {/* Inline Circle Post Composer */}
+              <div className="ao-main-card-compact">
+                <div className="ao-card-ribbon" />
+                <div className="p-4 sm:p-5">
+                  {currentUser ? (
+                    <form onSubmit={handlePublishCirclePost} className="space-y-3">
+                      <div className="flex items-start gap-3">
+                        <img
+                          src={
+                            activeProfile?.avatar ||
+                            'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=150&q=80'
+                          }
+                          alt={activeProfile?.artistName || currentUser.name}
+                          className="h-10 w-10 rounded-xl object-cover border border-stone-200 shrink-0 mt-0.5"
+                        />
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <textarea
+                            rows={2}
+                            value={circlePostText}
+                            onChange={(e) => setCirclePostText(e.target.value)}
+                            placeholder={`Publish a post, update, or collaboration invite in ${activeCircle.name}...`}
+                            className="w-full rounded-xl border border-stone-200/90 bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B556A] focus:bg-white focus:outline-none resize-none"
+                          />
+                          {showMediaInput && (
+                            <input
+                              type="url"
+                              value={circlePostMediaUrl}
+                              onChange={(e) => setCirclePostMediaUrl(e.target.value)}
+                              placeholder="Optional image URL (https://...)"
+                              className="w-full rounded-xl border border-stone-200/90 bg-white px-3.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#0B556A] focus:outline-none"
                             />
-                            <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors" />
-                            <span className="absolute bottom-2 right-2 rounded-lg bg-[#0B1E38]/85 px-2 py-0.5 text-xs font-mono text-white onboarding-white-text backdrop-blur-sm">
-                              {cr.mediaType.toUpperCase()}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between pt-1 gap-2">
-                            <h4 className="font-bold text-[#0B1E38] text-sm group-hover:text-[#0B556A] transition-colors truncate">
-                              {cr.title}
-                            </h4>
-                            <span className="text-xs font-bold uppercase tracking-wider text-[#A14B0C] shrink-0">
-                              {cr.style || cr.category}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed flex-1">
-                            {cr.description}
-                          </p>
-                          <div className="pt-2.5 flex items-center justify-between text-xs text-slate-500 border-t border-stone-200/80">
-                            <span>By {author?.artistName || 'Circle Artist'}</span>
-                            <span className="group-hover:underline flex items-center gap-1 font-semibold text-[#0B556A]">
-                              Explore Media <ArrowRight className="h-3 w-3" />
-                            </span>
-                          </div>
+                          )}
                         </div>
                       </div>
-                    );
-                  })}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pl-0 sm:pl-13">
+                        <div className="flex items-center gap-3 text-xs text-slate-500">
+                          <button
+                            type="button"
+                            onClick={() => setShowMediaInput((prev) => !prev)}
+                            className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-[#0B556A] transition-colors cursor-pointer"
+                          >
+                            <ImageIcon className="h-3.5 w-3.5" />
+                            <span>{showMediaInput ? 'Hide Image URL' : 'Add Image'}</span>
+                          </button>
+                          <span className="hidden sm:inline text-stone-300" aria-hidden="true">·</span>
+                          <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-[#0B556A] font-medium">
+                            <Globe2 className="h-3 w-3" />
+                            <span>Publishes to {activeCircle.name} &amp; Global AO Wall</span>
+                          </span>
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={!circlePostText.trim()}
+                          className="ao-btn-navy onboarding-white-text inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                          <span>Publish Post</span>
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-0.5">
+                        <h3 className="font-display font-bold text-sm text-[#0B1E38]">
+                          Share a post in {activeCircle.name}
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          Sign in to publish updates, showcase works, and join conversations across this circle and Global AO Wall.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveModal('login')}
+                        className="ao-btn-navy onboarding-white-text px-4 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer"
+                      >
+                        Sign In to Post
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <div>
-                <h3 className="font-display font-bold text-[#0B1E38] text-base mb-4 flex items-center gap-2">
+              {/* Circle Posts Stream Header & Filter Switcher */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1 border-b border-stone-200/80">
+                <h3 className="font-display font-bold text-[#0B1E38] text-base flex items-center gap-2">
                   <MessageSquare className="h-4 w-4 text-[#0B556A]" />
-                  <span>Recent Circle Conversations</span>
+                  <span>
+                    Circle Posts (
+                    <span className="font-mono tabular-nums">{filteredCircleEntries.length}</span>)
+                  </span>
                 </h3>
-                <div className="space-y-4">
-                  {(circlePosts.length > 0 ? circlePosts : posts.slice(0, 4)).map((post) => {
-                    const author = creators.find((c) => c.id === post.creatorId);
+
+                <div className="flex items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'all', label: `All Posts (${unifiedCircleEntries.length})` },
+                      { id: 'showcase', label: `Showcase (${showcaseCount})` },
+                      { id: 'community', label: `Updates (${communityCount})` },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setCircleContentFilter(tab.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                        circleContentFilter === tab.id
+                          ? 'bg-[#0B556A] text-white onboarding-white-text shadow-2xs'
+                          : 'bg-white border border-stone-200/90 text-slate-600 hover:text-[#0B1E38]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Unified Posts Presentation */}
+              {filteredCircleEntries.length === 0 ? (
+                <div className="ao-main-card-compact">
+                  <div className="ao-card-ribbon" />
+                  <div className="p-10 text-center space-y-2.5">
+                    <Compass className="mx-auto h-9 w-9 text-[#0B556A]" />
+                    <h4 className="font-display font-bold text-base text-[#0B1E38]">
+                      No posts in this view yet
+                    </h4>
+                    <p className="text-xs text-slate-500 max-w-md mx-auto">
+                      Publish the first update in {activeCircle.name} above — posts and showcase creations from members in this circle automatically appear here and on Global AO Wall.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {filteredCircleEntries.map((entry) => {
+                    const { post, linkedCreation, preSeededCircles } = entry;
+                    const fallbackAuthor = entry.author || {
+                      id: post.creatorId,
+                      userId: post.creatorId,
+                      name: activeCircle.creatorName || 'Circle Member',
+                      artistName: activeCircle.creatorName || 'Circle Member',
+                      avatar:
+                        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+                      bio: '',
+                      experienceYears: 0,
+                      primaryCategory: activeCircle.category,
+                      categories: [activeCircle.category],
+                      artStyle: activeCircle.category,
+                      creatorType: 'independent' as const,
+                      userType: 'Professional Artist' as const,
+                      profileType: 'Individual' as const,
+                      country: 'India',
+                      region: post.state || 'India',
+                      locality: post.district || 'India',
+                      tier: 'basic' as const,
+                      verificationStatus: 'none' as const,
+                      isFeatured: false,
+                      joinedAt: post.createdAt,
+                      stats: {
+                        followersCount: 0,
+                        followingCount: 0,
+                        creationsCount: 0,
+                        profileViews: 0,
+                      },
+                    };
+                    const showcaseCreationId = extractCreationIdFromShowcasePostId(post.id);
+                    const isLiked = showcaseCreationId
+                      ? likedCreationIds.includes(showcaseCreationId)
+                      : likedPostIds.includes(post.id);
+
                     return (
-                      <div key={post.id} className="ao-main-card-compact">
-                        <div className="ao-card-ribbon opacity-75" />
-                        <div className="p-4 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <div
-                              onClick={() => author && navigateToProfile(author.id)}
-                              className="flex items-center gap-2.5 cursor-pointer group"
-                            >
-                              <img
-                                src={author?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
-                                alt={author?.name}
-                                className="h-8 w-8 rounded-lg object-cover border border-stone-200/90"
-                              />
-                              <div>
-                                <span className="text-xs font-bold text-[#0B1E38] group-hover:text-[#0B556A] transition-colors">
-                                  {author?.artistName || 'Circle Member'}
-                                </span>
-                                <span className="text-xs text-slate-500 ml-2">
-                                  {author?.locality || 'India'}
-                                </span>
-                              </div>
-                            </div>
-                            <span className="text-xs font-mono tabular-nums text-slate-500">
-                              {post.createdAt ? new Date(post.createdAt).toLocaleDateString() : 'Active conversation'}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-600 leading-relaxed pl-10">{post.text}</p>
-                        </div>
-                      </div>
+                      <AoWallPostCard
+                        key={post.id}
+                        post={post}
+                        author={fallbackAuthor}
+                        linkedCreation={linkedCreation}
+                        preSeededCircles={preSeededCircles}
+                        currentUser={currentUser}
+                        activeProfile={activeProfile}
+                        isLiked={isLiked}
+                        isBookmarked={bookmarkedPostIds.includes(post.id)}
+                        isFollowingAuthor={currentUser ? isFollowing(fallbackAuthor.id) : false}
+                        commentInput={commentInput[post.id] || ''}
+                        onCommentChange={(val) =>
+                          setCommentInput((prev) => ({ ...prev, [post.id]: val }))
+                        }
+                        onCommentSubmit={() => handleCircleCommentSubmit(post.id)}
+                        onToggleLike={() => toggleLikePost(post.id)}
+                        onToggleBookmark={() => toggleBookmarkPost(post.id)}
+                        onToggleFollow={() => toggleFollow(fallbackAuthor.id)}
+                        onSelectCreation={(c) => setSelectedCreation(c)}
+                        onNavigateToProfile={(id) => navigateToProfile(id)}
+                        onNavigateToCircle={(id, circleObj) => navigateToCircle(id, circleObj)}
+                        onRequireAuth={(action) => requireAuthForAction(action)}
+                        showToast={showToast}
+                        t={t}
+                      />
                     );
                   })}
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>

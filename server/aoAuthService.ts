@@ -24,6 +24,8 @@ export interface StoredPlatformUser {
   name: string;
   email?: string;
   mobileNumber?: string;
+  phoneE164?: string;
+  mobileVerified?: boolean;
   role: 'user';
   status: 'active' | 'suspended';
   emailVerified: boolean;
@@ -316,6 +318,8 @@ function toSafeUserResponse(user: StoredPlatformUser) {
     name: user.name,
     email: user.email,
     mobileNumber: user.mobileNumber,
+    phoneE164: user.phoneE164,
+    mobileVerified: Boolean(user.mobileVerified),
     role: 'user' as const,
     isAdmin: false,
     emailVerified: user.emailVerified,
@@ -525,7 +529,7 @@ export function attachAoAuthServer(app: Express): void {
       return res.status(400).json({ error: 'Full name is required (at least 2 characters).' });
     }
     if (!email && !mobileNumber) {
-      return res.status(400).json({ error: 'Please provide a valid email address or 10-digit mobile number.' });
+      return res.status(400).json({ error: 'Please provide a valid email address or mobile number.' });
     }
     if (email && !isValidEmail(email)) {
       return res.status(400).json({ error: 'Please provide a valid email address.' });
