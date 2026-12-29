@@ -744,7 +744,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                   >
                     <div className="flex items-center gap-2.5">
                       <School className="h-4 w-4 shrink-0" />
-                      <span>Creator Studio</span>
+                      <span>{t('nav_academia')}</span>
                     </div>
                     <ChevronRight className="h-3.5 w-3.5 opacity-50" />
                   </button>

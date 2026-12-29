@@ -372,7 +372,7 @@ export const Navbar: React.FC = () => {
               <span>{t('nav_profile')}</span>
             </button>
 
-            {/* Creator Studio (Button 5) - Always visible to all users */}
+             {/* Art Schools (Button 5) - Always visible to all users */}
             <button
               onClick={() => {
                 if (!isLoggedOut && isArtSchool) {
@@ -397,10 +397,10 @@ export const Navbar: React.FC = () => {
                   ? { color: navActiveColor, fontWeight: 700 }
                   : undefined
               }
-              title="Creator Studio"
+              title={t('nav_academia')}
             >
               <School className="h-4 w-4" />
-              <span>Creator Studio</span>
+              <span>{t('nav_academia')}</span>
             </button>
 
             {/* Music Band Page Main Menu Item (strictly ONLY for Individual Music Artists with a Band or Direct Music Band/Ensemble) */}
