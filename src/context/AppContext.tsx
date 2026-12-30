@@ -112,6 +112,7 @@ import {
   aoAuthApi,
   getActivePlatformBearerToken,
   getPlatformAdminToken,
+  setPlatformAdminToken,
   type PlatformAdminUser,
   type PlatformRegisteredUser,
 } from '../services/aoAuthApi';
@@ -351,6 +352,7 @@ interface AppContextType {
   // Actions
   navigateToProfile: (creatorId: string) => void;
   navigateToPublicProfile: (creatorId: string) => void;
+  isProfileOwnedByCurrentUser: (targetId: string) => boolean;
   navigateToCircle: (circleId: string, circleData?: Circle) => void;
   getProfessionalArtistId: () => string;
   getMusicBandId: () => string | null;
@@ -1539,7 +1541,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [adminSessionUser, setAdminSessionUser] = useState<PlatformAdminUser | null>(null);
   const [isAdminState, setIsAdminState] = useState<boolean>(false);
-  const isAdmin = Boolean(isAdminState && adminSessionUser && getPlatformAdminToken());
+  const isAdmin = Boolean(isAdminState && adminSessionUser);
   const setIsAdmin = (val: boolean) => {
     // Client-side elevation is permanently disabled; only revocation is permitted directly
     if (!val) {
@@ -1552,6 +1554,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeProfileTab, setActiveProfileTab] = useState<ProfileSecondaryTab>(
     () => (initialUrlCreator ? 'public-profile' : 'details')
   );
+
+  // Resolve direct /username public profile URLs once Cloud Firestore hydrates creators
+  useEffect(() => {
+    if (typeof window === 'undefined' || currentView !== 'not-found' || creators.length === 0) return;
+    const matched = findCreatorFromLocation(window.location.pathname, window.location.hash, creators);
+    if (matched) {
+      setSelectedCreatorId(matched.id);
+      setActiveProfileTab('public-profile');
+      setCurrentViewState('profile');
+    }
+  }, [creators, currentView]);
 
   // Push Notifications state (prioritizing recent pushes)
   const [pushNotifications, setPushNotifications] = useState<PushNotification[]>(() => {
@@ -2844,41 +2857,75 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const t = (key: string) => getTranslation(currentLanguage, key);
 
-  // Sync to localStorage safely
+  // Defer heavy localStorage serialization off the critical paint path (skips initial mount no-op writes)
+  const storageWriteTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const storageWriteMountedRef = useRef<Record<string, boolean>>({});
+
+  const scheduleDeferredStorageWrite = (key: string, value: unknown) => {
+    if (!storageWriteMountedRef.current[key]) {
+      storageWriteMountedRef.current[key] = true;
+      return;
+    }
+    const existingTimer = storageWriteTimersRef.current[key];
+    if (existingTimer) clearTimeout(existingTimer);
+    storageWriteTimersRef.current[key] = setTimeout(() => {
+      delete storageWriteTimersRef.current[key];
+      const runWrite = () => {
+        try {
+          safeStorage.setItem(key, JSON.stringify(value));
+        } catch {
+          // ignore storage quota errors
+        }
+      };
+      if (typeof window !== 'undefined' && typeof (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback === 'function') {
+        (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback(runWrite, { timeout: 1500 });
+      } else {
+        runWrite();
+      }
+    }, 450);
+  };
+
   useEffect(() => {
-    safeStorage.setItem('artistocean_chat_messages', JSON.stringify(chatMessages));
+    return () => {
+      Object.values(storageWriteTimersRef.current).forEach((timer) => clearTimeout(timer));
+    };
+  }, []);
+
+  // Sync to localStorage safely without blocking initial render or Firestore snapshot handling
+  useEffect(() => {
+    scheduleDeferredStorageWrite('artistocean_chat_messages', chatMessages);
   }, [chatMessages]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_creators', JSON.stringify(creators));
+    scheduleDeferredStorageWrite('artistocean_creators', creators);
   }, [creators]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_deleted_profiles', JSON.stringify(deletedProfiles));
+    scheduleDeferredStorageWrite('artistocean_deleted_profiles', deletedProfiles);
   }, [deletedProfiles]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_creations', JSON.stringify(creations));
+    scheduleDeferredStorageWrite('artistocean_creations', creations);
   }, [creations]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_posts', JSON.stringify(posts));
+    scheduleDeferredStorageWrite('artistocean_posts', posts);
   }, [posts]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_social_links', JSON.stringify(socialLinks));
+    scheduleDeferredStorageWrite('artistocean_social_links', socialLinks);
   }, [socialLinks]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_networks', JSON.stringify(networks));
+    scheduleDeferredStorageWrite('artistocean_networks', networks);
   }, [networks]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_circles', JSON.stringify(circles));
+    scheduleDeferredStorageWrite('artistocean_circles', circles);
   }, [circles]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_verifications', JSON.stringify(verifications));
+    scheduleDeferredStorageWrite('artistocean_verifications', verifications);
   }, [verifications]);
 
   useEffect(() => {
@@ -2890,31 +2937,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [currentUser]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_followed', JSON.stringify(followedCreatorIds));
+    scheduleDeferredStorageWrite('artistocean_followed', followedCreatorIds);
   }, [followedCreatorIds]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_joined_circles', JSON.stringify(joinedCircleIds));
+    scheduleDeferredStorageWrite('artistocean_joined_circles', joinedCircleIds);
   }, [joinedCircleIds]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_bookmarked_posts', JSON.stringify(bookmarkedPostIds));
+    scheduleDeferredStorageWrite('artistocean_bookmarked_posts', bookmarkedPostIds);
   }, [bookmarkedPostIds]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_events', JSON.stringify(events));
+    scheduleDeferredStorageWrite('artistocean_events', events);
   }, [events]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_attending_events', JSON.stringify(attendingEventIds));
+    scheduleDeferredStorageWrite('artistocean_attending_events', attendingEventIds);
   }, [attendingEventIds]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_saved_creations', JSON.stringify(savedCreationIds));
+    scheduleDeferredStorageWrite('artistocean_saved_creations', savedCreationIds);
   }, [savedCreationIds]);
 
   useEffect(() => {
-    safeStorage.setItem('artistocean_collections', JSON.stringify(userCollections));
+    scheduleDeferredStorageWrite('artistocean_collections', userCollections);
   }, [userCollections]);
 
   // Firebase Cloud Auth state + real-time Firestore cross-device sync
@@ -2927,12 +2974,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const firebaseAdminUidRef = useRef<string | null>(null);
   firebaseAdminUidRef.current = firebaseAdminUid;
   const ownerPrivateDataRef = useRef<{ profileId?: string; email?: string; mobileNumber?: string; gender?: string } | null>(null);
+  const latestPublicProfilesRef = useRef<CreatorProfile[] | null>(null);
 
   const clearFirebaseAdminState = () => {
+    const wasAdmin = isFirebaseAdminRef.current;
     setIsFirebaseAdmin(false);
     isFirebaseAdminRef.current = false;
     setFirebaseAdminUid(null);
     firebaseAdminUidRef.current = null;
+    if (wasAdmin && latestPublicProfilesRef.current) {
+      mergeCloudProfilesIntoState(latestPublicProfilesRef.current);
+    }
   };
 
   const setVerifiedFirebaseAdminForUid = (uid: string) => {
@@ -2967,16 +3019,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setCreators((prev) => {
       const cloudMap = new Map(enrichedCloud.map((c) => [c.id, c]));
-      // Keep any non-demo local-only profile belonging to current unsynced user, while Cloud Firestore always wins for synced docs
-      const localOnly = prev.filter(
-        (c) =>
-          c &&
-          !cloudMap.has(c.id) &&
-          !isDemoProfileId(c.id) &&
-          !isDemoEmail(c.email) &&
-          c.userId === currentUserRef.current?.id &&
-          !activeFbUid
-      );
+      const activeUser = currentUserRef.current;
+      const deletedSet = getDeletedProfileIdSet();
+      // Preserve any non-deleted, non-demo local/owned profile belonging to the current logged-in user
+      // if it is temporarily absent from the publicProfiles snapshot (e.g., pending write or pagination cap).
+      const localOnly = prev.filter((c) => {
+        if (!c || cloudMap.has(c.id) || deletedSet.has(c.id) || isDemoProfileId(c.id) || isDemoEmail(c.email)) {
+          return false;
+        }
+        const matchesActiveUserProfileId = Boolean(activeUser?.profileId) && c.id === activeUser?.profileId;
+        const matchesActiveUserId = Boolean(activeUser?.id) && c.userId === activeUser?.id;
+        const matchesFbUid = Boolean(activeFbUid) && c.userId === activeFbUid;
+        return matchesActiveUserProfileId || matchesActiveUserId || matchesFbUid;
+      });
       return [...enrichedCloud, ...localOnly];
     });
   };
@@ -2987,6 +3042,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     unsubs.push(
       subscribePublicProfiles((cloudProfiles) => {
+        latestPublicProfilesRef.current = cloudProfiles;
         // When Firebase Admin listener is active for the current user, let subscribeAllProfilesForAdmin manage full list (including suspended)
         if (isFirebaseAdminRef.current && firebaseAdminUidRef.current === auth.currentUser?.uid) return;
         mergeCloudProfilesIntoState(cloudProfiles);
@@ -3016,40 +3072,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               : cp;
           });
         });
-
-        // Hydrate comments subcollection for posts that have comments so comments reflect across all users
-        const postsNeedingComments = cloudPosts.filter((p) => p.commentsCount > 0).slice(0, 30);
-        if (postsNeedingComments.length > 0) {
-          void Promise.all(
-            postsNeedingComments.map(async (p) => {
-              try {
-                const comments = await fetchPostCommentsFromCloud(p.id);
-                return { postId: p.id, comments };
-              } catch {
-                return null;
-              }
-            })
-          ).then((results) => {
-            const byPostId = new Map<string, Post['comments']>();
-            for (const item of results) {
-              if (item && item.comments.length > 0) {
-                byPostId.set(item.postId, item.comments);
-              }
-            }
-            if (byPostId.size === 0) return;
-            setPosts((prev) =>
-              prev.map((p) => {
-                const fetched = byPostId.get(p.id);
-                if (!fetched) return p;
-                return {
-                  ...p,
-                  comments: fetched,
-                  commentsCount: Math.max(p.commentsCount, fetched.length),
-                };
-              })
-            );
-          });
-        }
       })
     );
 
@@ -3195,9 +3217,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return Array.from(byId.values());
           });
 
-          if (
-            !currentUserRef.current?.isAdmin &&
-            (!currentUserRef.current || currentUserRef.current.id !== fbUser.uid)
+          if (currentUserRef.current?.isAdmin) {
+            if (!currentUserRef.current.profileId) {
+              setCurrentUser((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      profileId: primary.id,
+                      profileType: primary.profileType,
+                      avatar: prev.avatar || primary.avatar || fbUser.photoURL || undefined,
+                    }
+                  : prev
+              );
+              setSelectedCreatorId((prevId) => prevId || primary.id);
+            }
+          } else if (
+            !currentUserRef.current ||
+            currentUserRef.current.id !== fbUser.uid ||
+            !currentUserRef.current.profileId ||
+            !profiles.some((p) => p.id === currentUserRef.current?.profileId)
           ) {
             setCurrentUser({
               id: fbUser.uid,
@@ -3208,7 +3246,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               profileType: primary.profileType,
               avatar: primary.avatar || fbUser.photoURL || undefined,
             });
-            setSelectedCreatorId((prevId) => prevId || primary.id);
+            setSelectedCreatorId((prevId) =>
+              !prevId || prevId === currentUserRef.current?.profileId ? primary.id : prevId
+            );
           }
         }
       } catch {
@@ -3356,16 +3396,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 3200);
   };
 
-  const activeProfile =
-    (currentUser?.profileId ? creators.find((c) => c.id === currentUser.profileId) : undefined) ||
-    creators.find(
-      (c) =>
-        c.userId === currentUser?.id &&
-        c.profileType !== 'Music Band / Ensemble' &&
-        !c.bandDetails
-    ) ||
-    creators.find((c) => c.userId === currentUser?.id) ||
-    null;
+  const activeProfile = (() => {
+    if (!currentUser) return null;
+    if (currentUser.profileId) {
+      const byProfileId = creators.find((c) => c.id === currentUser.profileId);
+      if (byProfileId) return byProfileId;
+    }
+    const candidateUids = [currentUser.id, auth.currentUser?.uid]
+      .map((v) => (v || '').trim())
+      .filter(Boolean);
+    for (const uid of candidateUids) {
+      const nonBandByUid = creators.find(
+        (c) =>
+          Boolean(c.userId) &&
+          c.userId === uid &&
+          c.profileType !== 'Music Band / Ensemble' &&
+          !c.bandDetails
+      );
+      if (nonBandByUid) return nonBandByUid;
+      const anyByUid = creators.find((c) => Boolean(c.userId) && c.userId === uid);
+      if (anyByUid) return anyByUid;
+    }
+    const normalizedEmail = (currentUser.email || auth.currentUser?.email || '').trim().toLowerCase();
+    if (normalizedEmail) {
+      const nonBandByEmail = creators.find(
+        (c) =>
+          Boolean(c.email) &&
+          c.email!.trim().toLowerCase() === normalizedEmail &&
+          c.profileType !== 'Music Band / Ensemble' &&
+          !c.bandDetails
+      );
+      if (nonBandByEmail) return nonBandByEmail;
+      const anyByEmail = creators.find(
+        (c) => Boolean(c.email) && c.email!.trim().toLowerCase() === normalizedEmail
+      );
+      if (anyByEmail) return anyByEmail;
+    }
+    return null;
+  })();
 
   // Strictly scope alerts to the currently logged-in user's account/profile
   const activeUserAlerts = React.useMemo(() => {
@@ -3406,15 +3474,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [activeProfile?.id]);
 
+  const isProfileOwnedByCurrentUser = (targetId: string): boolean => {
+    if (!currentUser || !targetId) return false;
+    if (activeProfile?.id === targetId || currentUser.profileId === targetId) return true;
+    const target = creators.find((c) => c.id === targetId);
+    if (!target) return false;
+    const currentUid = (currentUser.id || '').trim();
+    const activeFbUid = (auth.currentUser?.uid || '').trim();
+    const currentEmail = (currentUser.email || '').trim().toLowerCase();
+    if (currentUid && target.userId && target.userId === currentUid) return true;
+    if (activeFbUid && target.userId && target.userId === activeFbUid) return true;
+    if (currentEmail && target.email && target.email.trim().toLowerCase() === currentEmail) {
+      return true;
+    }
+    if (
+      target.bandDetails?.registrantId &&
+      (target.bandDetails.registrantId === activeProfile?.id ||
+        target.bandDetails.registrantId === currentUser.profileId)
+    ) {
+      return true;
+    }
+    return false;
+  };
+
   // Keep browser URL cleanly synced to /username (artistocean.art/username) whenever viewing a Public Profile
   useEffect(() => {
     if (typeof window === 'undefined' || currentView !== 'profile') return;
 
-    const displayedCreator =
-      creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
+    const displayedCreator = selectedCreatorId
+      ? creators.find((c) => c.id === selectedCreatorId) ||
+        (activeProfile?.id === selectedCreatorId ? activeProfile : undefined)
+      : activeProfile || (!currentUser ? creators[0] : undefined);
     if (!displayedCreator) return;
 
-    const isPublicProfileView = activeProfileTab === 'public-profile' || !currentUser;
+    const canAccessStudio =
+      Boolean(currentUser) && (isProfileOwnedByCurrentUser(displayedCreator.id) || isAdmin);
+    const isPublicProfileView = activeProfileTab === 'public-profile' || !canAccessStudio;
     const desiredPath = isPublicProfileView
       ? getPublicProfilePath(displayedCreator)
       : '/profile';
@@ -3430,20 +3525,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         desiredPath
       );
     }
-  }, [currentView, activeProfileTab, selectedCreatorId, activeProfile, creators, currentUser]);
+  }, [currentView, activeProfileTab, selectedCreatorId, activeProfile, creators, currentUser, isAdmin]);
 
   const navigateToProfile = (creatorId: string) => {
-    setSelectedCreatorId(creatorId);
+    const requestedId = (creatorId || '').trim();
+    const targetId =
+      requestedId ||
+      getProfessionalArtistId() ||
+      activeProfile?.id ||
+      currentUser?.profileId ||
+      (isAdmin ? selectedCreatorId || creators[0]?.id || '' : '');
+    if (!targetId) {
+      if (!currentUser) {
+        setActiveModal('login');
+      } else {
+        setActiveModal('onboarding');
+      }
+      return;
+    }
+
+    const targetCreator =
+      creators.find((c) => c.id === targetId) ||
+      (activeProfile?.id === targetId ? activeProfile : undefined);
+
+    // Music Band profiles render their dedicated BandProfileLanding directly
+    if (targetCreator && isMusicBandProfile(targetCreator)) {
+      setSelectedCreatorId(targetId);
+      setActiveProfileTab('details');
+      setCurrentView('profile');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // Viewing another user's profile (or while logged out) always opens their Public Profile, never Creator Studio
+    if (!currentUser || (!isProfileOwnedByCurrentUser(targetId) && !isAdmin)) {
+      navigateToPublicProfile(targetId);
+      return;
+    }
+
+    setSelectedCreatorId(targetId);
     setActiveProfileTab('details');
     setCurrentView('profile');
-    window.dispatchEvent(new CustomEvent('artistocean:reset-profile-subpage'));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navigateToPublicProfile = (creatorId: string) => {
-    let targetId = creatorId || selectedCreatorId || activeProfile?.id || currentUser?.profileId || (creators[0]?.id ?? '');
-    let targetCreator =
-      creators.find((c) => c.id === targetId) || activeProfile || creators[0];
+    const hasExplicitTarget = Boolean(creatorId && creatorId.trim());
+    let targetId = hasExplicitTarget
+      ? creatorId.trim()
+      : activeProfile?.id ||
+        getProfessionalArtistId() ||
+        currentUser?.profileId ||
+        selectedCreatorId ||
+        (creators[0]?.id ?? '');
+    let targetCreator = hasExplicitTarget
+      ? creators.find((c) => c.id === targetId) ||
+        (activeProfile?.id === targetId ? activeProfile : undefined)
+      : creators.find((c) => c.id === targetId) || activeProfile || creators[0];
+
+    // If an explicit targetId isn't in creators (e.g. stale profileId), fall back to activeProfile if owned
+    if (!targetCreator && activeProfile && currentUser?.profileId === targetId) {
+      targetCreator = activeProfile;
+      targetId = activeProfile.id;
+    }
 
     // Ensure Public Profile navigation resolves to the non-band Public Profile (never Music Band)
     if (targetCreator && isMusicBandProfile(targetCreator)) {
@@ -3495,8 +3639,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const navigateToProfileTab = (tab: ProfileSecondaryTab, creatorId?: string) => {
-    const targetId = creatorId || selectedCreatorId || activeProfile?.id || currentUser?.profileId || (creators[0]?.id ?? '');
-    if (targetId) setSelectedCreatorId(targetId);
+    const explicitId = (creatorId || '').trim();
+    const ownProfileId =
+      getProfessionalArtistId() || activeProfile?.id || currentUser?.profileId || '';
+    const targetId =
+      explicitId ||
+      (tab === 'public-profile'
+        ? ownProfileId || selectedCreatorId || (creators[0]?.id ?? '')
+        : ownProfileId || (isAdmin ? selectedCreatorId || creators[0]?.id || '' : ''));
+
+    if (!targetId) {
+      if (!currentUser) {
+        setActiveModal('login');
+      } else {
+        setActiveModal('onboarding');
+      }
+      return;
+    }
+
+    // Never open private Creator Studio tabs for another user unless admin
+    if (tab !== 'public-profile' && (!currentUser || (!isProfileOwnedByCurrentUser(targetId) && !isAdmin))) {
+      navigateToPublicProfile(targetId);
+      return;
+    }
+
+    setSelectedCreatorId(targetId);
     setActiveProfileTab(tab);
     setCurrentView('profile');
     window.dispatchEvent(new CustomEvent('artistocean:set-profile-tab', { detail: { tab, creatorId: targetId } }));
@@ -3525,25 +3692,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return activeProfile.id;
     }
 
+    if (currentUser?.profileId) {
+      const currentCreator = creators.find((c) => c.id === currentUser.profileId && !isBand(c));
+      if (currentCreator) return currentCreator.id;
+    }
+
     if (activeProfile?.bandDetails?.registrantId) {
       const reg = creators.find((c) => c.id === activeProfile.bandDetails?.registrantId && !isBand(c));
       if (reg) return reg.id;
     }
 
-    const creatorByBand = creators.find(
-      (c) =>
-        !isBand(c) &&
-        (c.createdBandId === currentUser?.profileId ||
-          c.createdBandId === activeProfile?.id ||
-          c.createdBandId === selectedCreatorId)
-    );
-    if (creatorByBand) return creatorByBand.id;
+    const ownBandIds = new Set<string>();
+    if (activeProfile && isBand(activeProfile) && activeProfile.id) ownBandIds.add(activeProfile.id);
+    if (currentUser?.profileId) {
+      const bandByProfileId = creators.find((c) => c.id === currentUser.profileId && isBand(c));
+      if (bandByProfileId) ownBandIds.add(bandByProfileId.id);
+    }
 
-    const currentCreator = creators.find((c) => c.id === currentUser?.profileId && !isBand(c));
-    if (currentCreator) return currentCreator.id;
+    if (ownBandIds.size > 0) {
+      const creatorByBand = creators.find(
+        (c) => !isBand(c) && Boolean(c.createdBandId) && ownBandIds.has(c.createdBandId!)
+      );
+      if (creatorByBand) return creatorByBand.id;
+    }
 
-    const byUserId = creators.find((c) => c.userId === currentUser?.id && !isBand(c));
-    if (byUserId) return byUserId.id;
+    const candidateUids = [currentUser?.id, auth.currentUser?.uid]
+      .map((v) => (v || '').trim())
+      .filter(Boolean);
+    for (const uid of candidateUids) {
+      const byUserId = creators.find((c) => Boolean(c.userId) && c.userId === uid && !isBand(c));
+      if (byUserId) return byUserId.id;
+    }
+
+    const normalizedEmail = (currentUser?.email || auth.currentUser?.email || '').trim().toLowerCase();
+    if (normalizedEmail) {
+      const byEmail = creators.find(
+        (c) => Boolean(c.email) && c.email!.trim().toLowerCase() === normalizedEmail && !isBand(c)
+      );
+      if (byEmail) return byEmail.id;
+    }
+
+    // Never fall back to another user's Professional Artist profile when a user is logged in
+    if (currentUser) {
+      return activeProfile?.id || currentUser.profileId || '';
+    }
 
     const fallbackArtist =
       creators.find((c) => c.userType === 'Professional Artist' && !isBand(c)) ||
@@ -5344,12 +5536,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
       safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
+      const changed = updated.find((c) => c.id === profileId);
+      if (changed) {
+        if (isVerifiedFirebaseUser(auth.currentUser)) {
+          void saveProfileToCloud(changed, auth.currentUser.uid).catch((err) => {
+            console.error('Cloud discipline switch sync failed:', err);
+          });
+        } else if (getActivePlatformBearerToken()) {
+          void aoSocialApi.upsertProfiles({ profiles: [changed] }).catch(() => {});
+        }
+      }
       return updated;
     });
 
     setCreations((prev) => {
+      const removed = prev.filter((item) => item.creatorId === profileId);
       const remaining = prev.filter((item) => item.creatorId !== profileId);
       safeStorage.setItem('artistocean_creations', JSON.stringify(remaining));
+      if (removed.length > 0 && isVerifiedFirebaseUser(auth.currentUser)) {
+        removed.forEach((item) => {
+          void deleteCreationFromCloud(item.id).catch(() => {});
+        });
+      }
       return remaining;
     });
 
@@ -5362,10 +5570,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteBand = (bandId: string) => {
     setCreators((prev) => {
+      const updatedParentIds: string[] = [];
       const updated = prev
         .filter((c) => c.id !== bandId)
-        .map((c) => (c.createdBandId === bandId ? { ...c, createdBandId: undefined } : c));
+        .map((c) => {
+          if (c.createdBandId === bandId) {
+            updatedParentIds.push(c.id);
+            return { ...c, createdBandId: undefined };
+          }
+          return c;
+        });
       safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
+      if (isVerifiedFirebaseUser(auth.currentUser)) {
+        void deleteProfileFromCloud(bandId).catch((err) => {
+          console.error('Cloud band deletion failed:', err);
+        });
+        updatedParentIds.forEach((parentId) => {
+          const parentProfile = updated.find((c) => c.id === parentId);
+          if (parentProfile && auth.currentUser) {
+            void saveProfileToCloud(parentProfile, auth.currentUser.uid).catch(() => {});
+          }
+        });
+      }
       return updated;
     });
     showToast('🗑️ Music Band / Ensemble deleted successfully.');
@@ -6577,12 +6803,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const authenticateAdminSession = (admin: PlatformAdminUser) => {
     setAdminSessionUser(admin);
     setIsAdminState(true);
+    const adminEmailLower = (admin.email || '').trim().toLowerCase();
+    const matchedProfile = creatorsRef.current.find(
+      (c) =>
+        (admin.id && c.userId === admin.id) ||
+        (adminEmailLower && c.email && c.email.trim().toLowerCase() === adminEmailLower)
+    );
     setCurrentUser({
       id: admin.id,
       name: admin.name,
       email: admin.email,
       isAdmin: true,
-      profileId: '',
+      profileId: matchedProfile?.id || '',
+      profileType: matchedProfile?.profileType,
     });
   };
 
@@ -6624,13 +6857,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       setAdminSessionUser(adminIdentity);
       setIsAdminState(true);
+      const adminEmailLower = (adminIdentity.email || '').trim().toLowerCase();
+      const matchedProfile = creatorsRef.current.find(
+        (c) =>
+          c.userId === fbUser.uid ||
+          (adminEmailLower && c.email && c.email.trim().toLowerCase() === adminEmailLower)
+      );
       setCurrentUser({
         id: adminIdentity.id,
         name: adminIdentity.name,
         email: adminIdentity.email,
         isAdmin: true,
-        profileId: '',
-        avatar: fbUser.photoURL || undefined,
+        profileId: matchedProfile?.id || '',
+        profileType: matchedProfile?.profileType,
+        avatar: matchedProfile?.avatar || fbUser.photoURL || undefined,
       });
       showToast('Connected live Cloud Admin Console (Firestore sync active)');
       return { ok: true };
@@ -6651,12 +6891,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     suspended?: boolean;
   } | null> => {
     const fbUser = await signInWithGoogleCloud();
+    const isAdminUser = await checkIsFirebaseAdmin(fbUser);
     if (fbUser.uid !== firebaseAdminUidRef.current) {
-      clearFirebaseAdminState();
+      if (!isAdminUser) {
+        clearFirebaseAdminState();
+      }
     }
     setFirebaseUser(fbUser);
     const { profiles, privateData } = await fetchOwnedCloudProfile(fbUser.uid);
     ownerPrivateDataRef.current = privateData;
+
+    if (isAdminUser) {
+      setVerifiedFirebaseAdminForUid(fbUser.uid);
+      setPlatformAdminToken(`ao-admin-token-${fbUser.uid}`);
+      const adminIdentity: PlatformAdminUser = {
+        id: fbUser.uid,
+        name: fbUser.displayName || 'Ravispalette (ArtistOcean Admin)',
+        email: fbUser.email || BOOTSTRAP_ADMIN_EMAIL,
+        role: 'admin',
+        isAdmin: true,
+      };
+      setAdminSessionUser(adminIdentity);
+      setIsAdminState(true);
+    } else {
+      setAdminSessionUser(null);
+      setIsAdminState(false);
+    }
 
     if (profiles.length > 0) {
       const primary =
@@ -6664,7 +6924,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         profiles.find((p) => p.profileType !== 'Music Band / Ensemble' && !p.bandDetails) ||
         profiles[0];
 
-      if (primary.isSuspended) {
+      if (primary.isSuspended && !isAdminUser) {
         showToast('This account has been suspended by an administrator.');
         return { hasProfile: true, user: fbUser, profile: primary, privateData, suspended: true };
       }
@@ -6682,25 +6942,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id: fbUser.uid,
         name: primary.name,
         email: privateData?.email || fbUser.email || '',
-        isAdmin: false,
+        isAdmin: isAdminUser ? true : false,
         profileId: primary.id,
         profileType: primary.profileType,
         avatar: primary.avatar || fbUser.photoURL || undefined,
       });
       setSelectedCreatorId(primary.id);
-      setAdminSessionUser(null);
-      setIsAdminState(false);
 
       if (!options?.keepModalOpen) {
         setActiveModal(null);
-        if (primary.userType === 'Art Explorer') {
+        if (isAdminUser) {
+          showToast(`Welcome back, Admin Ravispalette! Cloud Admin Console active.`);
+        } else if (primary.userType === 'Art Explorer') {
           setSelectedCircleId(null);
           setCurrentView('home');
         } else if (wasOnLoggedOutScreen) {
           setSelectedCircleId(null);
           setCurrentView('circles');
+        } else {
+          showToast(`Welcome back, ${primary.artistName || primary.name}!`);
         }
-        showToast(`Welcome back, ${primary.artistName || primary.name}!`);
       }
 
       return { hasProfile: true, user: fbUser, profile: primary, privateData };
@@ -7831,7 +8092,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, [currentView]);
 
+  // Lazily hydrate post comments only when viewing a feed/profile/circle that displays posts
+  const hydratedCommentCountsRef = useRef<Map<string, number>>(new Map());
   useEffect(() => {
+    const isPostsView =
+      currentView === 'home' ||
+      currentView === 'profile' ||
+      currentView === 'circles' ||
+      currentView === 'circle-detail';
+    if (!isPostsView || posts.length === 0) return;
+
+    const postsNeedingComments = posts
+      .filter((p) => {
+        if (!p.commentsCount || p.commentsCount <= 0) return false;
+        const alreadyFetchedForCount = hydratedCommentCountsRef.current.get(p.id);
+        return alreadyFetchedForCount === undefined || alreadyFetchedForCount < p.commentsCount;
+      })
+      .slice(0, 15);
+
+    if (postsNeedingComments.length === 0) return;
+
+    let cancelled = false;
+    postsNeedingComments.forEach((p) => {
+      hydratedCommentCountsRef.current.set(p.id, p.commentsCount);
+    });
+
+    void Promise.all(
+      postsNeedingComments.map(async (p) => {
+        try {
+          const comments = await fetchPostCommentsFromCloud(p.id);
+          return { postId: p.id, comments };
+        } catch {
+          return null;
+        }
+      })
+    ).then((results) => {
+      if (cancelled) return;
+      const byPostId = new Map<string, Post['comments']>();
+      for (const item of results) {
+        if (item && item.comments.length > 0) {
+          byPostId.set(item.postId, item.comments);
+        }
+      }
+      if (byPostId.size === 0) return;
+      setPosts((prev) =>
+        prev.map((p) => {
+          const fetched = byPostId.get(p.id);
+          if (!fetched) return p;
+          return {
+            ...p,
+            comments: fetched,
+            commentsCount: Math.max(p.commentsCount, fetched.length),
+          };
+        })
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentView, posts]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
     const timer = setTimeout(() => {
       void syncPlatformSnapshotToAnalytics({
         creators,
@@ -7850,9 +8173,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         pushNotificationsCount: pushNotifications.length,
         socialLinks,
       });
-    }, 900);
+    }, 4000);
     return () => clearTimeout(timer);
   }, [
+    isAdmin,
     creators,
     creations,
     posts,
@@ -7933,6 +8257,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         removeCreationFromCollection,
         navigateToProfile,
         navigateToPublicProfile,
+        isProfileOwnedByCurrentUser,
         navigateToCircle,
         getProfessionalArtistId,
         getMusicBandId,

@@ -1,6 +1,10 @@
 import React from 'react';
 import { RefreshCw, RotateCcw } from 'lucide-react';
-import { isDynamicImportError } from '../utils/lazyWithRetry';
+import {
+  isDynamicImportError,
+  isStaleReactRuntimeError,
+  triggerGuardedChunkReload,
+} from '../utils/lazyWithRetry';
 
 interface ChunkErrorBoundaryProps {
   children: React.ReactNode;
@@ -34,6 +38,11 @@ export class ChunkErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error): void {
+    if (isDynamicImportError(error) || isStaleReactRuntimeError(error)) {
+      if (triggerGuardedChunkReload()) {
+        return;
+      }
+    }
     console.error('View module load error caught by boundary:', error);
   }
 
@@ -57,7 +66,8 @@ export class ChunkErrorBoundary extends React.Component<
         return null;
       }
 
-      const isChunkFailure = isDynamicImportError(this.state.error);
+      const isChunkFailure =
+        isDynamicImportError(this.state.error) || isStaleReactRuntimeError(this.state.error);
 
       return (
         <div className="min-h-[60vh] flex items-center justify-center px-4 py-12">

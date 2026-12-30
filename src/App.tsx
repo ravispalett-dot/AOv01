@@ -8,6 +8,8 @@ import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
 import { Footer } from './components/Footer';
+import { useActiveApkRelease } from './utils/useActiveApkRelease';
+import { Download, Smartphone } from 'lucide-react';
 import { MobileNavDrawer } from './components/MobileNavDrawer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
@@ -115,20 +117,32 @@ const AppContent: React.FC = () => {
     activeProfile,
     creators,
     selectedCreatorId,
+    isProfileOwnedByCurrentUser,
     isMobileMenuOpen,
     setIsMobileMenuOpen,
   } = useApp();
-  const viewingCreator = creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
+  const viewingCreator = selectedCreatorId
+    ? creators.find((c) => c.id === selectedCreatorId) ||
+      (activeProfile?.id === selectedCreatorId ? activeProfile : undefined)
+    : activeProfile || (!currentUser ? creators[0] : undefined);
   const isProfileView = currentView === 'profile';
   const isBandProfileView = Boolean(
     viewingCreator &&
     (viewingCreator.profileType === 'Music Band / Ensemble' || Boolean(viewingCreator.bandDetails))
   );
+  const isViewingOwnProfile = Boolean(
+    currentUser &&
+      viewingCreator &&
+      (isProfileOwnedByCurrentUser(viewingCreator.id) ||
+        (activeProfile?.id && activeProfile.id === viewingCreator.id) ||
+        (currentUser.profileId && currentUser.profileId === viewingCreator.id) ||
+        (currentUser.id && viewingCreator.userId && currentUser.id === viewingCreator.userId))
+  );
   const isPublicProfileView =
     isProfileView &&
     Boolean(viewingCreator) &&
     !isBandProfileView &&
-    (!currentUser || activeProfileTab === 'public-profile');
+    (!currentUser || activeProfileTab === 'public-profile' || (!isViewingOwnProfile && !isAdmin));
   const isLandingView = currentView === 'landing';
   const isHomeView = currentView === 'home';
   const isDiscoverView = currentView === 'discover';
@@ -142,6 +156,7 @@ const AppContent: React.FC = () => {
   const isNewsRoomView = currentView === 'newsroom';
   const isArtEncyclopediaView = currentView === 'art-encyclopedia';
   const isAdminView = currentView === 'admin';
+  const { activeRelease: activeApkRelease } = useActiveApkRelease();
   const isNotFoundView = currentView === 'not-found';
   const hasIndependentHeader =
     isPublicProfileView ||
@@ -191,6 +206,27 @@ const AppContent: React.FC = () => {
   } else {
     canvasColor = isLightMode ? '#F8F6F1' : '#0B1E38';
   }
+
+  // Prefetch core navigation chunks during browser idle time so switching views is instant
+  useEffect(() => {
+    const prefetchCoreViews = () => {
+      void import('./components/DiscoverView').catch(() => {});
+      void import('./components/HomeFeed').catch(() => {});
+      void import('./components/CreatorProfile').catch(() => {});
+    };
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(prefetchCoreViews, { timeout: 2000 });
+      return () => {
+        if (typeof win.cancelIdleCallback === 'function') win.cancelIdleCallback(idleId);
+      };
+    }
+    const timer = window.setTimeout(prefetchCoreViews, 900);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--canvas-bg', canvasColor);
@@ -331,7 +367,7 @@ const AppContent: React.FC = () => {
         className={`flex-1 w-full ${hasIndependentHeader ? 'pt-0' : 'pt-[91px] sm:pt-[106px]'}`}
         style={{ backgroundColor: canvasColor }}
       >
-        <ChunkErrorBoundary resetKey={currentView}>
+        <ChunkErrorBoundary resetKey={`${currentView}-${activeProfileTab}-${selectedCreatorId || ''}`}>
           <Suspense
             fallback={
               <div className="min-h-[60vh] flex items-center justify-center p-8 text-xs font-medium text-slate-500">
@@ -368,16 +404,34 @@ const AppContent: React.FC = () => {
       {/* Mobile Version Footer (Strictly mobile version only across all pages) */}
       {!isMartView && (
         <div
-          className={`md:hidden px-4 bg-[#F8F6F1] border-t border-stone-200/90 text-center space-y-1 ${
+          className={`md:hidden px-4 bg-[#F8F6F1] border-t border-stone-200/90 text-center space-y-2 ${
             showMobileBottomNav ? 'pt-5 pb-[84px]' : 'py-5 safe-area-bottom'
           }`}
         >
-          <p className="text-xs text-slate-700 font-medium">
-            Artistocean · Universal Creative Identity
-          </p>
-          <p className="text-[11px] text-slate-500 leading-tight">
-            © 2026 Artistocean. Dedicated to independent creators across every discipline.
-          </p>
+          {activeApkRelease && (
+            <div>
+              <a
+                href={activeApkRelease.downloadUrl}
+                download={activeApkRelease.fileName}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-2 text-xs font-bold text-emerald-950 transition-colors"
+                title={`Download ${activeApkRelease.appName} v${activeApkRelease.version} APK`}
+              >
+                <Smartphone className="h-3.5 w-3.5 text-emerald-700" />
+                <span>Download Android App (v{activeApkRelease.version})</span>
+                <Download className="h-3.5 w-3.5 text-emerald-700" />
+              </a>
+            </div>
+          )}
+          <div className="space-y-1">
+            <p className="text-xs text-slate-700 font-medium">
+              Artistocean · Universal Creative Identity
+            </p>
+            <p className="text-[11px] text-slate-500 leading-tight">
+              © 2026 Artistocean. Dedicated to independent creators across every discipline.
+            </p>
+          </div>
         </div>
       )}
 

@@ -31,7 +31,12 @@ import { isArtSchoolProfile } from '../utils/schoolHeroGallery';
 import { getSchoolCourses } from '../utils/schoolCourses';
 import { getSchoolGalleryImages } from '../utils/schoolGallery';
 import { ART_DISCIPLINES } from '../data/artDisciplines';
-import { compressImageFile } from '../utils/imageUtils';
+import {
+  compressImageFile,
+  readFileAsDataUrl,
+  isCanvasReadbackWorking,
+  DEFAULT_AVATAR_PLACEHOLDER,
+} from '../utils/imageUtils';
 import { ArtistAutobiographyPage } from './ArtistAutobiographyPage';
 import { AutoBiographyWorkspace } from './AutoBiographyWorkspace';
 import { isIndividualMusicArtist } from '../utils/bandEligibility';
@@ -92,9 +97,7 @@ const UnifiedShowcase = lazyWithRetry(() =>
 const MyAwardsTab = lazyWithRetry(() =>
   import('./MyAwardsTab').then((m) => ({ default: m.MyAwardsTab }))
 );
-const PublicProfileView = lazyWithRetry(() =>
-  import('./PublicProfileView').then((m) => ({ default: m.PublicProfileView }))
-);
+import { PublicProfileView } from './PublicProfileView';
 const ArtistMartManager = lazyWithRetry(() =>
   import('./ArtistMartManager').then((m) => ({ default: m.ArtistMartManager }))
 );
@@ -296,6 +299,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     getSchoolCirclesForStudent,
     navigateToCircle,
     navigateToProfile,
+    isProfileOwnedByCurrentUser,
     setSelectedCreation,
     setSelectedCircleId,
     setActiveModal,
@@ -357,7 +361,14 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const isPrime = primeStatus.isEffectivePrime;
   const isExpiredPrime = primeStatus.isExpiredPrime;
   const isRenewingPrime = isPrime || isExpiredPrime;
-  const isOwnProfile = activeProfile?.id === creator.id || currentUser?.profileId === creator.id || currentUser?.id === creator.userId;
+  const isOwnProfile = Boolean(
+    currentUser &&
+      (isProfileOwnedByCurrentUser(creator.id) ||
+        (activeProfile?.id && activeProfile.id === creator.id) ||
+        (currentUser.profileId && currentUser.profileId === creator.id) ||
+        (currentUser.id && creator.userId && currentUser.id === creator.userId))
+  );
+  const canAccessStudio = Boolean(currentUser) && (isOwnProfile || Boolean(isAdmin && currentUser?.isAdmin));
   const isExplorer = (liveCreator.userType || creator.userType) === 'Art Explorer';
   const isStudent = (liveCreator.userType || creator.userType) === 'Art Student';
   const isArtist =
@@ -657,11 +668,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       );
   const canCreateBand = isEligibleForBandProfile;
   const followersCount = liveCreator.stats?.followersCount ?? creator.stats?.followersCount ?? 0;
-  const rawFollowedCreators = creators.filter((c) => c.id !== creator.id && isFollowing(c.id));
-  const followedCreators =
-    rawFollowedCreators.length > 0
-      ? rawFollowedCreators
-      : creators.filter((c) => c.id !== creator.id && c.userType === 'Professional Artist').slice(0, 14);
+  const rawFollowedCreators = isOwnProfile
+    ? creators.filter((c) => c.id !== creator.id && isFollowing(c.id))
+    : [];
+  const followedCreators = rawFollowedCreators;
   const followingCount = followedCreators.length;
 
   const isIndividualSealProfile = isIndividualProfileForSeal(liveCreator.profileType, liveCreator.userType);
@@ -1002,7 +1012,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     | 'following'
     | 'delete-profile';
   const [activeSecondaryTab, setActiveSecondaryTabState] = useState<ExplorerSecondaryTab>(() => {
-    if (!currentUser) return 'public-profile';
+    if (!canAccessStudio) return 'public-profile';
     if (activeProfileTab) {
       if (activeProfileTab === 'artists' && isExplorer) return 'details';
       return activeProfileTab;
@@ -1015,13 +1025,18 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       setActiveModal('login');
       return;
     }
+    if (!canAccessStudio && tab !== 'public-profile') {
+      setActiveSecondaryTabState('public-profile');
+      setActiveProfileTab('public-profile');
+      return;
+    }
     setActiveSecondaryTabState(tab);
     setActiveProfileTab(tab);
   };
 
   // Sync external tab changes (e.g. from Main Menu tabs)
   useEffect(() => {
-    if (!currentUser) {
+    if (!canAccessStudio) {
       setIsFollowingPageOpen(false);
       setActiveSecondaryTabState('public-profile');
       return;
@@ -1036,11 +1051,11 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       setIsFollowingPageOpen(false);
       setActiveSecondaryTabState('details');
     }
-  }, [activeProfileTab, isExplorer, currentUser]);
+  }, [activeProfileTab, isExplorer, canAccessStudio]);
 
   // Sync default tab when switching between profiles/personas
   useEffect(() => {
-    if (!currentUser) {
+    if (!canAccessStudio) {
       setIsFollowingPageOpen(false);
       setActiveSecondaryTabState('public-profile');
       return;
@@ -1049,14 +1064,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       setIsFollowingPageOpen(false);
       setActiveSecondaryTabState('details');
     }
-  }, [creator.id, isExplorer, activeProfileTab, currentUser]);
+  }, [creator.id, isExplorer, activeProfileTab, canAccessStudio]);
 
   useEffect(() => {
     const handleResetSubpage = () => {
-      const nextTab: ExplorerSecondaryTab = !currentUser ? 'public-profile' : 'details';
+      const nextTab: ExplorerSecondaryTab = !canAccessStudio ? 'public-profile' : 'details';
       setIsFollowingPageOpen(false);
       setActiveSecondaryTabState(nextTab);
-      setActiveProfileTab(nextTab);
     };
     const handleSetProfileTab = (e: any) => {
       const tab = e.detail?.tab as ExplorerSecondaryTab;
@@ -1065,14 +1079,15 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
         return;
       }
       if (tab) {
-        if (tab === 'following') {
+        const safeTab: ExplorerSecondaryTab = !canAccessStudio ? 'public-profile' : tab;
+        if (safeTab === 'following') {
           setIsFollowingPageOpen(true);
           setActiveSecondaryTabState('following');
         } else {
           setIsFollowingPageOpen(false);
-          setActiveSecondaryTabState(tab);
+          setActiveSecondaryTabState(safeTab);
         }
-        setActiveProfileTab(tab);
+        setActiveProfileTab(safeTab);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     };
@@ -1100,7 +1115,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
       window.removeEventListener('artistocean:open-switch-pro', handleOpenSwitchPro);
       window.removeEventListener('artistocean:open-switch-explorer-role', handleOpenSwitchExplorerRole);
     };
-  }, [isExplorer, currentUser, setActiveModal, setActiveProfileTab, liveCreator.primaryCategory, liveCreator.categories]);
+  }, [canAccessStudio, isExplorer, currentUser, setActiveModal, setActiveProfileTab, liveCreator.primaryCategory, liveCreator.categories]);
 
   useEffect(() => {
     if (!roleSwitchModalOpen) return;
@@ -1113,22 +1128,31 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [roleSwitchModalOpen]);
 
-  // "My Prime" is private to the logged-in owner; "My Showcase" is hidden for Art Explorer; "My Awards" is strictly only for Art Student & Professional Artist
+  // Enforce strict owner + role-based tab access: visitors always view Public Profile; private Studio tabs require owner/admin
   useEffect(() => {
-    if (!currentUser && activeSecondaryTab !== 'public-profile') {
-      setActiveSecondaryTabState('public-profile');
+    if (!canAccessStudio) {
+      if (activeSecondaryTab !== 'public-profile') {
+        setActiveSecondaryTabState('public-profile');
+      }
       return;
     }
-    if (!isOwnProfile && activeSecondaryTab === 'prime') {
+    if (
+      !isOwnProfile &&
+      (activeSecondaryTab === 'prime' ||
+        activeSecondaryTab === 'tools' ||
+        activeSecondaryTab === 'profile' ||
+        activeSecondaryTab === 'password-reset' ||
+        activeSecondaryTab === 'following')
+    ) {
       setActiveSecondaryTab('details');
     }
-    if (isExplorer && activeSecondaryTab === 'artists') {
-      setActiveSecondaryTab('circles');
+    if (isExplorer && (activeSecondaryTab === 'artists' || activeSecondaryTab === 'biography')) {
+      setActiveSecondaryTab('details');
     }
     if (!isArtProfessionalOrStudent && activeSecondaryTab === 'awards') {
       setActiveSecondaryTab('details');
     }
-    if (!isStudent && activeSecondaryTab === 'school-wall') {
+    if ((!isStudent || !isOwnProfile) && activeSecondaryTab === 'school-wall') {
       setActiveSecondaryTab('details');
     }
     if ((!(isArtist || isArtSchool) || !isOwnProfile) && activeSecondaryTab === 'ao-mart') {
@@ -1143,10 +1167,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
     ) {
       setActiveSecondaryTab('details');
     }
-    if (!canEditCard1 && activeSecondaryTab === 'delete-profile') {
-      setActiveSecondaryTab('details');
-    }
-  }, [isOwnProfile, isExplorer, isStudent, isArtist, isArtSchool, isArtProfessionalOrStudent, activeSecondaryTab, currentUser]);
+  }, [canAccessStudio, isOwnProfile, isExplorer, isStudent, isArtist, isArtSchool, isArtProfessionalOrStudent, activeSecondaryTab]);
 
   const defaultAutoBiographySample = isStudent
     ? 'Visual Arts apprentice and BFA scholar at Karnataka Chitrakala Parishath, Bangalore. Focused on botanical printmaking, traditional tempera layering on handmade bark paper, and natural pigment extraction from regional flora. Actively collaborating in academic workshops, peer critique circles, and open studio collectives across Karnataka.'
@@ -1392,12 +1413,25 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      compressImageFile(file, 900, 900, 0.82).then((result) => {
-        if (result) {
-          setTempPhotoSrc(result);
-          setPhotoCropModalOpen(true);
-        }
-      });
+      compressImageFile(file, 900, 900, 0.82)
+        .then(async (result) => {
+          const usable = result || (await readFileAsDataUrl(file));
+          if (usable) {
+            setTempPhotoSrc(usable);
+            setPhotoCropModalOpen(true);
+          } else {
+            showToast('Could not read the selected image. Please try another photo.');
+          }
+        })
+        .catch(async () => {
+          const fallback = await readFileAsDataUrl(file);
+          if (fallback) {
+            setTempPhotoSrc(fallback);
+            setPhotoCropModalOpen(true);
+          } else {
+            showToast('Could not read the selected image. Please try another photo.');
+          }
+        });
       e.target.value = '';
     }
   };
@@ -1705,9 +1739,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 title="Click to choose a new photo from device"
               >
                 <img
-                  src={editFormData.avatar || liveCreator.avatar || creator.avatar}
+                  src={editFormData.avatar || liveCreator.avatar || creator.avatar || DEFAULT_AVATAR_PLACEHOLDER}
                   alt="Profile preview"
-                  className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 shadow-xs"
+                  className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 bg-white shadow-xs"
                   style={{ borderColor: persona.mainColor }}
                 />
                 <div className="absolute inset-0 rounded-2xl bg-slate-950/45 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-xs font-bold">
@@ -1758,7 +1792,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   <input
                     ref={photoInputRef}
                     type="file"
-                    accept="image/png,image/jpeg,image/webp,image/jpg"
+                    accept="image/*"
                     onChange={handlePhotoFileChange}
                     className="hidden"
                   />
@@ -2258,7 +2292,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           <div className="md:hidden flex items-center justify-between p-3 mb-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
             <div className="flex items-center gap-2.5 min-w-0">
               <img
-                src={liveCreator.avatar || creator.avatar}
+                src={liveCreator.avatar || creator.avatar || DEFAULT_AVATAR_PLACEHOLDER}
                 alt={liveCreator.name || creator.name}
                 className="h-8 w-8 rounded-xl object-cover border border-slate-200 shrink-0"
               />
@@ -2357,7 +2391,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               <div className="ao-sub-panel p-3.5 flex items-center gap-3">
                 <div className="relative shrink-0">
                   <img
-                    src={liveCreator.avatar || creator.avatar}
+                    src={liveCreator.avatar || creator.avatar || DEFAULT_AVATAR_PLACEHOLDER}
                     alt={liveCreator.name || creator.name}
                     className="h-12 w-12 rounded-xl object-cover border-2 border-stone-200 bg-white shadow-2xs aspect-square"
                   />
@@ -2393,10 +2427,16 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
               {/* Sub-Pages Directory Header */}
               <div className="flex items-center justify-between pt-1 pb-2 border-b border-stone-200/80">
                 <span className="font-display font-bold text-xs uppercase tracking-[0.16em] text-[#A14B0C]">
-                  My Profile Sub-Pages
+                  {isArtSchool
+                    ? 'Art School Studio'
+                    : isExplorer
+                    ? 'Art Explorer Studio'
+                    : isStudent
+                    ? 'Art Student Studio'
+                    : 'Creator Studio'}
                 </span>
                 <span className="text-xs font-mono font-bold text-[#0B556A]">
-                  {isOwnProfile ? 'Studio Hub' : 'Artist Profile'}
+                  {isOwnProfile ? 'My Studio' : 'Admin View'}
                 </span>
               </div>
 
@@ -2516,7 +2556,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     label: 'My Social',
                     subtitle: 'AO Wall Drops & Handles',
                     icon: MessageSquare,
-                    count: myPosts.length || posts.length,
+                    count: myPosts.length,
                   },
                   {
                     id: 'events' as const,
@@ -2532,26 +2572,34 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             (ev.organizerName || '').trim().toLowerCase() ===
                               (liveCreator.artistName || liveCreator.name || '').trim().toLowerCase()
                         ).length
-                      : events.length,
+                      : events.filter(
+                          (ev) =>
+                            ev.organizerId === liveCreator.id ||
+                            (isOwnProfile && attendingEventIds.includes(ev.id))
+                        ).length,
                   },
-                  {
-                    id: 'tools' as const,
-                    label: 'My Tools',
-                    subtitle: 'Visiting Card & Studio Kit',
-                    icon: Sparkles,
-                  },
-                  {
-                    id: 'profile' as const,
-                    label: 'My Credentials',
-                    subtitle: 'Verified Registry Record',
-                    icon: ShieldCheck,
-                  },
-                  {
-                    id: 'password-reset' as const,
-                    label: 'Password Reset',
-                    subtitle: 'Update Account Password',
-                    icon: KeyRound,
-                  },
+                  ...(isOwnProfile
+                    ? [
+                        {
+                          id: 'tools' as const,
+                          label: 'My Tools',
+                          subtitle: 'Visiting Card & Studio Kit',
+                          icon: Sparkles,
+                        },
+                        {
+                          id: 'profile' as const,
+                          label: 'My Credentials',
+                          subtitle: 'Verified Registry Record',
+                          icon: ShieldCheck,
+                        },
+                        {
+                          id: 'password-reset' as const,
+                          label: 'Password Reset',
+                          subtitle: 'Update Account Password',
+                          icon: KeyRound,
+                        },
+                      ]
+                    : []),
                   ...(!isExplorer
                     ? [
                         {
@@ -2575,14 +2623,18 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         },
                       ]
                     : []),
-                  {
-                    id: 'following' as const,
-                    label: 'Following Artists',
-                    subtitle: 'Subscribed Creators Directory',
-                    icon: UserCheck,
-                    count: followedCreators.length,
-                  },
-                  ...(isStudent
+                  ...(isOwnProfile
+                    ? [
+                        {
+                          id: 'following' as const,
+                          label: 'Following Artists',
+                          subtitle: 'Subscribed Creators Directory',
+                          icon: UserCheck,
+                          count: followedCreators.length,
+                        },
+                      ]
+                    : []),
+                  ...(isStudent && isOwnProfile
                     ? [
                         {
                           id: 'school-wall' as const,
@@ -3013,10 +3065,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               handleStartEditCard1();
                             }
                           }}
-                          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 cursor-pointer select-none active:scale-[0.98] whitespace-nowrap ${
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 cursor-pointer select-none active:scale-[0.98] whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-[#0E7490]/30 ${
                             isEditingCard1
-                              ? 'bg-rose-50 border border-rose-200/90 text-rose-700 hover:bg-rose-100/80'
-                              : 'bg-white/95 hover:bg-stone-50 text-slate-800 border border-stone-200/95 hover:border-stone-300 shadow-[0_1px_2px_rgba(15,23,42,0.04)]'
+                              ? 'bg-rose-50 border border-rose-200/90 text-rose-700 hover:bg-rose-100/80 shadow-xs'
+                              : 'bg-white hover:bg-stone-50 text-slate-800 border border-stone-200 hover:border-stone-300 shadow-[0_1px_2px_rgba(15,23,42,0.04)]'
                           }`}
                           title={isEditingCard1 ? 'Close profile editor' : 'Edit profile information & photo'}
                         >
@@ -3042,20 +3094,20 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     {/* Left Column: Gallery-Matted 1:1 Square Portrait & Maritime Navy AO ID Bar */}
                     <div className="w-full max-w-[228px] lg:w-[204px] xl:w-[216px] shrink-0 flex flex-col gap-2.5 mx-auto lg:mx-0">
                       <div className="relative w-full aspect-square rounded-[18px] p-1 bg-white ring-1 ring-stone-200/95 shadow-[0_8px_22px_-10px_rgba(11,30,56,0.22)] group/avatar shrink-0">
-                        <div className="relative w-full h-full rounded-[14px] overflow-hidden bg-stone-100">
+                        <div className="relative w-full h-full rounded-[14px] overflow-hidden bg-white">
                           <img
-                            src={liveCreator.avatar || creator.avatar}
+                            src={liveCreator.avatar || creator.avatar || DEFAULT_AVATAR_PLACEHOLDER}
                             alt={liveCreator.name || creator.name}
-                            className="w-full h-full object-cover aspect-square block transition-transform duration-300 ease-out group-hover/avatar:scale-[1.03]"
+                            className="w-full h-full object-cover aspect-square block brightness-100 contrast-100 transition-transform duration-300 ease-out group-hover/avatar:scale-[1.03]"
                           />
                           {canEditCard1 && (
                             <button
                               type="button"
                               onClick={handleStartEditCard1}
-                              className="absolute inset-0 bg-[#0B1E38]/55 backdrop-blur-[2px] opacity-0 group-hover/avatar:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center text-[#FFFFFF] onboarding-white-text text-xs font-bold cursor-pointer z-20"
+                              className="absolute inset-0 bg-[#0B1E38]/50 backdrop-blur-[2px] opacity-0 group-hover/avatar:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center text-[#FFFFFF] onboarding-white-text text-xs font-bold cursor-pointer z-20"
                               title="Update profile picture"
                             >
-                              <Camera className="h-5 w-5 mb-1" />
+                              <Camera className="h-5 w-5 mb-1 text-white" />
                               <span>Change Photo</span>
                             </button>
                           )}
@@ -10560,7 +10612,17 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             onCropComplete={(croppedDataUrl) => {
               setEditFormData((prev) => ({ ...prev, avatar: croppedDataUrl }));
               setPhotoCropModalOpen(false);
-              showToast('✅ New profile photo cropped and ready to save!');
+              if (
+                !isCanvasReadbackWorking() &&
+                croppedDataUrl.startsWith('data:image/') &&
+                croppedDataUrl.length > 148_000
+              ) {
+                showToast(
+                  'Photo preview applied. Your browser blocks image compression—pick a photo under 100 KB or allow canvas access so it syncs to the cloud.'
+                );
+              } else {
+                showToast('✅ New profile photo cropped and ready to save!');
+              }
             }}
             onClose={() => setPhotoCropModalOpen(false)}
           />
@@ -10602,7 +10664,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
             <div className="p-3.5 rounded-2xl border border-red-200 bg-red-50/70 flex items-center gap-3">
               <img
-                src={liveCreator.avatar || creator.avatar}
+                src={liveCreator.avatar || creator.avatar || DEFAULT_AVATAR_PLACEHOLDER}
                 alt={liveCreator.name || creator.name}
                 className="h-11 w-11 rounded-xl object-cover border border-red-300 bg-white shrink-0"
               />

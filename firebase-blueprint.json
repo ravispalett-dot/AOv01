@@ -801,6 +801,194 @@
         }
       },
       "required": ["uid", "email", "createdAt"]
+    },
+    "AndroidApkRelease": {
+      "title": "AndroidApkRelease",
+      "description": "Metadata record for a versioned Android APK release stored in Firebase Storage. Binary APK data is never stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "appName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "releaseTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "releaseNotes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "fileSize": {
+          "type": "number"
+        },
+        "storagePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "downloadUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published", "unpublished"]
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "downloadsEnabled": {
+          "type": "boolean"
+        },
+        "uploadedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uploadedByEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "uploadedAtIso": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "publishedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "appName",
+        "version",
+        "releaseTitle",
+        "fileName",
+        "fileSize",
+        "storagePath",
+        "downloadUrl",
+        "status",
+        "isPublished",
+        "downloadsEnabled",
+        "uploadedByUid",
+        "uploadedAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AndroidAppConfig": {
+      "title": "AndroidAppConfig",
+      "description": "Public active release configuration consumed in real time by Header, Hero Banner, and Footer download controls.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["android"]
+        },
+        "appName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "activeReleaseId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "releaseTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "releaseNotes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "fileSize": {
+          "type": "number"
+        },
+        "storagePath": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "downloadUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "downloadsEnabled": {
+          "type": "boolean"
+        },
+        "uploadedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "publishedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "appName",
+        "activeReleaseId",
+        "version",
+        "releaseTitle",
+        "fileName",
+        "fileSize",
+        "storagePath",
+        "downloadUrl",
+        "isPublished",
+        "downloadsEnabled",
+        "uploadedAtIso",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -843,6 +1031,14 @@
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
       "description": "Authoritative administrator role registry."
+    },
+    "/androidReleases/{releaseId}": {
+      "schema": { "$ref": "#/entities/AndroidApkRelease" },
+      "description": "Admin-only versioned Android APK release history and Firebase Storage metadata."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AndroidAppConfig" },
+      "description": "Active Android APK download configuration (appConfig/android) read publicly when published and enabled."
     }
   }
 }

@@ -14,6 +14,8 @@ import {
   School,
   Music,
   ArrowLeft,
+  Smartphone,
+  Download,
 } from 'lucide-react';
 import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
 import { NotificationTickerBar } from './NotificationTickerBar';
@@ -25,6 +27,7 @@ import {
 } from '../utils/bandEligibility';
 import { resolveSafeImageUrl } from '../utils/resolveSafeImageUrl';
 import { formatCategoryDisplayLabel } from '../utils/categoryLabel';
+import { useActiveApkRelease } from '../utils/useActiveApkRelease';
 
 export const Navbar: React.FC = () => {
   const {
@@ -56,6 +59,7 @@ export const Navbar: React.FC = () => {
 
   const isLoggedOut = !currentUser;
   const isBandProfile = isMusicBandProfile(activeProfile);
+  const { activeRelease: activeApkRelease } = useActiveApkRelease();
 
   const currentCreator =
     (currentUser?.profileId ? creators.find((c) => c.id === currentUser.profileId) : undefined) ||
@@ -68,10 +72,9 @@ export const Navbar: React.FC = () => {
     isArtSchoolProfile(activeProfile)
   );
   const publicProfileTargetId = resolveOwnPublicProfileId(
-    activeProfile,
+    currentCreator || activeProfile,
     currentUser,
-    creators,
-    getProfessionalArtistId()
+    creators
   );
   const isViewingOwnBand = Boolean(
     !isLoggedOut &&
@@ -84,7 +87,8 @@ export const Navbar: React.FC = () => {
     !isViewingOwnBand &&
     currentView === 'profile' &&
     activeProfileTab === 'public-profile' &&
-    (!selectedCreatorId || selectedCreatorId === publicProfileTargetId)
+    Boolean(publicProfileTargetId) &&
+    selectedCreatorId === publicProfileTargetId
   );
   const isViewingArtSchoolPublicProfile = Boolean(
     isViewingMyPublicPage && isArtSchool
@@ -261,11 +265,18 @@ export const Navbar: React.FC = () => {
             ) : (
               <button
                 onClick={() => {
-                  if (publicProfileTargetId) {
-                    navigateToPublicProfile(publicProfileTargetId);
+                  const targetId =
+                    publicProfileTargetId ||
+                    (navUserProfile && !isMusicBandProfile(navUserProfile) ? navUserProfile.id : '') ||
+                    getProfessionalArtistId() ||
+                    activeProfile?.id ||
+                    currentUser?.profileId ||
+                    (isAdmin ? selectedCreatorId || creators[0]?.id || '' : '');
+                  if (targetId) {
+                    navigateToPublicProfile(targetId);
                   } else {
-                    setActiveProfileTab('public-profile');
-                    setCurrentView('profile');
+                    showToast('Complete your profile setup to view your Public Profile');
+                    setActiveModal('onboarding');
                   }
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
@@ -338,20 +349,25 @@ export const Navbar: React.FC = () => {
               {t('nav_wall')}
             </button>
 
-            {/* Profile link (Button 4) */}
+            {/* Profile link / Creator Studio (Button 4) */}
             <button
               onClick={() => {
                 if (isLoggedOut) {
-                  showToast('Please log in or sign up to view your profile');
+                  showToast('Please log in or sign up to view Creator Studio');
                   setActiveModal('login');
                   return;
                 }
-                const targetId = getProfessionalArtistId();
+                const targetId =
+                  publicProfileTargetId ||
+                  getProfessionalArtistId() ||
+                  activeProfile?.id ||
+                  currentUser?.profileId ||
+                  (isAdmin ? selectedCreatorId || creators[0]?.id || '' : '');
                 if (targetId) {
                   navigateToProfile(targetId);
-                  setActiveProfileTab('details');
                 } else {
-                  setCurrentView('profile');
+                  showToast('Complete your profile setup to open Creator Studio');
+                  setActiveModal('onboarding');
                 }
               }}
               className={`transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
@@ -364,11 +380,11 @@ export const Navbar: React.FC = () => {
               style={currentView === 'profile' && !isLoggedOut && !isAdmin && !isViewingMyPublicPage && !isViewingOwnBand ? { color: navActiveColor, fontWeight: 700 } : undefined}
               title={
                 isLoggedOut
-                  ? 'Please log in or sign up to view profile'
-                  : 'View My Profile'
+                  ? 'Please log in or sign up to view Creator Studio'
+                  : 'Creator Studio'
               }
             >
-              <User className="h-4 w-4" />
+              <User className="h-4 w-4" style={currentView === 'profile' && !isLoggedOut && !isAdmin && !isViewingMyPublicPage && !isViewingOwnBand ? { color: navActiveColor } : undefined} />
               <span>{t('nav_profile')}</span>
             </button>
 
@@ -482,6 +498,23 @@ export const Navbar: React.FC = () => {
 
         {/* Zone 3: Actions & User Persona Switcher */}
         <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Dynamic Android App Download Icon (only shown when published & downloads enabled) */}
+          {activeApkRelease && (
+            <a
+              href={activeApkRelease.downloadUrl}
+              download={activeApkRelease.fileName}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 h-9 md:h-auto rounded-xl border border-emerald-200/95 bg-emerald-50/90 hover:bg-emerald-100 hover:border-emerald-300 text-emerald-900 shadow-[0_1px_2px_rgba(11,30,56,0.04)] px-2.5 md:px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
+              title={`Download ${activeApkRelease.appName} Android App (v${activeApkRelease.version})`}
+              aria-label={`Download ${activeApkRelease.appName} Android App v${activeApkRelease.version}`}
+            >
+              <Smartphone className="h-4 w-4 text-emerald-700 shrink-0" />
+              <Download className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
+              <span className="hidden xl:inline font-bold">Android App</span>
+            </a>
+          )}
+
           {/* Logged Out State Actions vs Logged In State Actions (Desktop md+ only; mobile uses sandwich menu) */}
           {isLoggedOut ? (
             /* Logged Out State: Desktop Login and Sign Up (hidden on mobile — accessible inside sandwich menu) */

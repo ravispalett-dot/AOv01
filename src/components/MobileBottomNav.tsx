@@ -12,13 +12,13 @@ export const MobileBottomNav: React.FC = () => {
     setCurrentView,
     currentUser,
     activeProfile,
+    isAdmin,
     creators,
     selectedCreatorId,
     setActiveModal,
     navigateToProfile,
     navigateToPublicProfile,
     activeProfileTab,
-    setActiveProfileTab,
     getProfessionalArtistId,
     getMusicBandId,
     openAOMartFromMainMenu,
@@ -73,11 +73,16 @@ export const MobileBottomNav: React.FC = () => {
   };
 
   const handleGoMyPage = () => {
-    if (publicProfileTargetId) {
-      navigateToPublicProfile(publicProfileTargetId);
+    const targetId =
+      publicProfileTargetId ||
+      getProfessionalArtistId() ||
+      activeProfile?.id ||
+      currentUser?.profileId ||
+      (isAdmin ? selectedCreatorId || creators[0]?.id || '' : '');
+    if (targetId) {
+      navigateToPublicProfile(targetId);
     } else {
-      setActiveProfileTab('public-profile');
-      setCurrentView('profile');
+      setActiveModal('onboarding');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -101,12 +106,16 @@ export const MobileBottomNav: React.FC = () => {
       setActiveModal('login');
       return;
     }
-    const targetId = getProfessionalArtistId() || activeProfile?.id || currentUser?.profileId;
+    const targetId =
+      publicProfileTargetId ||
+      getProfessionalArtistId() ||
+      activeProfile?.id ||
+      currentUser?.profileId ||
+      (isAdmin ? selectedCreatorId || creators[0]?.id || '' : '');
     if (targetId) {
       navigateToProfile(targetId);
-      setActiveProfileTab('details');
     } else {
-      setCurrentView('profile');
+      setActiveModal('onboarding');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

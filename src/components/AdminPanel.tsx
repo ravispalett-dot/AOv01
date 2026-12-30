@@ -11,6 +11,7 @@ import { AdminAwardsEventsSection } from './admin/AdminAwardsEventsSection';
 import { AdminCouponsSection } from './admin/AdminCouponsSection';
 import { AdminGalleryCategoriesSection } from './admin/AdminGalleryCategoriesSection';
 import { AdminPasswordResetSection } from './admin/AdminPasswordResetSection';
+import { AdminApkManagementSection } from './admin/AdminApkManagementSection';
 
 const ArtopediaCmsShell = lazy(() =>
   import('./admin/artopedia/ArtopediaCmsShell').then((m) => ({ default: m.ArtopediaCmsShell }))
@@ -52,6 +53,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Ticket,
   Users,
   X,
@@ -217,6 +219,7 @@ export const AdminPanel: React.FC = () => {
       if (p.startsWith('/admin/analytics')) return 'analytics';
       if (p.startsWith('/admin/artopedia')) return 'artopedia-cms';
       if (p.startsWith('/admin/qa')) return 'qa';
+      if (p.startsWith('/admin/android-app')) return 'android-apk';
     }
     return 'overview';
   });
@@ -230,6 +233,8 @@ export const AdminPanel: React.FC = () => {
         setActiveSection('artopedia-cms');
       } else if (p.startsWith('/admin/qa')) {
         setActiveSection('qa');
+      } else if (p.startsWith('/admin/android-app')) {
+        setActiveSection('android-apk');
       }
     };
     window.addEventListener('popstate', syncFromPath);
@@ -325,6 +330,11 @@ export const AdminPanel: React.FC = () => {
           highlight: pendingOrdersCount > 0,
         },
         {
+          id: 'android-apk',
+          label: 'Android App Management',
+          icon: Smartphone,
+        },
+        {
           id: 'coupons',
           label: 'Prime Coupons',
           icon: Ticket,
@@ -395,6 +405,7 @@ export const AdminPanel: React.FC = () => {
     analytics: 'AO Analytics & BI',
     qa: 'QA Audit & Register',
     'password-reset': 'Password Reset',
+    'android-apk': 'Android App Management',
   };
 
   // Global Quick-Jump Search across Creators, News Rooms, Awards Nominations, and AO Mart
@@ -537,6 +548,8 @@ export const AdminPanel: React.FC = () => {
           ? '/admin/analytics'
           : id === 'qa'
           ? '/admin/qa'
+          : id === 'android-apk'
+          ? '/admin/android-app'
           : '/admin';
       if (window.location.pathname !== targetUrl) {
         window.history.pushState({ view: 'admin', section: id }, '', targetUrl);
@@ -1125,6 +1138,8 @@ export const AdminPanel: React.FC = () => {
             )}
 
             {activeSection === 'password-reset' && <AdminPasswordResetSection />}
+
+            {activeSection === 'android-apk' && <AdminApkManagementSection />}
 
             {(activeSection === 'verifications' ||
               activeSection === 'nominations' ||

@@ -32,14 +32,26 @@ service cloud.firestore {
     }
 
     function isEmailVerified() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn()
+        && ('email_verified' in request.auth.token)
+        && request.auth.token.email_verified == true;
     }
 
     function isPhoneVerified() {
       return isSignedIn()
-        && ('phone_number' in request.auth.token)
-        && request.auth.token.phone_number is string
-        && request.auth.token.phone_number.size() >= 8;
+        && (
+          (
+            ('phone_number' in request.auth.token)
+            && request.auth.token.phone_number is string
+            && request.auth.token.phone_number.size() >= 8
+          )
+          || (
+            ('firebase' in request.auth.token)
+            && request.auth.token.firebase is map
+            && ('sign_in_provider' in request.auth.token.firebase)
+            && request.auth.token.firebase.sign_in_provider == 'phone'
+          )
+        );
     }
 
     function isVerifiedUser() {
@@ -51,7 +63,9 @@ service cloud.firestore {
     }
 
     function isBootstrapAdmin() {
-      return isEmailVerified() && request.auth.token.email == 'ravispalett@gmail.com';
+      return isEmailVerified()
+        && ('email' in request.auth.token)
+        && request.auth.token.email == 'ravispalett@gmail.com';
     }
 
     function isAdmin() {
@@ -349,6 +363,76 @@ service cloud.firestore {
         && isValidUid(data.uid)
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
         && data.createdAt is timestamp;
+    }
+
+    function isValidAndroidRelease(data, releaseId) {
+      return data.keys().hasAll([
+          'id', 'appName', 'version', 'releaseTitle', 'fileName', 'fileSize',
+          'storagePath', 'downloadUrl', 'status', 'isPublished', 'downloadsEnabled',
+          'uploadedByUid', 'uploadedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'appName', 'version', 'releaseTitle', 'releaseNotes', 'fileName',
+          'fileSize', 'storagePath', 'downloadUrl', 'status', 'isPublished',
+          'downloadsEnabled', 'uploadedByUid', 'uploadedByEmail', 'uploadedAtIso',
+          'publishedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.id == releaseId
+        && isValidId(data.id)
+        && data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 120
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 40
+        && data.releaseTitle is string && data.releaseTitle.size() >= 1 && data.releaseTitle.size() <= 160
+        && isOptionalString(data, 'releaseNotes', 4000)
+        && data.fileName is string && data.fileName.size() >= 5 && data.fileName.size() <= 200
+        && data.fileName.matches('^.+\\.[aA][pP][kK]$')
+        && data.fileSize is number && data.fileSize > 0 && data.fileSize <= 500000000
+        && data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 400
+        && data.downloadUrl is string && data.downloadUrl.size() >= 8 && data.downloadUrl.size() <= 2000
+        && data.downloadUrl.matches('^https://.*')
+        && data.status in ['draft', 'published', 'unpublished']
+        && data.isPublished is bool
+        && data.downloadsEnabled is bool
+        && isValidUid(data.uploadedByUid)
+        && isOptionalString(data, 'uploadedByEmail', 160)
+        && data.uploadedAtIso is string && data.uploadedAtIso.size() >= 4 && data.uploadedAtIso.size() <= 40
+        && isOptionalString(data, 'publishedAtIso', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAndroidAppConfig(data, configId) {
+      return data.keys().hasAll([
+          'id', 'appName', 'activeReleaseId', 'version', 'releaseTitle', 'fileName',
+          'fileSize', 'storagePath', 'downloadUrl', 'isPublished', 'downloadsEnabled',
+          'uploadedAtIso', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'appName', 'activeReleaseId', 'version', 'releaseTitle', 'releaseNotes',
+          'fileName', 'fileSize', 'storagePath', 'downloadUrl', 'isPublished',
+          'downloadsEnabled', 'uploadedAtIso', 'publishedAtIso', 'updatedByUid', 'updatedAt'
+        ])
+        && data.id == configId
+        && configId == 'android'
+        && data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 120
+        && data.activeReleaseId is string && data.activeReleaseId.size() <= 128
+        && data.version is string && data.version.size() <= 40
+        && data.releaseTitle is string && data.releaseTitle.size() <= 160
+        && isOptionalString(data, 'releaseNotes', 4000)
+        && data.fileName is string && data.fileName.size() <= 200
+        && data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 500000000
+        && data.storagePath is string && data.storagePath.size() <= 400
+        && data.downloadUrl is string && data.downloadUrl.size() <= 2000
+        && (data.downloadUrl == '' || data.downloadUrl.matches('^https://.*'))
+        && data.isPublished is bool
+        && data.downloadsEnabled is bool
+        && (
+          ((!data.isPublished || !data.downloadsEnabled) && data.downloadUrl == '')
+          || (data.isPublished && data.downloadsEnabled && data.downloadUrl.size() >= 8 && data.activeReleaseId.size() >= 2)
+        )
+        && data.uploadedAtIso is string && data.uploadedAtIso.size() <= 40
+        && isOptionalString(data, 'publishedAtIso', 40)
+        && isOptionalString(data, 'updatedByUid', 128)
+        && data.updatedAt is timestamp;
     }
 
     // =========================================================================
@@ -764,6 +848,62 @@ service cloud.firestore {
         && isValidAdminRecord(incoming(), uid)
         && incoming().createdAt == request.time;
       allow delete: if isBootstrapAdmin() && isValidUid(uid);
+    }
+
+    // 10. Android APK Release History (Admin-Only Metadata)
+    match /androidReleases/{releaseId} {
+      allow get: if isValidId(releaseId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(releaseId)
+        && isValidAndroidRelease(incoming(), releaseId)
+        && incoming().uploadedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(releaseId)
+        && isValidAndroidRelease(incoming(), releaseId)
+        && incoming().id == existing().id
+        && incoming().uploadedByUid == existing().uploadedByUid
+        && incoming().storagePath == existing().storagePath
+        && incoming().fileName == existing().fileName
+        && incoming().fileSize == existing().fileSize
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'releaseTitle', 'releaseNotes', 'status', 'isPublished',
+          'downloadsEnabled', 'publishedAtIso', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin()
+        && isValidId(releaseId)
+        && existing().isPublished == false;
+    }
+
+    // 11. Active Android App Configuration (Publicly Readable, Admin-Only Writes)
+    match /appConfig/{configId} {
+      allow get: if isValidId(configId) && (configId == 'android' || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(configId)
+        && isValidAndroidAppConfig(incoming(), configId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(configId)
+        && isValidAndroidAppConfig(incoming(), configId)
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'appName', 'activeReleaseId', 'version', 'releaseTitle', 'releaseNotes',
+          'fileName', 'fileSize', 'storagePath', 'downloadUrl', 'isPublished',
+          'downloadsEnabled', 'uploadedAtIso', 'publishedAtIso', 'updatedByUid', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(configId);
     }
   }
 }

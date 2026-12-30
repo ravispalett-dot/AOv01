@@ -24,7 +24,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     nav_academia: 'Art Schools',
     nav_discover: 'Explore Artists',
     nav_circles: 'My Circles',
-    nav_profile: 'My Profile',
+    nav_profile: 'Creator Studio',
     nav_chat: 'Chat',
     nav_admin: 'Admin Panel',
     nav_login: 'Login',

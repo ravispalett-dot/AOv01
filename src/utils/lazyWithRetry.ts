@@ -16,6 +16,40 @@ export function isDynamicImportError(error: unknown): boolean {
   );
 }
 
+/**
+ * Detects duplicate React instance / null dispatcher errors caused when an open
+ * browser tab dynamically imports a lazy route after Vite re-optimizes deps
+ * with a new `?v=` hash while HMR is disabled.
+ */
+export function isStaleReactRuntimeError(error: unknown): boolean {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'string'
+      ? error
+      : String(error ?? '');
+  const stack = error instanceof Error && typeof error.stack === 'string' ? error.stack : '';
+
+  // Match Chrome, Firefox, and Safari error messages when React's hook dispatcher is null
+  if (
+    /invalid hook call|resolveDispatcher\(\)\s+is\s+null|cannot read properties of null \(reading 'use[A-Z]|can't access property "use[A-Z]|null is not an object \(evaluating '[^']*use[A-Z]/i.test(
+      message
+    )
+  ) {
+    return true;
+  }
+
+  // Firefox sometimes reports a terse null-dereference message with the React hook export in the stack
+  if (
+    /is null|cannot read propert/i.test(message) &&
+    /require_react_development|resolveDispatcher|exports\.use[A-Z]/i.test(stack)
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
 export function triggerGuardedChunkReload(): boolean {
   if (typeof window === 'undefined') return false;
   try {

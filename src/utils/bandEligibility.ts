@@ -57,9 +57,20 @@ export const resolveOwnPublicProfileId = (
   creators: CreatorProfile[],
   fallbackId?: string
 ): string => {
-  if (activeProfile && !isMusicBandProfile(activeProfile)) {
-    return activeProfile.id;
-  }
+  const normalizedUserEmail = (currentUser?.email || '').trim().toLowerCase();
+
+  const isOwnedByCurrentUser = (c?: CreatorProfile | null): boolean => {
+    if (!c) return false;
+    if (!currentUser) return true;
+    if (currentUser.profileId && c.id === currentUser.profileId) return true;
+    if (currentUser.id && c.userId === currentUser.id) return true;
+    if (normalizedUserEmail && c.email && c.email.trim().toLowerCase() === normalizedUserEmail) {
+      return true;
+    }
+    if (activeProfile?.id && c.id === activeProfile.id) return true;
+    if (activeProfile?.bandDetails?.registrantId && c.id === activeProfile.bandDetails.registrantId) return true;
+    return false;
+  };
 
   if (currentUser?.profileId) {
     const directCreator = creators.find(
@@ -68,9 +79,15 @@ export const resolveOwnPublicProfileId = (
     if (directCreator) return directCreator.id;
   }
 
+  if (activeProfile && !isMusicBandProfile(activeProfile) && isOwnedByCurrentUser(activeProfile)) {
+    return activeProfile.id;
+  }
+
   const bandSource =
     (activeProfile && isMusicBandProfile(activeProfile) ? activeProfile : undefined) ||
-    creators.find((c) => c.id === currentUser?.profileId && isMusicBandProfile(c));
+    (currentUser?.profileId
+      ? creators.find((c) => c.id === currentUser.profileId && isMusicBandProfile(c))
+      : undefined);
 
   if (bandSource) {
     if (bandSource.bandDetails?.registrantId) {
@@ -80,22 +97,38 @@ export const resolveOwnPublicProfileId = (
       if (reg) return reg.id;
     }
 
-    const linkedOwner = creators.find(
-      (c) => !isMusicBandProfile(c) && c.createdBandId === bandSource.id
-    );
-    if (linkedOwner) return linkedOwner.id;
+    if (bandSource.id) {
+      const linkedOwner = creators.find(
+        (c) =>
+          !isMusicBandProfile(c) &&
+          Boolean(c.createdBandId) &&
+          c.createdBandId === bandSource.id &&
+          isOwnedByCurrentUser(c)
+      );
+      if (linkedOwner) return linkedOwner.id;
+    }
   }
 
   if (currentUser?.id) {
     const sameUserNonBand = creators.find(
-      (c) => c.userId === currentUser.id && !isMusicBandProfile(c)
+      (c) => Boolean(c.userId) && c.userId === currentUser.id && !isMusicBandProfile(c)
     );
     if (sameUserNonBand) return sameUserNonBand.id;
   }
 
+  if (normalizedUserEmail) {
+    const sameEmailNonBand = creators.find(
+      (c) =>
+        Boolean(c.email) &&
+        c.email!.trim().toLowerCase() === normalizedUserEmail &&
+        !isMusicBandProfile(c)
+    );
+    if (sameEmailNonBand) return sameEmailNonBand.id;
+  }
+
   if (fallbackId) {
     const fbCreator = creators.find((c) => c.id === fallbackId);
-    if (fbCreator && !isMusicBandProfile(fbCreator)) {
+    if (fbCreator && !isMusicBandProfile(fbCreator) && isOwnedByCurrentUser(fbCreator)) {
       return fbCreator.id;
     }
   }

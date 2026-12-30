@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useDeferredValue } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreativeCategory, UserType, ProfileType, CreatorProfile } from '../types';
 import { INDIA_STATES_DATA, ALL_INDIAN_STATES } from '../data/indiaLocations';
@@ -50,6 +50,35 @@ type ViewMode = 'grid' | 'list';
 
 const getCreatorAoId = getArtistOceanId;
 
+const getCreatorDisplayName = (creator: CreatorProfile): string => {
+  return (
+    creator.schoolDetails?.institutionName ||
+    creator.bandDetails?.bandName ||
+    creator.collectiveDetails?.collectiveName ||
+    creator.organizationDetails?.organizationName ||
+    creator.publicFigureDetails?.professionalName ||
+    creator.artistName ||
+    creator.name ||
+    'ArtistOcean Member'
+  ).trim();
+};
+
+const getCreatorInitials = (name: string): string => {
+  const parts = (name || 'AO').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'AO';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
+const getCreatorLocationLabel = (creator: CreatorProfile): string => {
+  const locality = (creator.cityVillage || creator.locality || creator.district || '').trim();
+  const state = (creator.state || creator.region || '').trim();
+  if (locality && state && locality.toLowerCase() !== state.toLowerCase()) {
+    return `${locality}, ${state}`;
+  }
+  return locality || state || creator.country || 'India';
+};
+
 export const DiscoverView: React.FC = () => {
   const {
     creators,
@@ -77,25 +106,58 @@ export const DiscoverView: React.FC = () => {
   // Standardize Artist Explorer page to always be in lighter theme across all types of users
   const isLightMode = true;
 
-  // STRICT RESTRICTION: Explore Artists Page strictly restricts all other user types to ONLY show Individual "Professional Artists"
-  const professionalArtists = useMemo(() => {
-    return creators.filter(
-      (c) =>
-        !c.isSuspended &&
-        c.userType === 'Professional Artist' &&
-        c.profileType !== 'Music Band / Ensemble' &&
-        !c.bandDetails
-    );
-  }, [creators]);
-
   const activeCreators = useMemo(() => {
-    return creators.filter((c) => !c.isSuspended);
+    return creators.filter((c) => c && !c.isSuspended);
   }, [creators]);
 
   const aoFamilyCount = activeCreators.length;
 
+  // Precompute discipline & entity-type counts in a single pass whenever live creators update
+  const directoryCounts = useMemo(() => {
+    const byCategory: Record<string, number> = {};
+    const byIndividualUserType: Record<string, number> = {};
+    const byEntityType: Record<string, number> = {};
+
+    for (const c of activeCreators) {
+      const seenCats = new Set<string>();
+      if (c.primaryCategory) seenCats.add(c.primaryCategory);
+      if (Array.isArray(c.categories)) {
+        for (const cat of c.categories) {
+          if (cat) seenCats.add(cat);
+        }
+      }
+      seenCats.forEach((cat) => {
+        byCategory[cat] = (byCategory[cat] || 0) + 1;
+      });
+
+      const isBand =
+        c.profileType === 'Music Band / Ensemble' ||
+        c.profileType === 'Band / Group' ||
+        Boolean(c.bandDetails);
+      const isIndividual = (!c.profileType || c.profileType === 'Individual') && !isBand;
+
+      if (isIndividual) {
+        const uType = c.userType || 'Professional Artist';
+        byIndividualUserType[uType] = (byIndividualUserType[uType] || 0) + 1;
+      }
+
+      if (isBand) {
+        byEntityType['Music Band / Ensemble'] = (byEntityType['Music Band / Ensemble'] || 0) + 1;
+      } else if (c.profileType === 'Collective / Troupe' || c.profileType === 'Art Group') {
+        byEntityType['Collective / Troupe'] = (byEntityType['Collective / Troupe'] || 0) + 1;
+      } else if (c.profileType === 'Art School' || c.profileType === 'Institution') {
+        byEntityType['Art School'] = (byEntityType['Art School'] || 0) + 1;
+      } else if (c.profileType && c.profileType !== 'Individual') {
+        byEntityType[c.profileType] = (byEntityType[c.profileType] || 0) + 1;
+      }
+    }
+
+    return { byCategory, byIndividualUserType, byEntityType };
+  }, [activeCreators]);
+
   // Search & Filters State directly mapped to Onboarding data
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [selectedCategory, setSelectedCategory] = useState<CreativeCategory | 'All'>('All');
   const [selectedUserType, setSelectedUserType] = useState<UserType | 'All'>('All');
   const [selectedProfileType, setSelectedProfileType] = useState<ProfileType | 'All'>('All');
@@ -231,35 +293,34 @@ export const DiscoverView: React.FC = () => {
 
   // Filter and sort creators based on Onboarding Fields
   const filteredCreators = useMemo(() => {
-    const cleanQ = searchQuery.trim().toLowerCase();
+    const cleanQ = deferredSearchQuery.trim().toLowerCase();
 
-    const result = creators.filter((c) => {
-      if (c.isSuspended) {
-        return false;
-      }
-      // 0. Default directory view restricts to Professional Artists via selectedUserType;
-      // clicking Individual breakup options (Art Student / Art Explorer) filters to that user type.
-
+    const result = activeCreators.filter((c) => {
       // 1. Omnisearch across onboarding text fields
       if (cleanQ) {
-        const matchesName = c.name.toLowerCase().includes(cleanQ);
-        const matchesArtistName = c.artistName.toLowerCase().includes(cleanQ);
-        const matchesBio = c.bio.toLowerCase().includes(cleanQ);
-        const matchesStyle = c.artStyle.toLowerCase().includes(cleanQ);
-        const matchesLocality = c.locality.toLowerCase().includes(cleanQ);
+        const displayName = getCreatorDisplayName(c).toLowerCase();
+        const matchesName = (c.name || '').toLowerCase().includes(cleanQ);
+        const matchesArtistName = (c.artistName || '').toLowerCase().includes(cleanQ) || displayName.includes(cleanQ);
+        const matchesBio = (c.bio || '').toLowerCase().includes(cleanQ);
+        const matchesStyle = (c.artStyle || '').toLowerCase().includes(cleanQ);
+        const matchesLocality = (c.locality || '').toLowerCase().includes(cleanQ);
         const matchesRegion = (c.region || '').toLowerCase().includes(cleanQ);
         const matchesState = (c.state || '').toLowerCase().includes(cleanQ);
         const matchesDistrict = (c.district || '').toLowerCase().includes(cleanQ);
         const matchesCityVillage = (c.cityVillage || '').toLowerCase().includes(cleanQ);
-        const matchesCategory = c.primaryCategory.toLowerCase().includes(cleanQ);
+        const matchesCategory = (c.primaryCategory || '').toLowerCase().includes(cleanQ);
         const matchesProfileType = (c.profileType || '').toLowerCase().includes(cleanQ);
         const matchesUserType = (c.userType || '').toLowerCase().includes(cleanQ);
 
         const matchesAoId = getCreatorAoId(c).toLowerCase().includes(cleanQ);
 
         const anyCreationMatch = creations
-          .filter((cr) => cr.creatorId === c.id)
-          .some((cr) => cr.title.toLowerCase().includes(cleanQ) || cr.style.toLowerCase().includes(cleanQ));
+          .some(
+            (cr) =>
+              cr.creatorId === c.id &&
+              ((cr.title || '').toLowerCase().includes(cleanQ) ||
+                (cr.style || '').toLowerCase().includes(cleanQ))
+          );
 
         if (
           !matchesName &&
@@ -315,19 +376,19 @@ export const DiscoverView: React.FC = () => {
       }
 
       // 6. Location Filters (State & District from INDIA_STATES_DATA)
-      const creatorState = (c.state || c.region || '').toLowerCase();
-      const creatorDistrict = (c.district || c.locality || c.cityVillage || '').toLowerCase();
+      const creatorState = (c.state || c.region || '').trim().toLowerCase();
+      const creatorDistrict = (c.district || c.locality || c.cityVillage || '').trim().toLowerCase();
 
       if (selectedState !== 'All States') {
-        const targetState = selectedState.toLowerCase();
-        if (!creatorState.includes(targetState) && !targetState.includes(creatorState)) {
+        const targetState = selectedState.trim().toLowerCase();
+        if (!creatorState || (!creatorState.includes(targetState) && !targetState.includes(creatorState))) {
           return false;
         }
       }
 
       if (selectedDistrict !== 'All Districts') {
         const targetDistrict = selectedDistrict.toLowerCase().split('(')[0].trim();
-        if (!creatorDistrict.includes(targetDistrict) && !targetDistrict.includes(creatorDistrict)) {
+        if (!creatorDistrict || (!creatorDistrict.includes(targetDistrict) && !targetDistrict.includes(creatorDistrict))) {
           return false;
         }
       }
@@ -345,23 +406,25 @@ export const DiscoverView: React.FC = () => {
     // Sorting
     return result.sort((a, b) => {
       if (sortBy === 'popular') {
-        return (b.stats.followersCount || 0) - (a.stats.followersCount || 0);
+        return (b.stats?.followersCount || 0) - (a.stats?.followersCount || 0);
       }
       if (sortBy === 'newest') {
-        return new Date(b.joinedAt).getTime() - new Date(a.joinedAt).getTime();
+        const tb = Date.parse(b.joinedAt || '') || 0;
+        const ta = Date.parse(a.joinedAt || '') || 0;
+        return tb - ta;
       }
       if (sortBy === 'experience') {
         return (b.experienceYears || 0) - (a.experienceYears || 0);
       }
       if (sortBy === 'name') {
-        return a.artistName.localeCompare(b.artistName);
+        return getCreatorDisplayName(a).localeCompare(getCreatorDisplayName(b));
       }
       return 0;
     });
   }, [
-    creators,
+    activeCreators,
     creations,
-    searchQuery,
+    deferredSearchQuery,
     selectedCategory,
     selectedUserType,
     selectedProfileType,
@@ -376,6 +439,11 @@ export const DiscoverView: React.FC = () => {
   ]);
 
   const handleCreatorClick = (creatorId: string) => {
+    const target = activeCreators.find((c) => c.id === creatorId);
+    if (target && (target.profileType === 'Music Band / Ensemble' || Boolean(target.bandDetails))) {
+      navigateToProfile(creatorId);
+      return;
+    }
     navigateToPublicProfile(creatorId);
   };
 
@@ -479,11 +547,7 @@ export const DiscoverView: React.FC = () => {
           {ART_DISCIPLINES.map((disc) => {
             const Icon = disc.icon;
             const isSelected = selectedCategory === disc.category;
-            const count = activeCreators.filter(
-              (c) =>
-                c.primaryCategory === disc.category ||
-                (c.categories && c.categories.includes(disc.category))
-            ).length;
+            const count = directoryCounts.byCategory[disc.category] || 0;
 
             return (
               <button
@@ -584,13 +648,7 @@ export const DiscoverView: React.FC = () => {
               ];
               return individualBreakup.map((item) => {
                 const isSelected = selectedProfileType === 'Individual' && selectedUserType === item.userType;
-                const count = creators.filter(
-                  (c) =>
-                    !c.isSuspended &&
-                    (!c.profileType || c.profileType === 'Individual') &&
-                    !c.bandDetails &&
-                    c.userType === item.userType
-                ).length;
+                const count = directoryCounts.byIndividualUserType[item.userType] || 0;
                 return (
                   <button
                     key={`Individual-${item.userType}`}
@@ -638,19 +696,7 @@ export const DiscoverView: React.FC = () => {
             }
 
             const isSelected = selectedProfileType === pt.type;
-            const count = creators.filter((c) => {
-              if (c.isSuspended) return false;
-              if (pt.type === 'Music Band / Ensemble') {
-                return c.profileType === 'Music Band / Ensemble' || c.profileType === 'Band / Group' || Boolean(c.bandDetails);
-              }
-              if (pt.type === 'Collective / Troupe') {
-                return c.profileType === 'Collective / Troupe' || c.profileType === 'Art Group';
-              }
-              if (pt.type === 'Art School') {
-                return c.profileType === 'Art School' || c.profileType === 'Institution';
-              }
-              return c.profileType === pt.type;
-            }).length;
+            const count = directoryCounts.byEntityType[pt.type] || 0;
             return [
               <button
                 key={pt.type}
@@ -910,7 +956,7 @@ export const DiscoverView: React.FC = () => {
               </span>
             </div>
             <p className={`text-xs mt-1 ${isLightMode ? 'text-slate-600' : 'text-neutral-400'}`}>
-              Exclusive directory for verified Professional Artists across India by discipline &amp; location
+              Live directory of verified Professional Artists, Art Students, Art Explorers, Art Schools &amp; Collectives across India
             </p>
           </div>
 
@@ -1357,11 +1403,19 @@ export const DiscoverView: React.FC = () => {
                               }}
                               className="relative shrink-0 p-1 rounded-2xl bg-white border border-stone-200/90 shadow-xs cursor-pointer group/author"
                             >
-                              <img
-                                src={creator.avatar}
-                                alt={creator.name}
-                                className="h-20 w-20 sm:h-24 sm:w-24 rounded-xl object-cover transition-transform duration-300 group-hover/author:scale-105"
-                              />
+                              {creator.avatar ? (
+                                <img
+                                  src={creator.avatar}
+                                  alt={getCreatorDisplayName(creator)}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="h-20 w-20 sm:h-24 sm:w-24 rounded-xl object-cover transition-transform duration-300 group-hover/author:scale-105"
+                                />
+                              ) : (
+                                <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-xl bg-gradient-to-br from-[#0B556A] to-[#0B1E38] flex items-center justify-center font-display font-bold text-xl text-white onboarding-white-text">
+                                  {getCreatorInitials(getCreatorDisplayName(creator))}
+                                </div>
+                              )}
                               {creator.tier === 'prime' && (
                                 <span
                                   className="absolute -bottom-1 -right-1 rounded-full bg-[#B45309] px-1.5 py-0.5 text-xs font-bold text-white onboarding-white-text shadow-xs"
@@ -1381,7 +1435,7 @@ export const DiscoverView: React.FC = () => {
                             >
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <h3 className="font-display font-bold text-base text-[#0B1E38] truncate group-hover/author:text-[#0B556A] transition-colors">
-                                  {creator.artistName}
+                                  {getCreatorDisplayName(creator)}
                                 </h3>
                                 {creator.verificationStatus === 'verified' && (
                                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0B556A]" />
@@ -1395,7 +1449,7 @@ export const DiscoverView: React.FC = () => {
                               </div>
 
                               <div className="text-xs text-slate-500 mt-1 truncate">
-                                {creator.locality || creator.cityVillage}, {creator.region || creator.state}
+                                {getCreatorLocationLabel(creator)}
                               </div>
 
                               <div className="text-xs font-mono tabular-nums text-slate-500 mt-1 flex items-center gap-1.5 flex-wrap">
@@ -1406,7 +1460,7 @@ export const DiscoverView: React.FC = () => {
                                     <span>{creator.profileType}</span>
                                   </>
                                 )}
-                                {creator.experienceYears && (
+                                {Number(creator.experienceYears) > 0 && (
                                   <>
                                     <span className="text-stone-300">·</span>
                                     <span>{creator.experienceYears}y exp</span>
@@ -1418,22 +1472,24 @@ export const DiscoverView: React.FC = () => {
 
                           {/* Bio */}
                           <p className="text-xs line-clamp-2 leading-relaxed text-slate-600">
-                            {creator.bio}
+                            {creator.bio || `${creator.userType || 'Member'} in ${creator.primaryCategory} on Artist Ocean.`}
                           </p>
 
                           {/* Art Style Sub-panel */}
-                          <div className="ao-sub-panel px-3 py-1.5 text-xs text-slate-600 truncate">
-                            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1.5">
-                              Style
-                            </span>
-                            <span className="font-semibold text-[#0B1E38]">{creator.artStyle}</span>
-                          </div>
+                          {creator.artStyle && (
+                            <div className="ao-sub-panel px-3 py-1.5 text-xs text-slate-600 truncate">
+                              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1.5">
+                                Style
+                              </span>
+                              <span className="font-semibold text-[#0B1E38]">{creator.artStyle}</span>
+                            </div>
+                          )}
                         </div>
 
                         {/* Card Footer: Followers + Actions */}
                         <div className="pt-3 border-t border-stone-200/80 flex items-center justify-between gap-2 text-xs">
                           <span className="font-mono tabular-nums text-xs text-slate-500">
-                            <strong className="text-[#0B1E38]">{creator.stats.followersCount}</strong> followers
+                            <strong className="text-[#0B1E38]">{creator.stats?.followersCount || 0}</strong> followers
                           </span>
 
                           <div className="flex items-center gap-1.5">
@@ -1530,11 +1586,19 @@ export const DiscoverView: React.FC = () => {
                           className="flex items-center gap-3.5 cursor-pointer min-w-0 flex-1 group"
                         >
                           <div className="relative shrink-0 p-0.5 rounded-xl bg-white border border-stone-200/90">
-                            <img
-                              src={creator.avatar}
-                              alt={creator.name}
-                              className="h-12 w-12 rounded-lg object-cover group-hover:scale-105 transition-transform"
-                            />
+                            {creator.avatar ? (
+                              <img
+                                src={creator.avatar}
+                                alt={getCreatorDisplayName(creator)}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-12 w-12 rounded-lg object-cover group-hover:scale-105 transition-transform"
+                              />
+                            ) : (
+                              <div className="h-12 w-12 rounded-lg bg-gradient-to-br from-[#0B556A] to-[#0B1E38] flex items-center justify-center font-display font-bold text-sm text-white onboarding-white-text">
+                                {getCreatorInitials(getCreatorDisplayName(creator))}
+                              </div>
+                            )}
                             {creator.tier === 'prime' && (
                               <span className="absolute -bottom-1 -right-1 rounded-full bg-[#B45309] px-1 text-xs font-bold text-white onboarding-white-text">
                                 ★
@@ -1545,7 +1609,7 @@ export const DiscoverView: React.FC = () => {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               <h3 className="font-display font-bold text-sm text-[#0B1E38] group-hover:text-[#0B556A] transition-colors">
-                                {creator.artistName}
+                                {getCreatorDisplayName(creator)}
                               </h3>
                               {creator.verificationStatus === 'verified' && (
                                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0B556A]" />
@@ -1565,13 +1629,15 @@ export const DiscoverView: React.FC = () => {
                             </div>
 
                             <div className="flex items-center gap-2 text-xs text-slate-600 mt-0.5 flex-wrap">
-                              <span>
-                                {creator.locality || creator.cityVillage}, {creator.region || creator.state}
-                              </span>
+                              <span>{getCreatorLocationLabel(creator)}</span>
+                              {creator.artStyle && (
+                                <>
+                                  <span className="text-stone-300">·</span>
+                                  <span className="font-medium text-slate-700">{creator.artStyle}</span>
+                                </>
+                              )}
                               <span className="text-stone-300">·</span>
-                              <span className="font-medium text-slate-700">{creator.artStyle}</span>
-                              <span className="text-stone-300">·</span>
-                              <span className="font-mono tabular-nums">{creator.stats.followersCount} followers</span>
+                              <span className="font-mono tabular-nums">{creator.stats?.followersCount || 0} followers</span>
                             </div>
                           </div>
                         </div>

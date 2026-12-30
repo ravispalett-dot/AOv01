@@ -32,12 +32,12 @@ export const StandaloneHeroHeader: React.FC<StandaloneHeroHeaderProps> = ({ them
   };
 
   const handleOpenProfile = () => {
-    const targetId = getProfessionalArtistId();
+    const targetId = getProfessionalArtistId() || activeProfile?.id || currentUser?.profileId;
     if (targetId) {
       navigateToProfile(targetId);
       setActiveProfileTab('details');
     } else {
-      setCurrentView('profile');
+      setActiveModal('onboarding');
     }
   };
 

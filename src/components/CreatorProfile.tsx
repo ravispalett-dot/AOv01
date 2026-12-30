@@ -1,12 +1,10 @@
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE } from '../context/AppContext';
 import { Creation, Post, CreativeCategory, CreatorProfile as CreatorProfileData } from '../types';
 import { MembershipSeal } from './seals/MembershipSeal';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { ArtExplorerProfile } from './ArtExplorerProfile';
 
-const ArtExplorerProfile = lazyWithRetry(() =>
-  import('./ArtExplorerProfile').then((m) => ({ default: m.ArtExplorerProfile }))
-);
 const BandProfileLanding = lazyWithRetry(() =>
   import('./BandProfileLanding').then((m) => ({ default: m.BandProfileLanding }))
 );
@@ -104,7 +102,12 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
   const [commentInput, setCommentInput] = useState<{ [postId: string]: string }>({});
 
   const creatorPersona = getUserPersona(creator.userType);
-  const isOwnProfile = activeProfile?.id === creator.id || currentUser?.profileId === creator.id || currentUser?.id === creator.userId;
+  const isOwnProfile = Boolean(
+    currentUser &&
+      ((activeProfile?.id && activeProfile.id === creator.id) ||
+        (currentUser.profileId && currentUser.profileId === creator.id) ||
+        (currentUser.id && creator.userId && currentUser.id === creator.userId))
+  );
   const canEditCard1 = Boolean(currentUser) && (isOwnProfile || Boolean(currentUser?.isAdmin));
 
   const [isEditingCard1, setIsEditingCard1] = useState(false);
@@ -2036,9 +2039,67 @@ export const CreatorProfile: React.FC = () => {
     isAdmin,
     currentUser,
     setCurrentView,
+    firebaseAuthReady,
   } = useApp();
 
-  const creator = creators.find((c) => c.id === selectedCreatorId) || activeProfile || creators[0];
+  const [waitTimedOut, setWaitTimedOut] = useState(false);
+
+  const normalizedUserEmail = (currentUser?.email || '').trim().toLowerCase();
+  const isTargetingOwnProfile = Boolean(
+    currentUser &&
+      selectedCreatorId &&
+      (selectedCreatorId === currentUser.profileId || selectedCreatorId === activeProfile?.id)
+  );
+
+  const matchedSelectedCreator = selectedCreatorId
+    ? creators.find((c) => c.id === selectedCreatorId) ||
+      (activeProfile && (activeProfile.id === selectedCreatorId || isTargetingOwnProfile)
+        ? activeProfile
+        : undefined) ||
+      (isTargetingOwnProfile && currentUser
+        ? creators.find(
+            (c) =>
+              (currentUser.id && c.userId === currentUser.id) ||
+              (normalizedUserEmail &&
+                c.email &&
+                c.email.trim().toLowerCase() === normalizedUserEmail)
+          )
+        : undefined)
+    : undefined;
+
+  const shouldBrieflyWaitForSync = Boolean(
+    !matchedSelectedCreator &&
+      !activeProfile &&
+      !waitTimedOut &&
+      ((isTargetingOwnProfile && (!firebaseAuthReady || creators.length === 0)) ||
+        (!firebaseAuthReady && creators.length === 0))
+  );
+
+  useEffect(() => {
+    if (!shouldBrieflyWaitForSync) {
+      setWaitTimedOut(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setWaitTimedOut(true);
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [shouldBrieflyWaitForSync, selectedCreatorId]);
+
+  const creator = selectedCreatorId
+    ? matchedSelectedCreator ||
+      (shouldBrieflyWaitForSync
+        ? undefined
+        : activeProfile || (isAdmin || !isTargetingOwnProfile ? creators[0] : undefined))
+    : activeProfile || creators[0];
+
+  if (shouldBrieflyWaitForSync) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center p-8 text-xs font-medium text-slate-500">
+        Loading your profile...
+      </div>
+    );
+  }
 
   if (creator?.isSuspended && !isAdmin && !currentUser?.isAdmin) {
     return (
@@ -2108,19 +2169,19 @@ export const CreatorProfile: React.FC = () => {
     );
   }
 
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-[60vh] flex items-center justify-center p-8 text-xs font-medium text-slate-500">
-          Loading profile workspace...
-        </div>
-      }
-    >
-      {creator.profileType === 'Music Band / Ensemble' || Boolean(creator.bandDetails) ? (
-        <BandProfileLanding creator={creator} />
-      ) : (
-        <ArtExplorerProfile creator={creator} />
-      )}
-    </Suspense>
-  );
+  if (creator.profileType === 'Music Band / Ensemble' || Boolean(creator.bandDetails)) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-[60vh] flex items-center justify-center p-8 text-xs font-medium text-slate-500">
+            Loading band profile...
+          </div>
+        }
+      >
+        <BandProfileLanding key={creator.id} creator={creator} />
+      </Suspense>
+    );
+  }
+
+  return <ArtExplorerProfile key={creator.id} creator={creator} />;
 };

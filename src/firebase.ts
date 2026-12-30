@@ -20,10 +20,12 @@ import {
   type User as FirebaseUser,
 } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const storage = getStorage(app);
 
 function createFirebaseAuth(firebaseApp: FirebaseApp): Auth {
   if (Capacitor.isNativePlatform()) {
@@ -266,7 +268,7 @@ export function formatFirebasePhoneAuthError(err: unknown): string {
     case 'auth/credential-already-in-use':
     case 'credential_already_in_use':
     case 'auth/account-exists-with-different-credential':
-      return `This mobile number is already attached to a separate Firebase Authentication account. To prevent data loss, ArtistOcean never auto-merges or auto-deletes accounts. Use the safe recovery steps shown below or remove the unused phone-only record in Firebase Console -> Authentication -> Users.${codeSuffix}`;
+      return 'This mobile number is already registered with ArtistOcean. Please log in to your existing account.';
     case 'auth/provider-already-linked':
     case 'provider_already_linked':
       return `A verified mobile number is already linked to this account.${codeSuffix}`;
@@ -827,6 +829,11 @@ export async function confirmFirebasePhoneOtp(
       } catch {
         // Ignore transient reload error; credential.user is already authenticated
       }
+      try {
+        await credential.user.getIdToken(true);
+      } catch {
+        // Ignore transient token refresh error
+      }
       return auth.currentUser || credential.user;
     } catch (err) {
       throw createCodedPhoneAuthError(err);
@@ -868,6 +875,11 @@ export async function confirmFirebasePhoneLinkOtp(
         await linkedUser.reload();
       } catch {
         // Ignore transient reload failures; providerData is already updated on the linked user
+      }
+      try {
+        await linkedUser.getIdToken(true);
+      } catch {
+        // Ignore transient token refresh error
       }
       return auth.currentUser || linkedUser;
     } catch (err) {
@@ -933,11 +945,30 @@ export interface FirestoreErrorInfo {
   };
 }
 
+export function isOfflineOrTimeoutError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error || '');
+  const lower = msg.toLowerCase();
+  return (
+    lower.includes('client is offline') ||
+    lower.includes('failed to get document because the client is offline') ||
+    lower.includes('could not reach cloud firestore backend') ||
+    lower.includes('backend didn\'t respond within') ||
+    lower.includes('unavailable') ||
+    lower.includes('deadline-exceeded') ||
+    lower.includes('network-request-failed')
+  );
+}
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null
 ): never {
+  if (isOfflineOrTimeoutError(error)) {
+    console.warn(`Firestore offline/timeout notice [${operationType} on ${path}]:`, error);
+    throw new Error('Firestore is offline or unreachable. Operating in offline/cached mode.');
+  }
+
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -1018,8 +1049,8 @@ async function testConnection() {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    if (isOfflineOrTimeoutError(error)) {
+      console.warn('Firestore is currently operating in offline mode or backend is unreachable.');
     }
   }
 }

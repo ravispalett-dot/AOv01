@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   X,
   ZoomIn,
@@ -8,7 +8,9 @@ import {
   Check,
   Move,
   RefreshCw,
+  AlertCircle,
 } from 'lucide-react';
+import { isCanvasReadbackWorking } from '../utils/imageUtils';
 
 interface ProfilePhotoCropModalProps {
   isOpen: boolean;
@@ -19,7 +21,8 @@ interface ProfilePhotoCropModalProps {
 }
 
 const VIEWPORT_SIZE = 300; // 1:1 Aspect ratio square viewport
-const OUTPUT_SIZE = 500;   // High resolution 1:1 export
+const OUTPUT_SIZE = 440;   // Crisp 1:1 export that fits cleanly within Firestore's 150KB limit
+const MAX_EXPORT_DATA_URL_LEN = 138_000;
 
 export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
   isOpen,
@@ -33,98 +36,49 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [imageLoaded, setImageLoaded] = useState<boolean>(false);
+  const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
+  const [loadError, setLoadError] = useState<boolean>(false);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
 
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const imageRef = useRef<HTMLImageElement | null>(null);
+  const previewImgRef = useRef<HTMLImageElement | null>(null);
 
-  // Load image whenever imageSrc changes
+  // Reset crop state whenever a new image is opened
   useEffect(() => {
-    if (!imageSrc) return;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      imageRef.current = img;
-      setImageLoaded(true);
-      setZoom(1);
-      setRotation(0);
-      setPan({ x: 0, y: 0 });
-    };
-    img.src = imageSrc;
-  }, [imageSrc]);
+    if (!isOpen) return;
+    setZoom(1);
+    setRotation(0);
+    setPan({ x: 0, y: 0 });
+    setIsDragging(false);
+    setLoadError(false);
+    setIsExporting(false);
 
-  // Render on interactive canvas
-  const drawInteractiveCanvas = useCallback(() => {
-    const canvas = canvasRef.current;
-    const img = imageRef.current;
-    if (!canvas || !img || !imageLoaded) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    // Clear canvas
-    ctx.clearRect(0, 0, VIEWPORT_SIZE, VIEWPORT_SIZE);
-
-    // Calculate base cover scale
-    const baseScale = Math.max(
-      VIEWPORT_SIZE / img.naturalWidth,
-      VIEWPORT_SIZE / img.naturalHeight
-    );
-    const effectiveScale = baseScale * zoom;
-
-    ctx.save();
-
-    // Move to center of canvas
-    ctx.translate(VIEWPORT_SIZE / 2, VIEWPORT_SIZE / 2);
-
-    // Apply rotation
-    ctx.rotate((rotation * Math.PI) / 180);
-
-    // Apply pan offset
-    // Account for rotation on pan offset
-    const rad = (-rotation * Math.PI) / 180;
-    const rotPanX = pan.x * Math.cos(rad) - pan.y * Math.sin(rad);
-    const rotPanY = pan.x * Math.sin(rad) + pan.y * Math.cos(rad);
-
-    ctx.translate(rotPanX, rotPanY);
-
-    // Apply scale and draw centered
-    const w = img.naturalWidth * effectiveScale;
-    const h = img.naturalHeight * effectiveScale;
-    ctx.drawImage(img, -w / 2, -h / 2, w, h);
-
-    ctx.restore();
-
-    // Draw circular guideline overlay
-    ctx.save();
-    ctx.strokeStyle = 'rgba(6, 182, 212, 0.7)'; // cyan
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 6]);
-    ctx.beginPath();
-    ctx.arc(VIEWPORT_SIZE / 2, VIEWPORT_SIZE / 2, VIEWPORT_SIZE / 2 - 4, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Subtle corner markers for 1:1 box
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-    ctx.setLineDash([]);
-    ctx.lineWidth = 1;
-    ctx.strokeRect(1, 1, VIEWPORT_SIZE - 2, VIEWPORT_SIZE - 2);
-    ctx.restore();
-  }, [imageLoaded, zoom, rotation, pan]);
-
-  useEffect(() => {
-    if (isOpen && imageLoaded) {
-      drawInteractiveCanvas();
+    // If the <img> already completed synchronously (cached/data URL), capture its dimensions immediately
+    const imgEl = previewImgRef.current;
+    if (imgEl && imgEl.complete && imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
+      setNaturalSize({ width: imgEl.naturalWidth, height: imgEl.naturalHeight });
+    } else {
+      setNaturalSize(null);
     }
-  }, [isOpen, imageLoaded, drawInteractiveCanvas]);
+  }, [imageSrc, isOpen]);
+
+  // Compute exact 1:1 cover dimensions for the preview image
+  const baseWidth = naturalSize
+    ? naturalSize.width *
+      Math.max(VIEWPORT_SIZE / naturalSize.width, VIEWPORT_SIZE / naturalSize.height)
+    : VIEWPORT_SIZE;
+  const baseHeight = naturalSize
+    ? naturalSize.height *
+      Math.max(VIEWPORT_SIZE / naturalSize.width, VIEWPORT_SIZE / naturalSize.height)
+    : VIEWPORT_SIZE;
 
   // Drag / Pan Handlers (Mouse & Touch)
-  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
     setIsDragging(true);
     setDragStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
   };
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isDragging) return;
     setPan({
       x: e.clientX - dragStart.x,
@@ -136,7 +90,7 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
     setIsDragging(false);
   };
 
-  const handleTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (e.touches.length === 1) {
       setIsDragging(true);
       const touch = e.touches[0];
@@ -144,7 +98,7 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
     }
   };
 
-  const handleTouchMove = (e: React.TouchEvent<HTMLCanvasElement>) => {
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
     if (!isDragging || e.touches.length !== 1) return;
     const touch = e.touches[0];
     setPan({
@@ -155,6 +109,12 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
 
   const handleTouchEnd = () => {
     setIsDragging(false);
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.12 : -0.12;
+    setZoom((z) => Math.min(3, Math.max(1, Number((z + delta).toFixed(2)))));
   };
 
   // Reset adjustments
@@ -169,78 +129,149 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
     setRotation((prev) => (prev + 90) % 360);
   };
 
-  // Perform final high-res 1:1 crop
-  const handleApplyCrop = () => {
-    const img = imageRef.current;
-    if (!img) return;
+  // Load an image for offscreen canvas export (never sets crossOrigin on data:/blob: URLs)
+  const loadExportImage = (src: string): Promise<HTMLImageElement | null> =>
+    new Promise((resolve) => {
+      const img = new Image();
+      const isRemoteHttp = /^https?:\/\//i.test(src);
+      if (isRemoteHttp) {
+        img.crossOrigin = 'anonymous';
+      }
+      img.onload = async () => {
+        try {
+          if (typeof img.decode === 'function') {
+            await img.decode().catch(() => {});
+          }
+        } catch {
+          // ignore decode error
+        }
+        resolve(img);
+      };
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
 
-    const exportCanvas = document.createElement('canvas');
-    exportCanvas.width = OUTPUT_SIZE;
-    exportCanvas.height = OUTPUT_SIZE;
-    const ctx = exportCanvas.getContext('2d');
-    if (!ctx) return;
+  // Perform final high-res 1:1 crop with safe fallbacks for CORS & canvas-blocked browsers
+  const handleApplyCrop = async () => {
+    if (!imageSrc || isExporting) return;
+    setIsExporting(true);
 
-    // High quality rendering
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+    try {
+      // If browser privacy shields block canvas readback (e.g. Firefox RFP / CanvasBlocker),
+      // never export a corrupted solid-black JPEG — preserve the original image intact.
+      if (!isCanvasReadbackWorking()) {
+        onCropComplete(imageSrc);
+        onClose();
+        return;
+      }
 
-    const ratio = OUTPUT_SIZE / VIEWPORT_SIZE;
+      const isDataOrBlob = imageSrc.startsWith('data:') || imageSrc.startsWith('blob:');
+      const img =
+        isDataOrBlob &&
+        previewImgRef.current &&
+        previewImgRef.current.complete &&
+        previewImgRef.current.naturalWidth > 0
+          ? previewImgRef.current
+          : await loadExportImage(imageSrc);
 
-    const baseScale = Math.max(
-      VIEWPORT_SIZE / img.naturalWidth,
-      VIEWPORT_SIZE / img.naturalHeight
-    );
-    const effectiveScale = baseScale * zoom * ratio;
+      const natW = img ? img.naturalWidth || img.width : 0;
+      const natH = img ? img.naturalHeight || img.height : 0;
 
-    ctx.save();
-    ctx.translate(OUTPUT_SIZE / 2, OUTPUT_SIZE / 2);
-    ctx.rotate((rotation * Math.PI) / 180);
+      if (!img || !natW || !natH) {
+        onCropComplete(imageSrc);
+        onClose();
+        return;
+      }
 
-    const rad = (-rotation * Math.PI) / 180;
-    const rotPanX = (pan.x * ratio) * Math.cos(rad) - (pan.y * ratio) * Math.sin(rad);
-    const rotPanY = (pan.x * ratio) * Math.sin(rad) + (pan.y * ratio) * Math.cos(rad);
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = OUTPUT_SIZE;
+      exportCanvas.height = OUTPUT_SIZE;
+      const ctx = exportCanvas.getContext('2d');
+      if (!ctx) {
+        onCropComplete(imageSrc);
+        onClose();
+        return;
+      }
 
-    ctx.translate(rotPanX, rotPanY);
+      // Always paint a clean white matte behind transparent PNG/WebP/SVG images
+      // so JPEG export never produces a solid black background.
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
 
-    const w = img.naturalWidth * effectiveScale;
-    const h = img.naturalHeight * effectiveScale;
-    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
-    ctx.restore();
+      const ratio = OUTPUT_SIZE / VIEWPORT_SIZE;
+      const baseScale = Math.max(VIEWPORT_SIZE / natW, VIEWPORT_SIZE / natH);
+      const effectiveScale = baseScale * zoom * ratio;
 
-    // Export 1:1 image
-    const croppedDataUrl = exportCanvas.toDataURL('image/jpeg', 0.95);
-    onCropComplete(croppedDataUrl);
-    onClose();
+      ctx.save();
+      ctx.translate(OUTPUT_SIZE / 2, OUTPUT_SIZE / 2);
+      ctx.translate(pan.x * ratio, pan.y * ratio);
+      ctx.rotate((rotation * Math.PI) / 180);
+
+      const w = natW * effectiveScale;
+      const h = natH * effectiveScale;
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.restore();
+
+      // Export 1:1 JPEG sized cleanly for instant display & Firestore storage
+      let croppedDataUrl = exportCanvas.toDataURL('image/jpeg', 0.86);
+      if (croppedDataUrl.length > MAX_EXPORT_DATA_URL_LEN) {
+        croppedDataUrl = exportCanvas.toDataURL('image/jpeg', 0.72);
+      }
+      if (croppedDataUrl.length > MAX_EXPORT_DATA_URL_LEN) {
+        croppedDataUrl = exportCanvas.toDataURL('image/jpeg', 0.58);
+      }
+
+      if (croppedDataUrl && croppedDataUrl.startsWith('data:image/')) {
+        onCropComplete(croppedDataUrl);
+      } else {
+        onCropComplete(imageSrc);
+      }
+      onClose();
+    } catch {
+      // Tainted cross-origin canvas or browser security restriction — keep original photo intact
+      onCropComplete(imageSrc);
+      onClose();
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg rounded-2xl border border-neutral-800 bg-[#10141f] text-neutral-100 shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative w-full max-w-lg rounded-2xl border border-slate-700/80 bg-[#10141f] shadow-2xl overflow-hidden">
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-neutral-800 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div
-              className="flex h-8 w-8 items-center justify-center rounded-lg border text-white"
-              style={{ backgroundColor: `${accentColor}25`, borderColor: `${accentColor}50`, color: accentColor }}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border onboarding-white-text"
+              style={{
+                backgroundColor: `${accentColor}25`,
+                borderColor: `${accentColor}60`,
+                color: accentColor,
+              }}
             >
               <Crop className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="font-display font-bold text-sm sm:text-base text-white">
+              <h3 className="font-display font-bold text-sm sm:text-base text-white onboarding-white-text">
                 Crop Profile Photo (1:1 Ratio)
               </h3>
-              <p className="text-xs text-neutral-400">
+              <p className="text-xs text-slate-300 onboarding-white-text opacity-80">
                 Drag to reposition · Scroll or use slider to zoom
               </p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
+            className="rounded-lg p-1.5 text-slate-300 onboarding-white-text hover:bg-slate-800 transition-colors cursor-pointer"
+            aria-label="Close cropper"
           >
             <X className="h-5 w-5" />
           </button>
@@ -248,35 +279,99 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
 
         {/* Cropper Body */}
         <div className="p-5 flex flex-col items-center space-y-4">
-          {/* Interactive 1:1 Crop Viewport */}
+          {/* Interactive 1:1 Crop Viewport (native <img> preview — immune to canvas blockers) */}
           <div
-            className="relative rounded-2xl overflow-hidden border-2 shadow-xl bg-black select-none cursor-grab active:cursor-grabbing"
-            style={{ borderColor: accentColor }}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onWheel={handleWheel}
+            className="relative rounded-2xl overflow-hidden border-2 shadow-xl bg-slate-900 select-none cursor-grab active:cursor-grabbing touch-none flex items-center justify-center"
+            style={{
+              width: VIEWPORT_SIZE,
+              height: VIEWPORT_SIZE,
+              borderColor: accentColor,
+            }}
           >
-            <canvas
-              ref={canvasRef}
-              width={VIEWPORT_SIZE}
-              height={VIEWPORT_SIZE}
-              onMouseDown={handleMouseDown}
-              onMouseMove={handleMouseMove}
-              onMouseUp={handleMouseUp}
-              onMouseLeave={handleMouseUp}
-              onTouchStart={handleTouchStart}
-              onTouchMove={handleTouchMove}
-              onTouchEnd={handleTouchEnd}
-              className="touch-none block"
-            />
+            {imageSrc && !loadError ? (
+              <img
+                ref={previewImgRef}
+                src={imageSrc}
+                alt="Crop preview"
+                draggable={false}
+                onLoad={(e) => {
+                  const target = e.currentTarget;
+                  if (target.naturalWidth > 0 && target.naturalHeight > 0) {
+                    setNaturalSize({
+                      width: target.naturalWidth,
+                      height: target.naturalHeight,
+                    });
+                    setLoadError(false);
+                  }
+                }}
+                onError={() => {
+                  setLoadError(true);
+                  setNaturalSize(null);
+                }}
+                className="pointer-events-none select-none max-w-none block object-cover"
+                style={{
+                  width: `${baseWidth}px`,
+                  height: `${baseHeight}px`,
+                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0) rotate(${rotation}deg) scale(${zoom})`,
+                  transformOrigin: 'center center',
+                }}
+              />
+            ) : (
+              <div className="flex flex-col items-center justify-center text-center px-6 gap-2">
+                <AlertCircle className="h-7 w-7 text-amber-400" />
+                <p className="text-xs font-semibold text-white onboarding-white-text">
+                  Could not preview this image
+                </p>
+                <p className="text-[11px] text-slate-300 onboarding-white-text opacity-75">
+                  Try uploading a JPG, PNG, or WebP photo from your device.
+                </p>
+              </div>
+            )}
+
+            {/* Circular + 1:1 square guideline overlay */}
+            <svg
+              viewBox={`0 0 ${VIEWPORT_SIZE} ${VIEWPORT_SIZE}`}
+              className="absolute inset-0 w-full h-full pointer-events-none z-10"
+              aria-hidden="true"
+            >
+              <circle
+                cx={VIEWPORT_SIZE / 2}
+                cy={VIEWPORT_SIZE / 2}
+                r={VIEWPORT_SIZE / 2 - 4}
+                fill="none"
+                stroke="rgba(6, 182, 212, 0.78)"
+                strokeWidth="2"
+                strokeDasharray="6 6"
+              />
+              <rect
+                x="1"
+                y="1"
+                width={VIEWPORT_SIZE - 2}
+                height={VIEWPORT_SIZE - 2}
+                fill="none"
+                stroke="rgba(255, 255, 255, 0.35)"
+                strokeWidth="1"
+              />
+            </svg>
 
             {/* Helper overlay hints */}
             <div
-              className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-black/75 backdrop-blur-xs px-2 py-0.5 rounded text-xs pointer-events-none"
+              className="absolute top-2.5 left-2.5 z-20 flex items-center gap-1 bg-slate-950/75 backdrop-blur-xs px-2 py-0.5 rounded text-xs font-semibold pointer-events-none"
               style={{ color: accentColor }}
             >
               <Move className="h-3 w-3" />
               <span>Drag to Pan</span>
             </div>
 
-            <div className="absolute bottom-2.5 right-2.5 bg-black/70 backdrop-blur-xs px-2 py-0.5 rounded text-xs text-neutral-300 font-mono pointer-events-none">
+            <div className="absolute bottom-2.5 right-2.5 z-20 bg-slate-950/75 backdrop-blur-xs px-2 py-0.5 rounded text-xs text-white onboarding-white-text font-mono pointer-events-none">
               1:1 Fixed Square
             </div>
           </div>
@@ -287,8 +382,8 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.max(1, z - 0.2))}
-                className="p-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white transition-colors"
+                onClick={() => setZoom((z) => Math.max(1, Number((z - 0.2).toFixed(2))))}
+                className="p-1.5 rounded-lg bg-[#1a2234] border border-slate-700 text-white onboarding-white-text hover:bg-[#232d44] transition-colors cursor-pointer"
                 title="Zoom Out"
               >
                 <ZoomOut className="h-4 w-4" />
@@ -302,18 +397,18 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
                   step="0.05"
                   value={zoom}
                   onChange={(e) => setZoom(parseFloat(e.target.value))}
-                  className="w-full h-1.5 bg-neutral-800 rounded-lg cursor-pointer"
+                  className="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer"
                   style={{ accentColor: accentColor }}
                 />
-                <span className="text-xs font-mono text-neutral-400 w-10 text-right">
+                <span className="text-xs font-mono text-white onboarding-white-text opacity-85 w-10 text-right">
                   {zoom.toFixed(1)}x
                 </span>
               </div>
 
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.min(3, z + 0.2))}
-                className="p-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white transition-colors"
+                onClick={() => setZoom((z) => Math.min(3, Number((z + 0.2).toFixed(2))))}
+                className="p-1.5 rounded-lg bg-[#1a2234] border border-slate-700 text-white onboarding-white-text hover:bg-[#232d44] transition-colors cursor-pointer"
                 title="Zoom In"
               >
                 <ZoomIn className="h-4 w-4" />
@@ -325,7 +420,7 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
               <button
                 type="button"
                 onClick={handleRotate}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border border-neutral-800 bg-neutral-900 text-neutral-300 hover:text-white hover:border-neutral-700 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-700 bg-[#1a2234] text-white onboarding-white-text hover:bg-[#232d44] transition-colors cursor-pointer"
               >
                 <RotateCw className="h-3.5 w-3.5" style={{ color: accentColor }} />
                 <span>Rotate 90°</span>
@@ -334,7 +429,7 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl border border-neutral-800 bg-neutral-900 text-neutral-400 hover:text-neutral-200 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl border border-slate-700 bg-[#1a2234] text-white onboarding-white-text hover:bg-[#232d44] transition-colors cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Reset</span>
@@ -344,23 +439,26 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="px-5 py-4 border-t border-neutral-800 flex items-center justify-end gap-2.5 bg-[#0b0e16]">
+        <div className="px-5 py-4 border-t border-slate-800 flex items-center justify-end gap-2.5 bg-[#0b0e16]">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-neutral-400 hover:text-white transition-colors"
+            className="px-4 py-2 text-xs font-semibold text-slate-300 onboarding-white-text opacity-85 hover:opacity-100 transition-opacity cursor-pointer"
           >
             Cancel
           </button>
 
           <button
             type="button"
-            onClick={handleApplyCrop}
-            className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold text-white transition-all shadow-md active:scale-95"
+            disabled={isExporting || loadError}
+            onClick={() => {
+              void handleApplyCrop();
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold text-white onboarding-white-text transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
             style={{ backgroundColor: accentColor }}
           >
             <Check className="h-4 w-4 stroke-[2.5]" />
-            <span>Apply 1:1 Crop</span>
+            <span>{isExporting ? 'Applying...' : 'Apply 1:1 Crop'}</span>
           </button>
         </div>
       </div>

@@ -13,7 +13,21 @@ export default defineConfig(() => {
       dedupe: ['react', 'react-dom'],
     },
     optimizeDeps: {
-      include: ['react', 'react-dom', 'react-dom/client', 'lucide-react', 'qrcode'],
+      include: [
+        'react',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'react-dom',
+        'react-dom/client',
+        'lucide-react',
+        'qrcode',
+        'firebase/app',
+        'firebase/auth',
+        'firebase/firestore',
+        '@capacitor/core',
+        '@capacitor-firebase/authentication',
+      ],
+      holdUntilCrawlEnd: true,
     },
     server: {
       host: '0.0.0.0',

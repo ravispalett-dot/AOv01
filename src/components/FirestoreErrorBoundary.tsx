@@ -1,4 +1,9 @@
 import React from 'react';
+import {
+  isDynamicImportError,
+  isStaleReactRuntimeError,
+  triggerGuardedChunkReload,
+} from '../utils/lazyWithRetry';
 
 interface State {
   hasError: boolean;
@@ -22,6 +27,11 @@ export class FirestoreErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    if (isDynamicImportError(error) || isStaleReactRuntimeError(error)) {
+      if (triggerGuardedChunkReload()) {
+        return;
+      }
+    }
     console.error('Application ErrorBoundary caught:', error, info.componentStack);
   }
 

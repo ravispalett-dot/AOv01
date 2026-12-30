@@ -255,15 +255,17 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
     isArtSchool && navUserProfile ? getSchoolCourses(navUserProfile).length : 0;
   const schoolGalleryCount =
     isArtSchool && navUserProfile ? getSchoolGalleryImages(navUserProfile).length : 0;
-  const schoolEventsCount =
-    isArtSchool && navUserProfile
-      ? events.filter(
-          (ev) =>
-            ev.organizerId === navUserProfile.id ||
-            (ev.organizerName || '').trim().toLowerCase() ===
-              (navUserProfile.artistName || navUserProfile.name || '').trim().toLowerCase()
-        ).length
-      : events.length;
+  const myEventsCount =
+    navUserProfile
+      ? isArtSchool
+        ? events.filter(
+            (ev) =>
+              ev.organizerId === navUserProfile.id ||
+              (ev.organizerName || '').trim().toLowerCase() ===
+                (navUserProfile.artistName || navUserProfile.name || '').trim().toLowerCase()
+          ).length
+        : events.filter((ev) => ev.organizerId === navUserProfile.id).length
+      : 0;
   const myAwardsCount =
     isArtProfessionalOrStudent && navUserProfile
       ? getDefaultAwardsForCreator(navUserProfile).length
@@ -358,29 +360,33 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
       id: 'social',
       label: 'My Social',
       icon: MessageSquare,
-      count: myPostsCount || posts.length,
+      count: myPostsCount,
     },
     {
       id: 'events',
       label: 'My Events',
       icon: CalendarDays,
-      count: schoolEventsCount,
+      count: myEventsCount,
     },
-    {
-      id: 'tools',
-      label: 'My Tools',
-      icon: Sparkles,
-    },
-    {
-      id: 'profile',
-      label: 'My Credentials',
-      icon: ShieldCheck,
-    },
-    {
-      id: 'password-reset',
-      label: 'Password Reset',
-      icon: KeyRound,
-    },
+    ...(isOwnProfile
+      ? [
+          {
+            id: 'tools' as const,
+            label: 'My Tools',
+            icon: Sparkles,
+          },
+          {
+            id: 'profile' as const,
+            label: 'My Credentials',
+            icon: ShieldCheck,
+          },
+          {
+            id: 'password-reset' as const,
+            label: 'Password Reset',
+            icon: KeyRound,
+          },
+        ]
+      : []),
     ...(!isExplorer
       ? [
           {
@@ -400,13 +406,17 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
           },
         ]
       : []),
-    {
-      id: 'following',
-      label: 'Following Artists',
-      icon: UserCheck,
-      count: followingCount,
-    },
-    ...(isStudent
+    ...(isOwnProfile
+      ? [
+          {
+            id: 'following' as const,
+            label: 'Following Artists',
+            icon: UserCheck,
+            count: followingCount,
+          },
+        ]
+      : []),
+    ...(isStudent && isOwnProfile
       ? [
           {
             id: 'school-wall' as const,
@@ -461,26 +471,39 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
 
   const openOwnPublicPage = () => {
     handleNavigate(null, () => {
-      if (publicProfileTargetId) {
-        navigateToPublicProfile(publicProfileTargetId);
+      const targetId =
+        publicProfileTargetId ||
+        getProfessionalArtistId() ||
+        activeProfile?.id ||
+        currentUser?.profileId ||
+        (isAdmin ? selectedCreatorId || creators[0]?.id || '' : '');
+      if (targetId) {
+        navigateToPublicProfile(targetId);
       } else {
-        navigateToProfileTab('public-profile');
+        showToast('Complete your profile setup to open your public page');
+        setActiveModal('onboarding');
       }
     });
   };
 
   const openMyProfileDetails = () => {
     if (isLoggedOut) {
-      showToast('Please log in or sign up to view your profile');
+      showToast('Please log in or sign up to view Creator Studio');
       setActiveModal('login');
       onClose();
       return;
     }
-    const targetId = getProfessionalArtistId() || activeProfile?.id;
+    const targetId =
+      publicProfileTargetId ||
+      getProfessionalArtistId() ||
+      activeProfile?.id ||
+      currentUser?.profileId ||
+      (isAdmin ? selectedCreatorId || creators[0]?.id || '' : '');
     if (targetId) {
-      navigateToProfileTab('details', targetId);
+      navigateToProfile(targetId);
     } else {
-      navigateToProfileTab('details');
+      showToast('Complete your profile setup to open Creator Studio');
+      setActiveModal('onboarding');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
     onClose();
@@ -829,9 +852,19 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                           const isDeleteTab = tab.id === 'delete-profile';
 
                           const handleTabClick = () => {
+                            const targetId =
+                              publicProfileTargetId ||
+                              getProfessionalArtistId() ||
+                              activeProfile?.id ||
+                              currentUser?.profileId;
+                            if (!targetId) {
+                              showToast('Complete your profile setup to open Creator Studio');
+                              setActiveModal('onboarding');
+                              onClose();
+                              return;
+                            }
                             if (tab.id === 'switch-pro') {
-                              const targetId = getProfessionalArtistId();
-                              navigateToProfileTab('details', targetId || undefined);
+                              navigateToProfileTab('details', targetId);
                               onClose();
                               window.setTimeout(() => {
                                 window.dispatchEvent(new CustomEvent('artistocean:open-switch-pro'));
@@ -839,8 +872,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                               return;
                             }
                             if (tab.id === 'switch-explorer-role') {
-                              const targetId = getProfessionalArtistId();
-                              navigateToProfileTab('details', targetId || undefined);
+                              navigateToProfileTab('details', targetId);
                               onClose();
                               window.setTimeout(() => {
                                 window.dispatchEvent(
@@ -849,8 +881,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                               }, 80);
                               return;
                             }
-                            const targetId = getProfessionalArtistId();
-                            navigateToProfileTab(tab.id, targetId || undefined);
+                            navigateToProfileTab(tab.id, targetId);
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                             onClose();
                           };

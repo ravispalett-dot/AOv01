@@ -19,7 +19,10 @@ import {
   BookOpen,
   User,
   ExternalLink,
+  Smartphone,
+  Download,
 } from 'lucide-react';
+import { useActiveApkRelease } from '../utils/useActiveApkRelease';
 
 export const LandingPage: React.FC = () => {
   const {
@@ -38,6 +41,7 @@ export const LandingPage: React.FC = () => {
   const [isSearchLightboxOpen, setIsSearchLightboxOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState('');
   const [searchTab, setSearchTab] = useState<'all' | 'artists' | 'disciplines' | 'artopedia' | 'mart'>('all');
+  const { activeRelease: activeApkRelease } = useActiveApkRelease();
 
   const globalSearchResults = useMemo(() => {
     const q = globalQuery.trim().toLowerCase();
@@ -213,10 +217,9 @@ export const LandingPage: React.FC = () => {
               <>
                 <button
                   onClick={() => {
-                    if (currentUser?.profileId) {
-                      navigateToProfile(currentUser.profileId);
-                    } else if (creators[0]?.id) {
-                      navigateToProfile(creators[0].id);
+                    const ownId = activeProfile?.id || currentUser?.profileId;
+                    if (ownId) {
+                      navigateToProfile(ownId);
                     } else {
                       setActiveModal('onboarding');
                     }
@@ -224,7 +227,7 @@ export const LandingPage: React.FC = () => {
                   className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-xl bg-[#00B4D8] hover:bg-[#00A3C4] text-slate-950 font-bold w-full sm:w-auto px-7 py-3.5 text-sm shadow-md shadow-cyan-500/20 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
                 >
                   <Compass className="h-4 w-4 text-slate-950" />
-                  <span>View My Profile</span>
+                  <span>Open Creator Studio</span>
                   <ArrowRight className="h-4 w-4 text-slate-950" />
                 </button>
 
@@ -237,6 +240,24 @@ export const LandingPage: React.FC = () => {
                 </button>
               </>
             )}
+
+            {activeApkRelease && (
+              <a
+                href={activeApkRelease.downloadUrl}
+                download={activeApkRelease.fileName}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-xl border border-emerald-300/90 bg-emerald-50/95 hover:bg-emerald-100 text-emerald-950 font-bold shadow-xs w-full sm:w-auto px-6 py-3.5 text-sm transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                title={`Download ${activeApkRelease.appName} v${activeApkRelease.version} (${activeApkRelease.fileName})`}
+              >
+                <Smartphone className="h-4 w-4 text-emerald-700 shrink-0" />
+                <span>Download Android App</span>
+                <span className="rounded-md bg-emerald-200/80 px-1.5 py-0.5 text-[11px] font-mono font-bold text-emerald-900">
+                  v{activeApkRelease.version}
+                </span>
+                <Download className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
+              </a>
+            )}
           </div>
 
           <p className="mt-4 text-xs text-slate-500">
@@ -245,6 +266,9 @@ export const LandingPage: React.FC = () => {
 
         </div>
       </section>
+
+      {/* Why Artistocean? Editorial Ecosystem Showcase */}
+      <HomeWhyArtistoceanSection />
 
       {/* Creative Category Showcase - Diverse Disciplines */}
       <section id="diverse-disciplines" className="border-y border-stone-200/90 bg-[#F8F6F1] py-16 sm:py-20 transition-colors">
@@ -308,9 +332,6 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
       </section>
-
-      {/* Why Artistocean? Editorial Ecosystem Showcase */}
-      <HomeWhyArtistoceanSection />
 
       {/* Featured Creators Strip / Community Spotlight */}
       <section className="border-t border-stone-200/90 bg-[#F8F6F1] py-20">

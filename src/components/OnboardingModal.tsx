@@ -66,6 +66,7 @@ import {
   clearFirebaseRecaptcha,
   confirmFirebasePhoneLinkOtp,
   confirmFirebasePhoneOtp,
+  extractFirebaseAuthErrorCode,
   hasLinkedGoogleProvider,
   hasLinkedPhoneProvider,
   isVerifiedFirebaseUser,
@@ -73,7 +74,9 @@ import {
   reloadActiveFirebaseUser,
   sendFirebasePhoneLinkOtp,
   sendFirebasePhoneOtp,
+  signOutFromGoogleCloud,
 } from '../firebase';
+import { fetchOwnedCloudProfile } from '../services/firestoreSyncService';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import { MembershipSeal } from './seals/MembershipSeal';
@@ -90,7 +93,7 @@ export { USER_TYPES, PROFILE_TYPES, ART_DISCIPLINES };
 
 // Clean empty profile avatar placeholder (neutral SVG silhouette thumbnail)
 const EMPTY_PROFILE_THUMBNAIL =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160' width='160' height='160'%3E%3Crect width='160' height='160' fill='%23f1f5f9' rx='32'/%3E%3Ccircle cx='80' cy='62' r='28' fill='%2394a3b8'/%3E%3Cpath d='M36 136c0-24.3 19.7-44 44-44s44 19.7 44 44' fill='%2394a3b8'/%3E%3C/svg%3E";
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160' width='160' height='160'%3E%3Crect width='160' height='160' fill='%23e2e8f0' rx='32'/%3E%3Ccircle cx='80' cy='60' r='30' fill='%23475569'/%3E%3Cpath d='M32 136c0-26.5 21.5-48 48-48s48 21.5 48 48' fill='%23475569'/%3E%3C/svg%3E";
 
 const INDIVIDUAL_STAGES = [
   { number: 1, label: 'Identity', title: 'Creative Identity' },
@@ -747,7 +750,13 @@ export const OnboardingModal: React.FC = () => {
   const [otpVerifiedPhoneE164, setOtpVerifiedPhoneE164] = useState<string | null>(null);
   const [otpMaskedPhone, setOtpMaskedPhone] = useState<string | null>(null);
   const [otpError, setOtpError] = useState('');
+  const [existingRegisteredPhone, setExistingRegisteredPhone] = useState<{
+    phoneE164: string;
+    countryCode: string;
+    localNumber: string;
+  } | null>(null);
   const signupConfirmationResultRef = useRef<ConfirmationResult | null>(null);
+  const signupMobileInputRef = useRef<HTMLInputElement | null>(null);
   const signupOtpInFlightRef = useRef(false);
   const signupOtpModeRef = useRef<'signIn' | 'link'>('signIn');
   const signupLinkTargetUidRef = useRef<string | null>(null);
@@ -1402,6 +1411,7 @@ export const OnboardingModal: React.FC = () => {
       setOtpSending(false);
       setOtpVerifying(false);
       setOtpError('');
+      setExistingRegisteredPhone(null);
       setAccountPassword('');
       setAccountConfirmPassword('');
       setShowAccountPassword(false);
@@ -1835,6 +1845,7 @@ export const OnboardingModal: React.FC = () => {
   const handleVerifySignupOtp = async () => {
     setOtpError('');
     setSignupError('');
+    setExistingRegisteredPhone(null);
     const cleanedCode = otpCode.replace(/\D/g, '');
     if (cleanedCode.length !== 6) {
       setOtpError('Please enter the 6-digit verification code sent to your mobile.');
@@ -1858,7 +1869,34 @@ export const OnboardingModal: React.FC = () => {
           : await confirmFirebasePhoneOtp(signupConfirmationResultRef.current, cleanedCode);
 
       const verifiedPhone =
-        fbUser.phoneNumber || normalizePhoneToE164(cleanMobileForSignup, countryCode);
+        fbUser.phoneNumber ||
+        normalizePhoneToE164(cleanMobileForSignup, countryCode) ||
+        `${countryCode}${cleanMobileForSignup}`;
+
+      // For phone-first signups, verify after OTP confirmation whether this Firebase UID
+      // already owns an existing ArtistOcean account so we never create a duplicate profile.
+      if (signupOtpModeRef.current === 'signIn') {
+        const { profiles } = await fetchOwnedCloudProfile(fbUser.uid);
+        if (profiles.length > 0) {
+          signupConfirmationResultRef.current = null;
+          clearFirebaseRecaptcha(SIGNUP_RECAPTCHA_CONTAINER_ID);
+          // Sign out the temporary local Firebase phone session without mutating any account
+          await signOutFromGoogleCloud().catch(() => {});
+          setOtpSent(false);
+          setOtpVerified(false);
+          setOtpVerifiedPhoneE164(null);
+          setOtpMaskedPhone(null);
+          setOtpCode('');
+          setCountdown(0);
+          setExistingRegisteredPhone({
+            phoneE164: verifiedPhone,
+            countryCode,
+            localNumber: cleanMobileForSignup,
+          });
+          return;
+        }
+      }
+
       signupConfirmationResultRef.current = null;
       setOtpVerified(true);
       setOtpVerifiedPhoneE164(verifiedPhone);
@@ -1869,6 +1907,35 @@ export const OnboardingModal: React.FC = () => {
           : 'Mobile number verified via Firebase SMS OTP!'
       );
     } catch (err) {
+      const errorCode = extractFirebaseAuthErrorCode(err).toLowerCase();
+      const isAlreadyRegisteredPhoneError =
+        errorCode === 'auth/credential-already-in-use' ||
+        errorCode === 'credential_already_in_use' ||
+        errorCode === 'auth/phone-number-already-exists' ||
+        errorCode === 'phone_number_already_exists' ||
+        errorCode === 'auth/account-exists-with-different-credential';
+
+      if (isAlreadyRegisteredPhoneError) {
+        const attemptedPhone =
+          normalizePhoneToE164(cleanMobileForSignup, countryCode) ||
+          `${countryCode}${cleanMobileForSignup}`;
+        signupConfirmationResultRef.current = null;
+        clearFirebaseRecaptcha(SIGNUP_RECAPTCHA_CONTAINER_ID);
+        setOtpSent(false);
+        setOtpVerified(false);
+        setOtpVerifiedPhoneE164(null);
+        setOtpMaskedPhone(null);
+        setOtpCode('');
+        setCountdown(0);
+        setOtpError('');
+        setExistingRegisteredPhone({
+          phoneE164: attemptedPhone,
+          countryCode,
+          localNumber: cleanMobileForSignup,
+        });
+        return;
+      }
+
       const msg =
         err instanceof Error ? err.message : 'Invalid or expired OTP code. Please try again.';
       setOtpError(msg);
@@ -1877,7 +1944,27 @@ export const OnboardingModal: React.FC = () => {
     }
   };
 
-  const handleResetSignupPhone = () => {
+  const handleRedirectExistingPhoneToLogin = () => {
+    const target = existingRegisteredPhone || {
+      phoneE164:
+        normalizePhoneToE164(cleanMobileForSignup, countryCode) ||
+        `${countryCode}${cleanMobileForSignup}`,
+      countryCode,
+      localNumber: cleanMobileForSignup,
+    };
+    window.dispatchEvent(
+      new CustomEvent('artistocean:open-phone-login', {
+        detail: {
+          countryCode: target.countryCode,
+          localNumber: target.localNumber,
+          phoneE164: target.phoneE164,
+        },
+      })
+    );
+    setActiveModal('login');
+  };
+
+  const handleResetSignupPhone = (clearNumber = false) => {
     if (
       auth.currentUser &&
       hasLinkedGoogleProvider(auth.currentUser) &&
@@ -1890,6 +1977,13 @@ export const OnboardingModal: React.FC = () => {
     signupConfirmationResultRef.current = null;
     signupOtpModeRef.current = 'signIn';
     signupLinkTargetUidRef.current = null;
+    setExistingRegisteredPhone(null);
+    if (clearNumber) {
+      setMobileNumber('');
+      window.requestAnimationFrame(() => {
+        signupMobileInputRef.current?.focus();
+      });
+    }
     setOtpSent(false);
     setOtpVerified(false);
     setOtpVerifiedPhoneE164(null);
@@ -1902,6 +1996,9 @@ export const OnboardingModal: React.FC = () => {
 
   const handleFinishSignup = async () => {
     setSignupError('');
+    if (existingRegisteredPhone) {
+      return;
+    }
     if (!otpVerified) {
       setSignupError('Please verify your mobile number via SMS OTP to complete registration.');
       showToast('Please verify your mobile number via SMS OTP first');
@@ -8604,6 +8701,7 @@ export const OnboardingModal: React.FC = () => {
                       disabled={otpVerified || otpSending}
                       onChange={(e) => {
                         setCountryCode(e.target.value);
+                        setExistingRegisteredPhone(null);
                         setOtpSent(false);
                         setOtpCode('');
                         setOtpError('');
@@ -8618,6 +8716,7 @@ export const OnboardingModal: React.FC = () => {
                       ))}
                     </select>
                     <input
+                      ref={signupMobileInputRef}
                       type="tel"
                       inputMode="numeric"
                       maxLength={12}
@@ -8625,6 +8724,9 @@ export const OnboardingModal: React.FC = () => {
                       value={mobileNumber}
                       onChange={(e) => {
                         setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 12));
+                        if (existingRegisteredPhone) {
+                          setExistingRegisteredPhone(null);
+                        }
                         if (otpSent) {
                           setOtpSent(false);
                           setOtpCode('');
@@ -8644,6 +8746,7 @@ export const OnboardingModal: React.FC = () => {
                       disabled={
                         otpSending ||
                         !isSignupPhoneValid ||
+                        Boolean(existingRegisteredPhone) ||
                         (otpSent && countdown > 0)
                       }
                       className="inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white bg-[#0B1E38] hover:bg-[#142F54] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
@@ -8662,7 +8765,7 @@ export const OnboardingModal: React.FC = () => {
                   ) : (
                     <button
                       type="button"
-                      onClick={handleResetSignupPhone}
+                      onClick={() => handleResetSignupPhone(false)}
                       className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition-colors cursor-pointer shrink-0"
                     >
                       Change Number
@@ -8673,12 +8776,49 @@ export const OnboardingModal: React.FC = () => {
                 {/* Dedicated invisible reCAPTCHA mount node for Firebase Phone Auth */}
                 <div id={SIGNUP_RECAPTCHA_CONTAINER_ID} aria-hidden="true" />
 
-                {!otpVerified && !otpSent && (
+                {!otpVerified && !otpSent && !existingRegisteredPhone && (
                   <p className="text-xs text-slate-500 mt-1.5">
                     We&apos;ll send a real 6-digit verification code via SMS to confirm your mobile number.
                   </p>
                 )}
               </div>
+
+              {/* Existing ArtistOcean Mobile Account Detected (Strictly Post-OTP) */}
+              {existingRegisteredPhone && !otpVerified && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3.5"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-amber-950 leading-relaxed">
+                        This mobile number is already registered with ArtistOcean. Please log in to your existing account.
+                      </p>
+                      <p className="text-[11px] font-mono text-amber-800">
+                        {existingRegisteredPhone.phoneE164}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={handleRedirectExistingPhoneToLogin}
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0B1E38] hover:bg-[#142F54] px-4 py-3 text-xs font-bold text-white transition-colors cursor-pointer"
+                    >
+                      <span>Log in to ArtistOcean</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleResetSignupPhone(true)}
+                      className="text-xs font-semibold text-[#0B556A] hover:text-[#0B1E38] underline underline-offset-2 py-1 transition-colors cursor-pointer"
+                    >
+                      Try a different mobile number
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* 6-Digit SMS OTP Entry Box */}
               {otpSent && !otpVerified && (

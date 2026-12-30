@@ -4,11 +4,14 @@ import {
   ArrowUpRight,
   BookOpen,
   Compass,
+  Download,
   LogIn,
   ShieldAlert,
+  Smartphone,
   UserCheck,
 } from 'lucide-react';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
+import { useActiveApkRelease } from '../utils/useActiveApkRelease';
 
 export const Footer: React.FC = () => {
   const {
@@ -22,6 +25,7 @@ export const Footer: React.FC = () => {
   } = useApp();
 
   const isAwardsTheme = currentView === 'awards';
+  const { activeRelease: activeApkRelease } = useActiveApkRelease();
 
   const navigateAndScrollTop = (view: Parameters<typeof setCurrentView>[0]) => {
     setCurrentView(view);
@@ -215,6 +219,24 @@ export const Footer: React.FC = () => {
                   </span>
                 </button>
               </li>
+              {activeApkRelease && (
+                <li>
+                  <a
+                    href={activeApkRelease.downloadUrl}
+                    download={activeApkRelease.fileName}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={navLinkClass(false)}
+                    title={`Download ${activeApkRelease.appName} v${activeApkRelease.version} APK`}
+                  >
+                    <Smartphone className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
+                    <span className="group-hover:underline underline-offset-4 decoration-[#FFFFFF]/40">
+                      Download Android App
+                    </span>
+                    <Download className="h-3 w-3 opacity-80 shrink-0" aria-hidden="true" />
+                  </a>
+                </li>
+              )}
             </ul>
           </div>
 
