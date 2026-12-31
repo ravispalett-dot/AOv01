@@ -16,7 +16,7 @@ import {
 } from 'firebase/firestore';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
-import { isCanvasReadbackWorking } from '../utils/imageUtils';
+import { getExportContext, isCanvasReadbackWorking } from '../utils/imageUtils';
 import type {
   ArtEvent,
   Circle,
@@ -143,7 +143,7 @@ export async function compressMediaForFirestore(
           const canvas = document.createElement('canvas');
           canvas.width = width;
           canvas.height = height;
-          const ctx = canvas.getContext('2d');
+          const ctx = getExportContext(canvas);
           if (!ctx) {
             resolve(trimmed.length <= MAX_MEDIA_LEN ? trimmed : '');
             return;
@@ -159,7 +159,7 @@ export async function compressMediaForFirestore(
             const smallCanvas = document.createElement('canvas');
             smallCanvas.width = Math.max(1, Math.round(width * 0.6));
             smallCanvas.height = Math.max(1, Math.round(height * 0.6));
-            const sctx = smallCanvas.getContext('2d');
+            const sctx = getExportContext(smallCanvas);
             if (sctx) {
               sctx.fillStyle = '#FFFFFF';
               sctx.fillRect(0, 0, smallCanvas.width, smallCanvas.height);
@@ -798,7 +798,11 @@ export async function saveVerifiedPhoneToPrivateProfile(
 
 export async function saveProfileToCloud(
   profile: CreatorProfile,
-  uid: string
+  uid: string,
+  options?: {
+    /** Set for a secondary profile (a band page) so it does not replace the account's main profile */
+    keepPrivateProfile?: boolean;
+  }
 ): Promise<string> {
   const safeId = toFirestoreSafeId(profile.id, 'creator');
   const avatar = await compressMediaForFirestore(profile.avatar, 480, 0.72);
@@ -829,8 +833,9 @@ export async function saveProfileToCloud(
     if (existingSnap.exists()) {
       existingData = existingSnap.data();
     }
-  } catch {
-    existingData = null;
+  } catch (error) {
+    // Without this read we cannot tell a new profile from an existing one, so do not guess
+    handleFirestoreError(error, OperationType.GET, `publicProfiles/${safeId}`);
   }
 
   const editableFields: Record<string, any> = {
@@ -944,6 +949,7 @@ export async function saveProfileToCloud(
   } catch {
     privExists = false;
   }
+  if (options?.keepPrivateProfile && privExists) return safeId;
 
   const verifiedAuthPhone =
     auth.currentUser?.uid === uid &&
