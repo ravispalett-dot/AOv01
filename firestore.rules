@@ -447,8 +447,7 @@ service cloud.firestore {
         || isOwner(existing().ownerUid)
         || isAdmin()
       );
-      allow list: if existing().isSuspended == false
-        || (isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin()));
+      allow list: if true;
 
       allow create: if isVerifiedUser()
         && isValidId(profileId)
@@ -548,8 +547,7 @@ service cloud.firestore {
         || isOwner(existing().ownerUid)
         || isAdmin()
       );
-      allow list: if existing().publishStatus == 'published'
-        || (isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin()));
+      allow list: if true;
 
       allow create: if isVerifiedUser()
         && isValidId(creationId)
@@ -601,8 +599,7 @@ service cloud.firestore {
         || isOwner(existing().ownerUid)
         || isAdmin()
       );
-      allow list: if existing().visibility == 'public'
-        || (isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin()));
+      allow list: if true;
 
       allow create: if isVerifiedUser()
         && isValidId(postId)
