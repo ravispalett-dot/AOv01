@@ -96,6 +96,68 @@ export function isCanvasReadbackWorking(): boolean {
 }
 
 /**
+ * Returns a 2D context for canvases that will be exported with toDataURL().
+ * willReadFrequently keeps the canvas in software memory: large GPU-backed canvases
+ * can read back solid black on faulty graphics drivers, which the small probe in
+ * isCanvasReadbackWorking() cannot detect.
+ */
+export const getExportContext = (canvas: HTMLCanvasElement): CanvasRenderingContext2D | null =>
+  canvas.getContext('2d', { willReadFrequently: true });
+
+const BLANK_CHECK_SIZE = 16;
+
+/**
+ * Checks a finished canvas export against what was meant to be drawn, and returns true when the
+ * export came back as one flat color (e.g. solid black) although the picture is not that color.
+ * `drawExpected` must paint the same picture onto a square canvas of the given size.
+ */
+export async function isExportBlanked(
+  dataUrl: string,
+  drawExpected: (ctx: CanvasRenderingContext2D, size: number) => void
+): Promise<boolean> {
+  const exported = new Image();
+  const loaded = await new Promise<boolean>((resolve) => {
+    exported.onload = () => resolve(true);
+    exported.onerror = () => resolve(false);
+    exported.src = dataUrl;
+  });
+  if (!loaded) return true;
+
+  const size = BLANK_CHECK_SIZE;
+  const readPixels = (
+    draw: (ctx: CanvasRenderingContext2D) => void
+  ): Uint8ClampedArray | null => {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = getExportContext(canvas);
+    if (!ctx) return null;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, size, size);
+    draw(ctx);
+    return ctx.getImageData(0, 0, size, size).data;
+  };
+
+  const actual = readPixels((ctx) => ctx.drawImage(exported, 0, 0, size, size));
+  const expected = readPixels((ctx) => drawExpected(ctx, size));
+  if (!actual || !expected) return false;
+
+  let actualSpread = 0;
+  let totalDifference = 0;
+  let expectedSpread = 0;
+  for (let i = 0; i < actual.length; i += 4) {
+    for (let c = 0; c < 3; c += 1) {
+      actualSpread = Math.max(actualSpread, Math.abs(actual[i + c] - actual[c]));
+      expectedSpread = Math.max(expectedSpread, Math.abs(expected[i + c] - expected[c]));
+      totalDifference += Math.abs(actual[i + c] - expected[i + c]);
+    }
+  }
+  const meanDifference = totalDifference / (size * size * 3);
+  const exportIsFlat = actualSpread <= 6;
+  return exportIsFlat && (expectedSpread > 24 || meanDifference > 24);
+}
+
+/**
  * Reads any File directly as a base64 data URL without touching HTML5 Canvas.
  * Immune to browser canvas-readback restrictions.
  */
@@ -168,7 +230,7 @@ export const compressImageFile = (
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, width);
           canvas.height = Math.max(1, height);
-          const ctx = canvas.getContext('2d');
+          const ctx = getExportContext(canvas);
           if (!ctx) {
             URL.revokeObjectURL(objectUrl);
             resolve(await readFileAsDataUrl(file));
@@ -191,7 +253,13 @@ export const compressImageFile = (
           if (dataUrl.length > 240000) {
             dataUrl = canvas.toDataURL('image/jpeg', 0.65);
           }
-          if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+          if (
+            !dataUrl ||
+            !dataUrl.startsWith('data:image/') ||
+            (await isExportBlanked(dataUrl, (checkCtx, size) =>
+              checkCtx.drawImage(img, 0, 0, size, size)
+            ))
+          ) {
             resolve(await readFileAsDataUrl(file));
             return;
           }

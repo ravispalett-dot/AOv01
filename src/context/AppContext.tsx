@@ -67,6 +67,7 @@ import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import {
   auth,
   isVerifiedFirebaseUser,
+  normalizePhoneToE164,
   signInWithGoogleCloud,
   signOutFromGoogleCloud,
 } from '../firebase';
@@ -117,6 +118,21 @@ import {
   type PlatformRegisteredUser,
 } from '../services/aoAuthApi';
 import { aoSocialApi } from '../services/aoSocialApi';
+import {
+  clearPendingSave,
+  dismissProfileUpload,
+  findUnsavedProfiles,
+  hasContactDetails,
+  keepLocalDetails,
+  readDismissedProfileIds,
+  readPendingSaves,
+  readSavedProfileIds,
+  readSetAsideProfiles,
+  recordPendingSave,
+  rememberSavedProfiles,
+  removeSetAsideProfiles,
+  setAsideProfiles,
+} from '../services/profileSaveTracker';
 import {
   canHaveBandProfile,
   isMusicBandProfile,
@@ -290,6 +306,10 @@ interface AppContextType {
   firebaseUser: FirebaseUser | null;
   firebaseAuthReady: boolean;
   isFirebaseAdmin: boolean;
+  unsavedProfiles: UnsavedProfile[];
+  retryUnsavedProfile: (profileId: string) => Promise<boolean>;
+  dismissUnsavedProfile: (profileId: string) => void;
+  loadOwnedProfiles: (fbUser: FirebaseUser) => ReturnType<typeof fetchOwnedCloudProfile>;
   signInWithGoogleAccount: (options?: {
     keepModalOpen?: boolean;
   }) => Promise<{
@@ -714,6 +734,19 @@ interface AppContextType {
     message: string;
   }) => UserAlert | null;
 }
+
+export interface UnsavedProfile {
+  profile: CreatorProfile;
+  uid: string;
+  /**
+   * failed: a save did not go through. unconfirmed: found on this device, needs the user's OK.
+   * signedOut: created without a verified account, so it cannot be saved online yet.
+   */
+  reason: 'failed' | 'unconfirmed' | 'signedOut';
+}
+
+const PROFILE_SAVE_TIMEOUT_MS = 20_000;
+const PROFILE_SAVE_RETRY_DELAYS_MS = [1_500, 4_000];
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
@@ -3001,6 +3034,187 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const socialCreatorsRef = useRef<CreatorProfile[]>(creators);
   socialCreatorsRef.current = creators;
 
+  // Profile saves that need the user's attention (shown by UnsavedProfileBanner)
+  const [unsavedProfiles, setUnsavedProfiles] = useState<UnsavedProfile[]>([]);
+  // Last requested save of each profile, so that saves of the same profile run one after another
+  const profileSaveQueueRef = useRef<Map<string, Promise<void>>>(new Map());
+  const ownedProfileLoadsRef = useRef<Map<string, ReturnType<typeof fetchOwnedCloudProfile>>>(new Map());
+
+  const reportUnsavedProfile = (item: UnsavedProfile) => {
+    setUnsavedProfiles((prev) => [...prev.filter((u) => u.profile.id !== item.profile.id), item]);
+  };
+
+  /**
+   * Saves a profile to Firestore, retrying temporary network failures. Resolves to false, with the
+   * save kept for later and shown to the user, if it did not go through. Saves of the same profile
+   * are queued: two first saves at once would both try to create it, and the rules refuse the second.
+   */
+  const persistProfile = async (profile: CreatorProfile, uid: string): Promise<boolean> => {
+    const requestedAt = recordPendingSave(uid, profile);
+    const keepPrivateProfile =
+      isMusicBandProfile(profile) && currentUserRef.current?.profileId !== profile.id;
+
+    const attemptSave = async () => {
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          await saveProfileToCloud({ ...profile, userId: uid }, uid, { keepPrivateProfile });
+          break;
+        } catch (err) {
+          const isTemporary = /offline|unreachable|unavailable|deadline|network/i.test(String(err));
+          if (!isTemporary || attempt >= PROFILE_SAVE_RETRY_DELAYS_MS.length) throw err;
+          await new Promise((resolve) => setTimeout(resolve, PROFILE_SAVE_RETRY_DELAYS_MS[attempt]));
+        }
+      }
+      clearPendingSave(profile.id, requestedAt);
+      rememberSavedProfiles([profile.id]);
+      removeSetAsideProfiles([profile.id]);
+      if (!readPendingSaves()[profile.id]) {
+        setUnsavedProfiles((prev) => prev.filter((u) => u.profile.id !== profile.id));
+      }
+    };
+
+    const queue = profileSaveQueueRef.current;
+    const save = (queue.get(profile.id) ?? Promise.resolve()).catch(() => {}).then(attemptSave);
+    queue.set(profile.id, save);
+    const leaveQueue = () => {
+      if (queue.get(profile.id) === save) queue.delete(profile.id);
+    };
+    save.then(leaveQueue, leaveQueue);
+
+    // Firestore holds writes without an error while offline, so a time limit is needed to report it.
+    // A save that finishes after the limit still clears the warning.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Profile save timed out')), PROFILE_SAVE_TIMEOUT_MS);
+    });
+    try {
+      await Promise.race([save, timeout]);
+      return true;
+    } catch (err) {
+      console.error('Cloud profile save failed:', err);
+      // A newer edit may have been requested meanwhile: "Try again" must not put the older one back
+      const latest = readPendingSaves()[profile.id]?.profile ?? profile;
+      reportUnsavedProfile({ profile: latest, uid, reason: 'failed' });
+      showToast('Your profile could not be saved online. It is kept on this device so you can try again.');
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const retryUnsavedProfile = async (profileId: string): Promise<boolean> => {
+    const item = unsavedProfiles.find((u) => u.profile.id === profileId);
+    if (!item) return false;
+    if (auth.currentUser?.uid !== item.uid || !isVerifiedFirebaseUser(auth.currentUser)) {
+      showToast('Please sign in again with your mobile number or Google to save this profile.');
+      return false;
+    }
+    const saved = await persistProfile(item.profile, item.uid);
+    if (saved) {
+      // The live Firestore copy has no browser-only details, so fill them back in
+      setCreators((prev) =>
+        prev.some((c) => c.id === profileId)
+          ? prev.map((c) => (c.id === profileId ? keepLocalDetails(c, item.profile) : c))
+          : [{ ...item.profile, userId: item.uid }, ...prev]
+      );
+      showToast('Your profile is saved online.');
+    }
+    return saved;
+  };
+
+  const dismissUnsavedProfile = (profileId: string) => {
+    if (unsavedProfiles.some((u) => u.profile.id === profileId && u.reason === 'unconfirmed')) {
+      dismissProfileUpload(profileId);
+    }
+    setUnsavedProfiles((prev) => prev.filter((u) => u.profile.id !== profileId));
+  };
+
+  const loadOwnedProfilesOnce = async (fbUser: FirebaseUser) => {
+    const owned = await fetchOwnedCloudProfile(fbUser.uid);
+    rememberSavedProfiles(owned.profiles.map((p) => p.id));
+    if (!isVerifiedFirebaseUser(fbUser)) return owned;
+
+    removeSetAsideProfiles(owned.profiles.map((p) => p.id));
+    // Prefer the copy on screen, unless it is the public one without contact details
+    const localById = new Map(creatorsRef.current.map((c) => [c.id, c]));
+    for (const p of readSetAsideProfiles()) {
+      const onScreen = localById.get(p.id);
+      if (!onScreen || !hasContactDetails(onScreen)) localById.set(p.id, p);
+    }
+    const localProfiles = Array.from(localById.values());
+
+    const { upload, confirm } = findUnsavedProfiles({
+      uid: fbUser.uid,
+      verifiedEmail: fbUser.emailVerified ? fbUser.email || undefined : undefined,
+      verifiedPhone: fbUser.phoneNumber || undefined,
+      localProfiles,
+      cloudProfiles: owned.profiles,
+      privateProfileId: owned.privateData?.profileId,
+      pending: readPendingSaves(),
+      savedIds: readSavedProfileIds(),
+      excludedIds: new Set([
+        ...getDeletedProfileIdSet(),
+        ...readDismissedProfileIds(),
+        ...localProfiles
+          .filter((c) => isDemoProfileId(c.id) || isDemoEmail(c.email))
+          .map((c) => c.id),
+      ]),
+      toE164: (raw) => normalizePhoneToE164(raw),
+      now: Date.now(),
+    });
+
+    setUnsavedProfiles(
+      confirm.map((profile) => ({ profile, uid: fbUser.uid, reason: 'unconfirmed' as const }))
+    );
+    // Drop kept saves that no longer apply (too old, or the profile was deleted elsewhere)
+    const uploadIds = new Set(upload.map((p) => p.id));
+    for (const [profileId, entry] of Object.entries(readPendingSaves())) {
+      if (entry.uid === fbUser.uid && !uploadIds.has(profileId)) clearPendingSave(profileId);
+    }
+    let uploadedAny = false;
+    for (const profile of upload) {
+      if (await persistProfile(profile, fbUser.uid)) uploadedAny = true;
+    }
+    if (!uploadedAny) return owned;
+    const refreshed = await fetchOwnedCloudProfile(fbUser.uid);
+    const uploadedById = new Map(upload.map((p) => [p.id, p]));
+    return {
+      ...refreshed,
+      profiles: refreshed.profiles.map((p) => keepLocalDetails(p, uploadedById.get(p.id))),
+    };
+  };
+
+  /**
+   * Loads the signed-in user's profiles, first uploading any of theirs that only exist in this
+   * browser. Sign-in triggers this from several places at once, so concurrent calls share one run.
+   */
+  const loadOwnedProfiles = (fbUser: FirebaseUser): ReturnType<typeof fetchOwnedCloudProfile> => {
+    const running = ownedProfileLoadsRef.current.get(fbUser.uid);
+    if (running) return running;
+    const load = loadOwnedProfilesOnce(fbUser).finally(() => {
+      ownedProfileLoadsRef.current.delete(fbUser.uid);
+    });
+    ownedProfileLoadsRef.current.set(fbUser.uid, load);
+    return load;
+  };
+
+  // Resume saves that failed for lack of a connection as soon as it is back
+  const resumeFailedSavesRef = useRef<() => void>(() => {});
+  resumeFailedSavesRef.current = () => {
+    const fbUser = auth.currentUser;
+    if (!isVerifiedFirebaseUser(fbUser)) return;
+    unsavedProfiles
+      .filter((u) => u.reason === 'failed' && u.uid === fbUser.uid)
+      .forEach((u) => {
+        void persistProfile(u.profile, u.uid);
+      });
+  };
+  useEffect(() => {
+    const handleOnline = () => resumeFailedSavesRef.current();
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, []);
+
   const mergeCloudProfilesIntoState = (cloudProfiles: CreatorProfile[]) => {
     const priv = ownerPrivateDataRef.current;
     const activeFbUid = auth.currentUser?.uid;
@@ -3021,18 +3235,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const cloudMap = new Map(enrichedCloud.map((c) => [c.id, c]));
       const activeUser = currentUserRef.current;
       const deletedSet = getDeletedProfileIdSet();
+      const prevById = new Map(prev.map((c) => [c.id, c]));
       // Preserve any non-deleted, non-demo local/owned profile belonging to the current logged-in user
       // if it is temporarily absent from the publicProfiles snapshot (e.g., pending write or pagination cap).
-      const localOnly = prev.filter((c) => {
-        if (!c || cloudMap.has(c.id) || deletedSet.has(c.id) || isDemoProfileId(c.id) || isDemoEmail(c.email)) {
-          return false;
-        }
-        const matchesActiveUserProfileId = Boolean(activeUser?.profileId) && c.id === activeUser?.profileId;
-        const matchesActiveUserId = Boolean(activeUser?.id) && c.userId === activeUser?.id;
-        const matchesFbUid = Boolean(activeFbUid) && c.userId === activeFbUid;
-        return matchesActiveUserProfileId || matchesActiveUserId || matchesFbUid;
-      });
-      return [...enrichedCloud, ...localOnly];
+      const missingFromCloud = prev.filter(
+        (c) =>
+          c && !cloudMap.has(c.id) && !deletedSet.has(c.id) && !isDemoProfileId(c.id) && !isDemoEmail(c.email)
+      );
+      const belongsToActiveUser = (c: CreatorProfile): boolean =>
+        (Boolean(activeUser?.profileId) && c.id === activeUser?.profileId) ||
+        (Boolean(activeUser?.id) && c.userId === activeUser?.id) ||
+        (Boolean(activeFbUid) && c.userId === activeFbUid);
+      const localOnly = missingFromCloud.filter(belongsToActiveUser);
+
+      // Someone else's (or a signed-out visitor's) unsaved profile leaves the screen, but is kept so it
+      // can be uploaded when its owner signs in. Admins are skipped: they also see other users' contact details.
+      const savedIds = readSavedProfileIds();
+      const unsavedByOthers = activeUser?.isAdmin
+        ? []
+        : missingFromCloud.filter(
+            (c) => !belongsToActiveUser(c) && hasContactDetails(c) && !savedIds.has(c.id)
+          );
+      if (!setAsideProfiles(unsavedByOthers)) localOnly.push(...unsavedByOthers);
+
+      return [
+        ...enrichedCloud.map((c) =>
+          activeFbUid && c.userId === activeFbUid ? keepLocalDetails(c, prevById.get(c.id)) : c
+        ),
+        ...localOnly,
+      ];
     });
   };
 
@@ -3168,6 +3399,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!fbUser) {
         ownerPrivateDataRef.current = null;
         clearFirebaseAdminState();
+        setUnsavedProfiles([]);
         setFirebaseUser(null);
         setFirebaseAuthReady(true);
         return;
@@ -3199,7 +3431,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           clearFirebaseAdminState();
         }
 
-        const { profiles, privateData } = await fetchOwnedCloudProfile(fbUser.uid);
+        const { profiles, privateData } = await loadOwnedProfiles(fbUser);
         if (auth.currentUser?.uid !== fbUser.uid) return;
         ownerPrivateDataRef.current = privateData;
 
@@ -3212,7 +3444,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setCreators((prev) => {
             const byId = new Map(prev.map((c) => [c.id, c]));
             for (const p of profiles) {
-              byId.set(p.id, p);
+              byId.set(p.id, keepLocalDetails(p, byId.get(p.id)));
             }
             return Array.from(byId.values());
           });
@@ -4086,7 +4318,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           prev.map((c) => (c.id === activeProfile.id ? updatedCreator : c))
         );
         if (isVerifiedFirebaseUser(auth.currentUser)) {
-          void saveProfileToCloud(updatedCreator, auth.currentUser.uid).catch(() => {});
+          void persistProfile(updatedCreator, auth.currentUser.uid);
         }
       }
     }
@@ -5128,7 +5360,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (migratedSnapshot) {
       if (isVerifiedFirebaseUser(auth.currentUser)) {
         const fbUid = auth.currentUser.uid;
-        void saveProfileToCloud(migratedSnapshot, fbUid).catch(() => {});
+        void persistProfile(migratedSnapshot, fbUid);
         proRegionalCircles.forEach((cir) => {
           void saveCircleToCloud(cir, fbUid).catch(() => {});
         });
@@ -5368,7 +5600,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (migratedSnapshot) {
       if (isVerifiedFirebaseUser(auth.currentUser)) {
         const fbUid = auth.currentUser.uid;
-        void saveProfileToCloud(migratedSnapshot, fbUid).catch(() => {});
+        void persistProfile(migratedSnapshot, fbUid);
         roleRegionalCircles.forEach((cir) => {
           void saveCircleToCloud(cir, fbUid).catch(() => {});
         });
@@ -5404,6 +5636,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return true;
   };
 
+  /**
+   * Keeps a member's verification request in step when an admin changes the profile's status directly,
+   * so it does not stay "pending" in the queue. Covers open requests plus the latest one; older
+   * decisions are left as they were. Requests have no "none" status, so that change is not copied.
+   */
+  const syncVerificationRequests = (profile: CreatorProfile, status: VerificationStatus) => {
+    if (status === 'none') return;
+    const requests = verifications
+      .filter((v) => (v.profileId ? v.profileId === profile.id : v.userId === profile.userId))
+      .sort((a, b) => String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')));
+    const ids = new Set(
+      requests.filter((v, i) => (i === 0 || v.status === 'pending') && v.status !== status).map((v) => v.id)
+    );
+    if (ids.size === 0) return;
+
+    const reviewedAt = new Date().toISOString();
+    setVerifications((prev) => {
+      const next = prev.map((v) => (ids.has(v.id) ? { ...v, status, reviewedAt } : v));
+      safeStorage.setItem('artistocean_verifications', JSON.stringify(next));
+      return next;
+    });
+
+    const canWriteCloud = isFirebaseAdmin && Boolean(auth.currentUser?.emailVerified);
+    const reviewerLabel = adminSessionUser?.email || auth.currentUser?.email || 'Admin';
+    ids.forEach((id) => {
+      if (canWriteCloud) {
+        void adminReviewVerificationInCloud(id, status, reviewerLabel).catch((err) => {
+          console.error('Failed to update verification request in cloud:', err);
+          showToast('The profile was updated, but its verification request was not. Check Admin Google sign-in.');
+        });
+      }
+      if (getPlatformAdminToken()) {
+        void aoSocialApi.adminReviewVerification(id, status).catch(() => {});
+      }
+    });
+  };
+
   const updateCreatorProfile = (profileId: string, updates: Partial<CreatorProfile>) => {
     const existing = creators.find((c) => c.id === profileId);
     if (
@@ -5432,6 +5701,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updates.isSuspended !== undefined ||
         updates.tier !== undefined);
 
+    if (
+      isAdminEditing &&
+      existing &&
+      updates.verificationStatus !== undefined &&
+      updates.verificationStatus !== existing.verificationStatus
+    ) {
+      syncVerificationRequests(existing, updates.verificationStatus);
+    }
+
     setCreators((prev) => {
       const updated = prev.map((c) => (c.id === profileId ? { ...c, ...updates } : c));
       safeStorage.setItem('artistocean_creators', JSON.stringify(updated));
@@ -5452,10 +5730,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             void aoSocialApi.adminUpdateProfile(profileId, updates).catch(() => {});
           }
         } else if (isVerifiedFirebaseUser(auth.currentUser)) {
-          void saveProfileToCloud(changed, auth.currentUser.uid).catch((err) => {
-            console.error('Cloud profile update failed:', err);
-            showToast('Could not save profile changes to live cloud. Please retry.');
-          });
+          void persistProfile(changed, auth.currentUser.uid);
         } else if (getActivePlatformBearerToken()) {
           void aoSocialApi.upsertProfiles({ profiles: [changed] }).catch(() => {});
         }
@@ -5539,9 +5814,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const changed = updated.find((c) => c.id === profileId);
       if (changed) {
         if (isVerifiedFirebaseUser(auth.currentUser)) {
-          void saveProfileToCloud(changed, auth.currentUser.uid).catch((err) => {
-            console.error('Cloud discipline switch sync failed:', err);
-          });
+          void persistProfile(changed, auth.currentUser.uid);
         } else if (getActivePlatformBearerToken()) {
           void aoSocialApi.upsertProfiles({ profiles: [changed] }).catch(() => {});
         }
@@ -5569,6 +5842,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteBand = (bandId: string) => {
+    clearPendingSave(bandId);
+    removeSetAsideProfiles([bandId]);
+    setUnsavedProfiles((prev) => prev.filter((u) => u.profile.id !== bandId));
     setCreators((prev) => {
       const updatedParentIds: string[] = [];
       const updated = prev
@@ -5588,7 +5864,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updatedParentIds.forEach((parentId) => {
           const parentProfile = updated.find((c) => c.id === parentId);
           if (parentProfile && auth.currentUser) {
-            void saveProfileToCloud(parentProfile, auth.currentUser.uid).catch(() => {});
+            void persistProfile(parentProfile, auth.currentUser.uid);
           }
         });
       }
@@ -5618,6 +5894,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
     }
+
+    idsToRemove.forEach((id) => clearPendingSave(id));
+    removeSetAsideProfiles(idsToRemove);
+    setUnsavedProfiles((prev) => prev.filter((u) => !idsToRemove.has(u.profile.id)));
 
     const removedCreationsList = creations.filter((cr) => idsToRemove.has(cr.creatorId));
     const removedCreationIds = new Set(removedCreationsList.map((cr) => cr.id));
@@ -6165,8 +6445,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const fbUid = auth.currentUser.uid;
         void (async () => {
           try {
-            await saveProfileToCloud({ ...artistProfile, userId: fbUid }, fbUid);
-            await saveProfileToCloud({ ...bandProfile, userId: fbUid }, fbUid);
+            // Save both even if the first fails, so that each one is kept for a retry
+            const artistSaved = await persistProfile({ ...artistProfile, userId: fbUid }, fbUid);
+            const bandSaved = await persistProfile({ ...bandProfile, userId: fbUid }, fbUid);
+            if (!artistSaved || !bandSaved) return;
             await saveCreationToCloud(bandCreation, fbUid);
             await savePostToCloud(welcomePost, fbUid);
           } catch (err) {
@@ -6428,7 +6710,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const fbUid = auth.currentUser.uid;
       void (async () => {
         try {
-          await saveProfileToCloud({ ...newProfile, userId: fbUid }, fbUid);
+          if (!(await persistProfile({ ...newProfile, userId: fbUid }, fbUid))) return;
           for (const cr of newCreationsList.slice(0, 5)) {
             await saveCreationToCloud(cr, fbUid);
           }
@@ -6660,15 +6942,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       cityVillage: data.cityVillage || registrantArtist?.cityVillage || 'Bengaluru',
       region: data.state || registrantArtist?.state || 'Karnataka',
       locality: data.cityVillage || registrantArtist?.locality || 'Indiranagar, Bengaluru',
-      tier: 'prime',
-      verificationStatus: 'verified',
-      isFeatured: true,
+      tier: 'basic',
+      verificationStatus: 'none',
+      isFeatured: false,
       joinedAt: new Date().toISOString().split('T')[0],
       stats: {
-        followersCount: 160,
-        followingCount: 14,
-        creationsCount: 2,
-        profileViews: 580,
+        followersCount: 0,
+        followingCount: 0,
+        creationsCount: 0,
+        profileViews: 0,
       },
       bandDetails: {
         registrantId: artistId,
@@ -6797,6 +7079,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPosts((prev) => [samplePost, ...prev]);
 
     showToast(`🎸 Music Band / Ensemble "${data.bandName}" created successfully!`);
+
+    const fbUser = auth.currentUser;
+    if (isVerifiedFirebaseUser(fbUser)) {
+      void (async () => {
+        const bandSaved = await persistProfile({ ...newBandProfile, userId: fbUser.uid }, fbUser.uid);
+        if (bandSaved && registrantArtist && registrantArtist.userId === fbUser.uid) {
+          await persistProfile({ ...registrantArtist, createdBandId: bandId }, fbUser.uid);
+        }
+      })();
+    } else {
+      reportUnsavedProfile({ profile: newBandProfile, uid: '', reason: 'signedOut' });
+    }
     return newBandProfile;
   };
 
@@ -6898,7 +7192,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
     setFirebaseUser(fbUser);
-    const { profiles, privateData } = await fetchOwnedCloudProfile(fbUser.uid);
+    const { profiles, privateData } = await loadOwnedProfiles(fbUser);
     ownerPrivateDataRef.current = privateData;
 
     if (isAdminUser) {
@@ -6932,7 +7226,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCreators((prev) => {
         const byId = new Map(prev.map((c) => [c.id, c]));
         for (const p of profiles) {
-          byId.set(p.id, p);
+          byId.set(p.id, keepLocalDetails(p, byId.get(p.id)));
         }
         return Array.from(byId.values());
       });
@@ -7013,7 +7307,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       clearFirebaseAdminState();
     }
     setFirebaseUser(fbUser);
-    const { profiles, privateData } = await fetchOwnedCloudProfile(fbUser.uid);
+    const { profiles, privateData } = await loadOwnedProfiles(fbUser);
     ownerPrivateDataRef.current = privateData;
 
     if (profiles.length > 0) {
@@ -7030,7 +7324,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCreators((prev) => {
         const byId = new Map(prev.map((c) => [c.id, c]));
         for (const p of profiles) {
-          byId.set(p.id, p);
+          byId.set(p.id, keepLocalDetails(p, byId.get(p.id)));
         }
         return Array.from(byId.values());
       });
@@ -8317,6 +8611,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         firebaseUser,
         firebaseAuthReady,
         isFirebaseAdmin,
+        unsavedProfiles,
+        retryUnsavedProfile,
+        dismissUnsavedProfile,
+        loadOwnedProfiles,
         signInWithGoogleAccount,
         completeFirebasePhoneSignIn,
         syncLinkedPhoneNumber,

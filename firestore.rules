@@ -102,15 +102,60 @@ service cloud.firestore {
     // =========================================================================
     // VALIDATION BLUEPRINTS (Anti-Update-Gap Helpers)
     // =========================================================================
+    function isValidProfileIdentity(data) {
+      return data.get('aoId', '').matches('^[\\s\\S]{0,64}$')
+        && data.get('username', '').matches('^[\\s\\S]{0,80}$')
+        && data.name.matches('^[\\s\\S]{1,120}$')
+        && data.artistName.matches('^[\\s\\S]{1,120}$')
+        && isOptionalString(data, 'avatar', 150000)
+        && isOptionalString(data, 'coverPhoto', 150000)
+        && isOptionalString(data, 'bio', 4000)
+        && data.get('experienceYears', 0) is number
+        && data.get('experienceYears', 0) >= 0
+        && data.get('experienceYears', 0) <= 100
+        && data.primaryCategory.matches('^[\\s\\S]{1,60}$')
+        && isValidCategoriesList(data.categories)
+        && data.get('artStyle', '').matches('^[\\s\\S]{0,240}$')
+        && data.creatorType in ['independent', 'group']
+        && data.get('groupName', '').matches('^[\\s\\S]{0,120}$')
+        && data.userType in ['Art Explorer', 'Art Student', 'Professional Artist']
+        && data.profileType.matches('^[\\s\\S]{1,60}$');
+    }
+
+    function isValidProfilePlaceAndDates(data) {
+      return data.country.matches('^[\\s\\S]{1,80}$')
+        && data.get('state', '').matches('^[\\s\\S]{0,80}$')
+        && data.get('district', '').matches('^[\\s\\S]{0,80}$')
+        && data.get('cityVillage', '').matches('^[\\s\\S]{0,100}$')
+        && data.get('region', '').matches('^[\\s\\S]{0,80}$')
+        && data.get('locality', '').matches('^[\\s\\S]{0,100}$')
+        && data.get('createdBandId', '').matches('^[\\s\\S]{0,128}$')
+        && data.get('primeActivatedAt', '').matches('^[\\s\\S]{0,40}$')
+        && data.get('primeExpiresAt', '').matches('^[\\s\\S]{0,40}$')
+        && data.get('primeExpiredAt', '').matches('^[\\s\\S]{0,40}$');
+    }
+
+    function isValidProfileStatus(data) {
+      return data.tier in ['basic', 'prime']
+        && data.verificationStatus in ['none', 'pending', 'verified', 'rejected']
+        && data.isFeatured is bool
+        && data.isSuspended is bool
+        && data.joinedAt.matches('^[\\s\\S]{4,40}$')
+        && data.followersCount is number && data.followersCount >= 0 && data.followersCount <= 100000000
+        && data.followingCount is number && data.followingCount >= 0 && data.followingCount <= 100000000
+        && data.creationsCount is number && data.creationsCount >= 0 && data.creationsCount <= 1000000
+        && data.profileViews is number && data.profileViews >= 0 && data.profileViews <= 1000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Firestore refuses any request whose rules need more than 1000 expressions, however valid the
+    // data is. This profile check has the most fields, so it is written to use few expressions:
+    //  - text up to 1000 characters is checked with one matches(), which also fails for non-strings
+    //  - there is no hasAll(): every required field is read directly, so a missing one is refused
+    // After adding a field, confirm that a regular (non-admin) user can still save a full profile.
     function isValidPublicProfile(data, profileId) {
-      return data.keys().hasAll([
-          'id', 'ownerUid', 'userId', 'name', 'artistName', 'primaryCategory',
-          'categories', 'creatorType', 'userType', 'profileType', 'country',
-          'tier', 'verificationStatus', 'isFeatured', 'isSuspended', 'joinedAt',
-          'followersCount', 'followingCount', 'creationsCount', 'profileViews',
-          'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
+      return data.keys().hasOnly([
           'id', 'ownerUid', 'userId', 'aoId', 'username', 'name', 'artistName',
           'avatar', 'coverPhoto', 'bio', 'experienceYears', 'primaryCategory',
           'categories', 'artStyle', 'creatorType', 'groupName', 'userType',
@@ -121,45 +166,12 @@ service cloud.firestore {
           'profileViews', 'createdAt', 'updatedAt'
         ])
         && data.id == profileId
-        && isValidId(data.id)
-        && isValidUid(data.ownerUid)
-        && isValidUid(data.userId)
-        && isOptionalString(data, 'aoId', 64)
-        && isOptionalString(data, 'username', 80)
-        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
-        && data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 120
-        && isOptionalString(data, 'avatar', 150000)
-        && isOptionalString(data, 'coverPhoto', 150000)
-        && isOptionalString(data, 'bio', 4000)
-        && (!('experienceYears' in data) || (data.experienceYears is number && data.experienceYears >= 0 && data.experienceYears <= 100))
-        && data.primaryCategory is string && data.primaryCategory.size() >= 1 && data.primaryCategory.size() <= 60
-        && isValidCategoriesList(data.categories)
-        && isOptionalString(data, 'artStyle', 240)
-        && data.creatorType in ['independent', 'group']
-        && isOptionalString(data, 'groupName', 120)
-        && data.userType in ['Art Explorer', 'Art Student', 'Professional Artist']
-        && data.profileType is string && data.profileType.size() >= 1 && data.profileType.size() <= 60
-        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
-        && isOptionalString(data, 'state', 80)
-        && isOptionalString(data, 'district', 80)
-        && isOptionalString(data, 'cityVillage', 100)
-        && isOptionalString(data, 'region', 80)
-        && isOptionalString(data, 'locality', 100)
-        && isOptionalString(data, 'createdBandId', 128)
-        && data.tier in ['basic', 'prime']
-        && isOptionalString(data, 'primeActivatedAt', 40)
-        && isOptionalString(data, 'primeExpiresAt', 40)
-        && isOptionalString(data, 'primeExpiredAt', 40)
-        && data.verificationStatus in ['none', 'pending', 'verified', 'rejected']
-        && data.isFeatured is bool
-        && data.isSuspended is bool
-        && data.joinedAt is string && data.joinedAt.size() >= 4 && data.joinedAt.size() <= 40
-        && data.followersCount is number && data.followersCount >= 0 && data.followersCount <= 100000000
-        && data.followingCount is number && data.followingCount >= 0 && data.followingCount <= 100000000
-        && data.creationsCount is number && data.creationsCount >= 0 && data.creationsCount <= 1000000
-        && data.profileViews is number && data.profileViews >= 0 && data.profileViews <= 1000000000
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
+        && data.id.matches('^[a-zA-Z0-9_\\-]{2,128}$')
+        && data.ownerUid.matches('^[a-zA-Z0-9_\\-]{1,128}$')
+        && data.userId.matches('^[a-zA-Z0-9_\\-]{1,128}$')
+        && isValidProfileIdentity(data)
+        && isValidProfilePlaceAndDates(data)
+        && isValidProfileStatus(data);
     }
 
     function isValidPrivateProfile(data, uid) {
@@ -447,7 +459,8 @@ service cloud.firestore {
         || isOwner(existing().ownerUid)
         || isAdmin()
       );
-      allow list: if true;
+      allow list: if existing().isSuspended == false
+        || (isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin()));
 
       allow create: if isVerifiedUser()
         && isValidId(profileId)
@@ -455,14 +468,14 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
-          isAdmin() || (
+          (
             incoming().ownerUid == request.auth.uid
             && incoming().userId == request.auth.uid
             && incoming().tier == 'basic'
             && incoming().verificationStatus in ['none', 'pending']
             && incoming().isFeatured == false
             && incoming().isSuspended == false
-          )
+          ) || isAdmin()
         );
 
       allow update: if isVerifiedUser()
@@ -471,14 +484,6 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-            'aoId', 'username', 'name', 'artistName', 'avatar', 'coverPhoto', 'bio',
-            'experienceYears', 'primaryCategory', 'categories', 'artStyle',
-            'creatorType', 'groupName', 'userType', 'profileType',
-            'country', 'state', 'district', 'cityVillage', 'region', 'locality',
-            'createdBandId', 'tier', 'primeActivatedAt', 'primeExpiresAt', 'primeExpiredAt',
-            'verificationStatus', 'isFeatured', 'isSuspended', 'updatedAt'
-          ])) ||
           (
             isOwner(existing().ownerUid)
             && incoming().ownerUid == existing().ownerUid
@@ -498,6 +503,14 @@ service cloud.firestore {
               'verificationStatus', 'creationsCount', 'followingCount', 'updatedAt'
             ])
           ) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'aoId', 'username', 'name', 'artistName', 'avatar', 'coverPhoto', 'bio',
+            'experienceYears', 'primaryCategory', 'categories', 'artStyle',
+            'creatorType', 'groupName', 'userType', 'profileType',
+            'country', 'state', 'district', 'cityVillage', 'region', 'locality',
+            'createdBandId', 'tier', 'primeActivatedAt', 'primeExpiresAt', 'primeExpiredAt',
+            'verificationStatus', 'isFeatured', 'isSuspended', 'updatedAt'
+          ])) ||
           (
             incoming().ownerUid == existing().ownerUid
             && incoming().userId == existing().userId
@@ -547,7 +560,8 @@ service cloud.firestore {
         || isOwner(existing().ownerUid)
         || isAdmin()
       );
-      allow list: if true;
+      allow list: if existing().publishStatus == 'published'
+        || (isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin()));
 
       allow create: if isVerifiedUser()
         && isValidId(creationId)
@@ -599,7 +613,8 @@ service cloud.firestore {
         || isOwner(existing().ownerUid)
         || isAdmin()
       );
-      allow list: if true;
+      allow list: if existing().visibility == 'public'
+        || (isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin()));
 
       allow create: if isVerifiedUser()
         && isValidId(postId)
