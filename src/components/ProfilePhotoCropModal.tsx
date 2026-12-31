@@ -10,7 +10,11 @@ import {
   RefreshCw,
   AlertCircle,
 } from 'lucide-react';
-import { isCanvasReadbackWorking } from '../utils/imageUtils';
+import {
+  getExportContext,
+  isCanvasReadbackWorking,
+  isExportBlanked,
+} from '../utils/imageUtils';
 
 interface ProfilePhotoCropModalProps {
   isOpen: boolean;
@@ -23,6 +27,7 @@ interface ProfilePhotoCropModalProps {
 const VIEWPORT_SIZE = 300; // 1:1 Aspect ratio square viewport
 const OUTPUT_SIZE = 440;   // Crisp 1:1 export that fits cleanly within Firestore's 150KB limit
 const MAX_EXPORT_DATA_URL_LEN = 138_000;
+const MAX_STORED_DATA_URL_LEN = 148_000; // Larger data URLs are dropped when the profile is saved to Firestore
 
 export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
   isOpen,
@@ -39,6 +44,7 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
   const [loadError, setLoadError] = useState<boolean>(false);
   const [isExporting, setIsExporting] = useState<boolean>(false);
+  const [exportError, setExportError] = useState<string>('');
 
   const previewImgRef = useRef<HTMLImageElement | null>(null);
 
@@ -51,6 +57,7 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
     setIsDragging(false);
     setLoadError(false);
     setIsExporting(false);
+    setExportError('');
 
     // If the <img> already completed synchronously (cached/data URL), capture its dimensions immediately
     const imgEl = previewImgRef.current;
@@ -151,17 +158,61 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
       img.src = src;
     });
 
+  // Paint the current crop (zoom, rotation, pan) onto a square canvas of any size
+  const drawCrop = (
+    ctx: CanvasRenderingContext2D,
+    size: number,
+    img: HTMLImageElement,
+    natW: number,
+    natH: number
+  ) => {
+    // Always paint a clean white matte behind transparent PNG/WebP/SVG images
+    // so JPEG export never produces a solid black background.
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    const ratio = size / VIEWPORT_SIZE;
+    const baseScale = Math.max(VIEWPORT_SIZE / natW, VIEWPORT_SIZE / natH);
+    const effectiveScale = baseScale * zoom * ratio;
+
+    ctx.save();
+    ctx.translate(size / 2, size / 2);
+    ctx.translate(pan.x * ratio, pan.y * ratio);
+    ctx.rotate((rotation * Math.PI) / 180);
+
+    const w = natW * effectiveScale;
+    const h = natH * effectiveScale;
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  };
+
+  // Used when the browser cannot produce a crop: keep the original photo if it is small enough
+  // to be stored, otherwise explain why instead of applying a photo that cannot be saved.
+  const applyOriginalPhoto = () => {
+    if (imageSrc.startsWith('data:') && imageSrc.length > MAX_STORED_DATA_URL_LEN) {
+      setExportError(
+        'Your browser could not process this photo. Choose one under 100 KB, or try another browser.'
+      );
+      return;
+    }
+    onCropComplete(imageSrc);
+    onClose();
+  };
+
   // Perform final high-res 1:1 crop with safe fallbacks for CORS & canvas-blocked browsers
   const handleApplyCrop = async () => {
     if (!imageSrc || isExporting) return;
     setIsExporting(true);
+    setExportError('');
 
     try {
       // If browser privacy shields block canvas readback (e.g. Firefox RFP / CanvasBlocker),
       // never export a corrupted solid-black JPEG — preserve the original image intact.
       if (!isCanvasReadbackWorking()) {
-        onCropComplete(imageSrc);
-        onClose();
+        applyOriginalPhoto();
         return;
       }
 
@@ -178,42 +229,19 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
       const natH = img ? img.naturalHeight || img.height : 0;
 
       if (!img || !natW || !natH) {
-        onCropComplete(imageSrc);
-        onClose();
+        applyOriginalPhoto();
         return;
       }
 
       const exportCanvas = document.createElement('canvas');
       exportCanvas.width = OUTPUT_SIZE;
       exportCanvas.height = OUTPUT_SIZE;
-      const ctx = exportCanvas.getContext('2d');
+      const ctx = getExportContext(exportCanvas);
       if (!ctx) {
-        onCropComplete(imageSrc);
-        onClose();
+        applyOriginalPhoto();
         return;
       }
-
-      // Always paint a clean white matte behind transparent PNG/WebP/SVG images
-      // so JPEG export never produces a solid black background.
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
-
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-
-      const ratio = OUTPUT_SIZE / VIEWPORT_SIZE;
-      const baseScale = Math.max(VIEWPORT_SIZE / natW, VIEWPORT_SIZE / natH);
-      const effectiveScale = baseScale * zoom * ratio;
-
-      ctx.save();
-      ctx.translate(OUTPUT_SIZE / 2, OUTPUT_SIZE / 2);
-      ctx.translate(pan.x * ratio, pan.y * ratio);
-      ctx.rotate((rotation * Math.PI) / 180);
-
-      const w = natW * effectiveScale;
-      const h = natH * effectiveScale;
-      ctx.drawImage(img, -w / 2, -h / 2, w, h);
-      ctx.restore();
+      drawCrop(ctx, OUTPUT_SIZE, img, natW, natH);
 
       // Export 1:1 JPEG sized cleanly for instant display & Firestore storage
       let croppedDataUrl = exportCanvas.toDataURL('image/jpeg', 0.86);
@@ -224,16 +252,22 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
         croppedDataUrl = exportCanvas.toDataURL('image/jpeg', 0.58);
       }
 
-      if (croppedDataUrl && croppedDataUrl.startsWith('data:image/')) {
-        onCropComplete(croppedDataUrl);
-      } else {
-        onCropComplete(imageSrc);
+      // Never hand back an export that the browser turned into a solid black/blank square
+      if (
+        !croppedDataUrl.startsWith('data:image/') ||
+        (await isExportBlanked(croppedDataUrl, (checkCtx, size) =>
+          drawCrop(checkCtx, size, img, natW, natH)
+        ))
+      ) {
+        applyOriginalPhoto();
+        return;
       }
+
+      onCropComplete(croppedDataUrl);
       onClose();
     } catch {
       // Tainted cross-origin canvas or browser security restriction — keep original photo intact
-      onCropComplete(imageSrc);
-      onClose();
+      applyOriginalPhoto();
     } finally {
       setIsExporting(false);
     }
@@ -258,7 +292,7 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
               <Crop className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="font-display font-bold text-sm sm:text-base text-white onboarding-white-text">
+              <h3 className="font-display font-bold text-sm sm:text-base text-[#FFFFFF] onboarding-white-text">
                 Crop Profile Photo (1:1 Ratio)
               </h3>
               <p className="text-xs text-slate-300 onboarding-white-text opacity-80">
@@ -437,6 +471,12 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
             </div>
           </div>
         </div>
+
+        {exportError && (
+          <p role="alert" className="px-5 pb-4 text-xs font-semibold text-amber-400 text-center">
+            {exportError}
+          </p>
+        )}
 
         {/* Modal Footer Actions */}
         <div className="px-5 py-4 border-t border-slate-800 flex items-center justify-end gap-2.5 bg-[#0b0e16]">

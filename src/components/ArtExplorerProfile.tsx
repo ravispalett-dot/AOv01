@@ -34,7 +34,6 @@ import { ART_DISCIPLINES } from '../data/artDisciplines';
 import {
   compressImageFile,
   readFileAsDataUrl,
-  isCanvasReadbackWorking,
   DEFAULT_AVATAR_PLACEHOLDER,
 } from '../utils/imageUtils';
 import { ArtistAutobiographyPage } from './ArtistAutobiographyPage';
@@ -10612,17 +10611,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             onCropComplete={(croppedDataUrl) => {
               setEditFormData((prev) => ({ ...prev, avatar: croppedDataUrl }));
               setPhotoCropModalOpen(false);
-              if (
-                !isCanvasReadbackWorking() &&
-                croppedDataUrl.startsWith('data:image/') &&
-                croppedDataUrl.length > 148_000
-              ) {
-                showToast(
-                  'Photo preview applied. Your browser blocks image compression—pick a photo under 100 KB or allow canvas access so it syncs to the cloud.'
-                );
-              } else {
-                showToast('✅ New profile photo cropped and ready to save!');
-              }
+              showToast('✅ New profile photo cropped and ready to save!');
             }}
             onClose={() => setPhotoCropModalOpen(false)}
           />

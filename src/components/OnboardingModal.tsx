@@ -76,7 +76,6 @@ import {
   sendFirebasePhoneOtp,
   signOutFromGoogleCloud,
 } from '../firebase';
-import { fetchOwnedCloudProfile } from '../services/firestoreSyncService';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import { MembershipSeal } from './seals/MembershipSeal';
@@ -656,6 +655,7 @@ export const OnboardingModal: React.FC = () => {
   const {
     setActiveModal,
     completeOnboarding,
+    loadOwnedProfiles,
     activeModal,
     currentUser,
     showToast,
@@ -1876,7 +1876,7 @@ export const OnboardingModal: React.FC = () => {
       // For phone-first signups, verify after OTP confirmation whether this Firebase UID
       // already owns an existing ArtistOcean account so we never create a duplicate profile.
       if (signupOtpModeRef.current === 'signIn') {
-        const { profiles } = await fetchOwnedCloudProfile(fbUser.uid);
+        const { profiles } = await loadOwnedProfiles(fbUser);
         if (profiles.length > 0) {
           signupConfirmationResultRef.current = null;
           clearFirebaseRecaptcha(SIGNUP_RECAPTCHA_CONTAINER_ID);
@@ -2207,45 +2207,37 @@ export const OnboardingModal: React.FC = () => {
       ? `creator-artist-${Date.now()}`
       : `creator-${Date.now()}`;
 
-    setIsRegisteringAccount(true);
-    let registeredUser: { id: string; profileId?: string } | null = null;
-    const cloudUid: string | undefined = isVerifiedFirebaseUser(auth.currentUser)
-      ? auth.currentUser.uid
-      : undefined;
-    try {
-      // Optional backup password registration for password sign-in alongside Firebase Phone Auth
-      if (accountPassword.length >= 8) {
-        try {
-          const regRes = await aoAuthApi.registerUser({
-            name: effectiveName,
-            email: finalEmail,
-            mobileNumber: otpVerifiedPhoneE164 || cleanMobileForSignup,
-            password: accountPassword,
-            profileId: plannedProfileId,
-          });
-          registeredUser = regRes.user;
-        } catch (regErr) {
-          if (!cloudUid) {
-            throw regErr;
-          }
-          // Firebase Phone Auth already authenticated this user; continue creating their live profile
-        }
-      }
-    } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Unable to complete registration. Please verify your mobile OTP and try again.';
+    // The profile can only be saved online under a verified account, so never finish without one
+    if (!isVerifiedFirebaseUser(auth.currentUser)) {
+      const msg = 'Your mobile verification has expired. Please verify your number again to finish.';
+      handleResetSignupPhone();
       setSignupError(msg);
       showToast(msg);
-      setIsRegisteringAccount(false);
       return;
-    } finally {
-      setIsRegisteringAccount(false);
     }
+    const cloudUid = auth.currentUser.uid;
+
+    setIsRegisteringAccount(true);
+    let registeredUser: { id: string; profileId?: string } | null = null;
+    // Optional backup password registration for password sign-in alongside Firebase Phone Auth
+    if (accountPassword.length >= 8) {
+      try {
+        const regRes = await aoAuthApi.registerUser({
+          name: effectiveName,
+          email: finalEmail,
+          mobileNumber: otpVerifiedPhoneE164 || cleanMobileForSignup,
+          password: accountPassword,
+          profileId: plannedProfileId,
+        });
+        registeredUser = regRes.user;
+      } catch {
+        // Firebase Phone Auth already authenticated this user; continue creating their live profile
+      }
+    }
+    setIsRegisteringAccount(false);
 
     completeOnboarding({
-      authUserId: cloudUid || registeredUser?.id,
+      authUserId: cloudUid,
       authProfileId: registeredUser?.profileId || plannedProfileId,
       name: effectiveName,
       artistName: isCollective && collectiveAltName.trim()

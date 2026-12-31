@@ -13,6 +13,7 @@ import { Download, Smartphone } from 'lucide-react';
 import { MobileNavDrawer } from './components/MobileNavDrawer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
+import { UnsavedProfileBanner } from './components/UnsavedProfileBanner';
 import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 
@@ -477,6 +478,8 @@ const AppContent: React.FC = () => {
             : 'default'
         }
       />
+
+      <UnsavedProfileBanner aboveBottomNav={showMobileBottomNav} />
 
       {/* Toast Notification (Maritime Navy Folio Standard) */}
       {toastMessage && (
