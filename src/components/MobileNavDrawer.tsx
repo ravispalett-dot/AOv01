@@ -554,11 +554,9 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
           {!isLoggedOut && navUserProfile ? (
             <div className="rounded-2xl border border-stone-200/95 bg-white shadow-[0_6px_18px_-14px_rgba(11,30,56,0.22)] overflow-hidden">
               <div className="h-[2px] w-full bg-gradient-to-r from-[#B67C16] via-[#F4D378] to-[#0E7490]" />
-              <button
-                type="button"
-                onClick={openOwnPublicPage}
-                className="w-full p-3.5 flex items-center gap-3 text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                title={`View ${navUserDisplayName} · ${navUserDiscipline}`}
+              <div
+                className="w-full p-3.5 flex items-center gap-3 text-left bg-white"
+                title={`${navUserDisplayName} · ${navUserDiscipline}`}
               >
                 <span className="inline-flex rounded-full p-[1.5px] bg-gradient-to-tr from-[#B67C16] via-[#F4D378] to-[#C68D23] shadow-[0_2px_6px_rgba(182,124,22,0.25)] shrink-0">
                   {navUserThumbSrc && !drawerThumbFailed ? (
@@ -587,36 +585,71 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                   <div className="font-bold text-sm text-[#8E6214] truncate leading-tight mt-0.5">
                     Hi, {navUserFirstName}
                   </div>
-                  <div className="text-[11px] text-[#0B556A] font-medium mt-0.5">
-                    View my public page
+                  <div className="flex items-center gap-2 mt-1">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold tracking-wider ${
+                        isPrime
+                          ? 'bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs'
+                          : 'bg-stone-100 text-stone-700 border border-stone-200'
+                      }`}
+                    >
+                      {isPrime ? '★ PRIME' : 'Profile Type - Basic'}
+                    </span>
+                    {!isPrime && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const targetId =
+                            publicProfileTargetId ||
+                            getProfessionalArtistId() ||
+                            activeProfile?.id ||
+                            currentUser?.profileId;
+                          if (targetId) {
+                            navigateToProfileTab('prime', targetId);
+                            onClose();
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }
+                        }}
+                        className="text-[11px] font-bold text-[#B45309] hover:underline cursor-pointer"
+                      >
+                        Upgrade
+                      </button>
+                    )}
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 text-stone-400 shrink-0" />
-              </button>
+              </div>
 
               <div className="px-3.5 pb-3 pt-2.5 border-t border-stone-200/75 bg-[#FAF8F4]/70 flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={openMyProfileDetails}
+                  onClick={openOwnPublicPage}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] text-xs font-bold px-3 py-2 rounded-xl text-white onboarding-white-text shadow-2xs transition-all active:scale-95 cursor-pointer"
                   style={{ backgroundColor: activePersona.mainColor, color: '#ffffff' }}
                 >
                   <User className="h-3.5 w-3.5" />
-                  <span>My Details</span>
+                  <span>My Public Profile</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => {
-                    switchUserPersona('guest');
-                    setCurrentView('landing');
                     onClose();
-                    showToast('Logged out to guest view');
+                    if (!isLoggedOut && !isExplorer && navUserProfile) {
+                      navigateToProfileTab('ao-mart', navUserProfile.id);
+                    } else {
+                      openAOMartFromMainMenu();
+                    }
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] text-xs font-semibold px-3 py-2 rounded-xl border border-stone-200/95 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-slate-700 transition-colors active:scale-95 cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] text-xs font-semibold px-2.5 py-2 rounded-xl border border-stone-200/95 bg-white hover:bg-stone-50 text-slate-800 shadow-2xs transition-colors active:scale-95 cursor-pointer"
+                  title={!isLoggedOut && !isExplorer ? 'Open My AO Mart Storefront' : 'Open AO Mart Marketplace'}
                 >
-                  <LogOut className="h-3.5 w-3.5 text-rose-600" />
-                  <span>{t('nav_logout')}</span>
+                  <img
+                    src="/assets/aistudio/ao-mart-logo_c9fdd1bb.svg"
+                    alt="AO Mart"
+                    className="h-4 w-auto object-contain block shrink-0"
+                  />
+                  <span className="truncate font-bold">AO Mart</span>
                 </button>
               </div>
             </div>
@@ -793,10 +826,9 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                         isViewingMyProfileStudio ? 'bg-[#EDF5F7] text-[#0B556A]' : 'hover:bg-[#FAF8F4]'
                       }`}
                     >
-                      <button
-                        type="button"
-                        onClick={openMyProfileDetails}
-                        className="flex items-center gap-2.5 flex-1 min-h-[36px] text-left cursor-pointer min-w-0"
+                      <div
+                        onClick={() => setIsProfileTabsExpanded((prev) => !prev)}
+                        className="flex items-center gap-2.5 flex-1 min-h-[36px] text-left cursor-pointer min-w-0 select-none"
                       >
                         <div
                           className="flex h-8 w-8 items-center justify-center rounded-lg text-white onboarding-white-text shadow-2xs shrink-0"
@@ -818,7 +850,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                               : 'Artist Studio'}
                           </span>
                         </div>
-                      </button>
+                      </div>
 
                       <button
                         type="button"
@@ -1354,6 +1386,25 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                   </div>
               </div>
             </div>
+
+            {/* Logged-in Mobile Bottom Logout Button */}
+            {!isLoggedOut && (
+              <div className="pt-2 pb-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    switchUserPersona('guest');
+                    setCurrentView('landing');
+                    onClose();
+                    showToast('Logged out to guest view');
+                  }}
+                  className="w-full flex items-center justify-center gap-2 min-h-[46px] px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all active:scale-[0.99] cursor-pointer shadow-xs"
+                >
+                  <LogOut className="h-4 w-4 text-rose-600" />
+                  <span>{t('nav_logout')}</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

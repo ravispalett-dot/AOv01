@@ -2382,7 +2382,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
           {activeSecondaryTab !== 'public-profile' && (
             <aside
               aria-label="My Profile Sub-Pages Side Panel"
-              className="hidden md:block md:col-span-4 lg:col-span-3 md:sticky md:top-20 md:max-h-[calc(100vh-6rem)] md:overflow-y-auto pr-1 scrollbar-thin space-y-4"
+              className="hidden md:block md:col-span-4 lg:col-span-3 sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1 scrollbar-thin space-y-4"
             >
             <div className="ao-main-card text-slate-800 transition-all">
               <div className="ao-card-ribbon" />
