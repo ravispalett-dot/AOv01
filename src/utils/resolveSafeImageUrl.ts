@@ -46,3 +46,15 @@ export function resolveSafeImageUrl(raw: string | undefined | null): string {
 
   return trimmed;
 }
+
+/**
+ * Returns a resolved safe image URL, or undefined if the input is empty/falsy,
+ * preventing React warnings about passing an empty string to the src attribute.
+ */
+export function safeImgSrc(raw: string | undefined | null, fallback?: string): string | undefined {
+  if (!raw || typeof raw !== 'string') return fallback;
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  return resolveSafeImageUrl(trimmed);
+}
+

@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React from 'react';
 import { MapPin, CheckCircle2, ArrowRight } from 'lucide-react';
 import { CreatorProfile } from '../types';
@@ -99,7 +100,7 @@ export const CreatorsNearYouWidget: React.FC<CreatorsNearYouWidgetProps> = ({
                   >
                     <div className="relative shrink-0 p-0.5 rounded-xl bg-white border border-stone-200/90">
                       <img
-                        src={creator.avatar}
+                        src={resolveSafeImageUrl(creator.avatar)}
                         alt={creator.name}
                         className="h-10 w-10 rounded-lg object-cover group-hover:scale-105 transition-transform"
                       />

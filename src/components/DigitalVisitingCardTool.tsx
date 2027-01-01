@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -860,7 +861,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                     <div className="flex items-center gap-2">
                       {/* Membership / Tier Seal */}
                       <img
-                        src={membershipSealSrc}
+                        src={resolveSafeImageUrl(membershipSealSrc)}
                         alt="Membership Tier Seal"
                         className="h-11 w-11 sm:h-12 sm:w-12 rounded-full object-contain border border-slate-200 shadow-xs"
                         title="Official Membership Tier Seal"
@@ -868,7 +869,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
 
                       {/* Verification Seal (Verification in Progress / Verified) */}
                       <img
-                        src={verifiedSealSrc}
+                        src={resolveSafeImageUrl(verifiedSealSrc)}
                         alt={isVerifiedAccount ? 'Verified Seal' : 'Verification in Progress Seal'}
                         className="h-11 w-11 sm:h-12 sm:w-12 rounded-full object-contain border border-slate-200 shadow-xs"
                         title={
@@ -962,7 +963,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                 <div className="md:col-span-4 flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200 bg-slate-50/60 text-center">
                   {qrDataUrl ? (
                     <img
-                      src={qrDataUrl}
+                      src={resolveSafeImageUrl(qrDataUrl)}
                       alt="Artist Profile QR Code"
                       className="h-24 w-24 sm:h-28 sm:w-28 object-contain border border-slate-300 rounded-lg p-1 bg-white shadow-2xs"
                     />
@@ -1054,7 +1055,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                 {showIndividualSeals && (
                   <div className="flex items-center gap-2">
                     <img
-                      src={membershipSealSrc}
+                      src={resolveSafeImageUrl(membershipSealSrc)}
                       alt="Membership Tier Seal"
                       draggable={false}
                       onContextMenu={(e) => e.preventDefault()}
@@ -1062,7 +1063,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                       title="Official Tier Seal"
                     />
                     <img
-                      src={verifiedSealSrc}
+                      src={resolveSafeImageUrl(verifiedSealSrc)}
                       alt={isVerifiedAccount ? 'Verified Seal' : 'Verification in Progress Seal'}
                       draggable={false}
                       onContextMenu={(e) => e.preventDefault()}
@@ -1189,7 +1190,7 @@ export const DigitalVisitingCardTool: React.FC<DigitalVisitingCardToolProps> = (
                     <div className="pt-2 flex items-center gap-3 border-t border-slate-100">
                       {qrDataUrl && (
                         <img
-                          src={qrDataUrl}
+                          src={resolveSafeImageUrl(qrDataUrl)}
                           alt="QR Code"
                           className="h-16 w-16 object-contain border border-slate-200 rounded-md p-0.5 bg-white shadow-2xs shrink-0"
                         />

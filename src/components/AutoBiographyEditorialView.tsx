@@ -229,7 +229,7 @@ export const AutoBiographyEditorialView: React.FC<AutoBiographyEditorialViewProp
             <div className="aspect-[3/4] w-full max-w-[300px] mx-auto md:mx-0 overflow-hidden bg-stone-200 border border-stone-300/80">
               {portraitSrc && !portraitFailed ? (
                 <img
-                  src={portraitSrc}
+                  src={resolveSafeImageUrl(portraitSrc)}
                   alt={primaryDisplayName}
                   referrerPolicy="no-referrer"
                   onError={() => setPortraitFailed(true)}

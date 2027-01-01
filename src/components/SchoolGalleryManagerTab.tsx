@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -771,7 +772,7 @@ export const SchoolGalleryManagerTab: React.FC<SchoolGalleryManagerTabProps> = (
                 >
                   <div className="relative sm:w-36 sm:h-36 aspect-[4/3] sm:aspect-square rounded-xl overflow-hidden bg-stone-200 shrink-0">
                     <img
-                      src={staged.imageUrl}
+                      src={resolveSafeImageUrl(staged.imageUrl)}
                       alt={staged.title}
                       referrerPolicy="no-referrer"
                       className="h-full w-full object-cover"
@@ -1150,7 +1151,7 @@ export const SchoolGalleryManagerTab: React.FC<SchoolGalleryManagerTabProps> = (
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-900">
                       {!isFailed && img.imageUrl ? (
                         <img
-                          src={img.imageUrl}
+                          src={resolveSafeImageUrl(img.imageUrl)}
                           alt={img.title}
                           referrerPolicy="no-referrer"
                           loading="lazy"
@@ -1380,7 +1381,7 @@ export const SchoolGalleryManagerTab: React.FC<SchoolGalleryManagerTabProps> = (
               {/* Image Preview + Replace Button */}
               <div className="relative rounded-2xl overflow-hidden border border-stone-200 bg-stone-900 aspect-[16/10]">
                 <img
-                  src={editImageUrl}
+                  src={resolveSafeImageUrl(editImageUrl)}
                   alt={editTitle}
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-contain bg-stone-950"

@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useEffect } from 'react';
 import {
   X,
@@ -333,7 +334,7 @@ export const ProfilePhotoCropModal: React.FC<ProfilePhotoCropModalProps> = ({
             {imageSrc && !loadError ? (
               <img
                 ref={previewImgRef}
-                src={imageSrc}
+                src={resolveSafeImageUrl(imageSrc)}
                 alt="Crop preview"
                 draggable={false}
                 onLoad={(e) => {

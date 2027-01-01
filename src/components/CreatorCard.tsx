@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React from 'react';
 import { CreatorProfile } from '../types';
 import { useApp } from '../context/AppContext';
@@ -63,7 +64,7 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({ creator, className = '
             >
               <div className="p-1 rounded-2xl bg-white border border-stone-200/90 shadow-[0_6px_16px_-10px_rgba(11,30,56,0.28)]">
                 <img
-                  src={creator.avatar}
+                  src={resolveSafeImageUrl(creator.avatar)}
                   alt={creator.name}
                   className="h-20 w-20 sm:h-24 sm:w-24 rounded-xl object-cover group-hover/avatar:scale-[1.02] transition-transform duration-200"
                 />

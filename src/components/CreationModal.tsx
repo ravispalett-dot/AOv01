@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -47,7 +48,7 @@ export const CreationModal: React.FC = () => {
         {/* Media Preview Box */}
         <div className="relative aspect-video w-full bg-[#0B1E38] overflow-hidden">
           <img
-            src={selectedCreation.mediaUrl}
+            src={resolveSafeImageUrl(selectedCreation.mediaUrl)}
             alt={selectedCreation.title}
             className="h-full w-full object-cover"
           />
@@ -173,7 +174,7 @@ export const CreationModal: React.FC = () => {
               <div className="flex items-center gap-3 min-w-0">
                 <div className="p-0.5 rounded-xl bg-white border border-stone-200/90 shrink-0">
                   <img
-                    src={author.avatar}
+                    src={resolveSafeImageUrl(author.avatar)}
                     alt={author.name}
                     className="h-10 w-10 rounded-lg object-cover"
                   />

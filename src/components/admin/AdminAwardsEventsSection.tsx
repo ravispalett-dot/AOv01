@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -561,7 +562,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                     >
                       {photo.src ? (
                         <img
-                          src={photo.src}
+                          src={resolveSafeImageUrl(photo.src)}
                           alt={photo.alt}
                           className="h-full w-full object-cover"
                         />
@@ -637,7 +638,7 @@ export const AdminAwardsEventsSection: React.FC<AdminAwardsEventsSectionProps> =
                       <div className="h-16 w-24 rounded-lg overflow-hidden border border-slate-200 bg-[#4A0817] shrink-0">
                         {cover?.src ? (
                           <img
-                            src={cover.src}
+                            src={resolveSafeImageUrl(cover.src)}
                             alt={ev.title}
                             className="h-full w-full object-cover"
                           />

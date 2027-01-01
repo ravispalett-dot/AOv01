@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -526,7 +527,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                 {/* Hero Image with Gallery Counter & Category Badge */}
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-950">
                   <img
-                    src={images[0]}
+                    src={resolveSafeImageUrl(images[0])}
                     alt={item.craftName || item.title}
                     className="h-full w-full cursor-pointer object-cover transition duration-500 group-hover:scale-105"
                     onClick={() => {
@@ -583,7 +584,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                         className="relative h-12 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-white/15 transition hover:border-amber-400"
                       >
                         <img
-                          src={imgUrl}
+                          src={resolveSafeImageUrl(imgUrl)}
                           alt={`${item.craftName} view ${idx + 1}`}
                           className="h-full w-full object-cover"
                         />
@@ -890,7 +891,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                         className="group relative aspect-video overflow-hidden rounded-xl border border-white/15 bg-stone-950"
                       >
                         <img
-                          src={img}
+                          src={resolveSafeImageUrl(img)}
                           alt={`Craft upload ${i + 1}`}
                           className="h-full w-full object-cover"
                         />
@@ -1015,7 +1016,7 @@ export const CraftShowcase: React.FC<CraftShowcaseProps> = ({ creator, isOwnProf
                 return (
                   <>
                     <img
-                      src={currentImg}
+                      src={resolveSafeImageUrl(currentImg)}
                       alt={lightboxItem.craftName || lightboxItem.title}
                       className="max-h-[75vh] w-full object-contain"
                     />

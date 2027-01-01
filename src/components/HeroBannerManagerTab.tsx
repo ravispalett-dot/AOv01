@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Upload,
@@ -820,7 +821,7 @@ export const HeroBannerManagerTab: React.FC<HeroBannerManagerTabProps> = ({
                     className="group relative rounded-xl overflow-hidden border border-stone-200 bg-stone-100 aspect-[4/3]"
                   >
                     <img
-                      src={url}
+                      src={resolveSafeImageUrl(url)}
                       alt={`Hero gallery ${idx + 1}`}
                       referrerPolicy="no-referrer"
                       className="h-full w-full object-cover"
@@ -931,7 +932,7 @@ export const HeroBannerManagerTab: React.FC<HeroBannerManagerTabProps> = ({
                       }`}
                     >
                       <img
-                        src={item.url}
+                        src={resolveSafeImageUrl(item.url)}
                         alt={item.title}
                         referrerPolicy="no-referrer"
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"

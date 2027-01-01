@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React from 'react';
 import {
   Heart,
@@ -88,7 +89,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
           >
             <div className="p-0.5 rounded-2xl bg-white border border-stone-200/90 shadow-2xs shrink-0">
               <img
-                src={author.avatar}
+                src={resolveSafeImageUrl(author.avatar)}
                 alt={author.name}
                 className="h-12 w-12 rounded-xl object-cover transition-transform duration-200 group-hover:scale-[1.03]"
               />
@@ -283,7 +284,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
               onClick={() => linkedCreation && onSelectCreation(linkedCreation)}
             >
               <img
-                src={post.mediaUrl}
+                src={resolveSafeImageUrl(post.mediaUrl)}
                 alt="Post media"
                 className="w-full max-h-[560px] sm:max-h-[640px] object-cover group-hover:scale-[1.01] transition-transform duration-300"
               />
@@ -408,7 +409,7 @@ export const AoWallPostCard: React.FC<AoWallPostCardProps> = ({
             {post.comments.map((comment) => (
               <div key={comment.id} className="flex items-start gap-2.5 text-xs">
                 <img
-                  src={comment.userAvatar}
+                  src={resolveSafeImageUrl(comment.userAvatar)}
                   alt={comment.userName}
                   className="h-7 w-7 rounded-lg object-cover mt-0.5 border border-stone-200 shrink-0"
                 />

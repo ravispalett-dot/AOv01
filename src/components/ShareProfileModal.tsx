@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -82,7 +83,7 @@ export const ShareProfileModal: React.FC = () => {
             <div className="flex items-center gap-4">
               <div className="p-1 rounded-2xl bg-white border border-stone-200/90 shadow-xs shrink-0">
                 <img
-                  src={creator.avatar}
+                  src={resolveSafeImageUrl(creator.avatar)}
                   alt={creator.name}
                   className="h-18 w-18 sm:h-20 sm:w-20 rounded-xl object-cover"
                 />

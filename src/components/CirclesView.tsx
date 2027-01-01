@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { Circle, CreativeCategory } from '../types';
@@ -287,7 +288,7 @@ export const CirclesView: React.FC = () => {
         {/* Circle Cover Banner */}
         <div className="relative h-64 sm:h-72 w-full bg-slate-900 overflow-hidden shadow-sm">
           <img
-            src={activeCircle.coverImage}
+            src={resolveSafeImageUrl(activeCircle.coverImage)}
             alt={activeCircle.name}
             className="h-full w-full object-cover"
           />
@@ -400,7 +401,7 @@ export const CirclesView: React.FC = () => {
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="p-0.5 rounded-xl bg-white border border-stone-200/90 shrink-0">
                             <img
-                              src={member.avatar}
+                              src={resolveSafeImageUrl(member.avatar)}
                               alt={member.name}
                               className="h-12 w-12 rounded-lg object-cover"
                             />
@@ -725,7 +726,7 @@ export const CirclesView: React.FC = () => {
                     className="cursor-pointer relative h-40 w-full overflow-hidden bg-[#0B1E38]"
                   >
                     <img
-                      src={circle.coverImage}
+                      src={resolveSafeImageUrl(circle.coverImage)}
                       alt={circle.name}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />

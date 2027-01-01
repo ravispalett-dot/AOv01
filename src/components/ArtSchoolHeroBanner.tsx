@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useMemo, useState } from 'react';
 import {
   UserPlus,
@@ -197,7 +198,7 @@ export const ArtSchoolHeroBanner: React.FC<ArtSchoolHeroBannerProps> = ({
       >
         {!isBroken ? (
           <img
-            src={item.url}
+            src={resolveSafeImageUrl(item.url)}
             alt={item.title}
             referrerPolicy="no-referrer"
             onError={() => setBrokenUrls((prev) => ({ ...prev, [item.url]: true }))}
@@ -389,7 +390,7 @@ export const ArtSchoolHeroBanner: React.FC<ArtSchoolHeroBannerProps> = ({
                       className="relative flex items-center justify-center rounded-full select-none"
                     >
                       <img
-                        src={activeSealImg}
+                        src={resolveSafeImageUrl(activeSealImg)}
                         alt={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                         referrerPolicy="no-referrer"
                         draggable={false}
@@ -408,7 +409,7 @@ export const ArtSchoolHeroBanner: React.FC<ArtSchoolHeroBannerProps> = ({
                       className="relative flex items-center justify-center rounded-full select-none"
                     >
                       <img
-                        src={verificationSealImg}
+                        src={resolveSafeImageUrl(verificationSealImg)}
                         alt={
                           isVerifiedAccount
                             ? `ArtistOcean Verified ${sealRoleLabel} Seal`

@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -508,7 +509,7 @@ export const UniversalPublicShowcase: React.FC<UniversalPublicShowcaseProps> = (
                 {selectedDetail.coverImage && (
                   <div className="overflow-hidden rounded-xl border border-stone-200 bg-[#EFEADF]">
                     <img
-                      src={selectedDetail.coverImage}
+                      src={resolveSafeImageUrl(selectedDetail.coverImage)}
                       alt={selectedDetail.title}
                       decoding="async"
                       referrerPolicy="no-referrer"
@@ -703,7 +704,7 @@ export const UniversalPublicShowcase: React.FC<UniversalPublicShowcaseProps> = (
                       >
                         <img
                           key={selectedDetail.images[safeSlideIdx]}
-                          src={selectedDetail.images[safeSlideIdx]}
+                          src={resolveSafeImageUrl(selectedDetail.images[safeSlideIdx])}
                           alt={`${selectedDetail.title} — image ${safeSlideIdx + 1}`}
                           decoding="async"
                           referrerPolicy="no-referrer"
@@ -771,7 +772,7 @@ export const UniversalPublicShowcase: React.FC<UniversalPublicShowcaseProps> = (
                         }`}
                       >
                         <img
-                          src={src}
+                          src={resolveSafeImageUrl(src)}
                           alt={`Frame ${idx + 1}`}
                           loading="lazy"
                           decoding="async"

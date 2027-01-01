@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -492,7 +493,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
                 {/* Hero Image with Gallery Counter & Sub Category Badge */}
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-950">
                   <img
-                    src={images[0]}
+                    src={resolveSafeImageUrl(images[0])}
                     alt={item.designName || item.title}
                     className="h-full w-full cursor-pointer object-cover transition duration-500 group-hover:scale-105"
                     onClick={() => {
@@ -549,7 +550,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
                         className="relative h-12 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-white/15 transition hover:border-fuchsia-400"
                       >
                         <img
-                          src={imgUrl}
+                          src={resolveSafeImageUrl(imgUrl)}
                           alt={`${item.designName} view ${idx + 1}`}
                           className="h-full w-full object-cover"
                         />
@@ -817,7 +818,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
                         className="group relative aspect-video overflow-hidden rounded-xl border border-white/15 bg-slate-950"
                       >
                         <img
-                          src={img}
+                          src={resolveSafeImageUrl(img)}
                           alt={`Design upload ${i + 1}`}
                           className="h-full w-full object-cover"
                         />
@@ -942,7 +943,7 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({ creator, isOwnPr
                 return (
                   <>
                     <img
-                      src={currentImg}
+                      src={resolveSafeImageUrl(currentImg)}
                       alt={lightboxItem.designName || lightboxItem.title}
                       className="max-h-[75vh] w-full object-contain"
                     />

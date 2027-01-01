@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { NewsRoomArticle, NewsRoomCategory } from '../types';
@@ -74,7 +75,7 @@ const ArticleCoverImage: React.FC<{
   return (
     <div className={`w-full ${aspectClass} overflow-hidden bg-stone-100`}>
       <img
-        src={src}
+        src={resolveSafeImageUrl(src)}
         alt={alt}
         referrerPolicy="no-referrer"
         onError={() => setHasError(true)}

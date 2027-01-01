@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useState } from 'react';
 import {
   Camera,
@@ -64,7 +65,7 @@ export const ArtworkGalleryRenderer: React.FC<VisualRendererProps> = ({
             >
               {hasImage && item.coverImage ? (
                 <img
-                  src={item.coverImage}
+                  src={resolveSafeImageUrl(item.coverImage)}
                   alt={item.title}
                   loading="lazy"
                   decoding="async"
@@ -184,7 +185,7 @@ export const PhotographyPortfolioRenderer: React.FC<VisualRendererProps> = ({
             >
               {hasImage && item.coverImage ? (
                 <img
-                  src={item.coverImage}
+                  src={resolveSafeImageUrl(item.coverImage)}
                   alt={item.title}
                   loading="lazy"
                   decoding="async"
@@ -273,7 +274,7 @@ const BeforeAfterComparison: React.FC<{
   return (
     <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F5F1E8] select-none">
       <img
-        src={afterSrc}
+        src={resolveSafeImageUrl(afterSrc)}
         alt={`${title} — After look`}
         loading="lazy"
         decoding="async"
@@ -285,7 +286,7 @@ const BeforeAfterComparison: React.FC<{
         style={{ clipPath: `inset(0 ${100 - splitPercent}% 0 0)` }}
       >
         <img
-          src={beforeSrc}
+          src={resolveSafeImageUrl(beforeSrc)}
           alt={`${title} — Before look`}
           loading="lazy"
           decoding="async"
@@ -377,7 +378,7 @@ export const MakeupTransformationRenderer: React.FC<VisualRendererProps> = ({
               aria-label={`Open full-screen look for ${item.title}`}
             >
               <img
-                src={item.coverImage}
+                src={resolveSafeImageUrl(item.coverImage)}
                 alt={item.title}
                 loading="lazy"
                 decoding="async"
@@ -514,7 +515,7 @@ export const ChefCulinaryRenderer: React.FC<VisualRendererProps> = ({
                   }
                 >
                   <img
-                    src={item.coverImage}
+                    src={resolveSafeImageUrl(item.coverImage)}
                     alt={item.title}
                     loading="lazy"
                     decoding="async"

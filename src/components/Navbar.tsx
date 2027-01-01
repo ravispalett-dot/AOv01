@@ -147,7 +147,7 @@ export const Navbar: React.FC = () => {
     .map((val) => (typeof val === 'string' ? val.trim() : ''))
     .find(Boolean);
 
-  const navUserThumbSrc = navUserRawThumb ? resolveSafeImageUrl(navUserRawThumb) : '';
+  const navUserThumbSrc = navUserRawThumb ? resolveSafeImageUrl(navUserRawThumb) : undefined;
   const navUserInitial = navUserFirstName.replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase() || 'U';
   const [navThumbFailed, setNavThumbFailed] = useState(false);
 
@@ -157,6 +157,41 @@ export const Navbar: React.FC = () => {
 
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollYRef = useRef(0);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const nextHeight = Math.round(el.getBoundingClientRect().height);
+      setHeaderHeight((prev) => (prev === nextHeight ? prev : nextHeight));
+    };
+
+    measure();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(measure);
+      observer.observe(el);
+    }
+    window.addEventListener('resize', measure, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      document.documentElement.style.setProperty('--ao-navbar-height', '0px');
+      document.documentElement.style.setProperty('--ao-navbar-visible-height', '0px');
+    };
+  }, []);
+
+  useEffect(() => {
+    const heightPx = `${headerHeight}px`;
+    document.documentElement.style.setProperty('--ao-navbar-height', heightPx);
+    document.documentElement.style.setProperty(
+      '--ao-navbar-visible-height',
+      isVisible ? heightPx : '0px'
+    );
+  }, [headerHeight, isVisible]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -180,6 +215,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <header
+      ref={headerRef}
       className={`fixed top-0 left-0 right-0 z-50 w-full bg-[#FDFCFA]/95 backdrop-blur-md text-slate-800 border-b border-stone-200/90 shadow-[0_6px_24px_-16px_rgba(11,30,56,0.16)] transition-transform duration-300 will-change-transform ${
         isVisible ? 'translate-y-0' : '-translate-y-full'
       }`}
@@ -290,7 +326,7 @@ export const Navbar: React.FC = () => {
                 <span className="inline-flex rounded-full p-[1.5px] bg-gradient-to-tr from-[#B67C16] via-[#F4D378] to-[#C68D23] shadow-[0_1px_3px_rgba(182,124,22,0.25)] shrink-0">
                   {navUserThumbSrc && !navThumbFailed ? (
                     <img
-                      src={navUserThumbSrc}
+                      src={resolveSafeImageUrl(navUserThumbSrc)}
                       alt={navUserFirstName}
                       onError={() => setNavThumbFailed(true)}
                       className="h-7 w-7 rounded-full object-cover bg-white block"

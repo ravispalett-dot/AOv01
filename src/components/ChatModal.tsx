@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE } from '../context/AppContext';
 import { MembershipSeal } from './seals/MembershipSeal';
@@ -545,7 +546,7 @@ export const ChatModal: React.FC = () => {
                         <div className="relative shrink-0">
                           {other.avatar ? (
                             <img
-                              src={other.avatar}
+                              src={resolveSafeImageUrl(other.avatar)}
                               alt={other.name}
                               className="h-11 w-11 rounded-xl object-cover border border-stone-200"
                             />
@@ -626,7 +627,7 @@ export const ChatModal: React.FC = () => {
                       >
                         <div className="relative shrink-0">
                           <img
-                            src={member.avatar}
+                            src={resolveSafeImageUrl(member.avatar)}
                             alt={member.name}
                             className="h-11 w-11 rounded-xl object-cover border border-stone-200"
                           />
@@ -733,7 +734,7 @@ export const ChatModal: React.FC = () => {
                     <div className="relative shrink-0">
                       {activeRecipientFallback.avatar ? (
                         <img
-                          src={activeRecipientFallback.avatar}
+                          src={resolveSafeImageUrl(activeRecipientFallback.avatar)}
                           alt={activeRecipientFallback.name}
                           className="h-11 w-11 rounded-xl object-cover border border-stone-200"
                         />
@@ -838,7 +839,7 @@ export const ChatModal: React.FC = () => {
                       <div className="mx-auto w-14 h-14">
                         {activeRecipientFallback.avatar ? (
                           <img
-                            src={activeRecipientFallback.avatar}
+                            src={resolveSafeImageUrl(activeRecipientFallback.avatar)}
                             alt={activeRecipientFallback.name}
                             className="h-14 w-14 rounded-2xl object-cover border border-stone-200 shadow-xs"
                           />
@@ -875,7 +876,7 @@ export const ChatModal: React.FC = () => {
                           {!isMine && (
                             activeRecipientFallback.avatar ? (
                               <img
-                                src={activeRecipientFallback.avatar}
+                                src={resolveSafeImageUrl(activeRecipientFallback.avatar)}
                                 alt={msg.senderName}
                                 className="h-7 w-7 rounded-lg object-cover border border-stone-200 shrink-0 mb-5"
                               />

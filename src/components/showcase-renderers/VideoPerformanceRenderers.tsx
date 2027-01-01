@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useEffect, useState } from 'react';
 import { Calendar, ExternalLink, Film, MapPin, Play, Sparkles } from 'lucide-react';
 import { ResolvedShowcaseItem } from '../../utils/showcaseRendererResolver';
@@ -72,7 +73,7 @@ const VideoCard: React.FC<{
           >
             {item.coverImage && !thumbFailed ? (
               <img
-                src={item.coverImage}
+                src={resolveSafeImageUrl(item.coverImage)}
                 alt={item.title}
                 loading="lazy"
                 decoding="async"
@@ -277,7 +278,7 @@ export const PerformanceStageRenderer: React.FC<PerformanceStageRendererProps> =
                   aria-label={`Play or open ${item.title}`}
                 >
                   <img
-                    src={item.coverImage}
+                    src={resolveSafeImageUrl(item.coverImage)}
                     alt={item.title}
                     loading="lazy"
                     decoding="async"
@@ -353,7 +354,7 @@ export const PerformanceStageRenderer: React.FC<PerformanceStageRendererProps> =
                         aria-label={`Inspect stage photo ${idx + 1} for ${item.title}`}
                       >
                         <img
-                          src={src}
+                          src={resolveSafeImageUrl(src)}
                           alt={`${item.title} photo ${idx + 1}`}
                           loading="lazy"
                           decoding="async"

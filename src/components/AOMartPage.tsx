@@ -1017,7 +1017,7 @@ export const AOMartPage: React.FC = () => {
             </button>
             {showSeal && (
               <img
-                src={getVerificationSealSrc(sellerCreator.verificationStatus)}
+                src={resolveSafeImageUrl(getVerificationSealSrc(sellerCreator.verificationStatus))}
                 alt={
                   sellerCreator.verificationStatus === 'verified'
                     ? 'Verified Artist'
@@ -2006,7 +2006,7 @@ export const AOMartPage: React.FC = () => {
         /* ================================================================= */
         <section className="relative w-full min-h-[54vh] lg:min-h-[60vh] flex items-end overflow-hidden bg-[#181715]">
           <img
-            src={galleryHeroImg}
+            src={resolveSafeImageUrl(galleryHeroImg)}
             alt="AO Mart Curated Art Flagship Gallery"
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
@@ -2122,7 +2122,7 @@ export const AOMartPage: React.FC = () => {
           <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 border border-stone-200/90 bg-white overflow-hidden">
             <div className="lg:col-span-7 relative min-h-[300px] sm:min-h-[380px] bg-[#F2F0EB]">
               <img
-                src={collectionPaintingsImg}
+                src={resolveSafeImageUrl(collectionPaintingsImg)}
                 alt="Curated Studio Paintings Waiting for Inaugural Release"
                 className="h-full w-full object-cover"
               />
@@ -2607,7 +2607,7 @@ export const AOMartPage: React.FC = () => {
         <div className="mx-auto max-w-[1440px] grid grid-cols-1 lg:grid-cols-12">
           <div className="lg:col-span-6 relative min-h-[340px] lg:min-h-[540px]">
             <img
-              src={atelierPackagingImg}
+              src={resolveSafeImageUrl(atelierPackagingImg)}
               alt="Artist carefully wrapping an original painting in archival packaging"
               className="h-full w-full object-cover"
             />
@@ -2701,7 +2701,7 @@ export const AOMartPage: React.FC = () => {
                       </h3>
                       {isIndividualProfileForSeal(artist.profileType, artist.userType) && (
                         <img
-                          src={getVerificationSealSrc(artist.verificationStatus)}
+                          src={resolveSafeImageUrl(getVerificationSealSrc(artist.verificationStatus))}
                           alt="Verification Seal"
                           className="h-4 w-4 object-contain shrink-0"
                         />

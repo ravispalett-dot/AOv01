@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { aoAuthApi } from '../../services/aoAuthApi';
@@ -140,7 +141,7 @@ export const AdminPasswordResetSection: React.FC = () => {
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
                           <img
-                            src={creator.avatar}
+                            src={resolveSafeImageUrl(creator.avatar)}
                             alt={creator.name}
                             className="h-9 w-9 rounded-xl object-cover border border-slate-200 shrink-0"
                           />

@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -814,7 +815,7 @@ export const ContentCreatorShowcase: React.FC<ContentCreatorShowcaseProps> = ({
                   ) : isInlinePlaying && previewInfo.mode === 'audio' && previewInfo.embedUrl ? (
                     <div className="relative w-full h-full flex flex-col items-center justify-center p-6 bg-gradient-to-br from-slate-950 via-purple-950/80 to-rose-950/70">
                       <img
-                        src={item.mediaUrl}
+                        src={resolveSafeImageUrl(item.mediaUrl)}
                         alt=""
                         className="absolute inset-0 w-full h-full object-cover opacity-20 blur-sm"
                       />
@@ -837,7 +838,7 @@ export const ContentCreatorShowcase: React.FC<ContentCreatorShowcaseProps> = ({
                   ) : (
                     <>
                       <img
-                        src={item.mediaUrl}
+                        src={resolveSafeImageUrl(item.mediaUrl)}
                         alt={item.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
@@ -1613,7 +1614,7 @@ export const ContentCreatorShowcase: React.FC<ContentCreatorShowcaseProps> = ({
                   ) : info.mode === 'audio' || info.mode === 'spotify' ? (
                     <div className="rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-br from-slate-950 via-purple-950/60 to-rose-950/60 p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6">
                       <img
-                        src={activePreviewItem.mediaUrl}
+                        src={resolveSafeImageUrl(activePreviewItem.mediaUrl)}
                         alt={activePreviewItem.title}
                         className="w-36 h-36 rounded-2xl object-cover border border-white/15 shadow-lg shrink-0"
                       />
@@ -1640,7 +1641,7 @@ export const ContentCreatorShowcase: React.FC<ContentCreatorShowcaseProps> = ({
                     <div className="rounded-2xl overflow-hidden border border-white/10 bg-slate-950">
                       <div className="relative aspect-[16/8] w-full overflow-hidden">
                         <img
-                          src={activePreviewItem.mediaUrl}
+                          src={resolveSafeImageUrl(activePreviewItem.mediaUrl)}
                           alt={activePreviewItem.title}
                           className="w-full h-full object-cover"
                         />

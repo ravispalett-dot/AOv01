@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -130,7 +131,7 @@ export const SchoolPublicGalleryView: React.FC<SchoolPublicGalleryViewProps> = (
           <div className={`relative w-full overflow-hidden bg-[#152256] ${aspectClass}`}>
             {!isFailed && item.imageUrl ? (
               <img
-                src={item.imageUrl}
+                src={resolveSafeImageUrl(item.imageUrl)}
                 alt={item.title}
                 referrerPolicy="no-referrer"
                 loading="lazy"

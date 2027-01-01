@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -349,7 +350,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({ onNa
                   className="flex items-center gap-4 px-6 py-3.5 hover:bg-slate-50/70 transition-colors"
                 >
                   <img
-                    src={article.imageUrl}
+                    src={resolveSafeImageUrl(article.imageUrl)}
                     alt={article.headline}
                     className="h-12 w-16 rounded-lg object-cover border border-slate-200 shrink-0"
                   />

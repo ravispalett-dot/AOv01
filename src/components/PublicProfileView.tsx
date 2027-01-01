@@ -1863,7 +1863,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               <div className="h-full w-full rounded-full bg-gradient-to-br from-[#0A1E5E] to-[#051032] text-[#FCE28E] flex items-center justify-center font-semibold text-sm overflow-hidden">
                 {!avatarFailed && creator.avatar ? (
                   <img
-                    src={creator.avatar}
+                    src={resolveSafeImageUrl(creator.avatar)}
                     alt={displayName}
                     referrerPolicy="no-referrer"
                     onError={() => setAvatarFailed(true)}
@@ -2318,7 +2318,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                             className="rounded-xl overflow-hidden max-h-96 bg-[#FAF6EA] cursor-pointer"
                           >
                             <img
-                              src={post.mediaUrl}
+                              src={resolveSafeImageUrl(post.mediaUrl)}
                               alt="School wall media"
                               referrerPolicy="no-referrer"
                               onError={() => setFailedMediaIds((prev) => ({ ...prev, [`schoolwall-${post.id}`]: true }))}
@@ -2708,7 +2708,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 <div className="relative rounded-2xl overflow-hidden aspect-[4/3] bg-stone-900">
                   {creator.avatar && !avatarFailed ? (
                     <img
-                      src={creator.avatar}
+                      src={resolveSafeImageUrl(creator.avatar)}
                       alt={displayName}
                       referrerPolicy="no-referrer"
                       onError={() => setAvatarFailed(true)}
@@ -2895,7 +2895,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   <div className="relative w-full h-full rounded-[15px] overflow-hidden bg-[#0A1D5A]">
                     {!avatarFailed && creator.avatar ? (
                       <img
-                        src={creator.avatar}
+                        src={resolveSafeImageUrl(creator.avatar)}
                         alt={displayName}
                         referrerPolicy="no-referrer"
                         onError={() => setAvatarFailed(true)}
@@ -3021,7 +3021,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                     title={`${sealRoleLabel} ${isPrime ? 'Prime Seal' : 'Basic Seal'}`}
                   >
                     <img
-                      src={activeSealImg}
+                      src={resolveSafeImageUrl(activeSealImg)}
                       alt={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                       referrerPolicy="no-referrer"
                       draggable={false}
@@ -3569,7 +3569,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                                 >
                                   {post.mediaUrl && !postMediaFailed ? (
                                     <img
-                                      src={post.mediaUrl}
+                                      src={resolveSafeImageUrl(post.mediaUrl)}
                                       alt={stripHeadline}
                                       referrerPolicy="no-referrer"
                                       onError={() =>
@@ -3832,7 +3832,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         }
                       >
                         <img
-                          src={activeVerificationSealImg}
+                          src={resolveSafeImageUrl(activeVerificationSealImg)}
                           alt={isVerifiedAccount ? 'AO Verified Seal' : 'Verification in Progress Seal'}
                           draggable={false}
                           onContextMenu={(e) => e.preventDefault()}
@@ -3850,7 +3850,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       >
                         <div className="relative h-28 w-28 sm:h-32 sm:w-32 flex items-center justify-center">
                           <img
-                            src={activeSealImg}
+                            src={resolveSafeImageUrl(activeSealImg)}
                             alt={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                             draggable={false}
                             onContextMenu={(e) => e.preventDefault()}
@@ -4782,7 +4782,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         >
                           {primaryImage && !isImageBroken ? (
                             <img
-                              src={primaryImage}
+                              src={resolveSafeImageUrl(primaryImage)}
                               alt={item.title}
                               referrerPolicy="no-referrer"
                               onError={() =>
@@ -5022,7 +5022,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           >
                             {course.imageUrl && !courseImgFailed ? (
                               <img
-                                src={course.imageUrl}
+                                src={resolveSafeImageUrl(course.imageUrl)}
                                 alt={course.title}
                                 referrerPolicy="no-referrer"
                                 onError={() =>
@@ -5143,7 +5143,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         >
                           {photo.imageUrl && !imgFailed ? (
                             <img
-                              src={photo.imageUrl}
+                              src={resolveSafeImageUrl(photo.imageUrl)}
                               alt={photo.title}
                               referrerPolicy="no-referrer"
                               onError={() => setFailedMediaIds((prev) => ({ ...prev, [`school-gal-${photo.id}`]: true }))}
@@ -5263,7 +5263,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                           className={`group relative overflow-hidden rounded-2xl border border-[#E5DAC0] bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C89B3C] cursor-pointer text-left ${mosaicSpanClass}`}
                         >
                           <img
-                            src={student.avatar}
+                            src={resolveSafeImageUrl(student.avatar)}
                             alt={studentDisplayName}
                             referrerPolicy="no-referrer"
                             loading="lazy"
@@ -5510,7 +5510,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       >
                         {primaryPhoto && !mediaFailed ? (
                           <img
-                            src={primaryPhoto}
+                            src={resolveSafeImageUrl(primaryPhoto)}
                             alt={item.title}
                             referrerPolicy="no-referrer"
                             onError={() =>
@@ -5691,7 +5691,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#172566]">
                         {coverUrl ? (
                           <img
-                            src={coverUrl}
+                            src={resolveSafeImageUrl(coverUrl)}
                             alt={col.name}
                             referrerPolicy="no-referrer"
                             className="h-full w-full object-cover"
@@ -5800,7 +5800,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         title={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                       >
                         <img
-                          src={activeSealImg}
+                          src={resolveSafeImageUrl(activeSealImg)}
                           alt={`${sealRoleLabel} ${isPrime ? 'Prime' : 'Basic'} Seal`}
                           draggable={false}
                           onContextMenu={(e) => e.preventDefault()}
@@ -5821,7 +5821,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                         }
                       >
                         <img
-                          src={activeVerificationSealImg}
+                          src={resolveSafeImageUrl(activeVerificationSealImg)}
                           alt={isVerifiedAccount ? 'Verified Artist Seal' : 'Verification in Progress Seal'}
                           draggable={false}
                           onContextMenu={(e) => e.preventDefault()}
@@ -5971,7 +5971,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                             <div className="flex items-start gap-3.5">
                               {ev.coverImage ? (
                                 <img
-                                  src={ev.coverImage}
+                                  src={resolveSafeImageUrl(ev.coverImage)}
                                   alt={ev.title}
                                   referrerPolicy="no-referrer"
                                   className="h-14 w-14 rounded-lg object-cover shrink-0 border border-[#EFE8D8]"
@@ -6140,7 +6140,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                               <div className="flex items-start gap-3">
                                 {ev.coverImage ? (
                                   <img
-                                    src={ev.coverImage}
+                                    src={resolveSafeImageUrl(ev.coverImage)}
                                     alt={ev.title}
                                     referrerPolicy="no-referrer"
                                     className="h-12 w-12 rounded-lg object-cover shrink-0 border border-[#EFE8D8]"
@@ -6316,7 +6316,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                                 title="Inspect award photograph"
                               >
                                 <img
-                                  src={photoUrl}
+                                  src={resolveSafeImageUrl(photoUrl)}
                                   alt={`${award.awardName} photo ${idx + 1}`}
                                   referrerPolicy="no-referrer"
                                   className="h-full w-full object-cover"
@@ -6510,7 +6510,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                                 className="rounded-xl overflow-hidden max-h-64 bg-[#FAF6EA] cursor-pointer"
                               >
                                 <img
-                                  src={post.mediaUrl}
+                                  src={resolveSafeImageUrl(post.mediaUrl)}
                                   alt="Studio note attachment"
                                   referrerPolicy="no-referrer"
                                   onError={() =>
@@ -7080,7 +7080,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             >
               <div className="relative rounded-2xl overflow-hidden border border-white/15 bg-[#121D52] shadow-2xl max-h-[76vh] flex items-center justify-center">
                 <img
-                  src={lightboxMedia.url}
+                  src={resolveSafeImageUrl(lightboxMedia.url)}
                   alt={lightboxMedia.title}
                   referrerPolicy="no-referrer"
                   className="max-h-[76vh] w-auto object-contain"
@@ -7248,7 +7248,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 {activeAnnouncement.mediaUrl && !failedMediaIds[`post-${activeAnnouncement.id}`] && (
                   <div className="rounded-xl overflow-hidden border border-[#EAE0C8] bg-[#FAF6EA]">
                     <img
-                      src={activeAnnouncement.mediaUrl}
+                      src={resolveSafeImageUrl(activeAnnouncement.mediaUrl)}
                       alt={activeAnnouncement.eventDetails?.title || 'School announcement visual'}
                       referrerPolicy="no-referrer"
                       className="w-full max-h-80 object-cover"

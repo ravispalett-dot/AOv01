@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, ArtistAward } from '../types';
@@ -382,7 +383,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                   {/* Award Photos Showcase Header */}
                   <div className="relative h-60 sm:h-64 w-full bg-slate-900 overflow-hidden">
                     <img
-                      src={photos[0]}
+                      src={resolveSafeImageUrl(photos[0])}
                       alt={award.awardName}
                       onClick={() => setLightboxState({ award, photoIndex: 0 })}
                       className="h-full w-full object-cover object-center group-hover:scale-105 transition-transform duration-500 cursor-pointer"
@@ -442,7 +443,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                           title={`View Award Photo ${pIdx + 1}`}
                         >
                           <img
-                            src={photoUrl}
+                            src={resolveSafeImageUrl(photoUrl)}
                             alt={`${award.awardName} photo ${pIdx + 1}`}
                             className="h-full w-full object-cover"
                           />
@@ -738,7 +739,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
                         className="relative aspect-4/3 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group"
                       >
                         <img
-                          src={photo}
+                          src={resolveSafeImageUrl(photo)}
                           alt={`Award upload ${idx + 1}`}
                           className="h-full w-full object-cover"
                         />
@@ -837,7 +838,7 @@ export const MyAwardsTab: React.FC<MyAwardsTabProps> = ({
 
             <div className="relative bg-black flex items-center justify-center h-[55vh] sm:h-[65vh]">
               <img
-                src={lightboxState.award.awardPhotos[lightboxState.photoIndex]}
+                src={resolveSafeImageUrl(lightboxState.award.awardPhotos[lightboxState.photoIndex])}
                 alt={lightboxState.award.awardName}
                 className="max-h-full max-w-full object-contain"
               />

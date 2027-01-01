@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useMemo, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -499,7 +500,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
           {/* ONLY Square Album Cover Image (No hidden circle/vinyl image behind cover) */}
           <div className="relative shrink-0 h-48 w-48 sm:h-56 sm:w-56 md:h-60 md:w-60 rounded-2xl overflow-hidden shadow-2xl border-2 border-slate-700/80 bg-slate-800">
             <img
-              src={albumCover}
+              src={resolveSafeImageUrl(albumCover)}
               alt={albumTitle}
               className="h-full w-full object-cover rounded-2xl"
             />
@@ -551,7 +552,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
             {/* Creator Byline */}
             <div className="flex items-center justify-center md:justify-start gap-2.5 flex-wrap text-xs sm:text-sm text-slate-300 font-display">
               <img
-                src={creator.avatar}
+                src={resolveSafeImageUrl(creator.avatar)}
                 alt={creator.name}
                 className="h-6 w-6 rounded-full object-cover border border-slate-400"
               />
@@ -1064,7 +1065,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                   {editCoverUrl ? (
                     <div className="flex items-center gap-3 p-2.5 rounded-2xl border border-slate-200 bg-slate-50/80">
                       <img
-                        src={editCoverUrl}
+                        src={resolveSafeImageUrl(editCoverUrl)}
                         alt="Preview"
                         className="h-14 w-14 rounded-xl object-cover border border-slate-300 shadow-2xs shrink-0"
                       />
@@ -1339,7 +1340,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                 >
                   {albumCoverUrl ? (
                     <img
-                      src={albumCoverUrl}
+                      src={resolveSafeImageUrl(albumCoverUrl)}
                       alt="Cover preview"
                       className="h-full w-full object-cover"
                     />
@@ -1548,7 +1549,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
             <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-900 text-white shadow-md mb-4 border border-slate-800">
               <div className="h-16 w-16 rounded-xl overflow-hidden shrink-0 border border-slate-700 bg-slate-800">
                 <img
-                  src={albumCover}
+                  src={resolveSafeImageUrl(albumCover)}
                   alt={albumTitle}
                   className="h-full w-full object-cover"
                 />
@@ -1743,7 +1744,7 @@ export const MusicAlbumShowcase: React.FC<MusicAlbumShowcaseProps> = ({
                     <div className="flex items-center gap-3.5 p-3 rounded-2xl border border-slate-200 bg-slate-50/80">
                       <div className="relative h-16 w-16 rounded-xl overflow-hidden shadow-sm shrink-0 bg-slate-200 border border-slate-300">
                         <img
-                          src={editAlbumCoverInput}
+                          src={resolveSafeImageUrl(editAlbumCoverInput)}
                           alt="Album cover preview"
                           className="h-full w-full object-cover"
                         />

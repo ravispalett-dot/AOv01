@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MartOrderStatus } from '../../types';
@@ -237,7 +238,7 @@ export const AdminCommerceSection: React.FC = () => {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
                             <img
-                              src={item.images[0]}
+                              src={resolveSafeImageUrl(item.images[0])}
                               alt={item.title}
                               className="h-11 w-11 rounded-lg object-cover border border-slate-200 shrink-0"
                             />
@@ -424,7 +425,7 @@ export const AdminCommerceSection: React.FC = () => {
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <img
-                            src={item.image}
+                            src={resolveSafeImageUrl(item.image)}
                             alt={item.title}
                             className="h-12 w-12 rounded-lg object-cover border border-slate-200 shrink-0"
                           />

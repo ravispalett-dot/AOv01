@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -354,7 +355,7 @@ export const SchoolCoursesManagerTab: React.FC<SchoolCoursesManagerTabProps> = (
               {formValues.imageUrl ? (
                 <div className="relative rounded-xl overflow-hidden border border-stone-200 bg-stone-50">
                   <img
-                    src={formValues.imageUrl}
+                    src={resolveSafeImageUrl(formValues.imageUrl)}
                     alt="Course cover preview"
                     referrerPolicy="no-referrer"
                     className="w-full h-48 sm:h-56 object-cover"
@@ -788,7 +789,7 @@ export const SchoolCoursesManagerTab: React.FC<SchoolCoursesManagerTabProps> = (
                   >
                     {course.imageUrl && !mediaFailed ? (
                       <img
-                        src={course.imageUrl}
+                        src={resolveSafeImageUrl(course.imageUrl)}
                         alt={course.title}
                         referrerPolicy="no-referrer"
                         onError={() =>

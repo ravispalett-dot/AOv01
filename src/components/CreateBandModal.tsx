@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -402,7 +403,7 @@ export const CreateBandModal: React.FC = () => {
             <div className="p-3.5 sm:p-4 rounded-2xl border border-cyan-100 bg-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <img
-                  src={registrantArtist.avatar}
+                  src={resolveSafeImageUrl(registrantArtist.avatar)}
                   alt={registrantArtist.name}
                   className="h-12 w-12 rounded-2xl object-cover ring-2 ring-white border border-cyan-200 shadow-2xs"
                 />
@@ -555,7 +556,7 @@ export const CreateBandModal: React.FC = () => {
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <div className="relative shrink-0">
                 <img
-                  src={bandLogo}
+                  src={resolveSafeImageUrl(bandLogo)}
                   alt="Band Logo Preview"
                   className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl object-cover ring-2 ring-cyan-500/40 shadow-sm border border-slate-200 bg-slate-100"
                 />

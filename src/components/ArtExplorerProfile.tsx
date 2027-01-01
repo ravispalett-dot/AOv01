@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { Suspense, useState, useRef, useEffect } from 'react';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE, PRIME_DISCOUNT_PERCENT } from '../context/AppContext';
@@ -1867,7 +1868,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     title={preset.label}
                   >
                     <img
-                      src={preset.url}
+                      src={resolveSafeImageUrl(preset.url)}
                       alt={preset.label}
                       className="h-10 w-full object-cover rounded-lg"
                     />
@@ -3462,7 +3463,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#0B6E8C] shrink-0 overflow-hidden shadow-xs">
                                   {createdBand.bandDetails?.bandLogo ? (
                                     <img
-                                      src={createdBand.bandDetails.bandLogo}
+                                      src={resolveSafeImageUrl(createdBand.bandDetails.bandLogo)}
                                       alt={createdBand.name}
                                       className="h-full w-full object-cover"
                                     />
@@ -4558,7 +4559,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             {/* Thumbnail */}
                             <div className="relative aspect-video sm:aspect-4/3 w-full overflow-hidden bg-slate-100">
                               <img
-                                src={cr.mediaUrl}
+                                src={resolveSafeImageUrl(cr.mediaUrl)}
                                 alt={cr.title}
                                 className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300 cursor-pointer"
                                 onClick={() => setSelectedCreation(cr)}
@@ -4652,7 +4653,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               <tr key={cr.id} className="hover:bg-slate-50/70 transition-colors">
                                 <td className="py-3 px-4 flex items-center gap-3">
                                   <img
-                                    src={cr.mediaUrl}
+                                    src={resolveSafeImageUrl(cr.mediaUrl)}
                                     alt={cr.title}
                                     className="h-10 w-10 rounded-lg object-cover shrink-0 cursor-pointer"
                                     onClick={() => setSelectedCreation(cr)}
@@ -4942,7 +4943,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                     onClick={() => navigateToProfile(artist.id)}
                                   >
                                     <img
-                                      src={artist.avatar}
+                                      src={resolveSafeImageUrl(artist.avatar)}
                                       alt={artist.name}
                                       className="h-20 w-20 sm:h-22 sm:w-22 rounded-2xl object-cover border-2 shadow-md group-hover/avatar:scale-[1.02] transition-all duration-200"
                                       style={{ borderColor: aPersona.cardBorder }}
@@ -5083,7 +5084,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                         title={`${cr.title} · Click to view`}
                                       >
                                         <img
-                                          src={cr.mediaUrl}
+                                          src={resolveSafeImageUrl(cr.mediaUrl)}
                                           alt={cr.title}
                                           className="h-full w-full object-cover group-hover/art:scale-105 transition-transform duration-200"
                                         />
@@ -5158,7 +5159,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                     <div className="flex items-center gap-3">
                                       <div className="relative shrink-0">
                                         <img
-                                          src={artist.avatar}
+                                          src={resolveSafeImageUrl(artist.avatar)}
                                           alt={artist.name}
                                           className="h-11 w-11 rounded-xl object-cover border"
                                           style={{ borderColor: aPersona.cardBorder }}
@@ -5334,7 +5335,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               onClick={() => navigateToProfile(recArtist.id)}
                             >
                               <img
-                                src={recArtist.avatar}
+                                src={resolveSafeImageUrl(recArtist.avatar)}
                                 alt={recArtist.name}
                                 className="h-12 w-12 rounded-xl object-cover border border-slate-200"
                               />
@@ -7142,7 +7143,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                             {/* Card Media Header */}
                             <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-slate-100">
                               <img
-                                src={ev.coverImage}
+                                src={resolveSafeImageUrl(ev.coverImage)}
                                 alt={ev.title}
                                 className="h-full w-full object-cover group-hover/card:scale-105 transition-transform duration-500"
                                 loading="lazy"
@@ -10291,7 +10292,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
             {/* Modal Image Header */}
             <div className="relative h-52 sm:h-64 w-full bg-slate-900 shrink-0">
               <img
-                src={selectedEventModal.coverImage}
+                src={resolveSafeImageUrl(selectedEventModal.coverImage)}
                 alt={selectedEventModal.title}
                 className="h-full w-full object-cover"
               />

@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useMemo, useState } from 'react';
 import {
   Compass,
@@ -979,7 +980,7 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
                     {/* 16:9 Editorial Visual Frame */}
                     <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0B1E38]">
                       <img
-                        src={imgSrc}
+                        src={resolveSafeImageUrl(imgSrc)}
                         alt={circle.name}
                         referrerPolicy="no-referrer"
                         onError={() =>
@@ -1389,7 +1390,7 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
                               }`}
                             >
                               <img
-                                src={post.mediaUrl}
+                                src={resolveSafeImageUrl(post.mediaUrl)}
                                 alt={linkedCreation?.title || 'Shared circle post media'}
                                 referrerPolicy="no-referrer"
                                 onError={() =>
@@ -1677,7 +1678,7 @@ export const MyCirclesExperience: React.FC<MyCirclesExperienceProps> = ({
                           <div>
                             <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0B1E38]">
                               <img
-                                src={imgSrc}
+                                src={resolveSafeImageUrl(imgSrc)}
                                 alt={item.title}
                                 referrerPolicy="no-referrer"
                                 onError={() =>

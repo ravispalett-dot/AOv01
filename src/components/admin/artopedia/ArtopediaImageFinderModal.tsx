@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../../utils/resolveSafeImageUrl";
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -416,7 +417,7 @@ export const ArtopediaImageFinderModal: React.FC<Props> = ({
                     <div className="relative aspect-[4/3] w-full bg-[#ECE8E0] overflow-hidden border-b border-slate-200">
                       {!previewFailed ? (
                         <img
-                          src={candidate.previewUrl}
+                          src={resolveSafeImageUrl(candidate.previewUrl)}
                           alt={candidate.title}
                           loading="lazy"
                           referrerPolicy="no-referrer"

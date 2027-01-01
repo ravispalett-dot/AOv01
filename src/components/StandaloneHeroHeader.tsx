@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React from 'react';
 import { ArrowLeft, LogIn, LogOut, ShieldAlert, User, UserCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -145,7 +146,7 @@ export const StandaloneHeroHeader: React.FC<StandaloneHeroHeaderProps> = ({ them
             >
               {activeProfile?.avatar ? (
                 <img
-                  src={activeProfile.avatar}
+                  src={resolveSafeImageUrl(activeProfile.avatar)}
                   alt={activeProfile.artistName || activeProfile.name}
                   className="h-5 w-5 rounded-md object-cover shrink-0"
                 />

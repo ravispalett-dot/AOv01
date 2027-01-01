@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../../utils/resolveSafeImageUrl";
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -1977,7 +1978,7 @@ export const SimpleArtopediaAdmin: React.FC<Props> = ({
                       <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
                         {profile?.avatar ? (
                           <img
-                            src={profile.avatar}
+                            src={resolveSafeImageUrl(profile.avatar)}
                             alt={displayName}
                             className="h-full w-full object-cover"
                           />
@@ -2109,7 +2110,7 @@ export const SimpleArtopediaAdmin: React.FC<Props> = ({
                           <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
                             {artist.avatar ? (
                               <img
-                                src={artist.avatar}
+                                src={resolveSafeImageUrl(artist.avatar)}
                                 alt={artist.artistName}
                                 className="h-full w-full object-cover"
                               />

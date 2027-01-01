@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -322,7 +323,7 @@ const OfficialCertificatePlate: React.FC<{
       >
         {/* Official Crimson Gradient, Rose Garden & Bottom Ribbon Artwork from PDF */}
         <img
-          src={officialCertBgImg}
+          src={resolveSafeImageUrl(officialCertBgImg)}
           alt=""
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover pointer-events-none"
@@ -355,7 +356,7 @@ const OfficialCertificatePlate: React.FC<{
           {/* Top Header Block */}
           <div className="shrink-0 flex flex-col items-center text-center px-[7%]">
             <img
-              src={officialArLogoImg}
+              src={resolveSafeImageUrl(officialArLogoImg)}
               alt="AR Amar Ramesh Awards Emblem"
               className="h-[12.2cqw] w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.25)]"
             />
@@ -409,13 +410,13 @@ const OfficialCertificatePlate: React.FC<{
           {/* Bottom Co-Branding Lockup */}
           <div className="shrink-0 flex items-center justify-center mt-[1.4cqw] gap-[3.6cqw] px-[5%]">
             <img
-              src={officialAoEmblemImg}
+              src={resolveSafeImageUrl(officialAoEmblemImg)}
               alt="ArtistOcean"
               className="h-[9.8cqw] w-auto object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
             />
             <span className="w-px h-[7.6cqw] bg-[#FFFFFF]/85 shrink-0" aria-hidden="true" />
             <img
-              src={officialAoMartWhiteImg}
+              src={resolveSafeImageUrl(officialAoMartWhiteImg)}
               alt="AO Mart by ArtistOcean"
               className="h-[7.8cqw] w-auto object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
             />
@@ -1256,7 +1257,7 @@ export const AOAwardsPage: React.FC = () => {
                       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#3A0612]">
                         {coverPhoto?.src ? (
                           <img
-                            src={coverPhoto.src}
+                            src={resolveSafeImageUrl(coverPhoto.src)}
                             alt={coverPhoto.alt || ev.title}
                             referrerPolicy="no-referrer"
                             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-103"
@@ -1359,7 +1360,7 @@ export const AOAwardsPage: React.FC = () => {
               <figure className="rounded-xl overflow-hidden border border-[#F7DCE2]/20 bg-[#3A0612]">
                 <div className="aspect-[16/10] overflow-hidden bg-[#24030B]">
                   <img
-                    src={kidsPaintingImg}
+                    src={resolveSafeImageUrl(kidsPaintingImg)}
                     alt="Children painting watercolors on wooden easels at the Amar Ramesh Junior Painting Festival"
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover"
@@ -1373,7 +1374,7 @@ export const AOAwardsPage: React.FC = () => {
               <figure className="rounded-xl overflow-hidden border border-[#F7DCE2]/20 bg-[#3A0612]">
                 <div className="aspect-[16/10] overflow-hidden bg-[#24030B]">
                   <img
-                    src={kidsStageHonourImg}
+                    src={resolveSafeImageUrl(kidsStageHonourImg)}
                     alt="Young artist receiving the Junior Certificate of Achievement on stage"
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover"
@@ -1719,7 +1720,7 @@ export const AOAwardsPage: React.FC = () => {
                     className="text-left rounded-xl border border-[#F7DCE2]/16 bg-[#26040C] p-4 hover:border-[#FDE68A]/45 hover:bg-[#420715] transition-colors cursor-pointer flex items-start gap-3.5"
                   >
                     <img
-                      src={item.avatar}
+                      src={resolveSafeImageUrl(item.avatar)}
                       alt={item.artistName}
                       className="h-11 w-11 rounded-lg object-cover border border-[#F7DCE2]/25 shrink-0"
                     />
@@ -1828,7 +1829,7 @@ export const AOAwardsPage: React.FC = () => {
               <div className="relative bg-[#150206] flex items-center justify-center min-h-[260px] max-h-[56vh] overflow-hidden">
                 {currentPhoto?.src ? (
                   <img
-                    src={currentPhoto.src}
+                    src={resolveSafeImageUrl(currentPhoto.src)}
                     alt={currentPhoto.alt || viewingGalleryPost.title}
                     referrerPolicy="no-referrer"
                     className="max-h-[56vh] w-auto object-contain"
@@ -1905,7 +1906,7 @@ export const AOAwardsPage: React.FC = () => {
                       >
                         {photo.src ? (
                           <img
-                            src={photo.src}
+                            src={resolveSafeImageUrl(photo.src)}
                             alt={photo.alt}
                             referrerPolicy="no-referrer"
                             className="h-full w-full object-cover"
@@ -2274,7 +2275,7 @@ export const AOAwardsPage: React.FC = () => {
                         <div className="flex items-center gap-3 pb-3 border-b border-emerald-200/70">
                           {fetchedArtistDetails.avatar ? (
                             <img
-                              src={fetchedArtistDetails.avatar}
+                              src={resolveSafeImageUrl(fetchedArtistDetails.avatar)}
                               alt={fetchedArtistDetails.name}
                               className="h-11 w-11 rounded-xl object-cover border border-emerald-200 shrink-0"
                             />

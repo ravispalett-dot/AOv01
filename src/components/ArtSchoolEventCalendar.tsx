@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -1014,7 +1015,7 @@ export const ArtSchoolEventCalendar: React.FC<ArtSchoolEventCalendarProps> = ({
               >
                 <div className="relative h-44 sm:h-52 w-full bg-[#192868]">
                   <img
-                    src={activeDetailEvent.coverImage}
+                    src={resolveSafeImageUrl(activeDetailEvent.coverImage)}
                     alt={activeDetailEvent.title}
                     className="h-full w-full object-cover"
                   />

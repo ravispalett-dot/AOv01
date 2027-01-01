@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -2150,7 +2151,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                 {postCoverUrl && (
                   <div className="flex items-center gap-2 pt-1">
                     <img
-                      src={postCoverUrl}
+                      src={resolveSafeImageUrl(postCoverUrl)}
                       alt="Cover Preview"
                       className="h-10 w-10 object-cover rounded-lg border border-slate-300"
                     />
@@ -2394,7 +2395,7 @@ export const WritingShowcase: React.FC<WritingShowcaseProps> = ({
                 {pubCoverUrl && (
                   <div className="flex items-center gap-3 p-2 bg-white rounded-xl border border-slate-200 pt-2">
                     <img
-                      src={pubCoverUrl}
+                      src={resolveSafeImageUrl(pubCoverUrl)}
                       alt="Cover Preview"
                       className="h-14 w-10 object-cover rounded-md shadow-xs border border-slate-300"
                     />

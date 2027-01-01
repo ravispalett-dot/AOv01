@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -689,7 +690,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
             {/* Creator Byline in Grey */}
             <div className="flex items-center justify-center md:justify-start gap-2.5 flex-wrap text-xs sm:text-sm text-slate-300 font-display">
               <img
-                src={creator.avatar}
+                src={resolveSafeImageUrl(creator.avatar)}
                 alt={creator.name}
                 className="h-6 w-6 rounded-full object-cover border border-slate-400"
               />
@@ -905,7 +906,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                 {/* Photo Image Container */}
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-900">
                   <img
-                    src={photo.mediaUrl}
+                    src={resolveSafeImageUrl(photo.mediaUrl)}
                     alt={photo.title}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
@@ -948,7 +949,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                           className="h-7 w-9 rounded-lg overflow-hidden border border-white/20 shrink-0"
                         >
                           <img
-                            src={thumb}
+                            src={resolveSafeImageUrl(thumb)}
                             alt={`Thumb ${idx + 1}`}
                             className="h-full w-full object-cover"
                           />
@@ -1116,7 +1117,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                   {/* Photo Title & Thumbnail */}
                   <div className="col-span-1 md:col-span-4 flex items-center gap-3 min-w-0">
                     <img
-                      src={photo.mediaUrl}
+                      src={resolveSafeImageUrl(photo.mediaUrl)}
                       alt={photo.title}
                       className="h-14 w-14 rounded-xl object-cover shrink-0 border border-slate-200"
                     />
@@ -1262,7 +1263,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                   return (
                     <div className="relative w-full h-full flex flex-col items-center justify-center">
                       <img
-                        src={currentImage}
+                        src={resolveSafeImageUrl(currentImage)}
                         alt={selectedLightboxPhoto.title}
                         className="max-h-[55vh] lg:max-h-[65vh] w-auto max-w-full object-contain rounded-xl shadow-2xl"
                       />
@@ -1309,7 +1310,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                                 }`}
                               >
                                 <img
-                                  src={photoUrl}
+                                  src={resolveSafeImageUrl(photoUrl)}
                                   alt={`Thumb ${idx + 1}`}
                                   className="h-full w-full object-cover"
                                 />
@@ -1628,7 +1629,7 @@ export const PhotographyShowcase: React.FC<PhotographyShowcaseProps> = ({
                           className="relative h-14 w-18 rounded-lg overflow-hidden border border-slate-300 shrink-0 group"
                         >
                           <img
-                            src={imgUrl}
+                            src={resolveSafeImageUrl(imgUrl)}
                             alt={`Photo ${idx + 1}`}
                             className="h-full w-full object-cover"
                           />

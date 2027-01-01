@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, BookOpen, ExternalLink, Globe2, Maximize2, X } from 'lucide-react';
 import {
@@ -546,7 +547,7 @@ export const ArtopediaArtFormDetailPage: React.FC<Props> = ({
                     <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-stone-200 bg-[#ECE8E0] flex items-center justify-center">
                       {artist.avatar ? (
                         <img
-                          src={artist.avatar}
+                          src={resolveSafeImageUrl(artist.avatar)}
                           alt={artist.artistName}
                           className="h-full w-full object-cover"
                         />

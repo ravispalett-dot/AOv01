@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState } from 'react';
 import {
   ArrowLeft,
@@ -197,7 +198,7 @@ export const SchoolCourseDetailsView: React.FC<SchoolCourseDetailsViewProps> = (
           <div className="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-2xl border border-[#E5DAC0] bg-[#172566]">
             {course.imageUrl && !imageFailed ? (
               <img
-                src={course.imageUrl}
+                src={resolveSafeImageUrl(course.imageUrl)}
                 alt={course.title}
                 referrerPolicy="no-referrer"
                 onError={() => setImageFailed(true)}

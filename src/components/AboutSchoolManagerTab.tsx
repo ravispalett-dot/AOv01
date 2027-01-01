@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bold,
@@ -215,7 +216,7 @@ export const AboutSchoolManagerTab: React.FC<AboutSchoolManagerTabProps> = ({
           {/* School Identity Summary Strip */}
           <div className="rounded-2xl border border-[#EFE8D8] bg-[#FCFBF8] p-4 sm:p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5">
             <img
-              src={school.avatar}
+              src={resolveSafeImageUrl(school.avatar)}
               alt={schoolName}
               className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl object-cover border border-stone-200 shadow-xs shrink-0"
             />

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import { MembershipSeal } from './seals/MembershipSeal';
@@ -437,11 +437,20 @@ export const AcademiaView: React.FC = () => {
     navigateToCircle(fallbackCircleId, syntheticCircle);
   };
 
+  const academiaMenuRef = useRef<HTMLElement | null>(null);
+
   const scrollToSection = (sectionId: string) => {
     const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    if (!el) return;
+    const menuHeight = academiaMenuRef.current?.offsetHeight ?? 54;
+    const targetRectTop = el.getBoundingClientRect().top;
+    const scrollingUp = targetRectTop < 0;
+    const navHeight = parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--ao-navbar-height') || '0'
+    );
+    const offset = menuHeight + (scrollingUp ? navHeight : 0) + 12;
+    const targetY = Math.max(0, window.scrollY + targetRectTop - offset);
+    window.scrollTo({ top: targetY, behavior: 'smooth' });
   };
 
   const getSchoolCover = (school: CreatorProfile): string | undefined =>
@@ -452,10 +461,15 @@ export const AcademiaView: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F8F6F1] text-slate-900">
-      {/* Sticky Art School Sub-Navigation Bar */}
-      <div className="sticky top-0 z-30 w-full border-b border-stone-200/90 bg-white/95 backdrop-blur-md shadow-xs">
+      {/* Sticky Art School Sub-Navigation Bar (Tracks Navbar visibility smoothly across all viewports) */}
+      <nav
+        ref={academiaMenuRef}
+        aria-label="Academia Menu"
+        className="sticky z-40 w-full border-b border-stone-200/90 bg-white/95 backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(11,30,56,0.12)] transition-[top] duration-300 ease-out"
+        style={{ top: 'var(--ao-navbar-visible-height, 0px)' }}
+      >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 sm:gap-4 px-3 sm:px-6 lg:px-8 py-2">
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
+          <div className="flex w-full lg:w-auto items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
             <span className="hidden sm:inline text-xs font-bold uppercase tracking-[0.15em] text-[#0B556A] shrink-0 mr-2">
               Academia Menu:
             </span>
@@ -469,10 +483,7 @@ export const AcademiaView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => {
-                const el = document.getElementById('discover-art-schools');
-                el?.scrollIntoView({ behavior: 'smooth' });
-              }}
+              onClick={() => scrollToSection('discover-art-schools')}
               className="inline-flex items-center gap-1.5 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <GraduationCap className="h-3.5 w-3.5 text-indigo-600" />
@@ -480,10 +491,7 @@ export const AcademiaView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => {
-                const el = document.getElementById('art-students');
-                el?.scrollIntoView({ behavior: 'smooth' });
-              }}
+              onClick={() => scrollToSection('art-students')}
               className="inline-flex items-center gap-1.5 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Palette className="h-3.5 w-3.5 text-rose-600" />
@@ -491,10 +499,7 @@ export const AcademiaView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => {
-                const el = document.getElementById('school-circles');
-                el?.scrollIntoView({ behavior: 'smooth' });
-              }}
+              onClick={() => scrollToSection('school-circles')}
               className="inline-flex items-center gap-1.5 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Users className="h-3.5 w-3.5 text-amber-600" />
@@ -502,11 +507,8 @@ export const AcademiaView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => {
-                const el = document.getElementById('join-community');
-                el?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
+              onClick={() => scrollToSection('join-community')}
+              className="inline-flex items-center gap-1.5 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100 hover:text-stone-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <UserPlus className="h-3.5 w-3.5 text-emerald-600" />
               <span>Join Community</span>
@@ -519,7 +521,7 @@ export const AcademiaView: React.FC = () => {
             </span>
           </div>
         </div>
-      </div>
+      </nav>
 
       {/* ===================================================================== */}
       {/* SECTION 1: ART SCHOOL SHOWCASE / HERO AREA                            */}
@@ -587,7 +589,7 @@ export const AcademiaView: React.FC = () => {
               <div className="group relative overflow-hidden rounded-xl border border-stone-200/90 bg-[#0B1E38] sm:col-span-8 lg:min-h-[380px]">
                 {!failedImages['hero-main'] ? (
                   <img
-                    src={heroStudioImg}
+                    src={resolveSafeImageUrl(heroStudioImg)}
                     alt="Art school students painting at wooden easels alongside a senior studio mentor"
                     referrerPolicy="no-referrer"
                     onError={() => markImageFailed('hero-main')}
@@ -622,7 +624,7 @@ export const AcademiaView: React.FC = () => {
                 >
                   {!failedImages['hero-comp'] ? (
                     <img
-                      src={competitionCanvasImg}
+                      src={resolveSafeImageUrl(competitionCanvasImg)}
                       alt="Students participating in an outdoor courtyard watercolour painting competition"
                       referrerPolicy="no-referrer"
                       onError={() => markImageFailed('hero-comp')}
@@ -654,7 +656,7 @@ export const AcademiaView: React.FC = () => {
                 >
                   {!failedImages['hero-music'] ? (
                     <img
-                      src={musicDanceCircleImg}
+                      src={resolveSafeImageUrl(musicDanceCircleImg)}
                       alt="Students rehearsing classical Indian music and Bharatanatyam in a heritage hall"
                       referrerPolicy="no-referrer"
                       onError={() => markImageFailed('hero-music')}
@@ -742,7 +744,7 @@ export const AcademiaView: React.FC = () => {
       {/* ===================================================================== */}
       {/* SECTION 2: DISCOVER ART SCHOOLS (+ ART STUDENTS DIRECTORY)            */}
       {/* ===================================================================== */}
-      <section id="discover-art-schools" className="scroll-mt-20 border-b border-stone-200/80 bg-white py-14 sm:py-20">
+      <section id="discover-art-schools" className="scroll-mt-36 sm:scroll-mt-40 border-b border-stone-200/80 bg-white py-14 sm:py-20">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
@@ -1097,7 +1099,7 @@ export const AcademiaView: React.FC = () => {
 
           {/* Art Students (Individuals) Showcase — Preserved & Cleanly Integrated */}
           {registeredArtStudents.length > 0 && (
-            <div id="art-students" className="mt-16 scroll-mt-20 border-t border-stone-200 pt-14">
+            <div id="art-students" className="mt-16 scroll-mt-36 sm:scroll-mt-40 border-t border-stone-200 pt-14">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="max-w-2xl">
                   <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0171d3]">
@@ -1260,7 +1262,7 @@ export const AcademiaView: React.FC = () => {
       {/* ===================================================================== */}
       {/* SECTION 3: SCHOOL CIRCLES – COMMUNITY POSTS                           */}
       {/* ===================================================================== */}
-      <section id="school-circles" className="scroll-mt-20 border-b border-stone-200/80 bg-[#F8F6F1] py-14 sm:py-20">
+      <section id="school-circles" className="scroll-mt-36 sm:scroll-mt-40 border-b border-stone-200/80 bg-[#F8F6F1] py-14 sm:py-20">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
@@ -1528,7 +1530,7 @@ export const AcademiaView: React.FC = () => {
       {/* ===================================================================== */}
       {/* SECTION 4: STUDENTS & SCHOOLS – JOIN THE COMMUNITY                    */}
       {/* ===================================================================== */}
-      <section id="join-community" className="scroll-mt-20 bg-[#F8F6F1] py-14 sm:py-20">
+      <section id="join-community" className="scroll-mt-36 sm:scroll-mt-40 bg-[#F8F6F1] py-14 sm:py-20">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0B556A]">
@@ -1552,7 +1554,7 @@ export const AcademiaView: React.FC = () => {
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-100">
                 {!failedImages['join-students'] ? (
                   <img
-                    src={joinStudentsImg}
+                    src={resolveSafeImageUrl(joinStudentsImg)}
                     alt="Art student sketching a charcoal study at a sunlit studio desk"
                     referrerPolicy="no-referrer"
                     onError={() => markImageFailed('join-students')}
@@ -1613,7 +1615,7 @@ export const AcademiaView: React.FC = () => {
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0F2C52]">
                 {!failedImages['join-schools'] ? (
                   <img
-                    src={joinInstitutionsImg}
+                    src={resolveSafeImageUrl(joinInstitutionsImg)}
                     alt="Fine arts academy gallery showcasing curated student paintings and sculptures"
                     referrerPolicy="no-referrer"
                     onError={() => markImageFailed('join-schools')}

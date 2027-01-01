@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CreatorProfile, CreativeCategory, CreatorTier, VerificationStatus } from '../../types';
@@ -393,13 +394,13 @@ export const AdminCreatorsSection: React.FC<AdminCreatorsSectionProps> = ({
                         <div className="flex items-center gap-3">
                           <div className="relative shrink-0">
                             <img
-                              src={c.avatar}
+                              src={resolveSafeImageUrl(c.avatar)}
                               alt={c.artistName || c.name}
                               className="h-9 w-9 rounded-lg object-cover border border-slate-200"
                             />
                             {isIndividualProfileForSeal(c.profileType, c.userType) && (
                               <img
-                                src={getVerificationSealSrc(c.verificationStatus)}
+                                src={resolveSafeImageUrl(getVerificationSealSrc(c.verificationStatus))}
                                 alt=""
                                 className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-white p-0.5 object-contain shadow-xs border border-slate-100"
                               />

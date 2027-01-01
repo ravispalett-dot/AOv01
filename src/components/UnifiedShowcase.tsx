@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -425,7 +426,7 @@ const CoverImageBox: React.FC<{
   return (
     <div className={`${aspectClass} w-full shrink-0 overflow-hidden bg-[#F5F1E8] border-b border-stone-200/70`}>
       <img
-        src={src}
+        src={resolveSafeImageUrl(src)}
         alt={alt}
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
@@ -1575,7 +1576,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
                       {form.thumbnailUrl && (
                         <div className="flex items-center gap-2">
                           <img
-                            src={form.thumbnailUrl}
+                            src={resolveSafeImageUrl(form.thumbnailUrl)}
                             alt="Custom cover preview"
                             referrerPolicy="no-referrer"
                             className="h-9 w-12 rounded-md object-cover border border-stone-200"
@@ -1722,7 +1723,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
                           className="relative overflow-hidden rounded-xl border border-stone-200 bg-stone-50"
                         >
                           <img
-                            src={src}
+                            src={resolveSafeImageUrl(src)}
                             alt={`Upload ${idx + 1}`}
                             referrerPolicy="no-referrer"
                             className="aspect-[4/3] w-full object-cover"
@@ -1828,7 +1829,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
                       {form.thumbnailUrl && (
                         <div className="flex items-center gap-2">
                           <img
-                            src={form.thumbnailUrl}
+                            src={resolveSafeImageUrl(form.thumbnailUrl)}
                             alt="Video thumbnail preview"
                             referrerPolicy="no-referrer"
                             className="h-12 w-16 rounded-lg object-cover border border-stone-200"
@@ -1908,7 +1909,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
                       {form.coverImageUrl && (
                         <div className="flex items-center gap-2">
                           <img
-                            src={form.coverImageUrl}
+                            src={resolveSafeImageUrl(form.coverImageUrl)}
                             alt="Audio cover preview"
                             referrerPolicy="no-referrer"
                             className="h-12 w-12 rounded-lg object-cover border border-stone-200"
@@ -1975,7 +1976,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
                       {form.coverImageUrl && (
                         <div className="flex items-center gap-2">
                           <img
-                            src={form.coverImageUrl}
+                            src={resolveSafeImageUrl(form.coverImageUrl)}
                             alt="Article cover preview"
                             referrerPolicy="no-referrer"
                             className="h-12 w-16 rounded-lg object-cover border border-stone-200"
@@ -2108,7 +2109,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
                       {form.posterUrl && (
                         <div className="flex items-center gap-2">
                           <img
-                            src={form.posterUrl}
+                            src={resolveSafeImageUrl(form.posterUrl)}
                             alt="Event poster preview"
                             referrerPolicy="no-referrer"
                             className="h-14 w-11 rounded-lg object-cover border border-stone-200"
@@ -2405,7 +2406,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
                           >
                             <img
                               key={images[safeSlideIdx]}
-                              src={images[safeSlideIdx]}
+                              src={resolveSafeImageUrl(images[safeSlideIdx])}
                               alt={`${title} — image ${safeSlideIdx + 1}`}
                               referrerPolicy="no-referrer"
                               onError={() => setViewerImgFailed(true)}
@@ -2467,7 +2468,7 @@ export const UnifiedShowcase: React.FC<UnifiedShowcaseProps> = ({
                             }`}
                           >
                             <img
-                              src={imgSrc}
+                              src={resolveSafeImageUrl(imgSrc)}
                               alt={`Thumbnail ${idx + 1}`}
                               referrerPolicy="no-referrer"
                               className="h-full w-full object-cover"

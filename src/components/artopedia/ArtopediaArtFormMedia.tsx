@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useEffect, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import madhubaniImg from '../../assets/images/artopedia_madhubani_painting_1796235228454.jpg';
@@ -231,7 +232,7 @@ export const ArtopediaArtFormMedia: React.FC<Props> = ({
 
   return (
     <img
-      src={resolved}
+      src={resolveSafeImageUrl(resolved)}
       alt={alt || title}
       loading="lazy"
       decoding="async"

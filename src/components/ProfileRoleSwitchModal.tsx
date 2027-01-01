@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React from 'react';
 import {
   X,
@@ -194,7 +195,7 @@ export const ProfileRoleSwitchModal: React.FC<ProfileRoleSwitchModalProps> = ({
           <div className="rounded-2xl border border-emerald-200/90 bg-gradient-to-r from-emerald-50/70 via-white to-cyan-50/60 p-4 flex items-center justify-around gap-3">
             <div className="flex flex-col items-center text-center gap-1">
               <img
-                src={currentSealUrl}
+                src={resolveSafeImageUrl(currentSealUrl)}
                 alt={`${currentRole} ${sealTierLabel}`}
                 className="h-14 w-14 sm:h-16 sm:w-16 object-contain drop-shadow-sm"
               />

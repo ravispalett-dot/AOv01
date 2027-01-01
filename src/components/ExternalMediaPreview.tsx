@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
@@ -134,7 +135,7 @@ export const ExternalMediaPreview: React.FC<ExternalMediaPreviewProps> = ({
       ) : item.thumbnail_url && !thumbFailed ? (
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#F5F1E8] border-b border-stone-200/80">
           <img
-            src={item.thumbnail_url}
+            src={resolveSafeImageUrl(item.thumbnail_url)}
             alt={item.display_title}
             referrerPolicy="no-referrer"
             onError={() => setThumbFailed(true)}
@@ -161,7 +162,7 @@ export const ExternalMediaPreview: React.FC<ExternalMediaPreviewProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             {item.favicon_url && !faviconFailed ? (
               <img
-                src={item.favicon_url}
+                src={resolveSafeImageUrl(item.favicon_url)}
                 alt=""
                 referrerPolicy="no-referrer"
                 onError={() => setFaviconFailed(true)}

@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useState } from 'react';
 import {
   BookOpen,
@@ -56,7 +57,7 @@ export const WritingArticleRenderer: React.FC<EditorialRendererProps> = ({
                   className="block aspect-[16/10] sm:aspect-auto sm:h-full w-full overflow-hidden bg-[#EFEADF] cursor-pointer"
                 >
                   <img
-                    src={item.coverImage}
+                    src={resolveSafeImageUrl(item.coverImage)}
                     alt={item.title}
                     loading="lazy"
                     decoding="async"
@@ -183,7 +184,7 @@ export const DesignDigitalRenderer: React.FC<ProjectServiceRendererProps> = ({
             >
               {hasCover && item.coverImage ? (
                 <img
-                  src={item.coverImage}
+                  src={resolveSafeImageUrl(item.coverImage)}
                   alt={item.title}
                   loading="lazy"
                   decoding="async"
@@ -301,7 +302,7 @@ export const ProductServiceRenderer: React.FC<ProjectServiceRendererProps> = ({
             >
               {hasCover && item.coverImage ? (
                 <img
-                  src={item.coverImage}
+                  src={resolveSafeImageUrl(item.coverImage)}
                   alt={item.title}
                   loading="lazy"
                   decoding="async"

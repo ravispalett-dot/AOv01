@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
@@ -388,7 +389,7 @@ export const ComposeAoWallPostModal: React.FC<ComposeAoWallPostModalProps> = ({
               {mediaUrl && (
                 <div className="relative rounded-xl overflow-hidden border border-stone-200 bg-stone-100">
                   <img
-                    src={mediaUrl}
+                    src={resolveSafeImageUrl(mediaUrl)}
                     alt="Post attachment preview"
                     referrerPolicy="no-referrer"
                     className="w-full max-h-56 object-cover"

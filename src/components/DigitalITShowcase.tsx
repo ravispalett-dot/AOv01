@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -674,7 +675,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                   className="relative aspect-[16/10] w-full bg-slate-950 overflow-hidden cursor-pointer"
                 >
                   <img
-                    src={photos[0]}
+                    src={resolveSafeImageUrl(photos[0])}
                     alt={item.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
@@ -802,7 +803,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                               className="relative h-14 w-20 rounded-xl overflow-hidden border border-white/15 hover:border-cyan-400 shrink-0 transition-all cursor-pointer group/thumb"
                             >
                               <img
-                                src={imgUrl}
+                                src={resolveSafeImageUrl(imgUrl)}
                                 alt={`${item.title} ${idx + 1}`}
                                 className="w-full h-full object-cover group-hover/thumb:scale-110 transition-transform"
                               />
@@ -1056,7 +1057,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                         key={`upload-preview-${idx}`}
                         className="relative aspect-video rounded-xl overflow-hidden border border-white/15 bg-slate-950 group"
                       >
-                        <img src={img} alt={`Upload ${idx + 1}`} className="w-full h-full object-cover" />
+                        <img src={resolveSafeImageUrl(img)} alt={`Upload ${idx + 1}`} className="w-full h-full object-cover" />
                         <button
                           type="button"
                           onClick={() =>
@@ -1299,7 +1300,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
                         key={`edit-img-${idx}`}
                         className="relative aspect-video rounded-xl overflow-hidden border border-white/15"
                       >
-                        <img src={img} alt="" className="w-full h-full object-cover" />
+                        <img src={resolveSafeImageUrl(img)} alt="" className="w-full h-full object-cover" />
                         <button
                           type="button"
                           onClick={() =>
@@ -1421,7 +1422,7 @@ export const DigitalITShowcase: React.FC<DigitalITShowcaseProps> = ({ creator, i
           <div className="max-w-5xl w-full flex flex-col items-center gap-4">
             <div className="relative max-h-[70vh] w-full flex items-center justify-center rounded-2xl overflow-hidden bg-slate-900/50 border border-white/10">
               <img
-                src={lightboxState.photos[lightboxState.currentIndex]}
+                src={resolveSafeImageUrl(lightboxState.photos[lightboxState.currentIndex])}
                 alt={lightboxState.creationTitle}
                 className="max-h-[70vh] w-auto object-contain"
               />

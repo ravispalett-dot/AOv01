@@ -172,7 +172,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
   ]
     .map((val) => (typeof val === 'string' ? val.trim() : ''))
     .find(Boolean);
-  const navUserThumbSrc = navUserRawThumb ? resolveSafeImageUrl(navUserRawThumb) : '';
+  const navUserThumbSrc = navUserRawThumb ? resolveSafeImageUrl(navUserRawThumb) : undefined;
   const navUserInitial = navUserFirstName.replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase() || 'U';
 
   useEffect(() => {
@@ -561,7 +561,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                 <span className="inline-flex rounded-full p-[1.5px] bg-gradient-to-tr from-[#B67C16] via-[#F4D378] to-[#C68D23] shadow-[0_2px_6px_rgba(182,124,22,0.25)] shrink-0">
                   {navUserThumbSrc && !drawerThumbFailed ? (
                     <img
-                      src={navUserThumbSrc}
+                      src={resolveSafeImageUrl(navUserThumbSrc)}
                       alt={navUserFirstName}
                       onError={() => setDrawerThumbFailed(true)}
                       className="h-11 w-11 rounded-full object-cover bg-white block"

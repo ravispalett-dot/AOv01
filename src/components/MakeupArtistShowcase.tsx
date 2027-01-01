@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -1020,7 +1021,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                           className="relative h-12 w-16 rounded-lg overflow-hidden border border-slate-200 hover:border-pink-500 transition-all shrink-0 cursor-pointer shadow-2xs group/thumb"
                         >
                           <img
-                            src={photoUrl}
+                            src={resolveSafeImageUrl(photoUrl)}
                             alt={`Upload ${idx + 1}`}
                             className="h-full w-full object-cover group-hover/thumb:scale-110 transition-transform"
                           />
@@ -1313,7 +1314,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
               return (
                 <div className="relative flex-1 bg-black flex items-center justify-center min-h-[300px] sm:min-h-[450px] overflow-hidden group/stage">
                   <img
-                    src={currentPhoto}
+                    src={resolveSafeImageUrl(currentPhoto)}
                     alt={`Makup look upload ${lightboxPhotoIndex + 1}`}
                     className="max-h-[60vh] max-w-full object-contain select-none transition-all duration-300"
                   />
@@ -1365,7 +1366,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                           : 'border-slate-700 opacity-60 hover:opacity-100'
                       }`}
                     >
-                      <img src={url} alt={`Thumb ${idx + 1}`} className="h-full w-full object-cover" />
+                      <img src={resolveSafeImageUrl(url)} alt={`Thumb ${idx + 1}`} className="h-full w-full object-cover" />
                     </button>
                   ))}
                 </div>
@@ -1622,7 +1623,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                         className="relative group/slot h-16 rounded-xl overflow-hidden border border-pink-300 bg-white shadow-2xs"
                       >
                         <img
-                          src={imgUrl}
+                          src={resolveSafeImageUrl(imgUrl)}
                           alt={`Upload ${idx + 1}`}
                           className="h-full w-full object-cover"
                         />
@@ -1881,7 +1882,7 @@ export const MakeupArtistShowcase: React.FC<MakeupArtistShowcaseProps> = ({
                         key={idx}
                         className="relative group/editimg h-14 rounded-lg overflow-hidden border border-slate-300"
                       >
-                        <img src={url} alt="" className="h-full w-full object-cover" />
+                        <img src={resolveSafeImageUrl(url)} alt="" className="h-full w-full object-cover" />
                         <button
                           type="button"
                           onClick={() => handleRemoveEditImage(idx)}

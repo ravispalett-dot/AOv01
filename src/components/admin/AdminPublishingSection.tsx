@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { NewsRoomArticle, NewsRoomCategory, PushNotification } from '../../types';
@@ -529,7 +530,7 @@ export const AdminPublishingSection: React.FC<AdminPublishingSectionProps> = ({ 
                     title={preset.label}
                   >
                     <img
-                      src={preset.url}
+                      src={resolveSafeImageUrl(preset.url)}
                       alt={preset.label}
                       className="h-12 w-full object-cover"
                     />
@@ -541,7 +542,7 @@ export const AdminPublishingSection: React.FC<AdminPublishingSectionProps> = ({ 
             {imageUrl && (
               <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
                 <img
-                  src={imageUrl}
+                  src={resolveSafeImageUrl(imageUrl)}
                   alt="Preview"
                   className="h-36 w-full object-cover"
                 />
@@ -657,7 +658,7 @@ export const AdminPublishingSection: React.FC<AdminPublishingSectionProps> = ({ 
                   >
                     <div className="w-full sm:w-36 h-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
                       <img
-                        src={article.imageUrl}
+                        src={resolveSafeImageUrl(article.imageUrl)}
                         alt={article.headline}
                         className="h-full w-full object-cover"
                       />

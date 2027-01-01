@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -943,7 +944,7 @@ export const DanceShowcase: React.FC<DanceShowcaseProps> = ({
                           className="relative h-12 w-16 rounded-lg overflow-hidden border border-slate-200 hover:border-fuchsia-500 transition-all shrink-0 cursor-pointer shadow-2xs group/thumb"
                         >
                           <img
-                            src={photoUrl}
+                            src={resolveSafeImageUrl(photoUrl)}
                             alt={`${eventName} stage photo ${idx + 1}`}
                             className="h-full w-full object-cover group-hover/thumb:scale-110 transition-transform"
                           />
@@ -1237,7 +1238,7 @@ export const DanceShowcase: React.FC<DanceShowcaseProps> = ({
               return (
                 <div className="relative flex-1 bg-black flex items-center justify-center min-h-[300px] sm:min-h-[440px] overflow-hidden group/stage">
                   <img
-                    src={currentPhoto}
+                    src={resolveSafeImageUrl(currentPhoto)}
                     alt={`${lightboxEvent.eventName || lightboxEvent.title} stage photo`}
                     className="max-h-[60vh] max-w-full object-contain select-none transition-all duration-300"
                   />
@@ -1292,7 +1293,7 @@ export const DanceShowcase: React.FC<DanceShowcaseProps> = ({
                       }`}
                     >
                       <img
-                        src={url}
+                        src={resolveSafeImageUrl(url)}
                         alt={`Thumbnail ${idx + 1}`}
                         className="h-full w-full object-cover"
                       />
@@ -1522,7 +1523,7 @@ export const DanceShowcase: React.FC<DanceShowcaseProps> = ({
                 {postPrimaryImage && (
                   <div className="flex items-center gap-3 p-2 bg-white rounded-xl border border-slate-200 pt-2">
                     <img
-                      src={postPrimaryImage}
+                      src={resolveSafeImageUrl(postPrimaryImage)}
                       alt="Primary Poster Preview"
                       className="h-14 w-20 object-cover rounded-md shadow-xs border border-slate-300"
                     />
@@ -1595,7 +1596,7 @@ export const DanceShowcase: React.FC<DanceShowcaseProps> = ({
                         className="relative group/slot h-16 rounded-xl overflow-hidden border border-slate-300 bg-slate-100 shadow-2xs"
                       >
                         <img
-                          src={imgUrl}
+                          src={resolveSafeImageUrl(imgUrl)}
                           alt={`Slot ${idx + 1}`}
                           className="h-full w-full object-cover"
                         />

@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useEffect, useState } from 'react';
 import {
   Check,
@@ -196,7 +197,7 @@ export const SchoolGalleryLightbox: React.FC<SchoolGalleryLightboxProps> = ({
           {!isFailed && activeImage.imageUrl ? (
             <img
               key={activeImage.id}
-              src={activeImage.imageUrl}
+              src={resolveSafeImageUrl(activeImage.imageUrl)}
               alt={activeImage.title}
               referrerPolicy="no-referrer"
               onError={() =>
@@ -265,7 +266,7 @@ export const SchoolGalleryLightbox: React.FC<SchoolGalleryLightboxProps> = ({
                   aria-current={isCurrent ? 'true' : undefined}
                 >
                   <img
-                    src={thumb.imageUrl}
+                    src={resolveSafeImageUrl(thumb.imageUrl)}
                     alt={thumb.title}
                     referrerPolicy="no-referrer"
                     loading="lazy"

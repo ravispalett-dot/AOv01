@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -189,7 +190,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
 
                   <div className="flex items-center gap-2.5">
                     <img
-                      src={getVerificationSealSrc(v.status)}
+                      src={resolveSafeImageUrl(getVerificationSealSrc(v.status))}
                       alt={v.status}
                       className="h-9 w-9 rounded-full object-contain border border-slate-200 p-0.5 bg-white"
                     />
@@ -401,7 +402,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                     <div className="flex items-start gap-3">
                       {nom.nomineeAvatar ? (
                         <img
-                          src={nom.nomineeAvatar}
+                          src={resolveSafeImageUrl(nom.nomineeAvatar)}
                           alt={nom.nomineeName}
                           className="h-11 w-11 rounded-lg object-cover border border-slate-200 shrink-0"
                         />
@@ -886,7 +887,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <img
-                            src={u.avatar}
+                            src={resolveSafeImageUrl(u.avatar)}
                             alt={u.artistName || u.name}
                             className="h-8 w-8 rounded-lg object-cover border border-slate-200 shrink-0"
                           />
@@ -1312,7 +1313,7 @@ export const AdminCommunitySection: React.FC<AdminCommunitySectionProps> = ({
                     <div className="h-40 w-full bg-slate-100 overflow-hidden">
                       {cr.mediaUrl ? (
                         <img
-                          src={cr.mediaUrl}
+                          src={resolveSafeImageUrl(cr.mediaUrl)}
                           alt={cr.title}
                           className="h-full w-full object-cover"
                         />

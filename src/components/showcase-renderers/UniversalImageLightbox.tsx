@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -490,7 +491,7 @@ export const UniversalImageLightbox: React.FC<UniversalImageLightboxProps> = ({
         ) : (
           <img
             key={activeImage.src}
-            src={activeImage.src}
+            src={resolveSafeImageUrl(activeImage.src)}
             alt={activeImage.title || `Image ${safeIndex + 1}`}
             referrerPolicy="no-referrer"
             decoding="async"
@@ -581,7 +582,7 @@ export const UniversalImageLightbox: React.FC<UniversalImageLightboxProps> = ({
                 aria-label={`View image ${idx + 1}`}
               >
                 <img
-                  src={img.src}
+                  src={resolveSafeImageUrl(img.src)}
                   alt={img.title || `Thumbnail ${idx + 1}`}
                   loading="lazy"
                   decoding="async"

@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -546,7 +547,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
             {/* Creator Byline in Grey */}
             <div className="flex items-center justify-center md:justify-start gap-2.5 flex-wrap text-xs sm:text-sm text-slate-300 font-display">
               <img
-                src={creator.avatar}
+                src={resolveSafeImageUrl(creator.avatar)}
                 alt={creator.name}
                 className="h-6 w-6 rounded-full object-cover border border-slate-400"
               />
@@ -764,7 +765,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                 {/* Artwork Image Container with Aspect Ratio */}
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                   <img
-                    src={art.mediaUrl}
+                    src={resolveSafeImageUrl(art.mediaUrl)}
                     alt={art.title}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
@@ -901,7 +902,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                   {/* Artwork & Medium */}
                   <div className="col-span-1 md:col-span-4 flex items-center gap-3 min-w-0">
                     <div className="relative h-12 w-12 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200">
-                      <img src={art.mediaUrl} alt={art.title} className="h-full w-full object-cover" />
+                      <img src={resolveSafeImageUrl(art.mediaUrl)} alt={art.title} className="h-full w-full object-cover" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <h4 className="font-display font-bold text-xs sm:text-sm text-slate-900 truncate">
@@ -1110,7 +1111,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                   title="Browse image (.jpg, .jpeg, .png only)"
                 >
                   {artworkImageUrl ? (
-                    <img src={artworkImageUrl} alt="Artwork preview" className="h-full w-full object-cover" />
+                    <img src={resolveSafeImageUrl(artworkImageUrl)} alt="Artwork preview" className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex flex-col items-center justify-center text-slate-400 group-hover:text-rose-600 transition-colors">
                       <ImageIcon className="h-4.5 w-4.5" />
@@ -1352,7 +1353,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
                   className="hidden"
                 />
                 <div className="relative h-12 w-12 shrink-0 rounded-xl overflow-hidden border border-slate-200 bg-white">
-                  <img src={editImageUrl} alt="Artwork" className="h-full w-full object-cover" />
+                  <img src={resolveSafeImageUrl(editImageUrl)} alt="Artwork" className="h-full w-full object-cover" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -1450,7 +1451,7 @@ export const VisualArtShowcase: React.FC<VisualArtShowcaseProps> = ({
             {/* High-res Image Display */}
             <div className="relative w-full max-h-[58vh] bg-black flex items-center justify-center overflow-hidden">
               <img
-                src={selectedLightboxArtwork.mediaUrl}
+                src={resolveSafeImageUrl(selectedLightboxArtwork.mediaUrl)}
                 alt={selectedLightboxArtwork.title}
                 className="max-h-[58vh] w-auto max-w-full object-contain"
               />

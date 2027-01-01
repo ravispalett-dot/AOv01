@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -982,7 +983,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                           className="relative h-12 w-20 rounded-lg overflow-hidden border border-slate-200 hover:border-orange-500 transition-all shrink-0 cursor-pointer shadow-2xs group/thumb"
                         >
                           <img
-                            src={photoUrl}
+                            src={resolveSafeImageUrl(photoUrl)}
                             alt={`${pName} production still ${idx + 1}`}
                             className="h-full w-full object-cover group-hover/thumb:scale-110 transition-transform"
                           />
@@ -1339,7 +1340,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
               return (
                 <div className="relative flex-1 bg-black flex items-center justify-center min-h-[300px] sm:min-h-[460px] overflow-hidden group/stage">
                   <img
-                    src={currentPhoto}
+                    src={resolveSafeImageUrl(currentPhoto)}
                     alt={`${lightboxProject.projectName || lightboxProject.title} production still`}
                     className="max-h-[62vh] max-w-full object-contain select-none transition-all duration-300"
                   />
@@ -1394,7 +1395,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                       }`}
                     >
                       <img
-                        src={url}
+                        src={resolveSafeImageUrl(url)}
                         alt={`Still thumbnail ${idx + 1}`}
                         className="h-full w-full object-cover"
                       />
@@ -1614,7 +1615,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                 {postPrimaryImage && (
                   <div className="flex items-center gap-3 p-2 bg-white rounded-xl border border-slate-200 pt-2">
                     <img
-                      src={postPrimaryImage}
+                      src={resolveSafeImageUrl(postPrimaryImage)}
                       alt="Primary Poster Preview"
                       className="h-14 w-20 object-cover rounded-md shadow-xs border border-slate-300"
                     />
@@ -1687,7 +1688,7 @@ export const FilmShowcase: React.FC<FilmShowcaseProps> = ({
                         className="relative group/slot h-16 rounded-xl overflow-hidden border border-slate-300 bg-slate-100 shadow-2xs"
                       >
                         <img
-                          src={imgUrl}
+                          src={resolveSafeImageUrl(imgUrl)}
                           alt={`Slot ${idx + 1}`}
                           className="h-full w-full object-cover"
                         />

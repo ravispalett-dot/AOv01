@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -1022,7 +1023,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                           className="relative h-12 w-16 rounded-lg overflow-hidden border border-emerald-200 hover:border-emerald-600 transition-all shrink-0 cursor-pointer shadow-2xs group/thumb"
                         >
                           <img
-                            src={photoUrl}
+                            src={resolveSafeImageUrl(photoUrl)}
                             alt={`Recipe ${idx + 1}`}
                             className="h-full w-full object-cover group-hover/thumb:scale-110 transition-transform"
                           />
@@ -1045,7 +1046,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                             className="relative h-12 w-16 rounded-lg overflow-hidden border border-amber-300 hover:border-amber-600 transition-all shrink-0 cursor-pointer shadow-2xs group/thumb"
                           >
                             <img
-                              src={photoUrl}
+                              src={resolveSafeImageUrl(photoUrl)}
                               alt={`Event ${idx + 1}`}
                               className="h-full w-full object-cover group-hover/thumb:scale-110 transition-transform"
                             />
@@ -1362,7 +1363,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                   <div className="relative flex-1 bg-black flex items-center justify-center min-h-[300px] sm:min-h-[450px] overflow-hidden group/stage">
                     {currentEntry && (
                       <img
-                        src={currentEntry.url}
+                        src={resolveSafeImageUrl(currentEntry.url)}
                         alt={currentEntry.kind}
                         className="max-h-[60vh] max-w-full object-contain select-none transition-all duration-300"
                       />
@@ -1409,7 +1410,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                           }`}
                         >
                           <img
-                            src={entry.url}
+                            src={resolveSafeImageUrl(entry.url)}
                             alt={`${entry.kind} ${idx + 1}`}
                             className="h-full w-full object-cover"
                           />
@@ -1685,7 +1686,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                         key={idx}
                         className="relative group/slot h-16 rounded-xl overflow-hidden border border-emerald-300 bg-white shadow-2xs"
                       >
-                        <img src={imgUrl} alt="" className="h-full w-full object-cover" />
+                        <img src={resolveSafeImageUrl(imgUrl)} alt="" className="h-full w-full object-cover" />
                         <button
                           type="button"
                           onClick={() =>
@@ -1765,7 +1766,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                           key={idx}
                           className="relative group/slot h-16 rounded-xl overflow-hidden border border-amber-300 bg-white shadow-2xs"
                         >
-                          <img src={imgUrl} alt="" className="h-full w-full object-cover" />
+                          <img src={resolveSafeImageUrl(imgUrl)} alt="" className="h-full w-full object-cover" />
                           <button
                             type="button"
                             onClick={() =>
@@ -1979,7 +1980,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                         key={idx}
                         className="relative h-14 rounded-lg overflow-hidden border border-emerald-300"
                       >
-                        <img src={url} alt="" className="h-full w-full object-cover" />
+                        <img src={resolveSafeImageUrl(url)} alt="" className="h-full w-full object-cover" />
                         <button
                           type="button"
                           onClick={() =>
@@ -2047,7 +2048,7 @@ export const CheffShowcase: React.FC<CheffShowcaseProps> = ({
                           key={idx}
                           className="relative h-14 rounded-lg overflow-hidden border border-amber-300"
                         >
-                          <img src={url} alt="" className="h-full w-full object-cover" />
+                          <img src={resolveSafeImageUrl(url)} alt="" className="h-full w-full object-cover" />
                           <button
                             type="button"
                             onClick={() =>

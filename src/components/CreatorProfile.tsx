@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { Suspense, useEffect, useState } from 'react';
 import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE } from '../context/AppContext';
 import { Creation, Post, CreativeCategory, CreatorProfile as CreatorProfileData } from '../types';
@@ -309,7 +310,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
             <div className="flex flex-col sm:flex-row items-start gap-7">
               <div className="relative shrink-0">
                 <img
-                  src={creator.avatar}
+                  src={resolveSafeImageUrl(creator.avatar)}
                   alt={creator.name}
                   className="h-36 w-36 sm:h-44 sm:w-44 rounded-3xl object-cover border-4 border-neutral-700/90 shadow-2xl"
                 />
@@ -1391,7 +1392,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                         className="cursor-pointer relative aspect-video w-full overflow-hidden bg-neutral-950"
                       >
                         <img
-                          src={work.mediaUrl}
+                          src={resolveSafeImageUrl(work.mediaUrl)}
                           alt={work.title}
                           className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
@@ -1481,7 +1482,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                   >
                     <div className="flex items-center gap-3.5">
                       <img
-                        src={creator.avatar}
+                        src={resolveSafeImageUrl(creator.avatar)}
                         alt={creator.name}
                         className="h-14 w-14 rounded-2xl object-cover border-2 border-neutral-700 shadow-md shrink-0"
                       />
@@ -1509,7 +1510,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                         className="cursor-pointer flex items-center gap-3 rounded-xl border border-neutral-800 bg-neutral-950 p-3 hover:border-cyan-500/40 transition-colors"
                       >
                         <img
-                          src={linkedCreation.mediaUrl}
+                          src={resolveSafeImageUrl(linkedCreation.mediaUrl)}
                           alt={linkedCreation.title}
                           className="h-14 w-14 rounded-lg object-cover"
                         />
@@ -1530,7 +1531,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
 
                     {post.mediaUrl && !linkedCreation && (
                       <div className="rounded-xl overflow-hidden border border-neutral-800">
-                        <img src={post.mediaUrl} alt="Post attachment" className="w-full max-h-96 object-cover" />
+                        <img src={resolveSafeImageUrl(post.mediaUrl)} alt="Post attachment" className="w-full max-h-96 object-cover" />
                       </div>
                     )}
 
@@ -1558,7 +1559,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                         {post.comments.map((comment) => (
                           <div key={comment.id} className="flex items-start gap-2.5 text-xs">
                             <img
-                              src={comment.userAvatar}
+                              src={resolveSafeImageUrl(comment.userAvatar)}
                               alt={comment.userName}
                               className="h-6 w-6 rounded-md object-cover mt-0.5"
                             />
@@ -1747,7 +1748,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                       className="cursor-pointer relative h-32 w-full bg-neutral-950 overflow-hidden"
                     >
                       <img
-                        src={circle.coverImage}
+                        src={resolveSafeImageUrl(circle.coverImage)}
                         alt={circle.name}
                         className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />

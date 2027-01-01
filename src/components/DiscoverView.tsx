@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useEffect, useMemo, useDeferredValue } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreativeCategory, UserType, ProfileType, CreatorProfile } from '../types';
@@ -936,7 +937,7 @@ export const DiscoverView: React.FC = () => {
         {/* ================================================================= */}
         {/* COMPACT TOP HEADER: Clean Title & Quick View / Sort Controls      */}
         {/* ================================================================= */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-stone-200/80">
+        <div className="sticky top-16 sm:top-20 z-30 py-3 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 shadow-xs px-3 sm:px-4 rounded-2xl flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-stone-200/80">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-0.5">
               Verified Artist Directory
@@ -962,35 +963,34 @@ export const DiscoverView: React.FC = () => {
 
           {/* Right Top Bar: Responsive Mobile-First Search, Filters, Following, Sort & View Mode */}
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
-            {/* Search Bar (Full width on phones to prevent overflow) */}
-            <div className="relative w-full sm:w-56">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search artists..."
-                className="w-full min-h-[42px] sm:min-h-[36px] pl-9 pr-9 py-2 sm:py-1.5 text-sm sm:text-xs rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0B556A] shadow-2xs"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
-                  aria-label="Clear search"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
+            {/* Search Bar & Filters Button Row on Mobile, Search only on Desktop */}
+            <div className="flex flex-row items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-56">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search artists..."
+                  className="w-full min-h-[42px] sm:min-h-[36px] pl-9 pr-9 py-2 sm:py-1.5 text-sm sm:text-xs rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0B556A] shadow-2xs"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
+                    aria-label="Clear search"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
 
-            {/* Secondary Action Controls Row (Clean wrapping on mobile, single row on sm+) */}
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              {/* Mobile Filter Toggle */}
+              {/* Mobile Filter Toggle (Positioned immediately to the right of search bar in same row on mobile) */}
               <button
                 type="button"
                 onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-                className={`lg:hidden min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer ${
+                className={`lg:hidden shrink-0 min-h-[42px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer ${
                   isLightMode
                     ? 'border-slate-300 bg-white text-slate-800 shadow-xs'
                     : 'border-[#222838] bg-[#131722] text-white'
@@ -1007,6 +1007,10 @@ export const DiscoverView: React.FC = () => {
                   </span>
                 )}
               </button>
+            </div>
+
+            {/* Secondary Action Controls Row (Clean wrapping on mobile, single row on sm+) */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
 
               {/* Following Artists Filter Button */}
               <button
@@ -1405,7 +1409,7 @@ export const DiscoverView: React.FC = () => {
                             >
                               {creator.avatar ? (
                                 <img
-                                  src={creator.avatar}
+                                  src={resolveSafeImageUrl(creator.avatar)}
                                   alt={getCreatorDisplayName(creator)}
                                   loading="lazy"
                                   decoding="async"
@@ -1588,7 +1592,7 @@ export const DiscoverView: React.FC = () => {
                           <div className="relative shrink-0 p-0.5 rounded-xl bg-white border border-stone-200/90">
                             {creator.avatar ? (
                               <img
-                                src={creator.avatar}
+                                src={resolveSafeImageUrl(creator.avatar)}
                                 alt={getCreatorDisplayName(creator)}
                                 loading="lazy"
                                 decoding="async"

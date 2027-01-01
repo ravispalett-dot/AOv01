@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, Creation } from '../types';
@@ -730,7 +731,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                   className="relative aspect-[16/10] w-full bg-slate-950 overflow-hidden cursor-pointer"
                 >
                   <img
-                    src={photos[0]}
+                    src={resolveSafeImageUrl(photos[0])}
                     alt={dramaName}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
@@ -865,7 +866,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                               className="relative h-14 w-20 rounded-xl overflow-hidden border border-white/15 hover:border-amber-400 shrink-0 transition-all cursor-pointer group/thumb"
                             >
                               <img
-                                src={imgUrl}
+                                src={resolveSafeImageUrl(imgUrl)}
                                 alt={`${dramaName} still ${idx + 1}`}
                                 className="w-full h-full object-cover group-hover/thumb:scale-110 transition-transform"
                               />
@@ -1129,7 +1130,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                         className="relative aspect-video rounded-xl overflow-hidden border border-white/15 bg-slate-950"
                       >
                         <img
-                          src={img}
+                          src={resolveSafeImageUrl(img)}
                           alt={`Drama upload ${idx + 1}`}
                           className="w-full h-full object-cover"
                         />
@@ -1378,7 +1379,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
                         key={`edit-drama-img-${idx}`}
                         className="relative aspect-video rounded-xl overflow-hidden border border-white/15"
                       >
-                        <img src={img} alt="" className="w-full h-full object-cover" />
+                        <img src={resolveSafeImageUrl(img)} alt="" className="w-full h-full object-cover" />
                         <button
                           type="button"
                           onClick={() =>
@@ -1526,7 +1527,7 @@ export const TheatreShowcase: React.FC<TheatreShowcaseProps> = ({ creator, isOwn
           <div className="max-w-5xl w-full flex flex-col items-center gap-4">
             <div className="relative max-h-[68vh] w-full flex items-center justify-center rounded-2xl overflow-hidden bg-slate-900/50 border border-white/10">
               <img
-                src={lightboxState.photos[lightboxState.currentIndex]}
+                src={resolveSafeImageUrl(lightboxState.photos[lightboxState.currentIndex])}
                 alt={lightboxState.dramaName}
                 className="max-h-[68vh] w-auto object-contain"
               />

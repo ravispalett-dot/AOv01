@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useMemo, useState } from 'react';
 import {
   GraduationCap,
@@ -195,7 +196,7 @@ export const SchoolWallTab: React.FC<SchoolWallTabProps> = ({
                         <div className="h-10 w-10 rounded-xl overflow-hidden border border-stone-200 bg-white shrink-0">
                           {school!.avatar && !failedImages[`school-${schoolId}`] ? (
                             <img
-                              src={school!.avatar}
+                              src={resolveSafeImageUrl(school!.avatar)}
                               alt={schoolName}
                               onError={() =>
                                 setFailedImages((prev) => ({
@@ -301,7 +302,7 @@ export const SchoolWallTab: React.FC<SchoolWallTabProps> = ({
                         <div className="h-11 w-11 rounded-xl overflow-hidden border border-stone-200 bg-[#FAF8F4] shrink-0">
                           {school.avatar && !failedImages[`author-${post.id}`] ? (
                             <img
-                              src={school.avatar}
+                              src={resolveSafeImageUrl(school.avatar)}
                               alt={schoolName}
                               onError={() =>
                                 setFailedImages((prev) => ({
@@ -353,7 +354,7 @@ export const SchoolWallTab: React.FC<SchoolWallTabProps> = ({
                     {post.mediaUrl && !failedImages[`media-${post.id}`] && (
                       <div className="rounded-xl overflow-hidden border border-stone-200/80 bg-[#FAF8F4]">
                         <img
-                          src={post.mediaUrl}
+                          src={resolveSafeImageUrl(post.mediaUrl)}
                           alt={`Update from ${schoolName}`}
                           loading="lazy"
                           onError={() =>

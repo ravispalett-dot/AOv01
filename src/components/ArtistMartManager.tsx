@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, MartCategory, MartEditionType, MartItem, MartOrderStatus } from '../types';
@@ -713,7 +714,7 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
                       className="group relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-[#F4F2ED]"
                     >
                       <img
-                        src={src}
+                        src={resolveSafeImageUrl(src)}
                         alt={`Artwork preview ${idx + 1}`}
                         className="absolute inset-0 h-full w-full object-cover block"
                       />
@@ -907,7 +908,7 @@ export const ArtistMartManager: React.FC<ArtistMartManagerProps> = ({ creator, a
                     <div className="relative w-32 aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-[#F4F2ED] shrink-0">
                       {coverImage ? (
                         <img
-                          src={coverImage}
+                          src={resolveSafeImageUrl(coverImage)}
                           alt={item.title}
                           className="absolute inset-0 h-full w-full object-cover block"
                         />

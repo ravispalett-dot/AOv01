@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorProfile, BandMember, BandRelease, BandPerformance } from '../types';
@@ -1404,7 +1405,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
             <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-3 min-w-0">
                 <img
-                  src={activeTrack.coverUrl}
+                  src={resolveSafeImageUrl(activeTrack.coverUrl)}
                   alt={activeTrack.title}
                   referrerPolicy="no-referrer"
                   className="h-9 w-9 rounded-lg object-cover aspect-square border border-white/25 shrink-0"
@@ -1996,7 +1997,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                     className="group relative aspect-[16/10] rounded-lg overflow-hidden border border-white/20 bg-slate-900 text-left cursor-pointer shadow-md"
                   >
                     <img
-                      src={item.url}
+                      src={resolveSafeImageUrl(item.url)}
                       alt={item.caption}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
@@ -2060,7 +2061,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2.5">
                           <img
-                            src={artist.avatar}
+                            src={resolveSafeImageUrl(artist.avatar)}
                             alt={artist.artistName || artist.name}
                             referrerPolicy="no-referrer"
                             className="h-9 w-9 rounded-lg object-cover aspect-square bg-slate-100 border border-slate-200 shrink-0"
@@ -2292,7 +2293,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                                 title="View full photo"
                               >
                                 <img
-                                  src={imgUrl}
+                                  src={resolveSafeImageUrl(imgUrl)}
                                   alt={perf.eventName}
                                   referrerPolicy="no-referrer"
                                   className="w-full h-full object-cover"
@@ -2399,7 +2400,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                             <td className="px-2.5 py-2 font-semibold text-slate-950">
                               <div className="flex items-center gap-2.5">
                                 <img
-                                  src={rel.coverUrl}
+                                  src={resolveSafeImageUrl(rel.coverUrl)}
                                   alt={rel.title}
                                   referrerPolicy="no-referrer"
                                   className="h-8 w-8 rounded-lg object-cover aspect-square bg-slate-100 border border-slate-200 shrink-0"
@@ -2685,7 +2686,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                                     className="h-8 w-11 rounded overflow-hidden border border-slate-200 bg-slate-100 block cursor-pointer"
                                   >
                                     <img
-                                      src={post.mediaUrl}
+                                      src={resolveSafeImageUrl(post.mediaUrl)}
                                       alt="Post media"
                                       referrerPolicy="no-referrer"
                                       className="w-full h-full object-cover"
@@ -2980,7 +2981,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
               </button>
             </div>
             <img
-              src={lightboxImage.url}
+              src={resolveSafeImageUrl(lightboxImage.url)}
               alt={lightboxImage.caption}
               referrerPolicy="no-referrer"
               className="w-full max-h-[75vh] object-contain bg-black"
@@ -3315,7 +3316,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img
-                        src={artist.avatar}
+                        src={resolveSafeImageUrl(artist.avatar)}
                         alt={artist.name}
                         referrerPolicy="no-referrer"
                         className="h-10 w-10 rounded-lg object-cover border border-slate-200 shrink-0 aspect-square bg-slate-100"
@@ -3492,7 +3493,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                         className="relative h-12 w-12 rounded overflow-hidden border border-slate-300 shrink-0"
                       >
                         <img
-                          src={imgUrl}
+                          src={resolveSafeImageUrl(imgUrl)}
                           alt=""
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
@@ -3868,7 +3869,7 @@ export const BandProfileLanding: React.FC<BandProfileLandingProps> = ({ creator 
                   className="group relative rounded-xl overflow-hidden border border-white/15 h-28 text-left cursor-pointer hover:border-cyan-400 transition-colors"
                 >
                   <img
-                    src={preset.url}
+                    src={resolveSafeImageUrl(preset.url)}
                     alt={preset.name}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"

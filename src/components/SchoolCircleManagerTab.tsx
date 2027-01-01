@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useMemo, useRef, useState } from 'react';
 import {
   Users,
@@ -218,7 +219,7 @@ export const SchoolCircleManagerTab: React.FC<SchoolCircleManagerTabProps> = ({
               <div className="h-14 w-14 rounded-2xl overflow-hidden border border-stone-200 bg-[#FAF8F4] shrink-0">
                 {creator.avatar && !failedImages['school-avatar'] ? (
                   <img
-                    src={creator.avatar}
+                    src={resolveSafeImageUrl(creator.avatar)}
                     alt={schoolName}
                     onError={() =>
                       setFailedImages((prev) => ({ ...prev, 'school-avatar': true }))
@@ -324,7 +325,7 @@ export const SchoolCircleManagerTab: React.FC<SchoolCircleManagerTabProps> = ({
             {updateMediaUrl && (
               <div className="relative rounded-xl overflow-hidden border border-stone-200 bg-stone-50 max-h-56">
                 <img
-                  src={updateMediaUrl}
+                  src={resolveSafeImageUrl(updateMediaUrl)}
                   alt="Attached school update preview"
                   className="w-full max-h-56 object-cover"
                 />
@@ -440,7 +441,7 @@ export const SchoolCircleManagerTab: React.FC<SchoolCircleManagerTabProps> = ({
                         <div className="h-10 w-10 rounded-full overflow-hidden border border-stone-200 bg-[#FAF8F4] shrink-0">
                           {student.avatar && !failedImages[`search-${student.id}`] ? (
                             <img
-                              src={student.avatar}
+                              src={resolveSafeImageUrl(student.avatar)}
                               alt={studentName}
                               onError={() =>
                                 setFailedImages((prev) => ({
@@ -608,7 +609,7 @@ export const SchoolCircleManagerTab: React.FC<SchoolCircleManagerTabProps> = ({
                       <div className="h-11 w-11 rounded-full overflow-hidden border border-stone-200 bg-white shrink-0">
                         {student.avatar && !failedImages[`roster-${student.id}`] ? (
                           <img
-                            src={student.avatar}
+                            src={resolveSafeImageUrl(student.avatar)}
                             alt={studentName}
                             onError={() =>
                               setFailedImages((prev) => ({
@@ -702,7 +703,7 @@ export const SchoolCircleManagerTab: React.FC<SchoolCircleManagerTabProps> = ({
                   {post.mediaUrl && !failedImages[`post-${post.id}`] && (
                     <div className="rounded-lg overflow-hidden border border-stone-200/80 max-h-72 bg-white">
                       <img
-                        src={post.mediaUrl}
+                        src={resolveSafeImageUrl(post.mediaUrl)}
                         alt="School update media"
                         onError={() =>
                           setFailedImages((prev) => ({

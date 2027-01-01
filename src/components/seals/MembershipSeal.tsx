@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useState } from 'react';
 import { CreatorTier, ProfileType, UserType, VerificationStatus } from '../../types';
 
@@ -331,7 +332,7 @@ export const MembershipSeal: React.FC<MembershipSealProps> = ({
       style={{ width: dimension, height: dimension }}
     >
       <img
-        src={currentSrc}
+        src={resolveSafeImageUrl(currentSrc)}
         alt={altText}
         width={dimension}
         height={dimension}

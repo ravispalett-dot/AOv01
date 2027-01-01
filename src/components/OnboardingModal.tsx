@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -3260,7 +3261,7 @@ export const OnboardingModal: React.FC = () => {
                       {isCustomCollectivePortrait ? (
                         <>
                           <img
-                            src={collectivePortrait}
+                            src={resolveSafeImageUrl(collectivePortrait)}
                             alt="Collective group portrait preview"
                             className="h-24 w-24 rounded-2xl object-cover border-2 border-cyan-400 shadow-sm transition-all group-hover:scale-105 aspect-square bg-white"
                           />
@@ -3544,7 +3545,7 @@ export const OnboardingModal: React.FC = () => {
                       {isCustomSchoolLogo ? (
                         <>
                           <img
-                            src={schoolLogo}
+                            src={resolveSafeImageUrl(schoolLogo)}
                             alt="Institution logo preview"
                             className="h-24 w-24 rounded-2xl object-cover border-2 border-cyan-400 shadow-sm transition-all group-hover:scale-105 aspect-square bg-white"
                           />
@@ -3863,7 +3864,7 @@ export const OnboardingModal: React.FC = () => {
                       {isCustomOrgLogo ? (
                         <>
                           <img
-                            src={orgLogo}
+                            src={resolveSafeImageUrl(orgLogo)}
                             alt="Organization logo preview"
                             className="h-24 w-24 rounded-2xl object-cover border-2 border-cyan-400 shadow-sm transition-all group-hover:scale-105 aspect-square bg-white"
                           />
@@ -3968,7 +3969,7 @@ export const OnboardingModal: React.FC = () => {
                     {isCustomOrgCover && orgCoverImage ? (
                       <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 h-32 sm:h-36">
                         <img
-                          src={orgCoverImage}
+                          src={resolveSafeImageUrl(orgCoverImage)}
                           alt="Organization public profile cover preview"
                           className="w-full h-full object-cover"
                         />
@@ -4239,7 +4240,7 @@ export const OnboardingModal: React.FC = () => {
                       {isCustomPubFigPortrait ? (
                         <>
                           <img
-                            src={pubFigPortrait}
+                            src={resolveSafeImageUrl(pubFigPortrait)}
                             alt="Public figure portrait preview"
                             className="h-24 w-24 rounded-2xl object-cover border-2 border-cyan-400 shadow-sm transition-all group-hover:scale-105 aspect-square bg-white"
                           />
@@ -4343,7 +4344,7 @@ export const OnboardingModal: React.FC = () => {
                       {isCustomPubFigCover && pubFigCoverImage ? (
                         <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 h-28">
                           <img
-                            src={pubFigCoverImage}
+                            src={resolveSafeImageUrl(pubFigCoverImage)}
                             alt="Public figure cover preview"
                             className="w-full h-full object-cover"
                           />
@@ -4398,7 +4399,7 @@ export const OnboardingModal: React.FC = () => {
                       {isCustomPubFigPressPhoto && pubFigPressPhoto ? (
                         <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 h-28">
                           <img
-                            src={pubFigPressPhoto}
+                            src={resolveSafeImageUrl(pubFigPressPhoto)}
                             alt="Public figure press photograph preview"
                             className="w-full h-full object-cover"
                           />
@@ -4676,7 +4677,7 @@ export const OnboardingModal: React.FC = () => {
                       {isCustomPhoto ? (
                         <>
                           <img
-                            src={avatar}
+                            src={resolveSafeImageUrl(avatar)}
                             alt="Profile preview"
                             className="h-20 w-20 rounded-2xl object-cover border-2 border-slate-300 shadow-sm transition-all group-hover:scale-105 aspect-square bg-white"
                           />
@@ -5108,7 +5109,7 @@ export const OnboardingModal: React.FC = () => {
                   {isCustomPhoto ? (
                     <>
                       <img
-                        src={avatar}
+                        src={resolveSafeImageUrl(avatar)}
                         alt="Profile preview"
                         className="h-20 w-20 rounded-2xl object-cover border-2 border-slate-300 shadow-sm transition-all group-hover:scale-105 aspect-square bg-white"
                       />
@@ -5428,7 +5429,7 @@ export const OnboardingModal: React.FC = () => {
                   {isCustomBandLogo && bandLogo !== EMPTY_PROFILE_THUMBNAIL ? (
                     <>
                       <img
-                        src={bandLogo}
+                        src={resolveSafeImageUrl(bandLogo)}
                         alt="Band logo preview"
                         className="h-20 w-20 rounded-2xl object-cover border-2 border-slate-300 shadow-sm transition-all group-hover:scale-105 aspect-square bg-white"
                       />
@@ -6400,7 +6401,7 @@ export const OnboardingModal: React.FC = () => {
                     >
                       {media.mediaType === 'image' ? (
                         <img
-                          src={media.url}
+                          src={resolveSafeImageUrl(media.url)}
                           alt={media.name}
                           className="h-11 w-11 rounded-lg object-cover shrink-0 bg-slate-100"
                         />

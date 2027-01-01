@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../../utils/resolveSafeImageUrl";
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronUp, ExternalLink, Music, Pause, Play, Volume2 } from 'lucide-react';
 import { ResolvedShowcaseItem } from '../../utils/showcaseRendererResolver';
@@ -195,7 +196,7 @@ const CompactTrackRow: React.FC<{
             <div className="relative h-11 w-11 sm:h-12 sm:w-12 overflow-hidden rounded-lg border border-stone-200 bg-[#F5F1E8] shrink-0">
               {item.coverImage && !coverFailed ? (
                 <img
-                  src={item.coverImage}
+                  src={resolveSafeImageUrl(item.coverImage)}
                   alt={item.title}
                   loading="lazy"
                   decoding="async"

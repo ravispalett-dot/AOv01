@@ -1,3 +1,4 @@
+import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CreatorCard } from './CreatorCard';
@@ -947,7 +948,7 @@ export const HomeFeed: React.FC = () => {
                 onClick={() => setSelectedCreation(cr)}
               >
                 <img
-                  src={cr.mediaUrl}
+                  src={resolveSafeImageUrl(cr.mediaUrl)}
                   alt={cr.title}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -976,7 +977,7 @@ export const HomeFeed: React.FC = () => {
                     onClick={() => navigateToProfile(author.id)}
                   >
                     <img
-                      src={author.avatar}
+                      src={resolveSafeImageUrl(author.avatar)}
                       alt={author.artistName}
                       referrerPolicy="no-referrer"
                       className="h-7 w-7 rounded-full object-cover border border-stone-200 shrink-0"
