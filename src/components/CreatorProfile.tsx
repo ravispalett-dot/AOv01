@@ -13,6 +13,7 @@ import { ProfileMainCardTitle } from './ProfileMainCardTitle';
 import { PhoneAccountLinkCard } from './PhoneAccountLinkCard';
 import { getUserPersona } from '../utils/userPersona';
 import { getArtistOceanId } from '../utils/artistOceanId';
+import { requestPrimeCouponCheckout } from '../utils/primeCheckoutIntent';
 import {
   Share2,
   User,
@@ -92,7 +93,6 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
     currentUser,
     setCurrentView,
     showToast,
-    upgradeToPrime,
     updateCreatorProfile,
     isViewerPrimeForChat,
     openDirectChatInbox,
@@ -280,9 +280,9 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
   };
 
   const handleUpgradeFromGate = () => {
-    upgradeToPrime(creator.id);
     setPrimeGateModalOpen(false);
-    showToast(`🎉 Congratulations! ${creator.artistName} is upgraded to Prime! Direct WhatsApp & Phone contacts are now unlocked.`);
+    requestPrimeCouponCheckout();
+    setActiveModal('prime');
   };
 
   const handleOpenFullPrimeModal = () => {
@@ -1916,8 +1916,7 @@ const ArtistCreatorProfileView: React.FC<ArtistCreatorProfileProps> = ({ creator
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 px-5 py-3 text-xs sm:text-sm font-bold text-neutral-950 transition-all shadow-lg shadow-amber-500/25 active:scale-[0.98] cursor-pointer"
               >
                 <Sparkles className="h-4 w-4 fill-neutral-950" />
-                <span>Upgrade Profile to Prime for ₹{PRIME_ANNUAL_PRICE}/year</span>
-                <span className="line-through opacity-70 font-normal text-xs">₹{PRIME_DISPLAY_PRICE}</span>
+                <span>Upgrade Profile to Prime</span>
               </button>
 
               <div className="flex items-center gap-2">

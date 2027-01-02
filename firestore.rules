@@ -447,6 +447,32 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidCustomerSupportTicket(data, ticketId) {
+      return data.keys().hasAll([
+          'id', 'name', 'mobileNumber', 'aoId', 'comment',
+          'status', 'submittedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'mobileNumber', 'aoId', 'comment',
+          'status', 'source', 'ownerUid', 'adminNote',
+          'submittedAtIso', 'resolvedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.id == ticketId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.mobileNumber is string && data.mobileNumber.size() >= 7 && data.mobileNumber.size() <= 24
+        && data.mobileNumber.matches('^[0-9+\\-\\s()]{7,24}$')
+        && data.aoId is string && data.aoId.size() >= 1 && data.aoId.size() <= 64
+        && data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 300
+        && data.status in ['open', 'in_progress', 'resolved']
+        && (!('source' in data) || (data.source is string && data.source.size() <= 32 && data.source in ['mobile-menu', 'desktop-footer', 'app']))
+        && (!('ownerUid' in data) || isValidUid(data.ownerUid))
+        && isOptionalString(data, 'adminNote', 1000)
+        && data.submittedAtIso is string && data.submittedAtIso.size() >= 1 && data.submittedAtIso.size() <= 40
+        && isOptionalString(data, 'resolvedAtIso', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // =========================================================================
     // COLLECTION RULES
     // =========================================================================
@@ -916,6 +942,40 @@ service cloud.firestore {
         ]);
 
       allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // 12. AO Customer Support Submissions (Strict PII Isolation: Admin-Only Read/Manage)
+    match /customerSupportTickets/{ticketId} {
+      allow get: if isValidId(ticketId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(ticketId)
+        && isValidCustomerSupportTicket(incoming(), ticketId)
+        && incoming().status == 'open'
+        && !('adminNote' in incoming())
+        && !('resolvedAtIso' in incoming())
+        && (!('ownerUid' in incoming()) || (isSignedIn() && incoming().ownerUid == request.auth.uid))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(ticketId)
+        && isValidCustomerSupportTicket(incoming(), ticketId)
+        && incoming().id == existing().id
+        && incoming().name == existing().name
+        && incoming().mobileNumber == existing().mobileNumber
+        && incoming().aoId == existing().aoId
+        && incoming().comment == existing().comment
+        && incoming().submittedAtIso == existing().submittedAtIso
+        && incoming().createdAt == existing().createdAt
+        && (!('ownerUid' in existing()) || ('ownerUid' in incoming() && incoming().ownerUid == existing().ownerUid))
+        && (!('source' in existing()) || ('source' in incoming() && incoming().source == existing().source))
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNote', 'resolvedAtIso', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(ticketId);
     }
   }
 }

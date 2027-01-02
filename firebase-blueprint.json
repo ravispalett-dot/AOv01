@@ -989,6 +989,85 @@
         "uploadedAtIso",
         "updatedAt"
       ]
+    },
+    "CustomerSupportTicket": {
+      "title": "CustomerSupportTicket",
+      "description": "Customer support inquiry submitted from the AO Customer Support form (mobile menu or desktop/tablet footer), readable and manageable strictly by admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "mobileNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s()]{7,24}$"
+        },
+        "aoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "in_progress", "resolved"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["mobile-menu", "desktop-footer", "app"],
+          "maxLength": 32
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "submittedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "resolvedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "mobileNumber",
+        "aoId",
+        "comment",
+        "status",
+        "submittedAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1039,6 +1118,10 @@
     "/appConfig/{configId}": {
       "schema": { "$ref": "#/entities/AndroidAppConfig" },
       "description": "Active Android APK download configuration (appConfig/android) read publicly when published and enabled."
+    },
+    "/customerSupportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/CustomerSupportTicket" },
+      "description": "AO Customer Support form submissions. Strictly admin-readable/manageable to protect user PII."
     }
   }
 }

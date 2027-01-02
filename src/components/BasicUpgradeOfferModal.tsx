@@ -3,13 +3,10 @@ import { X, Crown, Sparkles, CheckCircle2, ArrowRight, ShieldCheck } from 'lucid
 import { useApp, PRIME_DISPLAY_PRICE, PRIME_DISCOUNT_PERCENT } from '../context/AppContext';
 import { ArtistOceanLogo } from './ArtistOceanLogo';
 import { getPrimeSubscriptionStatus } from '../utils/primeSubscription';
+import { requestPrimeCouponCheckout } from '../utils/primeCheckoutIntent';
 
 const GOLD_FOIL_GRADIENT =
   'linear-gradient(135deg, #8F5B10 0%, #D99B2B 18%, #FFF4B8 43%, #F2C14B 60%, #B37414 80%, #FCE28F 100%)';
-const GOLD_CTA_GRADIENT =
-  'linear-gradient(180deg, #FFF5C0 0%, #F4C857 42%, #D79624 85%, #B57512 100%)';
-const ROYAL_NAVY_BAND_GRADIENT =
-  'linear-gradient(180deg, #1642B8 0%, #0B2575 52%, #05133E 100%)';
 const ROYAL_PILL_GRADIENT =
   'linear-gradient(180deg, #1B4ED4 0%, #0D2B86 50%, #041038 100%)';
 
@@ -23,12 +20,10 @@ export const BasicUpgradeOfferModal: React.FC = () => {
     basicUpgradePrice,
     basicUpgradeCouponCode,
     isBasicUpgradeOfferActive,
-    upgradeToPrime,
-    showToast,
+    setActiveModal,
   } = useApp();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [isApplying, setIsApplying] = useState(false);
 
   const profileToCheck =
     activeProfile ||
@@ -73,18 +68,9 @@ export const BasicUpgradeOfferModal: React.FC = () => {
 
   const handleClaimUpgrade = () => {
     if (!profileToCheck) return;
-    setIsApplying(true);
-    window.setTimeout(() => {
-      upgradeToPrime(profileToCheck.id, {
-        id: 'basic-upgrade-promo',
-        code: basicUpgradeCouponCode,
-        discountAmount: Math.max(0, PRIME_DISPLAY_PRICE - basicUpgradePrice),
-        finalPrice: basicUpgradePrice,
-      }, 1);
-      setIsApplying(false);
-      setIsOpen(false);
-      showToast(`Congratulations! Your profile has been upgraded to Prime (₹${basicUpgradePrice}).`);
-    }, 600);
+    handleDismiss();
+    requestPrimeCouponCheckout();
+    setActiveModal('prime');
   };
 
   if (!isOpen || !isBasicTier || !isBasicUpgradeOfferActive || !profileToCheck) return null;
@@ -190,11 +176,10 @@ export const BasicUpgradeOfferModal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleClaimUpgrade}
-                disabled={isApplying}
                 style={{ backgroundImage: ROYAL_PILL_GRADIENT }}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full px-8 py-3 text-sm sm:text-base font-extrabold italic text-white onboarding-white-text hover:brightness-110 transition-all cursor-pointer disabled:opacity-70"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full px-8 py-3 text-sm sm:text-base font-extrabold italic text-white onboarding-white-text hover:brightness-110 transition-all cursor-pointer"
               >
-                <span>{isApplying ? 'Upgrading...' : `Claim Prime Upgrade (₹${basicUpgradePrice})`}</span>
+                <span>Upgrade to Prime</span>
                 <ArrowRight className="h-4 w-4 text-[#FCE28E]" />
               </button>
             </div>

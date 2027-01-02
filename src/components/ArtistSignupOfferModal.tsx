@@ -136,12 +136,6 @@ export const ArtistSignupOfferModal: React.FC = () => {
     setActiveModal('onboarding');
   };
 
-  const handleViewPrime = () => {
-    setIsOpen(false);
-    pendingOpenRef.current = false;
-    setActiveModal('prime');
-  };
-
   return (
     <div
       role="dialog"
@@ -316,7 +310,7 @@ export const ArtistSignupOfferModal: React.FC = () => {
             viewBox="0 0 600 135"
             fill="none"
             preserveAspectRatio="none"
-            className="pointer-events-none select-none absolute inset-x-0 bottom-0 w-full h-[112px] sm:h-[126px]"
+            className="pointer-events-none select-none absolute inset-x-0 bottom-0 w-full h-[78px] sm:h-[88px]"
           >
             <defs>
               <linearGradient id="nyBotBlue1" x1="0" y1="30" x2="600" y2="115" gradientUnits="userSpaceOnUse">
@@ -354,7 +348,7 @@ export const ArtistSignupOfferModal: React.FC = () => {
           </svg>
 
           {/* Top Bar: Centered Artist Ocean Logo + Circular Close Button */}
-          <div className="relative z-20 flex items-center justify-center px-5 pt-4 sm:pt-5">
+          <div className="relative z-20 flex items-center justify-center px-5 pt-3 sm:pt-3.5">
             <ArtistOceanLogo isDark={false} size="md" showText={true} />
 
             <button
@@ -362,16 +356,16 @@ export const ArtistSignupOfferModal: React.FC = () => {
               onClick={() => setIsOpen(false)}
               aria-label="Close signup offer"
               title="Close"
-              className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 inline-flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-[#0A2268] bg-white/95 hover:bg-[#0A2268] text-[#0A2268] hover:text-[#FFFFFF] shadow-sm transition-colors cursor-pointer"
+              className="absolute top-3 right-3 sm:top-3.5 sm:right-3.5 inline-flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-[#0A2268] bg-white/95 hover:bg-[#0A2268] text-[#0A2268] hover:text-[#FFFFFF] shadow-sm transition-colors cursor-pointer"
             >
               <X className="h-4 w-4 stroke-[2.5]" />
             </button>
           </div>
 
           {/* Main Content Stack */}
-          <div className="relative z-10 px-4 sm:px-7 pt-1 pb-5 sm:pb-6 flex flex-col items-center">
+          <div className="relative z-10 px-4 sm:px-7 pt-0.5 pb-4 sm:pb-5 flex flex-col items-center">
             {/* Festive Centerpiece Emblem: Gold Crown + "NEW YEAR" + Royal-Navy Arched "OFFER" Ribbon + Gold Laurels + "FOR ARTISTS" */}
-            <div className="w-full max-w-[465px] -mt-1">
+            <div className="w-full max-w-[400px] -mt-1.5">
               <svg
                 viewBox="0 0 560 218"
                 fill="none"
@@ -653,9 +647,9 @@ export const ArtistSignupOfferModal: React.FC = () => {
             </div>
 
             {/* Gift Box + Two-Tier Royal-Navy & Brushed-Gold Offer Banner */}
-            <div className="relative mt-3.5 w-full flex items-center justify-center">
+            <div className="relative mt-2.5 w-full flex items-center justify-center">
               {/* Wrapped Ivory, Royal-Navy & Metallic-Gold Gift Box SVG */}
-              <div className="relative z-20 -mr-5 sm:-mr-6 shrink-0 w-[82px] sm:w-[98px] drop-shadow-[0_10px_16px_rgba(4,13,43,0.28)]">
+              <div className="relative z-20 -mr-5 sm:-mr-6 shrink-0 w-[72px] sm:w-[84px] drop-shadow-[0_10px_16px_rgba(4,13,43,0.28)]">
                 <svg viewBox="0 0 120 116" fill="none" aria-hidden="true" className="w-full h-auto">
                   <defs>
                     <linearGradient id="giftBoxFront" x1="12" y1="42" x2="62" y2="108" gradientUnits="userSpaceOnUse">
@@ -761,10 +755,10 @@ export const ArtistSignupOfferModal: React.FC = () => {
             </div>
 
             {/* 3-Column Crisp White Feature Card Strip (Matching Reference Layout) */}
-            <div className="mt-4 w-full rounded-2xl border border-[#DEC482]/85 bg-white/95 shadow-[0_14px_32px_-14px_rgba(6,20,62,0.18)] backdrop-blur-xs overflow-hidden">
+            <div className="mt-3 w-full rounded-2xl border border-[#DEC482]/85 bg-white/95 shadow-[0_14px_32px_-14px_rgba(6,20,62,0.18)] backdrop-blur-xs overflow-hidden">
               <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#DCE4F4]">
                 {/* Benefit 1 */}
-                <div className="flex flex-row sm:flex-col items-center sm:text-center gap-3 sm:gap-2 px-4 py-3.5 sm:px-3.5 sm:py-4">
+                <div className="flex flex-row sm:flex-col items-center sm:text-center gap-3 sm:gap-1.5 px-4 py-2.5 sm:px-3.5 sm:py-3">
                   <div
                     className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-xl p-[1.5px] shadow-[0_6px_14px_-4px_rgba(181,117,18,0.45)]"
                     style={{ backgroundImage: GOLD_FOIL_GRADIENT }}
@@ -787,7 +781,7 @@ export const ArtistSignupOfferModal: React.FC = () => {
                 </div>
 
                 {/* Benefit 2 */}
-                <div className="flex flex-row sm:flex-col items-center sm:text-center gap-3 sm:gap-2 px-4 py-3.5 sm:px-3.5 sm:py-4">
+                <div className="flex flex-row sm:flex-col items-center sm:text-center gap-3 sm:gap-1.5 px-4 py-2.5 sm:px-3.5 sm:py-3">
                   <div
                     className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-xl p-[1.5px] shadow-[0_6px_14px_-4px_rgba(181,117,18,0.45)]"
                     style={{ backgroundImage: GOLD_FOIL_GRADIENT }}
@@ -810,7 +804,7 @@ export const ArtistSignupOfferModal: React.FC = () => {
                 </div>
 
                 {/* Benefit 3 */}
-                <div className="flex flex-row sm:flex-col items-center sm:text-center gap-3 sm:gap-2 px-4 py-3.5 sm:px-3.5 sm:py-4">
+                <div className="flex flex-row sm:flex-col items-center sm:text-center gap-3 sm:gap-1.5 px-4 py-2.5 sm:px-3.5 sm:py-3">
                   <div
                     className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-xl p-[1.5px] shadow-[0_6px_14px_-4px_rgba(181,117,18,0.45)]"
                     style={{ backgroundImage: GOLD_FOIL_GRADIENT }}
@@ -835,7 +829,7 @@ export const ArtistSignupOfferModal: React.FC = () => {
             </div>
 
             {/* Bottom Royal-Navy Pill CTA Button with Brushed Gold Rim & Gold Burst Accents */}
-            <div className="mt-5 flex items-center justify-center gap-2.5 sm:gap-3.5">
+            <div className="mt-3.5 flex items-center justify-center gap-2.5 sm:gap-3.5">
               {/* Left golden burst rays */}
               <svg viewBox="0 0 28 34" fill="none" aria-hidden="true" className="hidden sm:block w-6 h-7 shrink-0">
                 <line x1="24" y1="9" x2="8" y2="3" stroke="#E5AC38" strokeWidth="3" strokeLinecap="round" />
@@ -865,26 +859,6 @@ export const ArtistSignupOfferModal: React.FC = () => {
                 <line x1="6" y1="17" x2="25" y2="17" stroke="#F4C754" strokeWidth="3" strokeLinecap="round" />
                 <line x1="4" y1="25" x2="20" y2="31" stroke="#D49424" strokeWidth="3" strokeLinecap="round" />
               </svg>
-            </div>
-
-            {/* Quiet Secondary Links (Legible Over Bottom Navy/Gold Wave) */}
-            <div className="mt-3.5 inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full border border-[#FCE28F]/45 bg-[#051238]/88 px-4 py-1.5 text-[11.5px] sm:text-xs shadow-sm onboarding-white-text">
-              <button
-                type="button"
-                onClick={handleViewPrime}
-                className="inline-flex items-center gap-1.5 font-semibold text-[#FCE28E] hover:text-[#FFFFFF] transition-colors cursor-pointer"
-              >
-                <Crown className="h-3.5 w-3.5" />
-                <span>Explore Prime Benefits</span>
-              </button>
-              <span aria-hidden="true" className="text-[#FCE28E]/40">·</span>
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                className="font-medium text-[#DBE6FF] hover:text-[#FFFFFF] transition-colors cursor-pointer"
-              >
-                Maybe Later
-              </button>
             </div>
           </div>
         </div>

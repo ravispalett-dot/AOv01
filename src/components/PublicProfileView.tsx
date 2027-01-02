@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { resolveSafeImageUrl } from '../utils/resolveSafeImageUrl';
+import { requestPrimeCouponCheckout } from '../utils/primeCheckoutIntent';
 import { createPortal } from 'react-dom';
 import {
   User,
@@ -386,7 +387,6 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     getSchoolCircleForSchool,
     addStudentToSchoolCircle,
     setActiveModal,
-    upgradeToPrime,
     isViewerPrimeForChat,
     openDirectChatInbox,
     openDirectChatWithUser,
@@ -7411,9 +7411,9 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      upgradeToPrime(activeProfile?.id || creator.id);
                       setPrimeGateModalOpen(false);
-                      showToast('Upgraded to Prime — Direct contact details unlocked.');
+                      requestPrimeCouponCheckout();
+                      setActiveModal('prime');
                     }}
                     className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-b from-[#F5CE67] to-[#E2B142] hover:from-[#F8D87D] hover:to-[#E8BC52] text-[#141E46] text-xs font-bold shadow-xs transition-all cursor-pointer"
                   >

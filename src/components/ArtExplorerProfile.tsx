@@ -2,7 +2,6 @@ import { resolveSafeImageUrl } from "../utils/resolveSafeImageUrl";
 import React, { Suspense, useState, useRef, useEffect } from 'react';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE, PRIME_DISCOUNT_PERCENT } from '../context/AppContext';
-import { launchPayuCheckout } from '../services/payuCheckout';
 import { CreatorProfile, Creation, Post, ArtEvent, Circle, CreativeCategory, UserType, ProfileType, PrimeCouponValidationResult } from '../types';
 import { OceanWavesCanvas } from './OceanWavesCanvas';
 import {
@@ -226,9 +225,6 @@ import {
   CalendarDays,
   CalendarPlus,
   Tag,
-  CreditCard,
-  Smartphone,
-  Building,
   RefreshCw,
   GraduationCap,
   School,
@@ -716,16 +712,11 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
   // Dedicated Prime Payment & Coupon Upgrade Modal state
   const [explorerPaymentModalOpen, setExplorerPaymentModalOpen] = useState(false);
-  const [explorerPaymentMethod, setExplorerPaymentMethod] = useState<'upi' | 'card' | 'netbanking'>('upi');
-  const [explorerUpiId, setExplorerUpiId] = useState('patron@okhdfcbank');
-  const [explorerCardNumber, setExplorerCardNumber] = useState('4242 •••• •••• 4242');
-  const [explorerCardExpiry, setExplorerCardExpiry] = useState('12/28');
-  const [explorerCardCvv, setExplorerCardCvv] = useState('888');
-  const [explorerBank, setExplorerBank] = useState('HDFC Bank');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
 
-  // Coupon code checkout state
+  // Coupon code validation state
+  const primeCouponInputRef = useRef<HTMLInputElement>(null);
   const [primeCouponInput, setPrimeCouponInput] = useState('');
   const [primeCouponResult, setPrimeCouponResult] = useState<PrimeCouponValidationResult | null>(null);
   const [completedPrimeSummary, setCompletedPrimeSummary] = useState<{
@@ -813,6 +804,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const openPrimeCheckoutModal = (prefillCode?: string) => {
     setExplorerPrimeModalOpen(false);
     setPaymentSuccess(false);
+    setPrimePaymentError(null);
     setCompletedPrimeSummary(null);
     setRenewalDurationMode('1');
     if (prefillCode) {
@@ -827,6 +819,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   };
 
   const handleApplyPrimeCoupon = (codeOverride?: string) => {
+    setPrimePaymentError(null);
     if (!isCouponAllowedForDuration) {
       showToast('Coupon codes apply only to the 1-Year plan. Switch to 1 Year to redeem.');
       return;
@@ -843,76 +836,74 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
   const handleRemovePrimeCoupon = () => {
     setPrimeCouponInput('');
     setPrimeCouponResult(null);
+    setPrimePaymentError(null);
   };
 
   const [primePaymentError, setPrimePaymentError] = useState<string | null>(null);
 
   const handleProcessPayment = async () => {
     setPrimePaymentError(null);
-    setIsProcessingPayment(true);
-    const couponPayload =
-      isCouponAllowedForDuration && appliedPrimeCoupon
-        ? {
-            id: appliedPrimeCoupon.id,
-            code: appliedPrimeCoupon.code,
-            discountAmount: checkoutDiscountAmount,
-            finalPrice: checkoutFinalPrice,
-          }
-        : undefined;
 
-    // 100% coupon discount activates immediately without calling PayUMoney
-    if (checkoutFinalPrice === 0) {
-      const receiptSnapshot = {
-        basePrice: checkoutBasePrice,
-        discountAmount: checkoutDiscountAmount,
-        finalPrice: 0,
-        couponCode: couponPayload?.code,
-        durationYears: selectedRenewalYears,
-        validThrough: previewValidThroughFormatted,
-      };
-      setTimeout(() => {
-        setIsProcessingPayment(false);
-        upgradeToPrime(liveCreator.id, couponPayload, selectedRenewalYears);
-        setCompletedPrimeSummary(receiptSnapshot);
-        setPaymentSuccess(true);
-      }, 500);
-      return;
-    }
-
-    const result = await launchPayuCheckout({
-      purpose: isPrime || isExpiredPrime ? 'prime_renewal' : 'prime_subscription',
-      profileId: liveCreator.id,
-      durationYears: selectedRenewalYears,
-      couponCode: couponPayload?.code,
-      title: 'Artistocean Prime',
-      description: `${registeredUserType} Prime Seal · ${selectedYearsLabel}`,
-      customerName: liveCreator.artistName || liveCreator.name,
-      customerEmail: liveCreator.email,
-      customerPhone: liveCreator.mobileNumber,
-    });
-
-    setIsProcessingPayment(false);
-    if (!result.ok || !result.verified) {
+    if (!isCouponAllowedForDuration) {
       setPrimePaymentError(
-        result.error || 'Payment could not be completed. Please try again.'
+        'Coupon codes apply only to the 1-Year plan. Please switch to 1 Year and validate your coupon code.'
       );
-      if (result.error && !result.cancelled) {
-        showToast(result.error);
-      }
       return;
     }
 
+    let validCoupon = appliedPrimeCoupon;
+    let validDiscountAmount = checkoutDiscountAmount;
+    let validFinalPrice = checkoutFinalPrice;
+
+    if (!validCoupon) {
+      const raw = primeCouponInput.trim().toUpperCase();
+      if (!raw) {
+        setPrimePaymentError('Please enter and validate a coupon code to continue.');
+        primeCouponInputRef.current?.focus();
+        return;
+      }
+      setPrimeCouponInput(raw);
+      const validation = validatePrimeCoupon(raw, liveCreator.id, PRIME_ANNUAL_PRICE);
+      setPrimeCouponResult(validation);
+      if (!validation.valid || !validation.coupon) {
+        setPrimePaymentError(validation.message || 'Invalid coupon code. Please try again.');
+        primeCouponInputRef.current?.focus();
+        return;
+      }
+      validCoupon = validation.coupon;
+      validDiscountAmount = validation.discountAmount;
+      validFinalPrice = validation.finalPrice;
+    }
+
+    const couponPayload = {
+      id: validCoupon.id,
+      code: validCoupon.code,
+      discountAmount: validDiscountAmount,
+      finalPrice: validFinalPrice,
+    };
+
+    if (isLoggedOut) {
+      setExplorerPaymentModalOpen(false);
+      showToast(`Coupon ${validCoupon.code} validated! Please sign in to continue.`);
+      setActiveModal('login');
+      return;
+    }
+
+    setIsProcessingPayment(true);
     const receiptSnapshot = {
       basePrice: checkoutBasePrice,
-      discountAmount: checkoutDiscountAmount,
-      finalPrice: result.amountINR ?? checkoutFinalPrice,
-      couponCode: couponPayload?.code,
+      discountAmount: validDiscountAmount,
+      finalPrice: 0,
+      couponCode: couponPayload.code,
       durationYears: selectedRenewalYears,
       validThrough: previewValidThroughFormatted,
     };
-    upgradeToPrime(liveCreator.id, couponPayload, selectedRenewalYears);
-    setCompletedPrimeSummary(receiptSnapshot);
-    setPaymentSuccess(true);
+    setTimeout(() => {
+      setIsProcessingPayment(false);
+      upgradeToPrime(liveCreator.id, couponPayload, selectedRenewalYears);
+      setCompletedPrimeSummary(receiptSnapshot);
+      setPaymentSuccess(true);
+    }, 350);
   };
 
   const handleUpgradeFromExplorerGate = () => {
@@ -8755,21 +8746,16 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 px-5 py-3 text-xs sm:text-sm font-bold text-neutral-950 transition-all shadow-lg shadow-amber-500/25 active:scale-[0.98] cursor-pointer"
               >
                 <Sparkles className="h-4 w-4 fill-neutral-950" />
-                <span>Pay ₹{PRIME_ANNUAL_PRICE} &amp; Upgrade to Prime Seal</span>
-                <span className="line-through opacity-70 font-normal text-xs">₹{PRIME_DISPLAY_PRICE}</span>
+                <span>Upgrade to Prime Seal</span>
               </button>
 
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setExplorerPrimeModalOpen(false);
-                    setPaymentSuccess(false);
-                    setExplorerPaymentModalOpen(true);
-                  }}
+                  onClick={() => openPrimeCheckoutModal()}
                   className="flex-1 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  Pay ₹{PRIME_ANNUAL_PRICE} Online
+                  Validate Coupon Code
                 </button>
                 <button
                   type="button"
@@ -8818,7 +8804,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                   <p className="text-xs text-slate-600 mt-1.5">
                     {paymentSuccess
                       ? `Official ${registeredUserType} Prime Seal is active for ${completedPrimeSummary?.durationYears ?? selectedRenewalYears} ${(completedPrimeSummary?.durationYears ?? selectedRenewalYears) === 1 ? 'year' : 'years'} (valid through ${completedPrimeSummary?.validThrough || primeStatus.formattedValidThrough || previewValidThroughFormatted})`
-                      : `${isRenewingPrime ? 'Renew' : 'Upgrade'} for ${selectedYearsLabel.toLowerCase()} (₹${checkoutFinalPrice}) — coupons apply to 1-year plans only`}
+                      : 'Enter and validate a Prime coupon code to unlock access (no payment gateway required)'}
                   </p>
                 </div>
 
@@ -8851,9 +8837,9 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                       <span>
-                        {completedPrimeSummary?.finalPrice === 0
-                          ? `100% Free 1-Year Activation via Coupon ${completedPrimeSummary.couponCode}`
-                          : `Payment of ₹${(completedPrimeSummary?.finalPrice ?? checkoutBasePrice).toFixed(2)} Confirmed`}
+                        {completedPrimeSummary?.couponCode
+                          ? `Coupon ${completedPrimeSummary.couponCode} Validated — Prime Activated`
+                          : 'Prime Membership Activated'}
                       </span>
                     </div>
                     <h4 className="fredericka-the-great-regular font-fredericka text-xl sm:text-2xl font-normal text-[#0B556A]">
@@ -8900,11 +8886,11 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                       </div>
                     )}
                     <div className="flex justify-between text-slate-500 pt-1.5 border-t border-stone-200/80">
-                      <span>Total Paid:</span>
+                      <span>Activation Method:</span>
                       <span className="font-bold text-[#0B1E38]">
-                        {completedPrimeSummary?.finalPrice === 0
-                          ? '₹0.00 (FREE)'
-                          : `₹${(completedPrimeSummary?.finalPrice ?? checkoutBasePrice).toFixed(2)}`}
+                        {completedPrimeSummary?.couponCode
+                          ? `Coupon Code (${completedPrimeSummary.couponCode})`
+                          : 'Validated Coupon'}
                       </span>
                     </div>
                   </div>
@@ -9123,22 +9109,22 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     )}
                   </div>
 
-                  {/* Prime Coupon Code Application Panel (Strictly 1-Year Plan Only) */}
+                  {/* Prime Coupon Code Validation Panel (Strictly 1-Year Plan Only) */}
                   <div className="ao-sub-panel p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Ticket className="h-4 w-4 text-[#0E7490] shrink-0" />
                         <span className="text-xs font-bold text-[#0B1E38]">
-                          Apply Event or Personal Coupon Code
+                          Enter Coupon Code to Validate
                         </span>
                       </div>
                       {appliedPrimeCoupon ? (
                         <span className="text-xs font-bold text-emerald-700">
-                          Saved ₹{checkoutDiscountAmount}
+                          Validated · {appliedPrimeCoupon.code}
                         </span>
                       ) : (
-                        <span className="text-[11px] font-semibold text-slate-500">
-                          1-Year Plan Only
+                        <span className="text-[11px] font-semibold text-[#A14B0C]">
+                          Required to continue
                         </span>
                       )}
                     </div>
@@ -9190,11 +9176,13 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
 
                         <div className="flex flex-col sm:flex-row gap-2">
                           <input
+                            ref={primeCouponInputRef}
                             type="text"
                             value={primeCouponInput}
                             onChange={(e) => {
                               setPrimeCouponInput(e.target.value.toUpperCase());
                               if (primeCouponResult) setPrimeCouponResult(null);
+                              if (primePaymentError) setPrimePaymentError(null);
                             }}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') {
@@ -9202,7 +9190,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                                 handleApplyPrimeCoupon();
                               }
                             }}
-                            placeholder="Enter coupon code (e.g. AOWELCOME100)"
+                            placeholder="Enter coupon code (e.g. AOWELCOME20)"
                             className="flex-1 px-3 py-2 rounded-xl border border-stone-300 bg-white text-xs font-mono uppercase tracking-wider text-slate-900 focus:outline-none focus:border-[#0E7490]"
                           />
                           {appliedPrimeCoupon ? (
@@ -9220,7 +9208,7 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                               disabled={!primeCouponInput.trim()}
                               className="ao-btn-navy onboarding-white-text px-4 py-2 text-xs font-bold shrink-0 disabled:opacity-45"
                             >
-                              Apply Code
+                              Validate Code
                             </button>
                           )}
                         </div>
@@ -9253,172 +9241,44 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     )}
                   </div>
 
-                  {/* Payment Method Selector — Hidden when 100% Free Coupon applied */}
-                  {checkoutFinalPrice === 0 ? (
+                  {/* Coupon Validation Status Banner (Payment Gateway Removed) */}
+                  {appliedPrimeCoupon ? (
                     <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 flex items-start gap-3">
                       <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
                       <div>
                         <div className="text-xs font-bold text-emerald-900">
-                          100% Discount Applied — No Payment Required
+                          Coupon Code Validated — Ready to Continue
                         </div>
                         <p className="text-xs text-emerald-800 mt-0.5 leading-relaxed">
-                          Coupon <strong className="font-mono">{appliedPrimeCoupon?.code}</strong> covers the full ₹{checkoutBasePrice} annual fee. Redeem now to activate your {registeredUserType} Prime Seal instantly at ₹0.
+                          Coupon <strong className="font-mono">{appliedPrimeCoupon.code}</strong> is verified. Click below to{' '}
+                          {isLoggedOut
+                            ? 'proceed to login with your validated coupon.'
+                            : `activate your ${registeredUserType} Prime Seal immediately without a payment gateway.`}
                         </p>
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold text-[#0B1E38]">Choose Payment Method</label>
-                        <div className="flex items-center gap-2">
-                          {checkoutDiscountAmount > 0 && (
-                            <span className="text-xs font-mono line-through text-slate-400">
-                              ₹{checkoutBasePrice}
-                            </span>
-                          )}
-                          <span className="text-xs font-mono font-bold text-[#A14B0C]">
-                            Payable: ₹{checkoutFinalPrice} / Year
-                          </span>
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50/75 p-4 flex items-start gap-3">
+                      <Lock className="h-5 w-5 text-[#B45309] shrink-0 mt-0.5" />
+                      <div>
+                        <div className="text-xs font-bold text-[#0B1E38]">
+                          Coupon Validation Required
                         </div>
+                        <p className="text-xs text-slate-700 mt-0.5 leading-relaxed">
+                          Enter and validate your coupon code above to unlock{' '}
+                          {isLoggedOut ? 'login access' : `${registeredUserType} Prime access`}. Payment gateway checkout is disabled here.
+                        </p>
                       </div>
-
-                      <div className="grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setExplorerPaymentMethod('upi')}
-                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                            explorerPaymentMethod === 'upi'
-                              ? 'border-[#0E7490] bg-sky-50/70 text-[#0B1E38] shadow-2xs'
-                              : 'border-stone-200 bg-white text-slate-600 hover:bg-[#FAF8F4]'
-                          }`}
-                        >
-                          <Smartphone className="h-4 w-4 mb-1 text-[#0E7490]" />
-                          <div className="text-xs font-bold text-[#0B1E38]">UPI / QR</div>
-                          <div className="text-xs text-slate-500">GPay, PhonePe, Paytm</div>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setExplorerPaymentMethod('card')}
-                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                            explorerPaymentMethod === 'card'
-                              ? 'border-[#0E7490] bg-sky-50/70 text-[#0B1E38] shadow-2xs'
-                              : 'border-stone-200 bg-white text-slate-600 hover:bg-[#FAF8F4]'
-                          }`}
-                        >
-                          <CreditCard className="h-4 w-4 mb-1 text-[#0E7490]" />
-                          <div className="text-xs font-bold text-[#0B1E38]">Card</div>
-                          <div className="text-xs text-slate-500">Debit / Credit</div>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setExplorerPaymentMethod('netbanking')}
-                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                            explorerPaymentMethod === 'netbanking'
-                              ? 'border-[#0E7490] bg-sky-50/70 text-[#0B1E38] shadow-2xs'
-                              : 'border-stone-200 bg-white text-slate-600 hover:bg-[#FAF8F4]'
-                          }`}
-                        >
-                          <Building className="h-4 w-4 mb-1 text-[#0E7490]" />
-                          <div className="text-xs font-bold text-[#0B1E38]">Net Banking</div>
-                          <div className="text-xs text-slate-500">All Indian Banks</div>
-                        </button>
-                      </div>
-
-                      {/* Method Details */}
-                      {explorerPaymentMethod === 'upi' && (
-                        <div className="ao-sub-panel p-3.5 space-y-2 text-xs">
-                          <div className="flex items-center justify-between text-slate-700 font-medium">
-                            <span>Virtual Payment Address (VPA) / UPI ID:</span>
-                            <span className="text-xs text-emerald-700 font-bold">Auto-verified</span>
-                          </div>
-                          <input
-                            type="text"
-                            value={explorerUpiId}
-                            onChange={(e) => setExplorerUpiId(e.target.value)}
-                            placeholder="username@upi"
-                            className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-[#0E7490]"
-                          />
-                          <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                            <QrCode className="h-3.5 w-3.5 text-[#0E7490]" />
-                            <span>Instant payment authorization via secure PayUMoney gateway</span>
-                          </div>
-                        </div>
-                      )}
-
-                      {explorerPaymentMethod === 'card' && (
-                        <div className="ao-sub-panel p-3.5 space-y-2.5 text-xs">
-                          <div>
-                            <span className="text-slate-600 text-xs block mb-1">Card Number</span>
-                            <input
-                              type="text"
-                              value={explorerCardNumber}
-                              onChange={(e) => setExplorerCardNumber(e.target.value)}
-                              className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-[#0E7490]"
-                            />
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <span className="text-slate-600 text-xs block mb-1">Expiry Date</span>
-                              <input
-                                type="text"
-                                value={explorerCardExpiry}
-                                onChange={(e) => setExplorerCardExpiry(e.target.value)}
-                                className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-[#0E7490]"
-                              />
-                            </div>
-                            <div>
-                              <span className="text-slate-600 text-xs block mb-1">CVV</span>
-                              <input
-                                type="password"
-                                value={explorerCardCvv}
-                                onChange={(e) => setExplorerCardCvv(e.target.value)}
-                                maxLength={4}
-                                className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-[#0E7490]"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {explorerPaymentMethod === 'netbanking' && (
-                        <div className="ao-sub-panel p-3.5 space-y-2 text-xs">
-                          <span className="text-slate-600 text-xs block">Select Your Bank:</span>
-                          <div className="grid grid-cols-2 gap-2">
-                            {['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank'].map((bank) => (
-                              <button
-                                key={bank}
-                                type="button"
-                                onClick={() => setExplorerBank(bank)}
-                                className={`p-2 rounded-xl border text-left text-xs font-semibold cursor-pointer transition-colors ${
-                                  explorerBank === bank
-                                    ? 'border-[#0E7490] bg-sky-50 text-[#0B1E38] font-bold'
-                                    : 'border-stone-200 bg-white text-slate-700'
-                                }`}
-                              >
-                                {bank}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
                     </div>
                   )}
 
-                  {/* Price Breakdown */}
+                  {/* Summary Breakdown */}
                   <div className="ao-sub-panel p-3.5 space-y-1.5 text-xs">
-                    <div className="flex justify-between text-slate-400">
-                      <span>Regular Display Price ({selectedYearsLabel} × ₹{PRIME_DISPLAY_PRICE}):</span>
-                      <span className="font-mono line-through tabular-nums">
-                        ₹{(PRIME_DISPLAY_PRICE * selectedRenewalYears).toFixed(2)}
-                      </span>
-                    </div>
                     <div className="flex justify-between text-slate-600">
-                      <span>
-                        {registeredUserType} Prime Offer ({selectedYearsLabel} × ₹{PRIME_ANNUAL_PRICE}):
+                      <span>Selected Plan:</span>
+                      <span className="font-semibold text-[#0B1E38]">
+                        {registeredUserType} Prime ({selectedYearsLabel})
                       </span>
-                      <span className="font-mono font-semibold text-emerald-700 tabular-nums">₹{checkoutBasePrice.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between text-slate-500">
                       <span>New Valid Through Date:</span>
@@ -9426,20 +9286,10 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                         {previewValidThroughFormatted}
                       </span>
                     </div>
-                    {appliedPrimeCoupon && checkoutDiscountAmount > 0 && (
-                      <div className="flex justify-between text-emerald-700 font-semibold">
-                        <span>Coupon Discount ({appliedPrimeCoupon.code} · 1 Yr):</span>
-                        <span className="font-mono tabular-nums">−₹{checkoutDiscountAmount.toFixed(2)}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between text-slate-500">
-                      <span>GST (18% included):</span>
-                      <span className="font-mono tabular-nums">₹0.00</span>
-                    </div>
                     <div className="pt-2 border-t border-stone-200/80 flex justify-between font-bold text-[#0B1E38] text-sm">
-                      <span>Total Due Today:</span>
-                      <span className={`font-mono tabular-nums ${checkoutFinalPrice === 0 ? 'text-emerald-700' : 'text-[#A14B0C]'}`}>
-                        {checkoutFinalPrice === 0 ? '₹0.00 (FREE)' : `₹${checkoutFinalPrice.toFixed(2)}`}
+                      <span>Coupon Status:</span>
+                      <span className={`font-mono ${appliedPrimeCoupon ? 'text-emerald-700' : 'text-[#A14B0C]'}`}>
+                        {appliedPrimeCoupon ? `VALID (${appliedPrimeCoupon.code})` : 'AWAITING CODE'}
                       </span>
                     </div>
                   </div>
@@ -9465,38 +9315,31 @@ export const ArtExplorerProfile: React.FC<ArtExplorerProfileProps> = ({ creator 
                     <button
                       type="button"
                       onClick={handleProcessPayment}
-                      disabled={isProcessingPayment}
-                      className="flex-2 py-2.5 px-5 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:brightness-105 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                      disabled={isProcessingPayment || !appliedPrimeCoupon}
+                      className="flex-2 py-2.5 px-5 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:brightness-105 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {isProcessingPayment ? (
                         <>
                           <RefreshCw className="h-4 w-4 animate-spin text-slate-950" />
-                          <span>
-                            {checkoutFinalPrice === 0
-                              ? 'Activating Prime Free...'
-                              : `Awaiting PayUMoney ₹${checkoutFinalPrice}...`}
-                          </span>
+                          <span>Activating Prime...</span>
                         </>
-                      ) : checkoutFinalPrice === 0 ? (
+                      ) : !appliedPrimeCoupon ? (
+                        <>
+                          <Lock className="h-4 w-4 text-slate-950" />
+                          <span>Validate Coupon Code to Continue</span>
+                        </>
+                      ) : isLoggedOut ? (
+                        <>
+                          <KeyRound className="h-4 w-4 text-slate-950" />
+                          <span>Continue to Login</span>
+                        </>
+                      ) : (
                         <>
                           <Ticket className="h-4 w-4 text-slate-950" />
                           <span>
                             {isRenewingPrime
-                              ? 'Redeem Coupon & Renew Prime (1 Year)'
-                              : 'Redeem Coupon & Activate Prime Free'}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          {isRenewingPrime ? (
-                            <RefreshCw className="h-4 w-4 text-slate-950" />
-                          ) : (
-                            <Crown className="h-4 w-4 fill-slate-950" />
-                          )}
-                          <span>
-                            {isRenewingPrime
-                              ? `Pay ₹${checkoutFinalPrice} & Renew Prime (${selectedYearsLabel})`
-                              : `Pay ₹${checkoutFinalPrice} & Activate Prime (${selectedYearsLabel})`}
+                              ? 'Continue & Renew Prime'
+                              : 'Continue & Activate Prime'}
                           </span>
                         </>
                       )}

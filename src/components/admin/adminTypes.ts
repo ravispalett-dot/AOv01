@@ -18,7 +18,8 @@ export type AdminSectionId =
   | 'analytics'
   | 'qa'
   | 'password-reset'
-  | 'android-apk';
+  | 'android-apk'
+  | 'customer-support';
 
 export const formatAdminDate = (iso?: string): string => {
   if (!iso) return '—';

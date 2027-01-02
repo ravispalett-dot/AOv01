@@ -222,7 +222,8 @@ export type ModalType =
   | 'create-circle'
   | 'analytics'
   | 'view-creation'
-  | 'create-band';
+  | 'create-band'
+  | 'customer-support';
 
 export type ProfileSecondaryTab =
   | 'public-profile'
@@ -3473,7 +3474,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               id: fbUser.uid,
               name: primary.name,
               email: privateData?.email || fbUser.email || '',
-              isAdmin: false,
+              isAdmin: fbAdmin,
               profileId: primary.id,
               profileType: primary.profileType,
               avatar: primary.avatar || fbUser.photoURL || undefined,
@@ -3482,6 +3483,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               !prevId || prevId === currentUserRef.current?.profileId ? primary.id : prevId
             );
           }
+        } else if (fbAdmin && !currentUserRef.current) {
+          setCurrentUser({
+            id: fbUser.uid,
+            name: fbUser.displayName || 'ArtistOcean Super Admin',
+            email: fbUser.email || BOOTSTRAP_ADMIN_EMAIL,
+            isAdmin: true,
+            profileId: '',
+            avatar: fbUser.photoURL || undefined,
+          });
         }
       } catch {
         // Ignore transient offline errors; user remains usable
@@ -7231,7 +7241,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return Array.from(byId.values());
       });
 
-      const wasOnLoggedOutScreen = !currentUser && currentView === 'landing';
       setCurrentUser({
         id: fbUser.uid,
         name: primary.name,
@@ -7245,20 +7254,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (!options?.keepModalOpen) {
         setActiveModal(null);
+        setSelectedCircleId(null);
+        setCurrentView('home');
         if (isAdminUser) {
           showToast(`Welcome back, Admin Ravispalette! Cloud Admin Console active.`);
-        } else if (primary.userType === 'Art Explorer') {
-          setSelectedCircleId(null);
-          setCurrentView('home');
-        } else if (wasOnLoggedOutScreen) {
-          setSelectedCircleId(null);
-          setCurrentView('circles');
         } else {
           showToast(`Welcome back, ${primary.artistName || primary.name}!`);
         }
       }
 
       return { hasProfile: true, user: fbUser, profile: primary, privateData };
+    }
+
+    if (isAdminUser) {
+      setCurrentUser({
+        id: fbUser.uid,
+        name: fbUser.displayName || 'Ravispalette (ArtistOcean Admin)',
+        email: fbUser.email || BOOTSTRAP_ADMIN_EMAIL,
+        isAdmin: true,
+        profileId: '',
+        avatar: fbUser.photoURL || undefined,
+      });
+      if (!options?.keepModalOpen) {
+        setActiveModal(null);
+        setSelectedCircleId(null);
+        setCurrentView('home');
+        showToast(`Welcome back, Admin Ravispalette! Cloud Admin Console active.`);
+      }
+      return { hasProfile: false, user: fbUser, privateData };
     }
 
     if (!options?.keepModalOpen) {
@@ -7329,7 +7352,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return Array.from(byId.values());
       });
 
-      const wasOnLoggedOutScreen = !currentUser && currentView === 'landing';
       setCurrentUser({
         id: fbUser.uid,
         name: primary.name,
@@ -7343,13 +7365,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setAdminSessionUser(null);
       setIsAdminState(false);
       setActiveModal(null);
-      if (primary.userType === 'Art Explorer') {
-        setSelectedCircleId(null);
-        setCurrentView('home');
-      } else if (wasOnLoggedOutScreen) {
-        setSelectedCircleId(null);
-        setCurrentView('circles');
-      }
+      setSelectedCircleId(null);
+      setCurrentView('home');
       showToast(`Signed in via SMS OTP! Welcome back, ${primary.artistName || primary.name}`);
       return { hasProfile: true, user: fbUser };
     }
@@ -7387,7 +7404,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('This account has been suspended by an administrator.');
       return;
     }
-    const wasOnLoggedOutScreen = !currentUser && currentView === 'landing';
     const userAcc: UserAccount = {
       id: target.userId,
       name: target.name,
@@ -7402,13 +7418,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     setAdminSessionUser(null);
     setIsAdminState(false);
-    if (target.userType === 'Art Explorer') {
-      setSelectedCircleId(null);
-      setCurrentView('home');
-    } else if (wasOnLoggedOutScreen) {
-      setSelectedCircleId(null);
-      setCurrentView('circles');
-    }
+    setSelectedCircleId(null);
+    setCurrentView('home');
     trackAoEvent('user_login', {
       module: 'auth',
       userId: target.userId,
@@ -7484,6 +7495,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSelectedCreatorId(fallbackProfile.id);
     setAdminSessionUser(null);
     setIsAdminState(false);
+    setSelectedCircleId(null);
     setCurrentView('home');
     showToast(`Welcome back, ${serverUser.name}`);
 
@@ -7505,9 +7517,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? { ...prev, profileId: hydrated.id, profileType: hydrated.profileType, name: hydrated.name }
             : prev
         );
-        if (hydrated.userType === 'Art Explorer') {
-          setCurrentView('home');
-        }
+        setSelectedCircleId(null);
+        setCurrentView('home');
       }
     });
   };
@@ -8355,12 +8366,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         creators.find((c) => c.userId === currentUser.id))?.userType === 'Art Explorer'
   );
 
-  // Redirect logged-in Art Explorer users from the public landing page to AO Wall
+  // Redirect newly authenticated or session-restored users (all roles/account types) from landing page to AO Wall
+  const prevAuthenticatedUserIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (loggedInArtExplorer && currentView === 'landing') {
+    const nextUserId = currentUser?.id || null;
+    const justAuthenticated = Boolean(nextUserId && prevAuthenticatedUserIdRef.current !== nextUserId);
+    prevAuthenticatedUserIdRef.current = nextUserId;
+
+    if ((justAuthenticated || loggedInArtExplorer) && currentView === 'landing') {
+      setSelectedCircleId(null);
       setCurrentView('home');
     }
-  }, [loggedInArtExplorer, currentView]);
+  }, [currentUser?.id, loggedInArtExplorer, currentView]);
 
   // Global Analytics: lifecycle listeners, actor context sync, page_view tracking, and debounced platform snapshot sync
   useEffect(() => {

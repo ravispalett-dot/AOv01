@@ -95,6 +95,9 @@ const ArtistSignupOfferModal = lazyWithRetry(() =>
 const BasicUpgradeOfferModal = lazyWithRetry(() =>
   import('./components/BasicUpgradeOfferModal').then((m) => ({ default: m.BasicUpgradeOfferModal }))
 );
+const CustomerSupportModal = lazyWithRetry(() =>
+  import('./components/CustomerSupportModal').then((m) => ({ default: m.CustomerSupportModal }))
+);
 
 import { getUserPersona } from './utils/userPersona';
 import {
@@ -457,6 +460,7 @@ const AppContent: React.FC = () => {
           {activeModal === 'share-profile' && <ShareProfileModal />}
           {activeModal === 'login' && <LoginModal />}
           {activeModal === 'create-band' && <CreateBandModal />}
+          {activeModal === 'customer-support' && <CustomerSupportModal />}
           {(isChatOpen || primeChatPromptOpen) && <ChatModal />}
           {!currentUser && !isAdmin && <ArtistSignupOfferModal />}
           {currentUser && !isAdmin && <BasicUpgradeOfferModal />}

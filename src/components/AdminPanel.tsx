@@ -12,6 +12,8 @@ import { AdminCouponsSection } from './admin/AdminCouponsSection';
 import { AdminGalleryCategoriesSection } from './admin/AdminGalleryCategoriesSection';
 import { AdminPasswordResetSection } from './admin/AdminPasswordResetSection';
 import { AdminApkManagementSection } from './admin/AdminApkManagementSection';
+import { AdminCustomerSupportSection } from './admin/AdminCustomerSupportSection';
+import { subscribeCustomerSupportTickets } from '../services/customerSupportService';
 
 const ArtopediaCmsShell = lazy(() =>
   import('./admin/artopedia/ArtopediaCmsShell').then((m) => ({ default: m.ArtopediaCmsShell }))
@@ -38,6 +40,7 @@ import {
   Database,
   Eye,
   EyeOff,
+  Headphones,
   Images,
   KeyRound,
   LayoutDashboard,
@@ -220,6 +223,7 @@ export const AdminPanel: React.FC = () => {
       if (p.startsWith('/admin/artopedia')) return 'artopedia-cms';
       if (p.startsWith('/admin/qa')) return 'qa';
       if (p.startsWith('/admin/android-app')) return 'android-apk';
+      if (p.startsWith('/admin/customer-support')) return 'customer-support';
     }
     return 'overview';
   });
@@ -235,6 +239,8 @@ export const AdminPanel: React.FC = () => {
         setActiveSection('qa');
       } else if (p.startsWith('/admin/android-app')) {
         setActiveSection('android-apk');
+      } else if (p.startsWith('/admin/customer-support')) {
+        setActiveSection('customer-support');
       }
     };
     window.addEventListener('popstate', syncFromPath);
@@ -244,6 +250,23 @@ export const AdminPanel: React.FC = () => {
   const [alertTargetCreatorId, setAlertTargetCreatorId] = useState<string | undefined>(undefined);
   const [globalSearch, setGlobalSearch] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [openCustomerSupportCount, setOpenCustomerSupportCount] = useState(0);
+
+  useEffect(() => {
+    if (!isAdmin || !isFirebaseAdmin) {
+      setOpenCustomerSupportCount(0);
+      return;
+    }
+    const unsub = subscribeCustomerSupportTickets(
+      (tickets) => {
+        setOpenCustomerSupportCount(tickets.filter((t) => t.status === 'open').length);
+      },
+      () => {
+        // Ignore transient badge subscription error; full view displays details
+      }
+    );
+    return () => unsub();
+  }, [isAdmin, isFirebaseAdmin]);
 
   const pendingVerifCount = verifications.filter((v) => v.status === 'pending').length;
   const newNominationCount = awardNominations.filter((n) => n.status === 'submitted').length;
@@ -357,6 +380,13 @@ export const AdminPanel: React.FC = () => {
       title: 'Community & Safety',
       items: [
         {
+          id: 'customer-support',
+          label: 'AO Customer Support',
+          icon: Headphones,
+          count: openCustomerSupportCount > 0 ? openCustomerSupportCount : undefined,
+          highlight: openCustomerSupportCount > 0,
+        },
+        {
           id: 'alerts',
           label: 'Account Alerts',
           icon: Bell,
@@ -406,6 +436,7 @@ export const AdminPanel: React.FC = () => {
     qa: 'QA Audit & Register',
     'password-reset': 'Password Reset',
     'android-apk': 'Android App Management',
+    'customer-support': 'AO Customer Support',
   };
 
   // Global Quick-Jump Search across Creators, News Rooms, Awards Nominations, and AO Mart
@@ -1140,6 +1171,8 @@ export const AdminPanel: React.FC = () => {
             {activeSection === 'password-reset' && <AdminPasswordResetSection />}
 
             {activeSection === 'android-apk' && <AdminApkManagementSection />}
+
+            {activeSection === 'customer-support' && <AdminCustomerSupportSection />}
 
             {(activeSection === 'verifications' ||
               activeSection === 'nominations' ||

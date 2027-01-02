@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useApp, PRIME_ANNUAL_PRICE, PRIME_DISPLAY_PRICE } from '../context/AppContext';
 import { MembershipSeal } from './seals/MembershipSeal';
 import { getArtistOceanId } from '../utils/artistOceanId';
+import { requestPrimeCouponCheckout } from '../utils/primeCheckoutIntent';
 import {
   X,
   Send,
@@ -337,6 +338,7 @@ export const ChatModal: React.FC = () => {
                 type="button"
                 onClick={() => {
                   closePrimeChatPrompt();
+                  requestPrimeCouponCheckout();
                   setActiveModal('prime');
                 }}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:brightness-105 text-slate-950 text-xs font-extrabold shadow-md transition-all cursor-pointer"

@@ -36,6 +36,7 @@ import {
   Megaphone,
   Layers,
   Info,
+  Headphones,
 } from 'lucide-react';
 import { INITIAL_PUSH_NOTIFICATIONS } from '../data/initialNotifications';
 import { ArtistOceanLogo, ARTIST_OCEAN_LOGO_ICON_PATH } from './ArtistOceanLogo';
@@ -1385,6 +1386,24 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
                     </div>
                   </div>
               </div>
+            </div>
+
+            {/* Mobile AO Customer Support Button (placed directly before Logout) */}
+            <div className={isLoggedOut ? 'pt-2 pb-1' : 'pt-2'}>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  setActiveModal('customer-support');
+                }}
+                className="w-full flex items-center justify-between gap-2 min-h-[46px] px-4 py-3 rounded-xl border border-[#0E7490]/30 bg-[#0E7490]/10 hover:bg-[#0E7490]/15 text-[#0B1E38] text-xs font-bold transition-all active:scale-[0.99] cursor-pointer shadow-xs"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <Headphones className="h-4 w-4 text-[#0E7490] shrink-0" />
+                  <span className="truncate">AO Customer Support</span>
+                </span>
+                <ChevronRight className="h-4 w-4 text-[#0E7490] shrink-0" />
+              </button>
             </div>
 
             {/* Logged-in Mobile Bottom Logout Button */}

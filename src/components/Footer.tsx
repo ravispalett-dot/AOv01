@@ -5,6 +5,7 @@ import {
   BookOpen,
   Compass,
   Download,
+  Headphones,
   LogIn,
   ShieldAlert,
   Smartphone,
@@ -327,6 +328,33 @@ export const Footer: React.FC = () => {
                   <ArrowUpRight className="h-3.5 w-3.5 text-[#7DD3FC] shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => setActiveModal('customer-support')}
+                className={`group w-full flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                  isAwardsTheme
+                    ? 'border-[#F7DCE2]/25 bg-[#FFFFFF]/[0.06] hover:bg-[#FFFFFF]/[0.12]'
+                    : 'border-[#FFFFFF]/20 bg-[#FFFFFF]/[0.06] hover:bg-[#FFFFFF]/[0.12]'
+                }`}
+                title="Open AO Customer Support form"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Headphones
+                    className={`h-4 w-4 shrink-0 ${
+                      isAwardsTheme ? 'text-[#FDE68A]' : 'text-[#7DD3FC]'
+                    }`}
+                  />
+                  <span className="text-xs sm:text-[13px] font-bold text-[#FFFFFF] onboarding-white-text truncate">
+                    AO Customer Support
+                  </span>
+                </div>
+                <ArrowUpRight
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
+                    isAwardsTheme ? 'text-[#FDE68A]' : 'text-[#7DD3FC]'
+                  }`}
+                />
+              </button>
             </div>
 
             <p className={`text-[11px] leading-relaxed ${subtleTextClass}`}>

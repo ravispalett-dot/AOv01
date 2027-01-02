@@ -939,9 +939,6 @@ export const DiscoverView: React.FC = () => {
         {/* ================================================================= */}
         <div className="sticky top-16 sm:top-20 z-30 py-3 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 shadow-xs px-3 sm:px-4 rounded-2xl flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-stone-200/80">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A14B0C] mb-0.5">
-              Verified Artist Directory
-            </p>
             <div className="flex items-baseline gap-2.5 flex-wrap">
               <h1
                 className={`fredericka-the-great-regular hero-banner-title font-fredericka text-2xl sm:text-3xl tracking-wide ${
@@ -956,16 +953,13 @@ export const DiscoverView: React.FC = () => {
                 {filteredCreators.length} of {aoFamilyCount} Registered Members
               </span>
             </div>
-            <p className={`text-xs mt-1 ${isLightMode ? 'text-slate-600' : 'text-neutral-400'}`}>
-              Live directory of verified Professional Artists, Art Students, Art Explorers, Art Schools &amp; Collectives across India
-            </p>
           </div>
 
           {/* Right Top Bar: Responsive Mobile-First Search, Filters, Following, Sort & View Mode */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 w-full sm:w-auto ml-auto">
             {/* Search Bar & Filters Button Row on Mobile, Search only on Desktop */}
             <div className="flex flex-row items-center gap-2 w-full sm:w-auto">
-              <div className="relative flex-1 sm:w-56">
+              <div className="relative flex-1 sm:w-64 lg:w-72">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
@@ -986,21 +980,27 @@ export const DiscoverView: React.FC = () => {
                 )}
               </div>
 
-              {/* Mobile Filter Toggle (Positioned immediately to the right of search bar in same row on mobile) */}
+              {/* Mobile Filter Toggle (Icon-only grid button matching reference layout) */}
               <button
                 type="button"
                 onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-                className={`lg:hidden shrink-0 min-h-[42px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer ${
+                className={`lg:hidden shrink-0 h-[42px] w-[42px] rounded-xl border flex items-center justify-center active:scale-95 transition-all cursor-pointer relative ${
                   isLightMode
-                    ? 'border-slate-300 bg-white text-slate-800 shadow-xs'
+                    ? 'border-[#0B556A]/40 bg-[#EBF4F6] text-[#0B556A] shadow-xs'
                     : 'border-[#222838] bg-[#131722] text-white'
                 }`}
+                title="Filters"
+                aria-label="Filters"
               >
-                <Filter className="h-3.5 w-3.5" style={{ color: persona.mainColor }} />
-                <span>Filters</span>
+                <div className="grid grid-cols-2 gap-1 w-4 h-4">
+                  <div className="border border-current rounded-xs" />
+                  <div className="border border-current rounded-xs" />
+                  <div className="border border-current rounded-xs" />
+                  <div className="border border-current rounded-xs" />
+                </div>
                 {activeFilterCount > 0 && (
                   <span
-                    className="h-4 min-w-[16px] px-1 rounded-full text-white font-mono text-[10px] flex items-center justify-center font-bold"
+                    className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full text-white font-mono text-[10px] flex items-center justify-center font-bold"
                     style={{ backgroundColor: persona.mainColor }}
                   >
                     {activeFilterCount}
@@ -1009,8 +1009,8 @@ export const DiscoverView: React.FC = () => {
               </button>
             </div>
 
-            {/* Secondary Action Controls Row (Clean wrapping on mobile, single row on sm+) */}
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            {/* Secondary Action Controls Row (Hidden on mobile, visible on sm+) */}
+            <div className="hidden sm:flex items-center gap-1.5 sm:gap-2 flex-wrap">
 
               {/* Following Artists Filter Button */}
               <button
@@ -1132,7 +1132,80 @@ export const DiscoverView: React.FC = () => {
               </div>
 
               {/* Scrollable Filters */}
-              <div className="p-4 sm:p-5 overflow-y-auto flex-1 overscroll-contain">
+              <div className="p-4 sm:p-5 overflow-y-auto flex-1 overscroll-contain space-y-4">
+                {/* Grid View Menu Controls (Mobile Only) */}
+                <div className="rounded-2xl bg-stone-100/80 border border-stone-200 p-3.5 space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#0B1E38]">
+                    Grid View Menu &amp; Sort
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {/* Following Toggle */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!currentUser) {
+                          setActiveModal('login');
+                          showToast('Please sign in to view your followed artists.');
+                          return;
+                        }
+                        setFollowingOnly(!followingOnly);
+                      }}
+                      className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+                        followingOnly
+                          ? 'bg-cyan-600 text-white border-cyan-700 font-bold shadow-xs'
+                          : 'border-stone-300 bg-white text-slate-800 hover:bg-stone-50'
+                      }`}
+                    >
+                      <Users className="h-3.5 w-3.5" />
+                      <span>{followingOnly ? 'Following Only' : 'Following'}</span>
+                    </button>
+
+                    {/* Sort Selector */}
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as SortOption)}
+                      className="min-h-[40px] py-1.5 px-3 text-xs font-semibold rounded-xl border border-stone-300 bg-white text-slate-800 shadow-2xs cursor-pointer w-full"
+                      aria-label="Sort artists"
+                    >
+                      <option value="popular">Popularity</option>
+                      <option value="newest">Newest</option>
+                      <option value="experience">Experience</option>
+                      <option value="name">Name (A-Z)</option>
+                    </select>
+                  </div>
+
+                  {/* Grid / List Switcher */}
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-xs font-medium text-slate-600">View Layout:</span>
+                    <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-stone-200">
+                      <button
+                        type="button"
+                        onClick={() => setViewMode('grid')}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                          viewMode === 'grid'
+                            ? 'bg-[#0B556A] text-white shadow-xs'
+                            : 'text-slate-600 hover:bg-stone-100'
+                        }`}
+                      >
+                        <LayoutGrid className="h-3.5 w-3.5" />
+                        <span>Grid</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setViewMode('list')}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                          viewMode === 'list'
+                            ? 'bg-[#0B556A] text-white shadow-xs'
+                            : 'text-slate-600 hover:bg-stone-100'
+                        }`}
+                      >
+                        <List className="h-3.5 w-3.5" />
+                        <span>List</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
                 {filterPanelContent}
               </div>
 
